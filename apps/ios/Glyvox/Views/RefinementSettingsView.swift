@@ -100,6 +100,9 @@ struct RefinementSettingsView: View {
         }
         .navigationTitle("Refinement")
         .navigationBarTitleDisplayMode(.inline)
+        #if DEBUG
+        .onAppear { if DebugFailure.current == .models { modelError = PhoneFailure.modelList(DebugFailure.rejectedKey) } }
+        #endif
     }
 
     private var isUnlisted: Bool { !models.isEmpty && !settings.llm.model.isEmpty && !models.contains(settings.llm.model) }
@@ -121,7 +124,7 @@ struct RefinementSettingsView: View {
             models = try await ModelCatalog.refinementModels(for: settings.llm, timeout: 10)
             modelError = models.isEmpty ? String(localized: "The provider listed no models.") : nil
         } catch {
-            modelError = error.localizedDescription
+            modelError = PhoneFailure.modelList(error)
         }
     }
 }

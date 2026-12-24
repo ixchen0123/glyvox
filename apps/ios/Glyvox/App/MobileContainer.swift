@@ -36,11 +36,15 @@ final class MobileContainer {
         profiles = ProfileStore(directory: directory)
         dictionary = DictionaryStore(directory: directory)
         do {
+            #if DEBUG
+            history = try HistoryStore(directory: DebugFailure.directory(directory))
+            #else
             history = try HistoryStore(directory: directory)
+            #endif
             historyError = nil
         } catch {
             history = nil
-            historyError = error.localizedDescription
+            historyError = PhoneFailure.historyClosed(error)
             Self.log.error("history unavailable: \(error.localizedDescription, privacy: .public)")
         }
         factory = EngineFactory(status: EngineStatus())

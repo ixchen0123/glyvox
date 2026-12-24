@@ -19,11 +19,15 @@ struct GlyvoxMobileApp: App {
                 .environment(container.downloads)
                 .environment(container.dictation)
                 .environment(container.transcribe)
+                #if DEBUG
+                .defaultScrollAnchor(DebugFailure.scrollAnchor)
+                #endif
                 .onOpenURL { url in handle(url) }
                 .task {
                     connectIntents()
                     #if DEBUG
                     DebugLaunch.loadSampleData(into: container)
+                    DebugFailure.show(in: container)
                     #endif
                 }
         }

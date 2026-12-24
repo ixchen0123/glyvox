@@ -48,6 +48,10 @@ final class TranscribeController {
         recorder.interruptionHandler = { [weak self] _ in
             Task { @MainActor in self?.stopRecording() }
         }
+        if history == nil {
+            // Import and Record cannot do anything until History opens.
+            issue = String(localized: "Files and recordings can’t be transcribed because History could not be opened. Close Glyvox and open it again.")
+        }
     }
 
     /// The media model that matches the dictation model, when media supports it.
@@ -73,9 +77,14 @@ final class TranscribeController {
         do {
             documents = try await Task.detached(priority: .userInitiated) { try history.documents(limit: 200) }.value
         } catch {
-            issue = error.localizedDescription
+            issue = PhoneFailure.transcripts(error)
         }
     }
+
+    #if DEBUG
+    /// A failure for simulator screenshots (`DebugFailure`).
+    func debugShow(issue: String) { self.issue = issue }
+    #endif
 
     func clearIssue() {
         issue = nil
@@ -101,7 +110,7 @@ final class TranscribeController {
             try FileManager.default.copyItem(at: url, to: copy)
             runner.importFile(copy, configuration: configuration)
         } catch {
-            issue = error.localizedDescription
+            issue = PhoneFailure.fileImport(error)
         }
     }
 
@@ -125,7 +134,7 @@ final class TranscribeController {
             Self.log.notice("recording started")
         } catch {
             recorder.samplesHandler = nil
-            issue = error.localizedDescription
+            issue = PhoneFailure.recordingStart(error)
         }
     }
 
@@ -147,7 +156,7 @@ final class TranscribeController {
                 runner.transcribeRecording(asset, configuration: configuration)
                 await reload()
             } catch {
-                issue = error.localizedDescription
+                issue = PhoneFailure.recordingSave(error)
                 Self.log.error("recording could not be saved: \(error.localizedDescription, privacy: .public)")
             }
         }
@@ -171,7 +180,7 @@ final class TranscribeController {
                 }
                 self?.speakerModelInstalled = LocalSpeakerDiarizer.isInstalled
             } catch {
-                self?.issue = error.localizedDescription
+                self?.issue = PhoneFailure.speakerModel(error)
             }
             self?.speakerDownload = nil
         }

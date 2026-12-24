@@ -20,9 +20,12 @@ struct HistoryView: View {
                     } description: {
                         Text(error)
                     } actions: {
-                        Button("Reload History") { Task { await reload() } }
-                            .buttonStyle(.soft)
-                            .fixedSize()
+                        // A History that never opened has nothing to reload until the next launch.
+                        if container.history != nil {
+                            Button("Reload History") { Task { await reload() } }
+                                .buttonStyle(.soft)
+                                .fixedSize()
+                        }
                     }
                 } else if records.isEmpty {
                     ContentUnavailableView {
@@ -79,6 +82,12 @@ struct HistoryView: View {
 
     private func reload() async {
         guard let store = container.history else { return }
+        #if DEBUG
+        if DebugFailure.current == .historyRead {
+            loadError = PhoneFailure.historyRead(DebugFailure.missingFile)
+            return
+        }
+        #endif
         let search = query
         do {
             records = try await Task.detached(priority: .userInitiated) {
@@ -86,7 +95,7 @@ struct HistoryView: View {
             }.value
             loadError = nil
         } catch {
-            loadError = error.localizedDescription
+            loadError = PhoneFailure.historyRead(error)
         }
     }
 

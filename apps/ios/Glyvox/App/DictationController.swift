@@ -72,6 +72,11 @@ final class DictationController {
 
     var isRecording: Bool { dictation.phase == .recording }
 
+    #if DEBUG
+    /// A failure for simulator screenshots (`DebugFailure`).
+    func debugShow(failure: String) { notice = failure }
+    #endif
+
     func toggleRecording() {
         if isRecording {
             Task { await stop() }
@@ -94,8 +99,9 @@ final class DictationController {
             if isSessionActive { extendSession() }
             publish()
         } catch {
-            notice = error.localizedDescription
-            publish(message: error.localizedDescription)
+            notice = PhoneFailure.recordingStart(error)
+            // The keyboard has two lines, and shows by itself that nothing records.
+            publish(message: FailureText.reason(error))
         }
     }
 
@@ -149,8 +155,8 @@ final class DictationController {
         do {
             try recorder.startStandby()
         } catch {
-            notice = error.localizedDescription
-            publish(message: error.localizedDescription)
+            notice = PhoneFailure.sessionStart(error)
+            publish(message: FailureText.reason(error))
             return
         }
         extendSession()

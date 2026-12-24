@@ -214,7 +214,10 @@ def import_translations(args):
                 errors.append(f"{key!r}: App Shortcut phrase must keep ${{applicationName}}")
                 continue
             localization = {"stringUnit": {"state": "translated", "value": value}}
-        entry.setdefault("localizations", {})[args.language] = localization
+        localizations = entry.setdefault("localizations", {})
+        device = localizations.get(args.language, {}).get("variations", {}).get("device")
+        # A sentence with its own iPhone wording keeps it; the file translates the Mac's.
+        localizations[args.language] = {"variations": {"device": {**device, "other": localization}}} if device else localization
         merged += 1
     for error in errors:
         print(error, file=sys.stderr)

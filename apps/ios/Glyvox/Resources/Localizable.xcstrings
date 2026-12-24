@@ -108,7 +108,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "API 密鑰"
+            "value" : "API 金鑰"
           }
         }
       }
@@ -220,7 +220,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "加入密鑰"
+            "value" : "加入金鑰"
           }
         }
       }
@@ -449,6 +449,34 @@
         }
       }
     },
+    "Files and recordings can’t be transcribed because History could not be opened. Close Glyvox and open it again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pueden transcribir archivos ni grabaciones porque no se pudo abrir el historial. Cierra Glyvox y vuelve a abrirlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "履歴を開けなかったため、ファイルや録音を文字起こしできません。Glyvox を終了して、もう一度開いてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开历史记录，所以不能转录文件或录音。请关闭 Glyvox，然后重新打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法打開記錄，所以不能轉錄檔案或錄音。請關閉 Glyvox，再重新打開。"
+          }
+        }
+      }
+    },
     "Glyvox didn't answer. Start a keyboard session in Glyvox again." : {
       "localizations" : {
         "es" : {
@@ -533,6 +561,34 @@
         }
       }
     },
+    "Glyvox needs the microphone to dictate." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox necesita el micrófono para dictar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力にはマイクが必要です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写需要使用麦克风。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽寫需要使用麥克風。"
+          }
+        }
+      }
+    },
     "Glyvox starts with the speech recognition built into iOS. You can download a model or add an online service with your own key in Settings." : {
       "localizations" : {
         "es" : {
@@ -556,7 +612,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glyvox 預設使用 iOS 內建的語音辨識。你可以在「設定」中下載模型，或用自己的密鑰加入線上服務。"
+            "value" : "Glyvox 預設使用 iOS 內建的語音辨識。你可以在「設定」中下載模型，或用自己的金鑰加入線上服務。"
           }
         }
       }
@@ -1592,7 +1648,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取得密鑰"
+            "value" : "取得金鑰"
           }
         }
       }
@@ -1621,6 +1677,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "記錄"
+          }
+        }
+      }
+    },
+    "History could not be opened, so new dictations aren’t saved. Close Glyvox and open it again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo abrir el historial, así que los dictados nuevos no se guardan. Cierra Glyvox y vuelve a abrirlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "履歴を開けなかったため、新しい音声入力は保存されません。Glyvox を終了して、もう一度開いてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开历史记录，所以新的听写不会保存。请关闭 Glyvox，然后重新打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法打開記錄，所以新的聽寫不會儲存。請關閉 Glyvox，再重新打開。"
+          }
+        }
+      }
+    },
+    "History could not be read." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer el historial."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "履歴を読み込めませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取历史记录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取記錄。"
           }
         }
       }
@@ -1984,7 +2096,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "密鑰已儲存"
+            "value" : "金鑰已儲存"
           }
         }
       }
@@ -2600,7 +2712,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒有密鑰"
+            "value" : "沒有金鑰"
           }
         }
       }
@@ -2796,7 +2908,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用你的密鑰線上辨識"
+            "value" : "使用你的金鑰線上辨識"
           }
         }
       }
@@ -3049,7 +3161,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提供者"
+            "value" : "供應商"
           }
         }
       }
@@ -3190,6 +3302,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "錄音"
+          }
+        }
+      }
+    },
+    "Recording didn’t start." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación no empezó."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音を開始できませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音没有开始。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音沒有開始。"
           }
         }
       }
@@ -3810,6 +3950,34 @@
         }
       }
     },
+    "Setup needed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta configuración"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定が必要です"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要先完成设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要先完成設定"
+          }
+        }
+      }
+    },
     "Share" : {
       "localizations" : {
         "es" : {
@@ -4426,6 +4594,90 @@
         }
       }
     },
+    "The file could not be imported. The original is unchanged, so you can import it again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo importar el archivo. El original no ha cambiado y puedes volver a importarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルを読み込めませんでした。元のファイルは変更されていないので、もう一度読み込めます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法导入文件。原始文件没有改动，可以重新导入。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法匯入檔案。原始檔案沒有更動，可以重新匯入。"
+          }
+        }
+      }
+    },
+    "The keyboard session didn’t start." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sesión de teclado no empezó."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーボードセッションを開始できませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "键盘会话没有开始。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鍵盤工作階段沒有開始。"
+          }
+        }
+      }
+    },
+    "The models could not be loaded. You can type a model name instead." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron cargar los modelos. También puedes escribir el nombre de un modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モデルを読み込めませんでした。モデル名を直接入力することもできます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载模型。你也可以直接输入模型名称。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法載入模型。你也可以直接輸入模型名稱。"
+          }
+        }
+      }
+    },
     "The next download starts over." : {
       "localizations" : {
         "es" : {
@@ -4454,6 +4706,34 @@
         }
       }
     },
+    "The provider couldn’t list its models (HTTP %lld). You can type a model name instead." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proveedor no pudo mostrar sus modelos (HTTP %lld). También puedes escribir el nombre de un modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロバイダのモデル一覧を取得できませんでした（HTTP %lld）。モデル名を直接入力することもできます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提供商无法列出模型（HTTP %lld）。你也可以直接输入模型名称。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "供應商無法列出模型（HTTP %lld）。你也可以直接輸入模型名稱。"
+          }
+        }
+      }
+    },
     "The provider listed no models." : {
       "localizations" : {
         "es" : {
@@ -4477,7 +4757,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提供者沒有列出任何模型。"
+            "value" : "供應商沒有列出任何模型。"
           }
         }
       }
@@ -4505,7 +4785,91 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提供者會收到它潤稿的每份轉錄內容，並向你的帳號收費。"
+            "value" : "供應商會收到它潤稿的每份轉錄內容，並向你的帳號收費。"
+          }
+        }
+      }
+    },
+    "The provider rejected this API key. Check it, then load the models again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proveedor rechazó esta clave de API. Revísala y vuelve a cargar los modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロバイダがこの API キーを拒否しました。キーを確認してから、モデルをもう一度読み込んでください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提供商拒绝了这个 API 密钥。请检查密钥，然后重新加载模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "供應商拒絕了這個 API 金鑰。請檢查金鑰，再重新載入模型。"
+          }
+        }
+      }
+    },
+    "The speaker model could not be downloaded." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo descargar el modelo de hablantes."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話者モデルをダウンロードできませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法下载说话人模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法下載說話者模型。"
+          }
+        }
+      }
+    },
+    "This recording could not be saved, and Glyvox can’t recover it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar esta grabación y Glyvox no puede recuperarla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この録音は保存できませんでした。Glyvox で復元することもできません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这段录音无法保存，Glyvox 也无法恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這段錄音無法儲存，Glyvox 也無法復原。"
           }
         }
       }
@@ -4954,6 +5318,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "空格"
+          }
+        }
+      }
+    },
+    "Your transcripts could not be loaded. Close Glyvox and open it again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron cargar tus transcripciones. Cierra Glyvox y vuelve a abrirlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしを読み込めませんでした。Glyvox を終了して、もう一度開いてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载转录内容。请关闭 Glyvox，然后重新打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法載入轉錄內容。請關閉 Glyvox，再重新打開。"
           }
         }
       }

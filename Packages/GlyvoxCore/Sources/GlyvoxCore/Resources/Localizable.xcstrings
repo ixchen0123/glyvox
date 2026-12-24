@@ -3,28 +3,94 @@
   "strings" : {
     "\"%@\" is not a valid speech language code. Choose a language on Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "\"%@\" is not a valid speech language code. Choose a language in Glyvox Settings → Language."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "\"%@\" is not a valid speech language code. Choose a language on Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” no es un código de idioma de voz válido. Elige un idioma en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "“%@” no es un código de idioma de voz válido. Elige un idioma en Ajustes de Glyvox → Idioma."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "“%@” no es un código de idioma de voz válido. Elige un idioma en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」は有効な音声言語コードではありません。「モデル」で言語を選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "「%@」は有効な音声言語コードではありません。Glyvox の「設定」→「言語」で言語を選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "「%@」は有効な音声言語コードではありません。「モデル」で言語を選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@”不是有效的语音语言代码。请在“模型”中选择语言。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "“%@”不是有效的语音语言代码。请在 Glyvox 的“设置”→“语言”中选择语言。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "“%@”不是有效的语音语言代码。请在“模型”中选择语言。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」不是有效的語音語言代碼。請在「模型」中選擇語言。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "「%@」不是有效的語音語言代碼。請在 Glyvox 的「設定」→「語言」中選擇語言。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "「%@」不是有效的語音語言代碼。請在「模型」中選擇語言。"
+                }
+              }
+            }
           }
         }
       }
@@ -94,28 +160,94 @@
     },
     "%@ can’t transcribe recordings. Choose another model in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ can’t transcribe recordings. Choose another model in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ can’t transcribe recordings. Choose another model in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ no puede transcribir grabaciones. Elige otro modelo en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ no puede transcribir grabaciones. Elige otro modelo en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ no puede transcribir grabaciones. Elige otro modelo en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ では録音を文字起こしできません。「モデル」で別のモデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ では録音を文字起こしできません。Glyvox の「設定」→「音声モデル」で別のモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ では録音を文字起こしできません。「モデル」で別のモデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 无法转录录音。请在“模型”中选择其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ 无法转录录音。请在 Glyvox 的“设置”→“语音模型”中选择其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ 无法转录录音。请在“模型”中选择其他模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 無法轉錄錄音。請在「模型」中選擇其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ 無法轉錄錄音。請在 Glyvox 的「設定」→「語音模型」中選擇其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ 無法轉錄錄音。請在「模型」中選擇其他模型。"
+                }
+              }
+            }
           }
         }
       }
@@ -152,33 +284,93 @@
     "%@ does not support %@. Choose a supported language on Models or another speech model." : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ does not support %2$@. Choose a supported language on Models or another speech model."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ does not support %2$@. Choose another language or speech model in Glyvox Settings."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ does not support %2$@. Choose a supported language on Models or another speech model."
+                }
+              }
+            }
           }
         },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ no admite %2$@. Elige un idioma compatible en Modelos u otro modelo de voz."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ no admite %2$@. Elige otro idioma u otro modelo de voz en Ajustes de Glyvox."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ no admite %2$@. Elige un idioma compatible en Modelos u otro modelo de voz."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ は%2$@に対応していません。「モデル」で対応している言語か、別の音声モデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ は%2$@に対応していません。Glyvox の「設定」で別の言語か別の音声モデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ は%2$@に対応していません。「モデル」で対応している言語か、別の音声モデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 不支持%2$@。请在“模型”中选择支持的语言，或选择其他语音模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ 不支持%2$@。请在 Glyvox 的“设置”中选择其他语言或其他语音模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ 不支持%2$@。请在“模型”中选择支持的语言，或选择其他语音模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 不支援%2$@。請在「模型」中選擇支援的語言或其他語音模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ 不支援%2$@。請在 Glyvox 的「設定」中選擇其他語言或其他語音模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@ 不支援%2$@。請在「模型」中選擇支援的語言或其他語音模型。"
+                }
+              }
+            }
           }
         }
       }
@@ -310,56 +502,188 @@
     },
     "%@ has no reviewed download. Choose a model from the Models list." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ has no reviewed download. Choose another model in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ has no reviewed download. Choose a model from the Models list."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ no tiene una descarga revisada. Elige un modelo de la lista de Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ no tiene una descarga revisada. Elige otro modelo en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ no tiene una descarga revisada. Elige un modelo de la lista de Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ には確認済みのダウンロード元がありません。「モデル」の一覧からモデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ には確認済みのダウンロード元がありません。Glyvox の「設定」→「音声モデル」で別のモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ には確認済みのダウンロード元がありません。「モデル」の一覧からモデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 没有经过审核的下载来源。请从“模型”列表中选择模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ 没有经过审核的下载来源。请在 Glyvox 的“设置”→“语音模型”中选择其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ 没有经过审核的下载来源。请从“模型”列表中选择模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 沒有經過審核的下載來源。請從「模型」清單中選擇模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ 沒有經過審核的下載來源。請在 Glyvox 的「設定」→「語音模型」中選擇其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ 沒有經過審核的下載來源。請從「模型」清單中選擇模型。"
+                }
+              }
+            }
           }
         }
       }
     },
     "%@ is unavailable on this Mac. Choose a supported locale in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ isn’t available on this iPhone. Choose another language in Glyvox Settings → Language."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ is unavailable on this Mac. Choose a supported locale in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ no está disponible en este Mac. Elige una configuración regional compatible en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ no está disponible en este iPhone. Elige otro idioma en Ajustes de Glyvox → Idioma."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ no está disponible en este Mac. Elige una configuración regional compatible en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この Mac では %@ を使用できません。「モデル」で対応している地域と言語を選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "この iPhone では %@ を使用できません。Glyvox の「設定」→「言語」で別の言語を選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "この Mac では %@ を使用できません。「モデル」で対応している地域と言語を選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这台 Mac 上无法使用 %@。请在“模型”中选择支持的语言和地区。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "这台 iPhone 上无法使用 %@。请在 Glyvox 的“设置”→“语言”中选择其他语言。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "这台 Mac 上无法使用 %@。请在“模型”中选择支持的语言和地区。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這台 Mac 無法使用 %@。請在「模型」中選擇支援的語言與地區。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "這部 iPhone 無法使用 %@。請在 Glyvox 的「設定」→「語言」中選擇其他語言。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "這台 Mac 無法使用 %@。請在「模型」中選擇支援的語言與地區。"
+                }
+              }
+            }
           }
         }
       }
@@ -422,28 +746,94 @@
     },
     "%@ needs an explicit speech language. Choose a supported language on Models or select a model that detects the language automatically." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ needs to know which language you speak. Choose it in Glyvox Settings → Language, or choose a model that detects the language."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ needs an explicit speech language. Choose a supported language on Models or select a model that detects the language automatically."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ necesita un idioma de voz explícito. Elige un idioma compatible en Modelos o un modelo que detecte el idioma automáticamente."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ necesita saber qué idioma hablas. Elígelo en Ajustes de Glyvox → Idioma o elige un modelo que detecte el idioma."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ necesita un idioma de voz explícito. Elige un idioma compatible en Modelos o un modelo que detecte el idioma automáticamente."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ では音声の言語を指定する必要があります。「モデル」で対応している言語を選択するか、言語を自動検出するモデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ では話す言語を指定する必要があります。Glyvox の「設定」→「言語」で選択するか、言語を自動検出するモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ では音声の言語を指定する必要があります。「モデル」で対応している言語を選択するか、言語を自動検出するモデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 需要指定语音语言。请在“模型”中选择支持的语言，或选择能自动检测语言的模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ 需要知道你说的语言。请在 Glyvox 的“设置”→“语言”中选择，或选择能自动检测语言的模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ 需要指定语音语言。请在“模型”中选择支持的语言，或选择能自动检测语言的模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 需要指定語音語言。請在「模型」中選擇支援的語言，或選擇能自動偵測語言的模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ 需要知道你說的語言。請在 Glyvox 的「設定」→「語言」中選擇，或選擇能自動偵測語言的模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ 需要指定語音語言。請在「模型」中選擇支援的語言，或選擇能自動偵測語言的模型。"
+                }
+              }
+            }
           }
         }
       }
@@ -1528,56 +1918,188 @@
     },
     "Can’t reach the server. Check your connection, or the server address in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Can’t reach the server. Check your connection. If refinement uses your own server, check its address too."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Can’t reach the server. Check your connection, or the server address in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo conectar con el servidor. Revisa tu conexión o la dirección del servidor en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudo conectar con el servidor. Revisa tu conexión. Si el refinamiento usa tu propio servidor, revisa también su dirección."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudo conectar con el servidor. Revisa tu conexión o la dirección del servidor en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "サーバに接続できませんでした。接続、または「モデル」のサーバのアドレスを確認してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "サーバに接続できませんでした。接続を確認してください。整形に自分のサーバを使っている場合は、そのアドレスも確認してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "サーバに接続できませんでした。接続、または「モデル」のサーバのアドレスを確認してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法连接服务器。请检查网络连接，或“模型”中的服务器地址。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "无法连接服务器。请检查网络连接。如果润色使用你自己的服务器，也请检查它的地址。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "无法连接服务器。请检查网络连接，或“模型”中的服务器地址。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法連線到伺服器。請檢查網路連線，或「模型」中的伺服器位址。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法連線到伺服器。請檢查網路連線。如果潤稿使用你自己的伺服器，也請檢查它的位址。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法連線到伺服器。請檢查網路連線，或「模型」中的伺服器位址。"
+                }
+              }
+            }
           }
         }
       }
     },
     "Check the refinement base URL in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Check the server URL in Glyvox Settings → Refinement."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Check the refinement base URL in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revisa la URL base del refinamiento en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Revisa la URL del servidor en Ajustes de Glyvox → Refinamiento."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Revisa la URL base del refinamiento en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「モデル」で整形のベース URL を確認してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Glyvox の「設定」→「整形」でサーバの URL を確認してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "「モデル」で整形のベース URL を確認してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“模型”中检查润色的基础 URL。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在 Glyvox 的“设置”→“润色”中检查服务器 URL。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在“模型”中检查润色的基础 URL。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請在「模型」中檢查潤稿的基礎 URL。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在 Glyvox 的「設定」→「潤稿」中檢查伺服器 URL。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在「模型」中檢查潤稿的基礎 URL。"
+                }
+              }
+            }
           }
         }
       }
@@ -1920,28 +2442,94 @@
     },
     "No audio was received. Check the selected app, microphone and permissions." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No sound reached Glyvox. Check in the iPhone’s Settings app that Glyvox may use the microphone, then record again."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No audio was received. Check the selected app, microphone and permissions."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No llegó audio. Revisa la app seleccionada, el micrófono y los permisos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No llegó sonido a Glyvox. Comprueba en la app Ajustes del iPhone que Glyvox pueda usar el micrófono y vuelve a grabar."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No llegó audio. Revisa la app seleccionada, el micrófono y los permisos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声が届きませんでした。選択したアプリ、マイク、権限を確認してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Glyvox に音声が届きませんでした。iPhone の「設定」アプリで Glyvox がマイクを使用できることを確認してから、もう一度録音してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声が届きませんでした。選択したアプリ、マイク、権限を確認してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有收到任何音频。请检查所选的 App、麦克风和权限。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Glyvox 没有收到声音。请在 iPhone 的“设置”App 中确认 Glyvox 可以使用麦克风，然后重新录音。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "没有收到任何音频。请检查所选的 App、麦克风和权限。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沒有收到任何音訊。請檢查所選的 App、麥克風與權限。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Glyvox 沒有收到聲音。請在 iPhone 的「設定」App 中確認 Glyvox 可以使用麥克風，然後重新錄音。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "沒有收到任何音訊。請檢查所選的 App、麥克風與權限。"
+                }
+              }
+            }
           }
         }
       }
@@ -2201,84 +2789,282 @@
     },
     "Add a refinement API key in Models, or turn refinement Off." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add a refinement API key in Glyvox Settings → Refinement, or turn refinement Off."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add a refinement API key in Models, or turn refinement Off."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade una clave de API de refinamiento en Modelos o desactiva el refinamiento."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Añade una clave de API de refinamiento en Ajustes de Glyvox → Refinamiento o desactiva el refinamiento."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Añade una clave de API de refinamiento en Modelos o desactiva el refinamiento."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「モデル」で整形用の API キーを追加するか、整形をオフにしてください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Glyvox の「設定」→「整形」で整形用の API キーを追加するか、整形をオフにしてください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "「モデル」で整形用の API キーを追加するか、整形をオフにしてください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“模型”中添加润色 API 密钥，或关闭润色。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在 Glyvox 的“设置”→“润色”中添加润色 API 密钥，或关闭润色。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在“模型”中添加润色 API 密钥，或关闭润色。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請在「模型」中加入潤稿 API 金鑰，或關閉潤稿。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在 Glyvox 的「設定」→「潤稿」中加入潤稿 API 金鑰，或關閉潤稿。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在「模型」中加入潤稿 API 金鑰，或關閉潤稿。"
+                }
+              }
+            }
           }
         }
       }
     },
     "Add a speech API key in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add a speech API key in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add a speech API key in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade una clave de API de voz en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Añade una clave de API de voz en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Añade una clave de API de voz en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「モデル」で音声認識用の API キーを追加してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Glyvox の「設定」→「音声モデル」で音声認識用の API キーを追加してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "「モデル」で音声認識用の API キーを追加してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“模型”中添加语音 API 密钥。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在 Glyvox 的“设置”→“语音模型”中添加语音 API 密钥。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在“模型”中添加语音 API 密钥。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請在「模型」中加入語音 API 金鑰。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在 Glyvox 的「設定」→「語音模型」中加入語音 API 金鑰。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在「模型」中加入語音 API 金鑰。"
+                }
+              }
+            }
           }
         }
       }
     },
     "Add your %@ API key on the Models page." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add your %@ API key in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add your %@ API key on the Models page."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade tu clave de API de %@ en la página Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Añade tu clave de API de %@ en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Añade tu clave de API de %@ en la página Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「モデル」ページで %@ の API キーを追加してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Glyvox の「設定」→「音声モデル」で %@ の API キーを追加してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "「モデル」ページで %@ の API キーを追加してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“模型”页面添加你的 %@ API 密钥。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在 Glyvox 的“设置”→“语音模型”中添加你的 %@ API 密钥。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在“模型”页面添加你的 %@ API 密钥。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請在「模型」頁面加入你的 %@ API 金鑰。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在 Glyvox 的「設定」→「語音模型」中加入你的 %@ API 金鑰。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在「模型」頁面加入你的 %@ API 金鑰。"
+                }
+              }
+            }
           }
         }
       }
@@ -2397,28 +3183,94 @@
     },
     "Choose a refinement model in Models, or turn refinement Off." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Choose a refinement model in Glyvox Settings → Refinement, or turn refinement Off."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Choose a refinement model in Models, or turn refinement Off."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige un modelo de refinamiento en Modelos o desactiva el refinamiento."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Elige un modelo de refinamiento en Ajustes de Glyvox → Refinamiento o desactiva el refinamiento."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Elige un modelo de refinamiento en Modelos o desactiva el refinamiento."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「モデル」で整形モデルを選択するか、整形をオフにしてください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Glyvox の「設定」→「整形」で整形モデルを選択するか、整形をオフにしてください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "「モデル」で整形モデルを選択するか、整形をオフにしてください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“模型”中选择润色模型，或关闭润色。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在 Glyvox 的“设置”→“润色”中选择润色模型，或关闭润色。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在“模型”中选择润色模型，或关闭润色。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請在「模型」選擇潤稿模型，或關閉潤稿。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在 Glyvox 的「設定」→「潤稿」選擇潤稿模型，或關閉潤稿。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在「模型」選擇潤稿模型，或關閉潤稿。"
+                }
+              }
+            }
           }
         }
       }
@@ -2761,28 +3613,94 @@
     },
     "Allow microphone access in Settings." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Allow Glyvox to use the microphone in the iPhone’s Settings app."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Allow microphone access in Settings."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permite el acceso al micrófono en Ajustes."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Permite que Glyvox use el micrófono en la app Ajustes del iPhone."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Permite el acceso al micrófono en Ajustes."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「設定」でマイクへのアクセスを許可してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iPhone の「設定」アプリで、Glyvox のマイクの使用を許可してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "「設定」でマイクへのアクセスを許可してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“设置”中允许访问麦克风。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在 iPhone 的“设置”App 中允许 Glyvox 使用麦克风。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在“设置”中允许访问麦克风。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請在「設定」中允許取用麥克風。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在 iPhone 的「設定」App 中允許 Glyvox 使用麥克風。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在「設定」中允許取用麥克風。"
+                }
+              }
+            }
           }
         }
       }
@@ -2873,28 +3791,94 @@
     },
     "Apple Intelligence preparing · check System Settings" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence is still preparing. Check it in the iPhone’s Settings app."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence preparing · check System Settings"
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence se está preparando · revisa Ajustes del Sistema"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence aún se está preparando. Revísalo en la app Ajustes del iPhone."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence se está preparando · revisa Ajustes del Sistema"
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence を準備中 · システム設定を確認してください"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence を準備中です。iPhone の「設定」アプリで確認してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence を準備中 · システム設定を確認してください"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence 准备中 · 请检查“系统设置”"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence 仍在准备中。请在 iPhone 的“设置”App 中查看。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence 准备中 · 请检查“系统设置”"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence 準備中 · 請檢查「系統設定」"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence 仍在準備中。請在 iPhone 的「設定」App 中查看。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence 準備中 · 請檢查「系統設定」"
+                }
+              }
+            }
           }
         }
       }
@@ -3966,28 +4950,94 @@
     },
     "Check the speech endpoint in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Check the speech endpoint in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Check the speech endpoint in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revisa el endpoint de voz en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Revisa el endpoint de voz en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Revisa el endpoint de voz en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「モデル」で音声認識のエンドポイントを確認してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Glyvox の「設定」→「音声モデル」で音声認識のエンドポイントを確認してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "「モデル」で音声認識のエンドポイントを確認してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“模型”中检查语音端点。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在 Glyvox 的“设置”→“语音模型”中检查语音端点。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在“模型”中检查语音端点。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請在「模型」中檢查語音端點。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在 Glyvox 的「設定」→「語音模型」中檢查語音端點。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在「模型」中檢查語音端點。"
+                }
+              }
+            }
           }
         }
       }
@@ -4022,28 +5072,94 @@
     },
     "Choose Mandarin Chinese or Cantonese explicitly on Models instead of zh-HK." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Choose Mandarin Chinese or Cantonese in Glyvox Settings → Language instead of zh-HK."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Choose Mandarin Chinese or Cantonese explicitly on Models instead of zh-HK."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige explícitamente chino mandarín o cantonés en Modelos en lugar de zh-HK."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Elige chino mandarín o cantonés en Ajustes de Glyvox → Idioma en lugar de zh-HK."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Elige explícitamente chino mandarín o cantonés en Modelos en lugar de zh-HK."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "zh-HK ではなく、「モデル」で標準中国語か広東語を明示的に選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "zh-HK ではなく、Glyvox の「設定」→「言語」で標準中国語か広東語を選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "zh-HK ではなく、「モデル」で標準中国語か広東語を明示的に選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“模型”中明确选择普通话或粤语，而不是 zh-HK。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在 Glyvox 的“设置”→“语言”中选择普通话或粤语，而不是 zh-HK。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在“模型”中明确选择普通话或粤语，而不是 zh-HK。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請在「模型」中明確選擇華語或粵語，而非 zh-HK。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在 Glyvox 的「設定」→「語言」中選擇華語或粵語，而非 zh-HK。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在「模型」中明確選擇華語或粵語，而非 zh-HK。"
+                }
+              }
+            }
           }
         }
       }
@@ -4162,28 +5278,94 @@
     },
     "Choose a speech model in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Choose a speech model in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Choose a speech model in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige un modelo de voz en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Elige un modelo de voz en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Elige un modelo de voz en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「モデル」で音声モデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Glyvox の「設定」→「音声モデル」で音声モデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "「モデル」で音声モデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“模型”中选择语音模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在 Glyvox 的“设置”→“语音模型”中选择语音模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在“模型”中选择语音模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請在「模型」中選擇語音模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在 Glyvox 的「設定」→「語音模型」中選擇語音模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在「模型」中選擇語音模型。"
+                }
+              }
+            }
           }
         }
       }
@@ -5472,28 +6654,94 @@
     },
     "Enable Apple Intelligence in System Settings." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Turn on Apple Intelligence in the iPhone’s Settings app."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Enable Apple Intelligence in System Settings."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activa Apple Intelligence en Ajustes del Sistema."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Activa Apple Intelligence en la app Ajustes del iPhone."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Activa Apple Intelligence en Ajustes del Sistema."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "システム設定で Apple Intelligence をオンにしてください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iPhone の「設定」アプリで Apple Intelligence をオンにしてください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "システム設定で Apple Intelligence をオンにしてください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“系统设置”中启用 Apple 智能（Apple Intelligence）。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在 iPhone 的“设置”App 中打开 Apple 智能（Apple Intelligence）。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在“系统设置”中启用 Apple 智能（Apple Intelligence）。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請在「系統設定」中啟用 Apple Intelligence。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在 iPhone 的「設定」App 中開啟 Apple Intelligence。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在「系統設定」中啟用 Apple Intelligence。"
+                }
+              }
+            }
           }
         }
       }
@@ -6170,34 +7418,6 @@
         }
       }
     },
-    "History could not save this dictation: %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El historial no pudo guardar este dictado: %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "履歴にこの音声入力を保存できませんでした：%@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "历史记录无法保存此次听写：%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "記錄無法儲存這次聽寫：%@"
-          }
-        }
-      }
-    },
     "History storage is unavailable. Check available disk space and reopen Glyvox." : {
       "localizations" : {
         "es" : {
@@ -6564,28 +7784,94 @@
     },
     "Install the speech model in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Download the speech model in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Install the speech model in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Instala el modelo de voz en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Descarga el modelo de voz en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Instala el modelo de voz en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「モデル」で音声モデルをインストールしてください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Glyvox の「設定」→「音声モデル」で音声モデルをダウンロードしてください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "「モデル」で音声モデルをインストールしてください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“模型”中安装语音模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在 Glyvox 的“设置”→“语音模型”中下载语音模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请在“模型”中安装语音模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請在「模型」中安裝語音模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在 Glyvox 的「設定」→「語音模型」中下載語音模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請在「模型」中安裝語音模型。"
+                }
+              }
+            }
           }
         }
       }
@@ -6900,28 +8186,94 @@
     },
     "Refinement took too long. Try again or choose a faster model in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Refinement took too long. Try again or choose a faster model in Glyvox Settings → Refinement."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Refinement took too long. Try again or choose a faster model in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El refinamiento tardó demasiado. Vuelve a intentarlo o elige un modelo más rápido en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El refinamiento tardó demasiado. Vuelve a intentarlo o elige un modelo más rápido en Ajustes de Glyvox → Refinamiento."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El refinamiento tardó demasiado. Vuelve a intentarlo o elige un modelo más rápido en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整形に時間がかかりすぎました。もう一度試すか、「モデル」でより速いモデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "整形に時間がかかりすぎました。もう一度試すか、Glyvox の「設定」→「整形」でより速いモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "整形に時間がかかりすぎました。もう一度試すか、「モデル」でより速いモデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "润色时间过长。请重试，或在“模型”中选择更快的模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "润色时间过长。请重试，或在 Glyvox 的“设置”→“润色”中选择更快的模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "润色时间过长。请重试，或在“模型”中选择更快的模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "潤稿時間過長。請再試一次，或在「模型」中選擇更快的模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "潤稿時間過長。請再試一次，或在 Glyvox 的「設定」→「潤稿」中選擇更快的模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "潤稿時間過長。請再試一次，或在「模型」中選擇更快的模型。"
+                }
+              }
+            }
           }
         }
       }
@@ -8477,28 +9829,94 @@
     },
     "No speech regions were identified. Choose Without Speakers to transcribe the full recording." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No speakers could be told apart. Turn off Identify speakers, then transcribe again."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No speech regions were identified. Choose Without Speakers to transcribe the full recording."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se identificaron regiones de voz. Elige “Sin hablantes” para transcribir toda la grabación."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudo distinguir a los hablantes. Desactiva “Identificar hablantes” y vuelve a transcribir."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se identificaron regiones de voz. Elige “Sin hablantes” para transcribir toda la grabación."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "発話の区間を識別できませんでした。録音全体を文字起こしするには「話者なし」を選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "話者を区別できませんでした。「話者を識別」をオフにしてから、もう一度文字起こししてください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "発話の区間を識別できませんでした。録音全体を文字起こしするには「話者なし」を選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未识别到语音片段。请选择“不识别发言人”以转录整段录音。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "无法区分说话人。请关闭“识别说话人”，然后重新转录。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "未识别到语音片段。请选择“不识别发言人”以转录整段录音。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未辨識到語音片段。請選擇「不辨識講者」以轉錄整段錄音。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法區分說話者。請關閉「辨識說話者」，然後重新轉錄。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "未辨識到語音片段。請選擇「不辨識講者」以轉錄整段錄音。"
+                }
+              }
+            }
           }
         }
       }
@@ -9997,28 +11415,94 @@
     },
     "Recording stopped because disk space is low. Free space, then recover the saved audio from Transcribe." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your iPhone is almost out of storage. Free up space, then record again."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Recording stopped because disk space is low. Free space, then recover the saved audio from Transcribe."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La grabación se detuvo por falta de espacio en disco. Libera espacio y recupera el audio guardado desde Transcribir."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Al iPhone casi no le queda espacio. Libera espacio y vuelve a grabar."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "La grabación se detuvo por falta de espacio en disco. Libera espacio y recupera el audio guardado desde Transcribir."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ディスクの空き容量が不足しているため録音を停止しました。空き容量を確保してから、「文字起こし」で保存された音声を復元してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iPhone の空き容量がほとんどありません。空き容量を確保してから、もう一度録音してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "ディスクの空き容量が不足しているため録音を停止しました。空き容量を確保してから、「文字起こし」で保存された音声を復元してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "由于磁盘空间不足，录音已停止。请释放空间，然后从“转录”中恢复已保存的音频。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iPhone 的存储空间快用完了。请释放空间，然后重新录音。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "由于磁盘空间不足，录音已停止。请释放空间，然后从“转录”中恢复已保存的音频。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "因磁碟空間不足，錄音已停止。請釋放空間，然後從「轉錄」中復原已儲存的音訊。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iPhone 的儲存空間快用完了。請釋放空間，然後重新錄音。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "因磁碟空間不足，錄音已停止。請釋放空間，然後從「轉錄」中復原已儲存的音訊。"
+                }
+              }
+            }
           }
         }
       }
@@ -10165,28 +11649,94 @@
     },
     "Refinement key locked. Use Allow Access in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your refinement API key can’t be read right now. Unlock your iPhone, then try again."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Refinement key locked. Use Allow Access in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clave de refinamiento bloqueada. Usa “Permitir acceso” en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ahora no se puede leer tu clave de API de refinamiento. Desbloquea el iPhone y vuelve a intentarlo."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Clave de refinamiento bloqueada. Usa “Permitir acceso” en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整形用のキーがロックされています。「モデル」で「アクセスを許可」を使用してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "整形用の API キーを今は読み取れません。iPhone のロックを解除してから、もう一度試してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "整形用のキーがロックされています。「モデル」で「アクセスを許可」を使用してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "润色密钥已锁定。请在“模型”中使用“允许访问”。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "现在无法读取润色 API 密钥。请解锁 iPhone，然后再试一次。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "润色密钥已锁定。请在“模型”中使用“允许访问”。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "潤稿金鑰已鎖定。請在「模型」中使用「允許存取」。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "現在無法讀取潤稿 API 金鑰。請解鎖 iPhone，然後再試一次。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "潤稿金鑰已鎖定。請在「模型」中使用「允許存取」。"
+                }
+              }
+            }
           }
         }
       }
@@ -11579,84 +13129,282 @@
     },
     "Speech key locked. Use Allow Access in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your speech API key can’t be read right now. Unlock your iPhone, then try again."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Speech key locked. Use Allow Access in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clave de voz bloqueada. Usa “Permitir acceso” en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ahora no se puede leer tu clave de API de voz. Desbloquea el iPhone y vuelve a intentarlo."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Clave de voz bloqueada. Usa “Permitir acceso” en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声認識用のキーがロックされています。「モデル」で「アクセスを許可」を使用してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声認識用の API キーを今は読み取れません。iPhone のロックを解除してから、もう一度試してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声認識用のキーがロックされています。「モデル」で「アクセスを許可」を使用してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "语音密钥已锁定。请在“模型”中使用“允许访问”。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "现在无法读取语音 API 密钥。请解锁 iPhone，然后再试一次。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "语音密钥已锁定。请在“模型”中使用“允许访问”。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語音金鑰已鎖定。請在「模型」中使用「允許存取」。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "現在無法讀取語音 API 金鑰。請解鎖 iPhone，然後再試一次。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語音金鑰已鎖定。請在「模型」中使用「允許存取」。"
+                }
+              }
+            }
           }
         }
       }
     },
     "Speech model is not downloaded. Download it on the Models page." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The speech model isn’t downloaded. Download it in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Speech model is not downloaded. Download it on the Models page."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El modelo de voz no está descargado. Descárgalo en la página Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El modelo de voz no está descargado. Descárgalo en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El modelo de voz no está descargado. Descárgalo en la página Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声モデルがダウンロードされていません。「モデル」ページでダウンロードしてください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声モデルがダウンロードされていません。Glyvox の「設定」→「音声モデル」でダウンロードしてください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声モデルがダウンロードされていません。「モデル」ページでダウンロードしてください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "语音模型尚未下载。请在“模型”页面下载。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "语音模型尚未下载。请在 Glyvox 的“设置”→“语音模型”中下载。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "语音模型尚未下载。请在“模型”页面下载。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語音模型尚未下載。請在「模型」頁面下載。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語音模型尚未下載。請在 Glyvox 的「設定」→「語音模型」中下載。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語音模型尚未下載。請在「模型」頁面下載。"
+                }
+              }
+            }
           }
         }
       }
     },
     "Speech model loading took too long. Try again or choose another model in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Speech model loading took too long. Try again or choose another model in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Speech model loading took too long. Try again or choose another model in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La carga del modelo de voz tardó demasiado. Vuelve a intentarlo o elige otro modelo en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "La carga del modelo de voz tardó demasiado. Vuelve a intentarlo o elige otro modelo en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "La carga del modelo de voz tardó demasiado. Vuelve a intentarlo o elige otro modelo en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声モデルの読み込みに時間がかかりすぎました。もう一度試すか、「モデル」で別のモデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声モデルの読み込みに時間がかかりすぎました。もう一度試すか、Glyvox の「設定」→「音声モデル」で別のモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声モデルの読み込みに時間がかかりすぎました。もう一度試すか、「モデル」で別のモデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "语音模型加载时间过长。请再试一次，或在“模型”中选择其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "语音模型加载时间过长。请再试一次，或在 Glyvox 的“设置”→“语音模型”中选择其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "语音模型加载时间过长。请再试一次，或在“模型”中选择其他模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語音模型載入時間過長。請再試一次，或在「模型」中選擇其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語音模型載入時間過長。請再試一次，或在 Glyvox 的「設定」→「語音模型」中選擇其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語音模型載入時間過長。請再試一次，或在「模型」中選擇其他模型。"
+                }
+              }
+            }
           }
         }
       }
@@ -12228,28 +13976,94 @@
     },
     "The audio device's timing changed, so recording stopped. What was recorded is saved in Transcribe." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The microphone sent audio Glyvox couldn’t use. Record again."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The audio device's timing changed, so recording stopped. What was recorded is saved in Transcribe."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambió el reloj del dispositivo de audio y la grabación se detuvo. Lo grabado está guardado en Transcribir."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El micrófono envió audio que Glyvox no pudo usar. Vuelve a grabar."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cambió el reloj del dispositivo de audio y la grabación se detuvo. Lo grabado está guardado en Transcribir."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声デバイスの時刻の基準が変わったため、録音を停止しました。それまでの録音は「文字起こし」に保存されています。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "マイクから届いた音声を使用できませんでした。もう一度録音してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声デバイスの時刻の基準が変わったため、録音を停止しました。それまでの録音は「文字起こし」に保存されています。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音频设备的时间基准发生了变化，录音已停止。已录下的部分保存在“转录”中。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "麦克风传来的音频无法使用。请重新录音。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音频设备的时间基准发生了变化，录音已停止。已录下的部分保存在“转录”中。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音訊裝置的時間基準改變了，錄音已停止。已錄下的部分保存在「轉錄」中。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "麥克風傳來的音訊無法使用。請重新錄音。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音訊裝置的時間基準改變了，錄音已停止。已錄下的部分保存在「轉錄」中。"
+                }
+              }
+            }
           }
         }
       }
@@ -12340,56 +14154,188 @@
     },
     "The model didn’t finish transcribing this recording. Choose another model in Models, then retry." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The model didn’t finish transcribing this recording. Choose another model in Glyvox Settings → Speech model, then try again."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The model didn’t finish transcribing this recording. Choose another model in Models, then retry."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El modelo no terminó de transcribir esta grabación. Elige otro modelo en Modelos y vuelve a intentarlo."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El modelo no terminó de transcribir esta grabación. Elige otro modelo en Ajustes de Glyvox → Modelo de voz y vuelve a intentarlo."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El modelo no terminó de transcribir esta grabación. Elige otro modelo en Modelos y vuelve a intentarlo."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "モデルがこの録音の文字起こしを最後まで完了できませんでした。「モデル」で別のモデルを選択してから、再試行してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "モデルがこの録音の文字起こしを最後まで完了できませんでした。Glyvox の「設定」→「音声モデル」で別のモデルを選択してから、もう一度試してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "モデルがこの録音の文字起こしを最後まで完了できませんでした。「モデル」で別のモデルを選択してから、再試行してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "模型没有完成这段录音的转录。请在“模型”中选择其他模型，然后重试。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "模型没有完成这段录音的转录。请在 Glyvox 的“设置”→“语音模型”中选择其他模型，然后再试一次。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "模型没有完成这段录音的转录。请在“模型”中选择其他模型，然后重试。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "模型沒有完成這段錄音的轉錄。請在「模型」中選擇其他模型，然後重試。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "模型沒有完成這段錄音的轉錄。請在 Glyvox 的「設定」→「語音模型」中選擇其他模型，然後再試一次。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "模型沒有完成這段錄音的轉錄。請在「模型」中選擇其他模型，然後重試。"
+                }
+              }
+            }
           }
         }
       }
     },
     "The model couldn’t run. Try again or choose another model in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The model couldn’t run. Try again or choose another model in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The model couldn’t run. Try again or choose another model in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo ejecutar el modelo. Vuelve a intentarlo o elige otro modelo en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudo ejecutar el modelo. Vuelve a intentarlo o elige otro modelo en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudo ejecutar el modelo. Vuelve a intentarlo o elige otro modelo en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "モデルを実行できませんでした。もう一度試すか、「モデル」で別のモデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "モデルを実行できませんでした。もう一度試すか、Glyvox の「設定」→「音声モデル」で別のモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "モデルを実行できませんでした。もう一度試すか、「モデル」で別のモデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法运行模型。请再试一次，或在“模型”中选择其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "无法运行模型。请再试一次，或在 Glyvox 的“设置”→“语音模型”中选择其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "无法运行模型。请再试一次，或在“模型”中选择其他模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法執行模型。請再試一次，或在「模型」中選擇其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法執行模型。請再試一次，或在 Glyvox 的「設定」→「語音模型」中選擇其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法執行模型。請再試一次，或在「模型」中選擇其他模型。"
+                }
+              }
+            }
           }
         }
       }
@@ -12592,28 +14538,94 @@
     },
     "The microphone could not start (audio error %@). Try again." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The microphone isn’t available. A call or another app may be using it. Try again. (audio error %@)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The microphone could not start (audio error %@). Try again."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo iniciar el micrófono (error de audio %@). Inténtalo de nuevo."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El micrófono no está disponible. Puede que lo esté usando una llamada u otra app. Inténtalo de nuevo. (error de audio %@)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudo iniciar el micrófono (error de audio %@). Inténtalo de nuevo."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "マイクを開始できませんでした（オーディオエラー %@）。もう一度お試しください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "マイクを使用できません。通話中か、ほかのアプリが使用している可能性があります。もう一度お試しください。（オーディオエラー %@）"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "マイクを開始できませんでした（オーディオエラー %@）。もう一度お試しください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法启动麦克风（音频错误 %@）。请重试。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "麦克风目前无法使用。可能正在通话，或有其他 App 在使用。请重试。（音频错误 %@）"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "无法启动麦克风（音频错误 %@）。请重试。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法啟動麥克風（音訊錯誤 %@）。請再試一次。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "麥克風目前無法使用。可能正在通話，或有其他 App 在使用。請再試一次。（音訊錯誤 %@）"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法啟動麥克風（音訊錯誤 %@）。請再試一次。"
+                }
+              }
+            }
           }
         }
       }
@@ -12648,28 +14660,94 @@
     },
     "The microphone's audio format is unavailable. Reconnect it or choose another microphone." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The microphone sent no usable audio format. Disconnect any headset or external microphone, then try again."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The microphone's audio format is unavailable. Reconnect it or choose another microphone."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El formato de audio del micrófono no está disponible. Vuelve a conectarlo o elige otro micrófono."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El micrófono no ofreció un formato de audio válido. Desconecta los auriculares o el micrófono externo y vuelve a intentarlo."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El formato de audio del micrófono no está disponible. Vuelve a conectarlo o elige otro micrófono."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "マイクの音声形式を取得できません。再接続するか、別のマイクを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "マイクから使用できる音声形式を取得できませんでした。ヘッドセットや外部マイクを外してから、もう一度試してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "マイクの音声形式を取得できません。再接続するか、別のマイクを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法获取麦克风的音频格式。请重新连接，或选择其他麦克风。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "麦克风没有提供可用的音频格式。请断开耳机或外接麦克风，然后再试一次。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "无法获取麦克风的音频格式。请重新连接，或选择其他麦克风。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法取得麥克風的音訊格式。請重新連接，或選擇其他麥克風。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "麥克風沒有提供可用的音訊格式。請中斷連接耳機或外接麥克風，然後再試一次。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法取得麥克風的音訊格式。請重新連接，或選擇其他麥克風。"
+                }
+              }
+            }
           }
         }
       }
@@ -12816,28 +14894,94 @@
     },
     "The provider doesn’t offer the model %@. Choose another refinement model in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The provider doesn’t offer the model %@. Choose another refinement model in Glyvox Settings → Refinement."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The provider doesn’t offer the model %@. Choose another refinement model in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proveedor no ofrece el modelo %@. Elige otro modelo de refinamiento en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor no ofrece el modelo %@. Elige otro modelo de refinamiento en Ajustes de Glyvox → Refinamiento."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor no ofrece el modelo %@. Elige otro modelo de refinamiento en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プロバイダはモデル「%@」を提供していません。「モデル」で別の整形モデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "プロバイダはモデル「%@」を提供していません。Glyvox の「設定」→「整形」で別の整形モデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "プロバイダはモデル「%@」を提供していません。「モデル」で別の整形モデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "提供商没有提供“%@”这个模型。请在“模型”中选择其他润色模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "提供商没有提供“%@”这个模型。请在 Glyvox 的“设置”→“润色”中选择其他润色模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "提供商没有提供“%@”这个模型。请在“模型”中选择其他润色模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "供應商沒有提供「%@」這個模型。請在「模型」選擇其他潤稿模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "供應商沒有提供「%@」這個模型。請在 Glyvox 的「設定」→「潤稿」選擇其他潤稿模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "供應商沒有提供「%@」這個模型。請在「模型」選擇其他潤稿模型。"
+                }
+              }
+            }
           }
         }
       }
@@ -12928,56 +15072,188 @@
     },
     "The recording could not be saved. Check disk access, then recover it from Transcribe." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The audio could not be written. Check that your iPhone has free storage, then record again."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The recording could not be saved. Check disk access, then recover it from Transcribe."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo guardar la grabación. Revisa el acceso al disco y recupérala desde Transcribir."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudo escribir el audio. Comprueba que el iPhone tenga espacio libre y vuelve a grabar."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudo guardar la grabación. Revisa el acceso al disco y recupérala desde Transcribir."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "録音を保存できませんでした。ディスクへのアクセスを確認してから、「文字起こし」で復元してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声を書き込めませんでした。iPhone の空き容量を確認してから、もう一度録音してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "録音を保存できませんでした。ディスクへのアクセスを確認してから、「文字起こし」で復元してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法保存录音。请检查磁盘访问权限，然后从“转录”中恢复。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "无法写入音频。请确认 iPhone 有可用空间，然后重新录音。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "无法保存录音。请检查磁盘访问权限，然后从“转录”中恢复。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法儲存錄音。請檢查磁碟存取權限，然後從「轉錄」中復原。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法寫入音訊。請確認 iPhone 有可用空間，然後重新錄音。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法儲存錄音。請檢查磁碟存取權限，然後從「轉錄」中復原。"
+                }
+              }
+            }
           }
         }
       }
     },
     "The recording is too large for this speech provider. Choose another model in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The recording is too large for this speech provider. Choose another model in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The recording is too large for this speech provider. Choose another model in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La grabación es demasiado grande para este proveedor de voz. Elige otro modelo en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "La grabación es demasiado grande para este proveedor de voz. Elige otro modelo en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "La grabación es demasiado grande para este proveedor de voz. Elige otro modelo en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この音声認識プロバイダには録音が大きすぎます。「モデル」で別のモデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "この音声認識プロバイダには録音が大きすぎます。Glyvox の「設定」→「音声モデル」で別のモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "この音声認識プロバイダには録音が大きすぎます。「モデル」で別のモデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "录音太大，这个语音提供商无法接收。请在“模型”中选择其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "录音太大，这个语音提供商无法接收。请在 Glyvox 的“设置”→“语音模型”中选择其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "录音太大，这个语音提供商无法接收。请在“模型”中选择其他模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "錄音太大，這個語音供應商無法接收。請在「模型」中選擇其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "錄音太大，這個語音供應商無法接收。請在 Glyvox 的「設定」→「語音模型」中選擇其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "錄音太大，這個語音供應商無法接收。請在「模型」中選擇其他模型。"
+                }
+              }
+            }
           }
         }
       }
@@ -13040,84 +15316,282 @@
     },
     "The refinement provider isn’t available right now. Try again later, or choose another model in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The refinement provider isn’t available right now. Try again later, or choose another model in Glyvox Settings → Refinement."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The refinement provider isn’t available right now. Try again later, or choose another model in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proveedor de refinamiento no está disponible en este momento. Vuelve a intentarlo más tarde o elige otro modelo en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de refinamiento no está disponible en este momento. Vuelve a intentarlo más tarde o elige otro modelo en Ajustes de Glyvox → Refinamiento."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de refinamiento no está disponible en este momento. Vuelve a intentarlo más tarde o elige otro modelo en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整形プロバイダを現在利用できません。しばらくしてからもう一度試すか、「モデル」で別のモデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "整形プロバイダを現在利用できません。しばらくしてからもう一度試すか、Glyvox の「設定」→「整形」で別のモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "整形プロバイダを現在利用できません。しばらくしてからもう一度試すか、「モデル」で別のモデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "润色提供商目前无法使用。请稍后重试，或在“模型”中选择其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "润色提供商目前无法使用。请稍后重试，或在 Glyvox 的“设置”→“润色”中选择其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "润色提供商目前无法使用。请稍后重试，或在“模型”中选择其他模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "潤稿供應商目前無法使用。請稍後再試，或在「模型」中選擇其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "潤稿供應商目前無法使用。請稍後再試，或在 Glyvox 的「設定」→「潤稿」中選擇其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "潤稿供應商目前無法使用。請稍後再試，或在「模型」中選擇其他模型。"
+                }
+              }
+            }
           }
         }
       }
     },
     "The refinement provider rejected the request. Choose another refinement model in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The refinement provider rejected the request. Choose another refinement model in Glyvox Settings → Refinement."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The refinement provider rejected the request. Choose another refinement model in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proveedor de refinamiento rechazó la solicitud. Elige otro modelo de refinamiento en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de refinamiento rechazó la solicitud. Elige otro modelo de refinamiento en Ajustes de Glyvox → Refinamiento."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de refinamiento rechazó la solicitud. Elige otro modelo de refinamiento en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整形プロバイダがリクエストを拒否しました。「モデル」で別の整形モデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "整形プロバイダがリクエストを拒否しました。Glyvox の「設定」→「整形」で別の整形モデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "整形プロバイダがリクエストを拒否しました。「モデル」で別の整形モデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "润色提供商拒绝了请求。请在“模型”中选择其他润色模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "润色提供商拒绝了请求。请在 Glyvox 的“设置”→“润色”中选择其他润色模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "润色提供商拒绝了请求。请在“模型”中选择其他润色模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "潤稿供應商拒絕了要求。請在「模型」中選擇其他潤稿模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "潤稿供應商拒絕了要求。請在 Glyvox 的「設定」→「潤稿」中選擇其他潤稿模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "潤稿供應商拒絕了要求。請在「模型」中選擇其他潤稿模型。"
+                }
+              }
+            }
           }
         }
       }
     },
     "The refinement provider rejected your key or sign-in. Check it in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The refinement provider rejected your API key. Check it in Glyvox Settings → Refinement."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The refinement provider rejected your key or sign-in. Check it in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proveedor de refinamiento rechazó tu clave o tu inicio de sesión. Revísalo en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de refinamiento rechazó tu clave de API. Revísala en Ajustes de Glyvox → Refinamiento."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de refinamiento rechazó tu clave o tu inicio de sesión. Revísalo en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整形プロバイダがキーまたはログインを拒否しました。「モデル」で確認してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "整形プロバイダが API キーを拒否しました。Glyvox の「設定」→「整形」で確認してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "整形プロバイダがキーまたはログインを拒否しました。「モデル」で確認してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "润色提供商拒绝了你的密钥或登录。请在“模型”中检查。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "润色提供商拒绝了你的 API 密钥。请在 Glyvox 的“设置”→“润色”中检查。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "润色提供商拒绝了你的密钥或登录。请在“模型”中检查。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "潤稿供應商拒絕了你的金鑰或登入。請在「模型」中檢查。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "潤稿供應商拒絕了你的 API 金鑰。請在 Glyvox 的「設定」→「潤稿」中檢查。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "潤稿供應商拒絕了你的金鑰或登入。請在「模型」中檢查。"
+                }
+              }
+            }
           }
         }
       }
@@ -13152,56 +15626,188 @@
     },
     "The refinement provider returned an unexpected response. Try again or choose another model in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The refinement provider returned an unexpected response. Try again or choose another model in Glyvox Settings → Refinement."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The refinement provider returned an unexpected response. Try again or choose another model in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proveedor de refinamiento devolvió una respuesta inesperada. Vuelve a intentarlo o elige otro modelo en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de refinamiento devolvió una respuesta inesperada. Vuelve a intentarlo o elige otro modelo en Ajustes de Glyvox → Refinamiento."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de refinamiento devolvió una respuesta inesperada. Vuelve a intentarlo o elige otro modelo en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整形プロバイダが予期しない応答を返しました。もう一度試すか、「モデル」で別のモデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "整形プロバイダが予期しない応答を返しました。もう一度試すか、Glyvox の「設定」→「整形」で別のモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "整形プロバイダが予期しない応答を返しました。もう一度試すか、「モデル」で別のモデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "润色提供商返回了意外的响应。请重试，或在“模型”中选择其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "润色提供商返回了意外的响应。请重试，或在 Glyvox 的“设置”→“润色”中选择其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "润色提供商返回了意外的响应。请重试，或在“模型”中选择其他模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "潤稿供應商回傳了非預期的回應。請再試一次，或在「模型」中選擇其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "潤稿供應商回傳了非預期的回應。請再試一次，或在 Glyvox 的「設定」→「潤稿」中選擇其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "潤稿供應商回傳了非預期的回應。請再試一次，或在「模型」中選擇其他模型。"
+                }
+              }
+            }
           }
         }
       }
     },
     "The refinement provider returned empty text. Try again or choose another model in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The refinement provider returned empty text. Try again or choose another model in Glyvox Settings → Refinement."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The refinement provider returned empty text. Try again or choose another model in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proveedor de refinamiento devolvió un texto vacío. Vuelve a intentarlo o elige otro modelo en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de refinamiento devolvió un texto vacío. Vuelve a intentarlo o elige otro modelo en Ajustes de Glyvox → Refinamiento."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de refinamiento devolvió un texto vacío. Vuelve a intentarlo o elige otro modelo en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整形プロバイダが空のテキストを返しました。もう一度試すか、「モデル」で別のモデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "整形プロバイダが空のテキストを返しました。もう一度試すか、Glyvox の「設定」→「整形」で別のモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "整形プロバイダが空のテキストを返しました。もう一度試すか、「モデル」で別のモデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "润色提供商返回了空白文本。请重试，或在“模型”中选择其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "润色提供商返回了空白文本。请重试，或在 Glyvox 的“设置”→“润色”中选择其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "润色提供商返回了空白文本。请重试，或在“模型”中选择其他模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "潤稿供應商回傳了空白文字。請再試一次，或在「模型」中選擇其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "潤稿供應商回傳了空白文字。請再試一次，或在 Glyvox 的「設定」→「潤稿」中選擇其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "潤稿供應商回傳了空白文字。請再試一次，或在「模型」中選擇其他模型。"
+                }
+              }
+            }
           }
         }
       }
@@ -13404,168 +16010,564 @@
     },
     "The speech provider couldn’t process the recording. Try again or choose another model in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The speech provider couldn’t process the recording. Try again or choose another model in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The speech provider couldn’t process the recording. Try again or choose another model in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proveedor de voz no pudo procesar la grabación. Vuelve a intentarlo o elige otro modelo en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de voz no pudo procesar la grabación. Vuelve a intentarlo o elige otro modelo en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de voz no pudo procesar la grabación. Vuelve a intentarlo o elige otro modelo en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声認識プロバイダが録音を処理できませんでした。もう一度試すか、「モデル」で別のモデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声認識プロバイダが録音を処理できませんでした。もう一度試すか、Glyvox の「設定」→「音声モデル」で別のモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声認識プロバイダが録音を処理できませんでした。もう一度試すか、「モデル」で別のモデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "语音提供商无法处理这段录音。请重试，或在“模型”中选择其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "语音提供商无法处理这段录音。请重试，或在 Glyvox 的“设置”→“语音模型”中选择其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "语音提供商无法处理这段录音。请重试，或在“模型”中选择其他模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語音供應商無法處理這段錄音。請再試一次，或在「模型」中選擇其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語音供應商無法處理這段錄音。請再試一次，或在 Glyvox 的「設定」→「語音模型」中選擇其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語音供應商無法處理這段錄音。請再試一次，或在「模型」中選擇其他模型。"
+                }
+              }
+            }
           }
         }
       }
     },
     "The speech provider isn’t available right now. Try again later, or choose another model in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The speech provider isn’t available right now. Try again later, or choose another model in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The speech provider isn’t available right now. Try again later, or choose another model in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proveedor de voz no está disponible en este momento. Vuelve a intentarlo más tarde o elige otro modelo en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de voz no está disponible en este momento. Vuelve a intentarlo más tarde o elige otro modelo en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de voz no está disponible en este momento. Vuelve a intentarlo más tarde o elige otro modelo en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声認識プロバイダを現在利用できません。しばらくしてからもう一度試すか、「モデル」で別のモデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声認識プロバイダを現在利用できません。しばらくしてからもう一度試すか、Glyvox の「設定」→「音声モデル」で別のモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声認識プロバイダを現在利用できません。しばらくしてからもう一度試すか、「モデル」で別のモデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "语音提供商目前无法使用。请稍后重试，或在“模型”中选择其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "语音提供商目前无法使用。请稍后重试，或在 Glyvox 的“设置”→“语音模型”中选择其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "语音提供商目前无法使用。请稍后重试，或在“模型”中选择其他模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語音供應商目前無法使用。請稍後再試，或在「模型」中選擇其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語音供應商目前無法使用。請稍後再試，或在 Glyvox 的「設定」→「語音模型」中選擇其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語音供應商目前無法使用。請稍後再試，或在「模型」中選擇其他模型。"
+                }
+              }
+            }
           }
         }
       }
     },
     "The speech provider refused access. Check the API key’s permissions, or choose another model in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The speech provider refused access. Check the API key’s permissions, or choose another model in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The speech provider refused access. Check the API key’s permissions, or choose another model in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proveedor de voz denegó el acceso. Revisa los permisos de la clave de API o elige otro modelo en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de voz denegó el acceso. Revisa los permisos de la clave de API o elige otro modelo en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de voz denegó el acceso. Revisa los permisos de la clave de API o elige otro modelo en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声認識プロバイダがアクセスを拒否しました。API キーの権限を確認するか、「モデル」で別のモデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声認識プロバイダがアクセスを拒否しました。API キーの権限を確認するか、Glyvox の「設定」→「音声モデル」で別のモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声認識プロバイダがアクセスを拒否しました。API キーの権限を確認するか、「モデル」で別のモデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "语音提供商拒绝访问。请检查 API 密钥的权限，或在“模型”中选择其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "语音提供商拒绝访问。请检查 API 密钥的权限，或在 Glyvox 的“设置”→“语音模型”中选择其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "语音提供商拒绝访问。请检查 API 密钥的权限，或在“模型”中选择其他模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語音供應商拒絕存取。請檢查 API 金鑰的權限，或在「模型」中選擇其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語音供應商拒絕存取。請檢查 API 金鑰的權限，或在 Glyvox 的「設定」→「語音模型」中選擇其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語音供應商拒絕存取。請檢查 API 金鑰的權限，或在「模型」中選擇其他模型。"
+                }
+              }
+            }
           }
         }
       }
     },
     "The speech provider rejected the API key. Check it in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The speech provider rejected the API key. Check it in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The speech provider rejected the API key. Check it in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proveedor de voz rechazó la clave de API. Revísala en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de voz rechazó la clave de API. Revísala en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de voz rechazó la clave de API. Revísala en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声認識プロバイダが API キーを拒否しました。「モデル」で確認してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声認識プロバイダが API キーを拒否しました。Glyvox の「設定」→「音声モデル」で確認してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声認識プロバイダが API キーを拒否しました。「モデル」で確認してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "语音提供商拒绝了 API 密钥。请在“模型”中检查。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "语音提供商拒绝了 API 密钥。请在 Glyvox 的“设置”→“语音模型”中检查。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "语音提供商拒绝了 API 密钥。请在“模型”中检查。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語音供應商拒絕了 API 金鑰。請在「模型」中檢查。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語音供應商拒絕了 API 金鑰。請在 Glyvox 的「設定」→「語音模型」中檢查。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語音供應商拒絕了 API 金鑰。請在「模型」中檢查。"
+                }
+              }
+            }
           }
         }
       }
     },
     "The speech provider returned an unexpected response. Try again or choose another model in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The speech provider returned an unexpected response. Try again or choose another model in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The speech provider returned an unexpected response. Try again or choose another model in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proveedor de voz devolvió una respuesta inesperada. Vuelve a intentarlo o elige otro modelo en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de voz devolvió una respuesta inesperada. Vuelve a intentarlo o elige otro modelo en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de voz devolvió una respuesta inesperada. Vuelve a intentarlo o elige otro modelo en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声認識プロバイダが予期しない応答を返しました。もう一度試すか、「モデル」で別のモデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声認識プロバイダが予期しない応答を返しました。もう一度試すか、Glyvox の「設定」→「音声モデル」で別のモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声認識プロバイダが予期しない応答を返しました。もう一度試すか、「モデル」で別のモデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "语音提供商返回了意外的响应。请重试，或在“模型”中选择其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "语音提供商返回了意外的响应。请重试，或在 Glyvox 的“设置”→“语音模型”中选择其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "语音提供商返回了意外的响应。请重试，或在“模型”中选择其他模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語音供應商回傳了非預期的回應。請再試一次，或在「模型」中選擇其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語音供應商回傳了非預期的回應。請再試一次，或在 Glyvox 的「設定」→「語音模型」中選擇其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語音供應商回傳了非預期的回應。請再試一次，或在「模型」中選擇其他模型。"
+                }
+              }
+            }
           }
         }
       }
     },
     "The speech provider returned only part of the text. Try again or choose another model in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The speech provider returned only part of the text. Try again or choose another model in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The speech provider returned only part of the text. Try again or choose another model in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El proveedor de voz devolvió solo una parte del texto. Vuelve a intentarlo o elige otro modelo en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de voz devolvió solo una parte del texto. Vuelve a intentarlo o elige otro modelo en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El proveedor de voz devolvió solo una parte del texto. Vuelve a intentarlo o elige otro modelo en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声認識プロバイダがテキストの一部しか返しませんでした。もう一度試すか、「モデル」で別のモデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声認識プロバイダがテキストの一部しか返しませんでした。もう一度試すか、Glyvox の「設定」→「音声モデル」で別のモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "音声認識プロバイダがテキストの一部しか返しませんでした。もう一度試すか、「モデル」で別のモデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "语音提供商只返回了部分文字。请再试一次，或在“模型”中选择其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "语音提供商只返回了部分文字。请再试一次，或在 Glyvox 的“设置”→“语音模型”中选择其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "语音提供商只返回了部分文字。请再试一次，或在“模型”中选择其他模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語音供應商只回傳了部分文字。請再試一次，或在「模型」中選擇其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語音供應商只回傳了部分文字。請再試一次，或在 Glyvox 的「設定」→「語音模型」中選擇其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語音供應商只回傳了部分文字。請再試一次，或在「模型」中選擇其他模型。"
+                }
+              }
+            }
           }
         }
       }
@@ -13628,56 +16630,216 @@
     },
     "There is not enough available memory to identify speakers in this recording. Close other apps and retry, or choose Without Speakers." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "There isn’t enough free memory to identify speakers in this recording. Close other apps and try again, or turn off Identify speakers."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "There is not enough available memory to identify speakers in this recording. Close other apps and retry, or choose Without Speakers."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No hay suficiente memoria libre para identificar a los hablantes de esta grabación. Cierra otras apps y vuelve a intentarlo, o desactiva “Identificar hablantes”."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No hay suficiente memoria disponible para identificar a los hablantes en esta grabación. Cierra otras apps y reintenta, o elige “Sin hablantes”."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "この録音の話者を識別するためのメモリが足りません。ほかのアプリを閉じてもう一度試すか、「話者を識別」をオフにしてください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "この録音の話者を識別するのに十分なメモリがありません。ほかのアプリを閉じて再試行するか、「話者なし」を選択してください。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "可用内存不足，无法识别这段录音中的说话人。请关闭其他 App 后再试一次，或关闭“识别说话人”。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "可用内存不足，无法识别此录音中的发言人。请关闭其他 App 后重试，或选择“不识别发言人”。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "可用記憶體不足，無法辨識這段錄音中的說話者。請關閉其他 App 後再試一次，或關閉「辨識說話者」。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "可用記憶體不足，無法辨識此錄音的講者。請關閉其他 App 後重試，或選擇「不辨識講者」。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "This dictation isn’t saved in History. Copy the text before you dictate again." : {
+      "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No hay suficiente memoria disponible para identificar a los hablantes en esta grabación. Cierra otras apps y reintenta, o elige “Sin hablantes”."
+            "value" : "Este dictado no está guardado en el historial. Copia el texto antes de volver a dictar."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この録音の話者を識別するのに十分なメモリがありません。ほかのアプリを閉じて再試行するか、「話者なし」を選択してください。"
+            "value" : "この音声入力は履歴に保存されていません。次の音声入力の前に、テキストをコピーしてください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可用内存不足，无法识别此录音中的发言人。请关闭其他 App 后重试，或选择“不识别发言人”。"
+            "value" : "这次听写没有存入历史记录。再次听写前，请先复制文字。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可用記憶體不足，無法辨識此錄音的講者。請關閉其他 App 後重試，或選擇「不辨識講者」。"
+            "value" : "這次聽寫沒有存進記錄。再次聽寫前，請先拷貝文字。"
           }
         }
       }
     },
     "This Mac does not support Apple Intelligence." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This iPhone does not support Apple Intelligence."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This Mac does not support Apple Intelligence."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este Mac no admite Apple Intelligence."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Este iPhone no es compatible con Apple Intelligence."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Este Mac no admite Apple Intelligence."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この Mac は Apple Intelligence に対応していません。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "この iPhone は Apple Intelligence に対応していません。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "この Mac は Apple Intelligence に対応していません。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这台 Mac 不支持 Apple Intelligence。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "这台 iPhone 不支持 Apple 智能（Apple Intelligence）。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "这台 Mac 不支持 Apple Intelligence。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這台 Mac 不支援 Apple Intelligence。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "這部 iPhone 不支援 Apple Intelligence。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "這台 Mac 不支援 Apple Intelligence。"
+                }
+              }
+            }
           }
         }
       }
@@ -13964,28 +17126,94 @@
     },
     "This saved transcription uses an unsupported model. Start a new transcription with a model listed in Transcribe." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This transcript uses a model Glyvox no longer offers. Import the file again with a model listed in Transcribe."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This saved transcription uses an unsupported model. Start a new transcription with a model listed in Transcribe."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta transcripción guardada usa un modelo no compatible. Inicia una nueva transcripción con un modelo de la lista de Transcribir."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Esta transcripción usa un modelo que Glyvox ya no ofrece. Vuelve a importar el archivo con un modelo de la lista de Transcribir."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Esta transcripción guardada usa un modelo no compatible. Inicia una nueva transcripción con un modelo de la lista de Transcribir."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この保存された文字起こしは非対応のモデルを使用しています。「文字起こし」に一覧表示されているモデルで新しく文字起こししてください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "この文字起こしは、Glyvox で提供を終了したモデルを使用しています。「文字起こし」に表示されているモデルで、ファイルをもう一度読み込んでください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "この保存された文字起こしは非対応のモデルを使用しています。「文字起こし」に一覧表示されているモデルで新しく文字起こししてください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此已保存的转录使用了不支持的模型。请使用“转录”中列出的模型开始新的转录。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "这份转录使用了 Glyvox 不再提供的模型。请用“转录”中列出的模型重新导入文件。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "此已保存的转录使用了不支持的模型。请使用“转录”中列出的模型开始新的转录。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此已儲存的轉錄使用了不支援的模型。請使用「轉錄」中列出的模型開始新的轉錄。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "這份轉錄使用了 Glyvox 不再提供的模型。請用「轉錄」中列出的模型重新匯入檔案。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "此已儲存的轉錄使用了不支援的模型。請使用「轉錄」中列出的模型開始新的轉錄。"
+                }
+              }
+            }
           }
         }
       }
@@ -14048,28 +17276,94 @@
     },
     "This speech model is not available on this device. Choose another model in Models." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This speech model is not available on this device. Choose another model in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This speech model is not available on this device. Choose another model in Models."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este modelo de voz no está disponible en este dispositivo. Elige otro modelo en Modelos."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Este modelo de voz no está disponible en este dispositivo. Elige otro modelo en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Este modelo de voz no está disponible en este dispositivo. Elige otro modelo en Modelos."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この音声モデルはこのデバイスでは使用できません。「モデル」で別のモデルを選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "この音声モデルはこのデバイスでは使用できません。Glyvox の「設定」→「音声モデル」で別のモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "この音声モデルはこのデバイスでは使用できません。「モデル」で別のモデルを選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此语音模型在这台设备上不可用。请在“模型”中选择其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "此语音模型在这台设备上不可用。请在 Glyvox 的“设置”→“语音模型”中选择其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "此语音模型在这台设备上不可用。请在“模型”中选择其他模型。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這個語音模型無法在這部裝置上使用。請在「模型」中選擇其他模型。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "這個語音模型無法在這部裝置上使用。請在 Glyvox 的「設定」→「語音模型」中選擇其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "這個語音模型無法在這部裝置上使用。請在「模型」中選擇其他模型。"
+                }
+              }
+            }
           }
         }
       }
@@ -14384,28 +17678,94 @@
     },
     "Unavailable · check Apple Intelligence in System Settings" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence isn’t available. Check it in the iPhone’s Settings app."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Unavailable · check Apple Intelligence in System Settings"
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No disponible · revisa Apple Intelligence en Ajustes del Sistema"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence no está disponible. Revísalo en la app Ajustes del iPhone."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No disponible · revisa Apple Intelligence en Ajustes del Sistema"
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用不可 · システム設定で Apple Intelligence を確認してください"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence を使用できません。iPhone の「設定」アプリで確認してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "使用不可 · システム設定で Apple Intelligence を確認してください"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不可用 · 请在“系统设置”中检查 Apple Intelligence"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "无法使用 Apple Intelligence。请在 iPhone 的“设置”App 中检查。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "不可用 · 请在“系统设置”中检查 Apple Intelligence"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法使用 · 請在「系統設定」中檢查 Apple Intelligence"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法使用 Apple Intelligence。請在 iPhone 的「設定」App 中檢查。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法使用 · 請在「系統設定」中檢查 Apple Intelligence"
+                }
+              }
+            }
           }
         }
       }
@@ -15282,28 +18642,94 @@
     },
     "Timestamps need a model on this Mac or Soniox." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Timestamps need a model on this iPhone or Soniox."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Timestamps need a model on this Mac or Soniox."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las marcas de tiempo requieren un modelo en este Mac o Soniox."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Las marcas de tiempo requieren un modelo en este iPhone o Soniox."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Las marcas de tiempo requieren un modelo en este Mac o Soniox."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "タイムスタンプには、この Mac 上のモデルか Soniox が必要です。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "タイムスタンプには、この iPhone 上のモデルか Soniox が必要です。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "タイムスタンプには、この Mac 上のモデルか Soniox が必要です。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "时间戳需要使用这台 Mac 上的模型或 Soniox。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "时间戳需要使用这台 iPhone 上的模型或 Soniox。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "时间戳需要使用这台 Mac 上的模型或 Soniox。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "時間戳記需要使用這台 Mac 上的模型或 Soniox。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "時間戳記需要使用這部 iPhone 上的模型或 Soniox。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "時間戳記需要使用這台 Mac 上的模型或 Soniox。"
+                }
+              }
+            }
           }
         }
       }
@@ -15478,28 +18904,94 @@
     },
     "Your saved API key needs access approval. Open Models and choose Allow Access for this provider." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your saved API key can’t be read right now. Unlock your iPhone, then try again."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your saved API key needs access approval. Open Models and choose Allow Access for this provider."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hace falta tu permiso para usar la clave de API guardada. Abre Modelos y elige “Permitir acceso” en este proveedor."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ahora no se puede leer la clave de API guardada. Desbloquea el iPhone y vuelve a intentarlo."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hace falta tu permiso para usar la clave de API guardada. Abre Modelos y elige “Permitir acceso” en este proveedor."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存した API キーにはアクセスの許可が必要です。「モデル」を開き、このプロバイダで「アクセスを許可」を選択してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "保存した API キーを今は読み取れません。iPhone のロックを解除してから、もう一度試してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "保存した API キーにはアクセスの許可が必要です。「モデル」を開き、このプロバイダで「アクセスを許可」を選択してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用已保存的 API 密钥需要你允许访问。请打开“模型”，为此提供商选择“允许访问”。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "现在无法读取已保存的 API 密钥。请解锁 iPhone，然后再试一次。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "使用已保存的 API 密钥需要你允许访问。请打开“模型”，为此提供商选择“允许访问”。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用已儲存的 API 金鑰需要你允許存取。請打開「模型」，為這個供應商選擇「允許存取」。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "現在無法讀取已儲存的 API 金鑰。請解鎖 iPhone，然後再試一次。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "使用已儲存的 API 金鑰需要你允許存取。請打開「模型」，為這個供應商選擇「允許存取」。"
+                }
+              }
+            }
           }
         }
       }

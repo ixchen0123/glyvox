@@ -102,6 +102,15 @@ public final class MobileDictation {
 
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "mobile-dictation")
 
+    /// A finished dictation that is not in History, and why.
+    public struct Unsaved: Sendable, Equatable {
+        public let id: UUID
+        public let reason: String
+    }
+
+    /// Set while the latest dictation passed to `record` is not in History: its text is then
+    /// only where it was delivered and in `lastResult`.
+    public private(set) var unsaved: Unsaved?
     public private(set) var phase: Phase = .idle
     /// Most recent input levels (0...1), oldest first, for the recording waveform.
     public private(set) var levels: [Float] = []
@@ -160,7 +169,7 @@ public final class MobileDictation {
             try Self.check(snapshot, environment: environment())
             return nil
         } catch {
-            return error.localizedDescription
+            return FailureText.reason(error)
         }
     }
 
@@ -240,7 +249,11 @@ public final class MobileDictation {
     /// Saves a delivered result to History; delivered text always reaches it.
     @discardableResult
     public func record(_ result: MobileDictationResult, delivery: MobileDelivery) -> DictationRecord? {
-        guard let history else { return nil }
+        unsaved = nil
+        guard let history else {
+            unsaved = Unsaved(id: result.id, reason: Self.notSaved)
+            return nil
+        }
         let destination: String?
         let inserted: Bool
         let succeeded: Bool?
@@ -280,9 +293,26 @@ public final class MobileDictation {
         do {
             return try history.save(record, samples: samples)
         } catch {
-            lastError = String(localized: "History could not save this dictation: \(error.localizedDescription)", bundle: .module)
+            Self.log.error("history save failed: \(error.localizedDescription, privacy: .public)")
+            unsaved = Unsaved(id: result.id, reason: FailureText.because(Self.notSaved, error))
             return nil
         }
+    }
+
+    private static var notSaved: String {
+        String(localized: "This dictation isn’t saved in History. Copy the text before you dictate again.", bundle: .module)
+    }
+
+    #if DEBUG
+    /// A dictation History refused, for the app's simulator screenshots.
+    public func showPreviewUnsaved(_ result: MobileDictationResult, error: any Error) {
+        unsaved = Unsaved(id: result.id, reason: FailureText.because(Self.notSaved, error))
+    }
+    #endif
+
+    /// The words of a speech failure, ready to show. The system's own text comes last.
+    private struct SpeechFailure: LocalizedError {
+        let errorDescription: String?
     }
 
     private func append(level: Float) {
@@ -319,7 +349,12 @@ public final class MobileDictation {
                                        vocabulary: DictionaryPostProcessor.vocabulary(snapshot.dictionary),
                                        chineseScript: asr.effectiveChineseScript,
                                        biasOnDeviceSpeech: snapshot.vocabularyBiasesOnDeviceSpeech)
-        let transcript = try await factory.transcribe(samples, hints: hints, config: asr)
+        let transcript: Transcript
+        do {
+            transcript = try await factory.transcribe(samples, hints: hints, config: asr)
+        } catch let error where !(error is CancellationError) {
+            throw SpeechFailure(errorDescription: FailureText.speech(error, isLocal: asr.kind.isLocal))
+        }
         try Task.checkCancellation()
         guard !transcript.isEmpty else { return nil }
 
@@ -380,7 +415,7 @@ public final class MobileDictation {
                 result.promptVersion = refined.promptVersion
             }
         } catch {
-            result.refinementError = error.localizedDescription
+            result.refinementError = FailureText.reason(error)
         }
         result.llmMs = Int((ProcessInfo.processInfo.systemUptime - started) * 1000)
     }

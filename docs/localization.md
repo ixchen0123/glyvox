@@ -23,6 +23,17 @@ has had a native speaker's review yet.
 5. Render each language you changed at Default and Larger text size and fix
    truncation with shorter strings or layout changes.
 
+## Sentences both apps show
+
+GlyvoxCore's catalog serves the Mac and the iPhone app. A Core sentence that names a
+page, button or setting only the Mac has ("Choose another model in Models") carries an
+`iphone` device variation beside `other`, in English and every language: the Mac reads
+`other`, the iPhone its own page names ("in Glyvox Settings → Speech model", since
+the keyboard shows it over other apps, where Settings alone means the iPhone's). Swift code and
+keys stay the same. `localization.py import` replaces only `other`; edit the `iphone`
+form in the catalog. `LocalizationCatalogTests` fails on a new sentence that names a Mac
+page without one.
+
 ## Conventions
 
 | Language | Address | Buttons and titles | Quotes | Notes |

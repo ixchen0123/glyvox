@@ -1,3 +1,4 @@
+import AVFAudio
 import GlyvoxCore
 import SwiftUI
 
@@ -41,7 +42,7 @@ struct HomeView: View {
         SoftCard {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(statusTitle)
+                    Text(setupIssue == nil ? statusTitle : LocalizedStringKey("Setup needed"))
                         .font(.title3.weight(.semibold))
                     Text(statusDetail)
                         .font(.subheadline)
@@ -60,18 +61,7 @@ struct HomeView: View {
             RecordKey(mode: keyMode) { controller.toggleRecording() }
             if let issue = setupIssue {
                 Divider().opacity(0)
-                HStack(alignment: .center, spacing: 12) {
-                    Image(systemName: "exclamationmark.triangle")
-                        .foregroundStyle(.orange)
-                        .accessibilityHidden(true)
-                    Text(issue)
-                        .font(.footnote)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                    Button("Settings", action: openSettings)
-                        .buttonStyle(.soft)
-                        .fixedSize()
-                }
+                SetupIssueRow(issue: issue, openSettings: openSettings)
             } else if let notice = controller.notice {
                 Text(notice)
                     .font(.footnote)
@@ -105,9 +95,60 @@ struct HomeView: View {
     }
 }
 
+/// What keeps dictation from starting, with the button that leads to its fix.
+private struct SetupIssueRow: View {
+    let issue: String
+    let openSettings: () -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var microphone = AVAudioApplication.shared.recordPermission
+
+    var body: some View {
+        // Beside the button, the largest text sizes would leave one narrow column.
+        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            HStack(spacing: 12) {
+                Image(systemName: "exclamationmark.triangle")
+                    .foregroundStyle(.orange)
+                    .accessibilityHidden(true)
+                Text(microphone == .undetermined ? String(localized: "Glyvox needs the microphone to dictate.") : issue)
+                    .font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            button
+                .buttonStyle(.soft)
+                .fixedSize()
+        }
+        // First-run setup asks for the microphone too, over this page.
+        .onChange(of: scenePhase) { microphone = AVAudioApplication.shared.recordPermission }
+    }
+
+    /// iOS lists the microphone in its Settings app only after Glyvox has asked once.
+    @ViewBuilder private var button: some View {
+        switch microphone {
+        case .undetermined:
+            Button("Allow Microphone") {
+                Task {
+                    _ = await AVAudioApplication.requestRecordPermission()
+                    microphone = AVAudioApplication.shared.recordPermission
+                }
+            }
+        case .denied:
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            }
+        default:
+            Button("Settings", action: openSettings)
+        }
+    }
+}
+
 /// The last dictation, selectable, with Copy and Share.
 private struct ResultCard: View {
     let result: MobileDictationResult
+    @Environment(MobileDictation.self) private var dictation
     @State private var copied = false
 
     var body: some View {
@@ -120,6 +161,11 @@ private struct ResultCard: View {
                 Text(error)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+            }
+            if let unsaved = dictation.unsaved, unsaved.id == result.id {
+                Label(unsaved.reason, systemImage: "exclamationmark.triangle")
+                    .font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 12) {
                 Button {

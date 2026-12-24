@@ -82,6 +82,45 @@ final class LocalizationCatalogTests: XCTestCase {
         XCTAssertTrue(problems.isEmpty, problems.sorted().joined(separator: "\n"))
     }
 
+    /// Core's sentences serve both apps (AD-312). One that names a page or setting only the Mac
+    /// has needs an `iphone` device variation in English and every language, unless the iPhone
+    /// app never shows it: then its start is listed here.
+    func testSentencesNamingMacPagesHaveAnIPhoneForm() throws {
+        let macOnly = [
+            "Allow Accessibility", "Allow Microphone and Screen", "Apple Speech live preview", "Can’t read Codex",
+            "Check your refinement key or sign-in", "Claude Code or Codex", "Glyvox can control", "Install %@ in Models",
+            "Install Apple Speech for", "Live text", "Live transcript", "Microphone access denied", "Qwen3-ASR does not support",
+            "Refining the text on this Mac", "Selected text unchanged", "The app list", "The Edit shortcut",
+        ]
+        let macWords = try NSRegularExpression(pattern: #"\b(in|on|from|the|Open) Models\b|\b[Tt]his Mac\b|System Settings|Allow Access\b"#)
+        func namesMac(_ text: String) -> Bool { macWords.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil }
+        let path = "Packages/GlyvoxCore/Sources/GlyvoxCore/Resources/Localizable.xcstrings"
+        let catalog = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: Self.repository.appendingPathComponent(path))) as? [String: Any])
+        var problems: [String] = [], forms = 0
+        for (key, entry) in try XCTUnwrap(catalog["strings"] as? [String: [String: Any]]) {
+            let localizations = entry["localizations"] as? [String: [String: Any]] ?? [:]
+            func form(_ language: String, _ device: String) -> String? {
+                let devices = (localizations[language]?["variations"] as? [String: [String: [String: Any]]])?["device"]
+                return (devices?[device]?["stringUnit"] as? [String: Any])?["value"] as? String
+            }
+            let phone = (["en"] + Self.languages).map { form($0, "iphone") }
+            if phone.contains(where: { $0 != nil }) {
+                forms += 1
+                if phone.contains(where: { $0 == nil }) { problems.append("no iPhone form in every language: \(key)") }
+                if namesMac(phone[0] ?? "") { problems.append("the iPhone form names the Mac: \(phone[0] ?? "")") }
+                // The Mac keeps its own sentence, in English and in translation.
+                if Self.placeholders(form("en", "other") ?? "") != Self.placeholders(key) { problems.append("no Mac form: \(key)") }
+            } else if namesMac(key), !macOnly.contains(where: key.hasPrefix) {
+                problems.append("names a Mac page without an iPhone form: \(key)")
+            }
+        }
+        XCTAssertTrue(problems.isEmpty, problems.sorted().joined(separator: "\n"))
+        XCTAssertGreaterThan(forms, 0)
+        #if os(macOS)
+        XCTAssertEqual(RecordingPrerequisites.missingSpeechModel, "Choose a speech model in Models.")
+        #endif
+    }
+
     /// Siri and Shortcuts reject an App Shortcut phrase without the app name, in any language.
     func testAppShortcutPhrasesKeepTheApplicationName() throws {
         let url = Self.repository.appendingPathComponent("Sources/App/AppShortcuts.xcstrings")
@@ -180,16 +219,15 @@ final class LocalizationCatalogTests: XCTestCase {
     }
 
     /// The plain string unit, or every plural form of a language's localization.
-    private static func units(_ localization: [String: Any]?) -> [Unit] {
+    /// Every value of one language, through its device and plural variations.
+    private static func units(_ localization: [String: Any]?, category: String? = nil) -> [Unit] {
         guard let localization else { return [] }
         if let unit = localization["stringUnit"] as? [String: Any] {
-            return [Unit(category: nil, state: unit["state"] as? String ?? "", value: unit["value"] as? String ?? "")]
+            return [Unit(category: category, state: unit["state"] as? String ?? "", value: unit["value"] as? String ?? "")]
         }
-        let plural = ((localization["variations"] as? [String: Any])?["plural"] as? [String: Any]) ?? [:]
-        return plural.compactMap { category, form in
-            guard let unit = (form as? [String: Any])?["stringUnit"] as? [String: Any] else { return nil }
-            return Unit(category: category, state: unit["state"] as? String ?? "", value: unit["value"] as? String ?? "")
-        }
+        let variations = localization["variations"] as? [String: [String: [String: Any]]] ?? [:]
+        return (variations["device"] ?? [:]).values.flatMap { units($0) }
+            + (variations["plural"] ?? [:]).flatMap { units($0.value, category: $0.key) }
     }
 
     /// Argument types in order, ignoring positional reordering such as %2$@ before %1$@.
