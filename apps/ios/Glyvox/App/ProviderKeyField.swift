@@ -12,8 +12,10 @@ final class ProviderKeyField {
 
     let editor: CredentialEditor
     private(set) var isEditing = false
+    /// Why the key could not be read, saved or removed the last time. A new attempt clears it, so it
+    /// never stands beside something else.
+    private(set) var issue: String?
     private var account = ""
-    private var removalFailed = false
 
     /// Tests and screenshots pass an editor over a made-up Keychain.
     init(editor: CredentialEditor = CredentialEditor()) { self.editor = editor }
@@ -22,12 +24,6 @@ final class ProviderKeyField {
         if !editor.savedValue.isEmpty { return .saved }
         if editor.isBusy || account.isEmpty { return .checking }
         return editor.failed && !isEditing ? .unreadable : .missing
-    }
-
-    /// Why the key could not be read, saved or removed.
-    var issue: String? {
-        guard editor.failed else { return nil }
-        return removalFailed ? String(localized: "The API key could not be removed. It is still saved on this iPhone.") : editor.message
     }
 
     var canSave: Bool { !editor.isBusy && !editor.key.isEmpty }
@@ -41,14 +37,17 @@ final class ProviderKeyField {
 
     func reload() async {
         isEditing = false
-        removalFailed = false
+        issue = nil
+        let account = account
         await editor.load(account: account)
+        guard account == self.account, editor.failed else { return }
+        issue = editor.message
     }
 
     func edit() {
         guard !editor.isBusy else { return }
         editor.value = ""
-        removalFailed = false
+        issue = nil
         isEditing = true
     }
 
@@ -56,17 +55,22 @@ final class ProviderKeyField {
     func save() async {
         guard isEditing, canSave else { return }
         let account = account
+        issue = nil
+        // Typing the saved key again changes nothing.
+        guard editor.key != editor.savedValue else { return isEditing = false }
         await editor.save()
-        guard account == self.account, !editor.failed else { return }
-        isEditing = false
+        guard account == self.account else { return }
+        issue = editor.failed ? editor.message : nil
+        isEditing = editor.failed
     }
 
     func remove() async {
         guard !isEditing, !editor.isBusy, status == .saved else { return }
         let account = account
         editor.value = ""
+        issue = nil
         await editor.save()
-        guard account == self.account else { return }
-        removalFailed = editor.failed
+        guard account == self.account, editor.failed else { return }
+        issue = String(localized: "The API key could not be removed. It is still saved on this iPhone.")
     }
 }

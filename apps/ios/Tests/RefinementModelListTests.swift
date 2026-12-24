@@ -1,0 +1,47 @@
+import XCTest
+@testable import Glyvox
+@testable import GlyvoxCore
+
+/// AD-351: a provider that was slow to answer kept Load Models waiting for the next one, and another
+/// server's address kept the old list. Nothing connects here.
+@MainActor
+final class RefinementModelListTests: XCTestCase {
+    func testAListThatArrivesAfterAnotherProviderWasChosenIsDropped() async {
+        let (answers, answer) = AsyncStream.makeStream(of: [String].self)
+        let list = RefinementModelList { config in
+            guard config.kind == .openAI else { return ["second-model"] }
+            for await models in answers { return models }
+            return []
+        }
+        var first = LLMConfig(), second = LLMConfig()
+        first.select(.openAI)
+        second.select(.anthropic)
+        let late = Task { await list.load(for: first) }
+        for _ in 0..<10_000 where !list.isLoading { await Task.yield() }
+        XCTAssertTrue(list.isLoading)
+
+        list.clear()
+        XCTAssertFalse(list.isLoading, "The next provider can load at once")
+        await list.load(for: second)
+        answer.yield(["first-model"])
+        await late.value
+        XCTAssertEqual(list.models, ["second-model"])
+        XCTAssertNil(list.issue)
+        XCTAssertFalse(list.isLoading)
+
+        list.clear()
+        XCTAssertEqual(list.models, [], "Another address starts without the old list")
+    }
+
+    func testWithoutAListItSaysWhy() async {
+        var answers: [Result<[String], any Error>] = [.success([]), .failure(RefinerError.http(status: 401, body: "")), .success(["model"])]
+        let list = RefinementModelList { _ in try answers.removeFirst().get() }
+        await list.load(for: LLMConfig())
+        XCTAssertEqual(list.issue, "The provider listed no models.")
+        await list.load(for: LLMConfig())
+        XCTAssertEqual(list.issue, "The provider rejected this API key. Check it, then load the models again.")
+        await list.load(for: LLMConfig())
+        XCTAssertNil(list.issue)
+        XCTAssertEqual(list.models, ["model"])
+    }
+}

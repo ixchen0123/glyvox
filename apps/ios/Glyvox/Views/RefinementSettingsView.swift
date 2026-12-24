@@ -6,9 +6,7 @@ import SwiftUI
 /// any failure keeps the original transcript.
 struct RefinementSettingsView: View {
     @Environment(AppSettings.self) private var settings
-    @State private var models: [String] = []
-    @State private var loadingModels = false
-    @State private var modelError: String?
+    @State private var list = RefinementModelList()
 
     static let providers: [LLMProviderKind] = [.none, .appleIntelligence, .openAI, .anthropic, .gemini,
                                               .openRouter, .groq, .cerebras, .openAICompatible]
@@ -21,8 +19,6 @@ struct RefinementSettingsView: View {
                     if index > 0 { RowDivider() }
                     Button {
                         settings.llm.select(kind)
-                        models = []
-                        modelError = nil
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -68,12 +64,12 @@ struct RefinementSettingsView: View {
                         .frame(minHeight: MobileTheme.touchTarget)
                         .background { NeumorphicSurface(shape: MobileTheme.controlShape, inset: true, depth: 1.5) }
                     SoftButtonPair {
-                        Button(loadingModels ? "Loading…" : "Load Models") { Task { await loadModels() } }
+                        Button(list.isLoading ? "Loading…" : "Load Models") { Task { await list.load(for: settings.llm) } }
                             .buttonStyle(.soft)
-                            .disabled(loadingModels)
-                        if !models.isEmpty {
+                            .disabled(list.isLoading)
+                        if !list.models.isEmpty {
                             Menu {
-                                ForEach(models, id: \.self) { model in
+                                ForEach(list.models, id: \.self) { model in
                                     Button(model) { settings.llm.model = model }
                                 }
                             } label: {
@@ -93,8 +89,8 @@ struct RefinementSettingsView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if let modelError {
-                        Text(modelError).font(.footnote).foregroundStyle(.secondary)
+                    if let issue = list.issue {
+                        Text(issue).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
                 Text("The provider receives each transcript it refines and bills your account.")
@@ -105,12 +101,15 @@ struct RefinementSettingsView: View {
         }
         .navigationTitle("Refinement")
         .navigationBarTitleDisplayMode(.inline)
+        // What one provider or server lists says nothing about the next.
+        .onChange(of: settings.llm.kind) { list.clear() }
+        .onChange(of: settings.llm.baseURL) { list.clear() }
         #if DEBUG
-        .onAppear { if DebugFailure.current == .models { modelError = PhoneFailure.modelList(DebugFailure.rejectedKey) } }
+        .onAppear { if DebugFailure.current == .models { list.debugShow(issue: PhoneFailure.modelList(DebugFailure.rejectedKey)) } }
         #endif
     }
 
-    private var isUnlisted: Bool { !models.isEmpty && !settings.llm.model.isEmpty && !models.contains(settings.llm.model) }
+    private var isUnlisted: Bool { !list.models.isEmpty && !settings.llm.model.isEmpty && !list.models.contains(settings.llm.model) }
 
     private func detail(for kind: LLMProviderKind) -> String? {
         switch kind {
@@ -120,22 +119,5 @@ struct RefinementSettingsView: View {
         case .openAICompatible: return String(localized: "A server you run, such as LM Studio on your network.")
         default: return nil
         }
-    }
-
-    private func loadModels() async {
-        let asked = settings.llm
-        loadingModels = true
-        defer { loadingModels = false }
-        var listed: [String] = [], failure: String?
-        do {
-            listed = try await ModelCatalog.refinementModels(for: asked, timeout: 10)
-            if listed.isEmpty { failure = String(localized: "The provider listed no models.") }
-        } catch {
-            failure = PhoneFailure.modelList(error)
-        }
-        // Another provider may have been chosen meanwhile; its models are not these.
-        guard settings.llm.kind == asked.kind, settings.llm.baseURL == asked.baseURL else { return }
-        models = listed
-        modelError = failure
     }
 }

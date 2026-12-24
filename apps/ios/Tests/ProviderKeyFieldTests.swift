@@ -120,4 +120,29 @@ final class ProviderKeyFieldTests: XCTestCase {
         XCTAssertEqual(keychain.keys, ["llm.second": "other-key"])
         XCTAssertEqual(keychain.writes, ["llm.first", "llm.first"])
     }
+
+    /// A reason that belonged to an earlier attempt stood in the field while a new key was typed.
+    func testANewAttemptStartsWithoutTheOldReason() async {
+        let keychain = FakeKeychain(["llm.first": "old-key"]), field = keychain.field()
+        keychain.set { $0.isLocked = true }
+        await field.show("llm.first")
+        XCTAssertNotNil(field.issue)
+        field.edit()
+        XCTAssertNil(field.issue, "That it could not be read says nothing about the new one")
+
+        keychain.set { $0.isLocked = false; $0.refusesWrites = true }
+        await field.reload()
+        await field.remove()
+        XCTAssertNotNil(field.issue)
+        field.edit()
+        XCTAssertNil(field.issue, "Nothing is being removed any more")
+
+        field.editor.value = "new-key"
+        await field.save()
+        let refused = field.issue
+        XCTAssertNotNil(refused)
+        XCTAssertNotEqual(refused, "The API key could not be removed. It is still saved on this iPhone.")
+        await field.show("llm.second")
+        XCTAssertNil(field.issue, "Another provider's failure")
+    }
 }
