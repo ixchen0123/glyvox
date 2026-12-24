@@ -406,6 +406,68 @@ final class TranscribeControllerTests: XCTestCase {
         XCTAssertEqual(try launch.history.document(id: document.id)?.configuration.ggufModel, "whisper-small")
     }
 
+    /// AD-351: the reason was only in the app that failed, and only above the list.
+    func testATranscriptStillSaysWhyItFailedAfterGlyvoxWasClosed() async throws {
+        let folder = try folder(), first = try Launch(folder)
+        let asset = try first.history.saveRecording(samples: Array(repeating: 0.5, count: 16_000))
+        _ = try first.history.createDocument(asset: asset, title: "Talk", configuration: first.controller.configuration)
+        await first.controller.reload()
+        let ready = try XCTUnwrap(first.controller.documents.first)
+        XCTAssertNil(first.controller.notice(for: ready), "Waiting is no problem")
+        first.controller.transcribe(ready)
+        XCTAssertTrue(first.controller.isRunning(ready), "Its page shows the progress and Cancel at once")
+        XCTAssertNil(first.controller.notice(for: ready))
+        try await first.settle()
+        let reason = try XCTUnwrap(first.controller.runner?.issue)
+        let failed = try XCTUnwrap(first.controller.documents.first)
+        XCTAssertEqual(first.controller.stage(of: failed), .failed)
+        XCTAssertEqual(first.controller.notice(for: failed), TranscriptNotice(text: reason, isProblem: true))
+        XCTAssertNil(first.controller.jobIssue, "Said once, beside its transcript")
+
+        let next = try Launch(folder, history: first.history)
+        await next.controller.reload()
+        let saved = try XCTUnwrap(next.controller.documents.first)
+        XCTAssertNil(next.controller.runner?.issue)
+        XCTAssertEqual(next.controller.notice(for: saved), TranscriptNotice(text: reason, isProblem: true))
+    }
+
+    func testATranscriptSaysWhyItStoppedAndWhatItMisses() async throws {
+        let launch = try Launch(folder()), history = launch.history, controller = launch.controller
+        let asset = try history.saveRecording(samples: Array(repeating: 0.5, count: 16_000))
+        var document = try history.createDocument(asset: asset, title: "Talk", configuration: controller.configuration)
+        document.stage = .transcribing
+        document = try history.updateDocument(document)
+        XCTAssertEqual(controller.notice(for: document),
+                       TranscriptNotice(text: "Paused. Resume to continue from the last saved stage.", isProblem: false),
+                       "iOS closed Glyvox before it could save a reason")
+        document.stage = .completed
+        XCTAssertNil(controller.notice(for: document))
+        document.gaps = [.init(start: 3, end: 7)]
+        XCTAssertEqual(controller.notice(for: document), TranscriptNotice(text: try XCTUnwrap(document.gapNotice), isProblem: true))
+    }
+
+    /// Resume cannot begin without the recording, and nothing is written to the transcript then.
+    func testResumeWithoutItsRecordingSaysSoBesideTheTranscript() async throws {
+        let launch = try Launch(folder()), history = launch.history, controller = launch.controller
+        let assets = try (0..<2).map { _ in try history.saveRecording(samples: Array(repeating: 0.5, count: 16_000)) }
+        for asset in assets {
+            var document = try history.createDocument(asset: asset, title: "Talk", configuration: controller.configuration)
+            document.stage = .paused
+            document.completedSeconds = 0.5
+            _ = try history.updateDocument(document)
+        }
+        try FileManager.default.removeItem(at: XCTUnwrap(history.audioURL(for: assets[0])))
+        await controller.reload()
+        let gone = try XCTUnwrap(controller.documents.first { $0.recordingID == assets[0].id })
+        let other = try XCTUnwrap(controller.documents.first { $0.id != gone.id })
+        controller.transcribe(gone)
+        try await launch.settle()
+        XCTAssertEqual(controller.notice(for: gone), TranscriptNotice(text: FailureText.reason(MediaError.unavailable), isProblem: true))
+        XCTAssertNil(controller.notice(for: other), "The other one did not fail")
+        XCTAssertNil(controller.jobIssue)
+        XCTAssertEqual(try history.document(id: gone.id), gone)
+    }
+
     /// AD-344: options saved by 0.37 chose Soniox without naming a model, and used v5.
     func testSavedSonioxOptionsKeepTheModelTheyUsed() throws {
         let folder = try folder()

@@ -18,6 +18,8 @@ final class TranscribeController {
     /// Transcripts being deleted, which can take as long as an online service needs to answer.
     /// Nothing may start or play them until then.
     private var deleting: Set<String> = []
+    /// The transcript the last job is for, and why that job could not even begin.
+    private var started: (id: String, issue: String?)?
     /// Why a transcript could not be deleted. It shows even after its page was left.
     var failedDeletion: FailedDeletion?
     private(set) var recordingStartedAt: Date?
@@ -137,6 +139,7 @@ final class TranscribeController {
 
     func clearIssue() {
         issue = nil
+        started = nil
         failedDeletion = nil
         runner?.clearIssue()
     }
@@ -262,6 +265,7 @@ final class TranscribeController {
             unlisted.removeAll { $0 == asset.id }
             if let cause = cause ?? recording.failure { issue = PhoneFailure.recordingStopped(cause, then: PhoneFailure.recordingKept) }
             // While another transcription runs, it waits in the list as ready.
+            if !runner.isBusy { started = (document.id, nil) }
             runner.resume(id: document.id)
             await reload()
         } catch MeetingError.noAudio {
@@ -327,12 +331,19 @@ final class TranscribeController {
     func isDeleting(_ document: TranscriptDocument) -> Bool { deleting.contains(document.id) }
 
     func isRunning(_ document: TranscriptDocument) -> Bool {
-        runner?.isBusy == true && runner?.document?.id == document.id
+        runner?.isBusy == true && (runner?.document?.id ?? started?.id) == document.id
+    }
+
+    /// The list is read again only when a job ends; until then the job has the newer copy.
+    private func latest(_ document: TranscriptDocument) -> TranscriptDocument {
+        guard let newer = runner?.document, newer.id == document.id, newer.revision > document.revision else { return document }
+        return newer
     }
 
     /// A transcription that ended with the app still says it is running; it is paused at its last checkpoint.
     func stage(of document: TranscriptDocument) -> TranscriptDocument.Stage {
-        switch document.stage {
+        let document = latest(document)
+        return switch document.stage {
         case .transcribing, .identifyingSpeakers: isRunning(document) ? document.stage : .paused
         case .ready, .completed, .paused, .failed: document.stage
         }
@@ -341,6 +352,24 @@ final class TranscribeController {
     /// What the list and the transcript's page say it is doing.
     func status(of document: TranscriptDocument) -> String {
         isDeleting(document) ? String(localized: "Deleting…") : stage(of: document).title
+    }
+
+    /// Why a transcript is not finished, or that it misses a part. The list and its page both show it.
+    func notice(for document: TranscriptDocument) -> TranscriptNotice? {
+        guard !isRunning(document), !isDeleting(document) else { return nil }
+        let document = latest(document)
+        // Not saved with the transcript, such as when its recording is gone or the iPhone is full.
+        if let started, started.id == document.id, let unsaved = started.issue ?? runner?.issue, unsaved != document.issue {
+            return TranscriptNotice(text: unsaved, isProblem: true)
+        }
+        return document.notice.map { TranscriptNotice(text: $0, isProblem: stage(of: document) != .paused) }
+    }
+
+    /// Why the last job failed, unless its transcript already says so in the list.
+    var jobIssue: String? {
+        guard let issue = runner?.issue else { return nil }
+        let id = runner?.document?.id ?? started?.id
+        return documents.contains { $0.id == id && notice(for: $0)?.text == issue } ? nil : issue
     }
 
     /// Starts a recording that waits in the list, or continues one from its last checkpoint. Before the
@@ -355,9 +384,10 @@ final class TranscribeController {
                 document.configuration = configuration
                 document = try history.updateDocument(document)
             }
+            started = (document.id, nil)
             runner.resume(id: document.id)
         } catch {
-            issue = FailureText.reason(explained(error))
+            started = (document.id, FailureText.reason(explained(error)))
         }
     }
 
@@ -439,6 +469,13 @@ final class TranscribeController {
             self?.speakerDownload = nil
         }
     }
+}
+
+/// What a transcript says about itself below its status.
+struct TranscriptNotice: Equatable {
+    let text: String
+    /// False for one the person paused, which only needs Resume.
+    let isProblem: Bool
 }
 
 /// A transcript that is still there, and why.

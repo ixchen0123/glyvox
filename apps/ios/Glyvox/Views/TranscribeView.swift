@@ -42,19 +42,10 @@ struct TranscribeView: View {
                     }
                     if let runner = transcribe.runner, runner.isBusy {
                         RowDivider()
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(runner.activity).font(.subheadline)
-                            if let progress = runner.progress {
-                                ProgressView(value: progress)
-                            } else {
-                                ProgressView().frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            Button("Cancel") { runner.cancel() }
-                                .buttonStyle(.softCompact)
-                        }
+                        JobProgress(runner: runner)
                     }
                     // Why a recording stopped stays beside a transcription that failed after it.
-                    ForEach([transcribe.issue, transcribe.runner?.issue, deletionIssue].compactMap(\.self), id: \.self) { issue in
+                    ForEach([transcribe.issue, transcribe.jobIssue, deletionIssue].compactMap(\.self), id: \.self) { issue in
                         Text(issue)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
@@ -80,7 +71,8 @@ struct TranscribeView: View {
                         ForEach(Array(transcribe.documents.enumerated()), id: \.element.id) { index, document in
                             if index > 0 { RowDivider() }
                             NavigationLink(value: document.id) {
-                                DocumentRow(document: document, status: transcribe.status(of: document))
+                                DocumentRow(document: document, status: transcribe.status(of: document),
+                                            notice: transcribe.notice(for: document))
                             }
                             .buttonStyle(.plain)
                         }
@@ -101,6 +93,24 @@ struct TranscribeView: View {
     /// Still here after its page was left before the deletion failed.
     private var deletionIssue: String? {
         transcribe.failedDeletion.map { FailureText.sentences(String(localized: "The transcript could not be deleted."), $0.reason) }
+    }
+}
+
+/// How far the running job is, and the button that stops it.
+private struct JobProgress: View {
+    let runner: MediaJobRunner
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(runner.activity).font(.subheadline)
+            if let progress = runner.progress {
+                ProgressView(value: progress)
+            } else {
+                ProgressView().frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Button("Cancel") { runner.cancel() }
+                .buttonStyle(.softCompact)
+        }
     }
 }
 
@@ -158,6 +168,7 @@ private struct TranscribeOptions: View {
 private struct DocumentRow: View {
     let document: TranscriptDocument
     let status: String
+    let notice: TranscriptNotice?
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
@@ -169,6 +180,10 @@ private struct DocumentRow: View {
                 Text(verbatim: "\(ClockTime.dayTime(document.createdAt)) · \(status)")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                if let notice {
+                    IssueNote(text: Text(notice.text), isProblem: notice.isProblem)
+                        .lineLimit(textSize.isAccessibilitySize ? nil : 3)
+                }
                 if let preview = document.turns.first?.text {
                     Text(preview)
                         .font(.footnote)
@@ -206,10 +221,20 @@ struct TranscriptDetailView: View {
         SoftPage {
             if let document {
                 let stage = transcribe.stage(of: document), isDeleting = transcribe.isDeleting(document)
+                let isRunning = transcribe.isRunning(document)
                 SoftCard {
-                    Text(transcribe.status(of: document))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    if let runner = transcribe.runner, isRunning, !isDeleting {
+                        JobProgress(runner: runner)
+                    } else {
+                        Text(transcribe.status(of: document))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let notice = transcribe.notice(for: document) {
+                        IssueNote(text: Text(notice.text), isProblem: notice.isProblem)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if let note = recording?.note {
                         Text(note)
                             .font(.footnote)
@@ -231,7 +256,7 @@ struct TranscriptDetailView: View {
                             .buttonStyle(.soft)
                         }
                     }
-                    if [.ready, .paused, .failed].contains(stage) {
+                    if !isRunning, [.ready, .paused, .failed].contains(stage) {
                         Button(stage == .ready ? "Transcribe" : "Resume") { transcribe.transcribe(document) }
                             .buttonStyle(.softProminent)
                             .disabled(transcribe.runner?.isBusy == true || isDeleting)
@@ -241,24 +266,20 @@ struct TranscriptDetailView: View {
                     RecordingSection(recording: recording, url: url, title: document.title)
                         .disabled(isDeleting)
                 }
-                if !document.turns.isEmpty {
+                let passages = document.passages
+                if !passages.isEmpty {
                     SoftSection(title: "Transcript") {
-                        ForEach(Array(document.turns.enumerated()), id: \.element.id) { index, turn in
-                            if index > 0 { RowDivider() }
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Text(document.speakerName(turn.speaker))
-                                        .font(.footnote.weight(.semibold))
-                                    Spacer()
-                                    Text(Duration.seconds(turn.start), format: .time(pattern: .minuteSecond))
-                                        .font(.footnote.monospacedDigit())
-                                        .foregroundStyle(.secondary)
-                                }
-                                Text(turn.text)
-                                    .textSelection(.enabled)
+                        ForEach(passages, id: \.self) { passage in
+                            if passage != passages.first { RowDivider() }
+                            switch passage {
+                            case .turn(let index): turn(document.turns[index], of: document)
+                            case .gap(let gap):
+                                // The words that copied and shared text has in this place.
+                                Text(gap.mark)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
-                            .accessibilityElement(children: .combine)
                         }
                     }
                 }
@@ -293,6 +314,23 @@ struct TranscriptDetailView: View {
         } message: {
             DeletionMessage(deletesRecording: deletesRecording, keepsRecording: recording?.url != nil)
         }
+    }
+
+    private func turn(_ turn: TranscriptTurn, of document: TranscriptDocument) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(document.speakerName(turn.speaker))
+                    .font(.footnote.weight(.semibold))
+                Spacer()
+                Text(Duration.seconds(turn.start), format: .time(pattern: .minuteSecond))
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            Text(turn.text)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     /// Until the recording is loaded, the question says that it goes too.

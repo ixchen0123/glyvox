@@ -46,6 +46,17 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
         self.title = title
         self.configuration = configuration
     }
+    /// Why it is not finished, or that it misses something, while nothing works on it. Saved with
+    /// it, so the reason outlives the app that failed (AD-351).
+    public var notice: String? {
+        switch stage {
+        // Its app was closed before it could save a reason.
+        case .transcribing, .identifyingSpeakers: Self.pausedNotice
+        case .ready, .completed, .paused, .failed: issue ?? gapNotice
+        }
+    }
+    static var pausedNotice: String { String(localized: "Paused. Resume to continue from the last saved stage.", bundle: .module) }
+
     /// Keep overlapping speakers available for manual reassignment even when
     /// their voice never owned the primary transcript of an interval.
     public var editableSpeakerIDs: [String] {

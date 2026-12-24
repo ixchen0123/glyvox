@@ -564,7 +564,7 @@ public final class MediaJobRunner {
             issue = cancelled ? nil : FailureText.reason(error)
             return
         }
-        let message = cancelled ? String(localized: "Paused. Resume to continue from the last saved stage.", bundle: .module) : FailureText.reason(error)
+        let message = cancelled ? TranscriptDocument.pausedNotice : FailureText.reason(error)
         issue = message
         do { try await persist { $0.stage = cancelled ? .paused : .failed; $0.issue = message } }
         catch { issue = FailureText.sentences(message, String(localized: "Changes could not be saved:", bundle: .module), FailureText.reason(error)) }
