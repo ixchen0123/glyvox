@@ -1860,6 +1860,8 @@ it. See `docs/installer/DESIGN.md` and `docs/updates.md` for the local preview p
 Run the smallest set of checks that covers the change, in one batched pass;
 never repeat checks for areas the change did not touch. `release.py` runs
 everything, including the full-length tests (`GLYVOX_LONG_TESTS=1`).
+It then runs the classes that read the long-test switch once more without it, as GitHub does
+(AD-333). Read that switch only inside a test class.
 
 | Change | Run |
 | --- | --- |
