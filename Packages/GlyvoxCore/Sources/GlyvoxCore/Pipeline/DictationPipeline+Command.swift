@@ -46,7 +46,10 @@ extension DictationPipeline {
     public func retryFromAutomation(_ id: UUID) async throws -> FinishedDictation {
         guard !isBusy else { throw DictationCommandError.busy }
         retryRecording(id)
-        guard isBusy else { throw DictationCommandError.notRecording }
+        guard isBusy else {
+            // A kept recording that cannot be retried now is having its text saved.
+            throw recoveries.contains { $0.info.id == id } ? DictationCommandError.busy : .notRecording
+        }
         return try await finished(generation)
     }
 
@@ -59,7 +62,7 @@ extension DictationPipeline {
         guard lastOutcomeGeneration == token, let outcome = lastOutcome else {
             guard generation == token else { throw CancellationError() }
             if let wordlessSession, wordlessSession.token == token { throw DictationCommandError.noSpeech(kept: wordlessSession.kept) }
-            if let lastIssue { throw RecordingPrerequisiteError(lastIssue) }
+            if let lastFailure, lastFailure.token == token { throw RecordingPrerequisiteError(lastFailure.message) }
             throw DictationCommandError.noSpeech(kept: false)
         }
         let id = lastOutcomeRecordID

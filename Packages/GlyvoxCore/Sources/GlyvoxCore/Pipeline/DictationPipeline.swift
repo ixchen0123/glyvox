@@ -280,7 +280,7 @@ public final class DictationPipeline {
     /// Set while the delivery tail publishes such a notice.
     var explainsAfterSaving = false
     /// What saving told about a dictation after the next one had begun (AD-316). Shown once,
-    /// when no dictation runs and the message before it has been read.
+    /// when no dictation runs, the newer one has said its own and that has been read.
     struct UnsaidNotice {
         let dictation: UnsavedDictation
         /// Home lists it too; a History that cannot be saved has a card of its own there.
@@ -291,6 +291,8 @@ public final class DictationPipeline {
     var unsaidNotices: [UnsaidNotice] = []
     @ObservationIgnored private var unsaidNoticeTask: Task<Void, Never>?
     @ObservationIgnored private var lastMessageAt: TimeInterval?
+    /// Which session failed. `lastIssue` may explain an earlier one, which a command must not report.
+    @ObservationIgnored var lastFailure: (token: UUID, message: String)?
     /// The recording window shows a message for five seconds and then fades.
     static let messageSeconds: TimeInterval = 5.5
     public internal(set) var lastRecordingDuration: TimeInterval = 0
@@ -576,29 +578,39 @@ public final class DictationPipeline {
         if new == .idle { sayUnsaidNotices() }
     }
 
+    /// Waits for the message before it, and at least for the work under way: a failure often
+    /// follows right after the idle state and would replace the explanation at once.
     func sayUnsaidNotices() {
         unsaidNoticeTask?.cancel()
         unsaidNoticeTask = nil
-        guard !unsaidNotices.isEmpty, state == .idle, recordingRequest == nil, !isMaintainingData else { return }
+        guard !unsaidNotices.isEmpty else { return }
         let wait = lastMessageAt.map { $0 + Self.messageSeconds * resetDelayScale - clock.uptime() } ?? 0
-        guard wait <= 0 else {
-            unsaidNoticeTask = Task { [weak self, clock] in
-                await clock.sleep(wait)
-                guard !Task.isCancelled else { return }
-                self?.sayUnsaidNotices()
-            }
-            return
+        unsaidNoticeTask = Task { [weak self, clock] in
+            if wait > 0 { await clock.sleep(wait) }
+            guard !Task.isCancelled else { return }
+            self?.showUnsaidNotices()
         }
+    }
+
+    private func showUnsaidNotices() {
+        guard state == .idle, recordingRequest == nil, !isFinishingDelivery, !isMaintainingData else { return }
         // Whoever copied the text has found it already.
         let notices = unsaidNotices.filter { !inserter.clipboardHolds($0.dictation.record.finalText) }
         unsaidNotices = []
         var texts: [String] = []
+        var issues: [String] = []
         for notice in notices {
-            guard let text = notice.text(), !texts.contains(text) else { continue }
-            texts.append(text)
-            if notice.isIssue, lastIssue == nil { lastIssue = text }
+            guard let text = notice.text() else { continue }
+            // The newest dictation is the one people have in mind, so name this one by the
+            // time History shows.
+            let time = Self.timeOfDay(notice.dictation.record.createdAt)
+            let named = String(localized: "Earlier dictation (\(time)): \(text)", bundle: .module)
+            guard !texts.contains(named) else { continue }
+            texts.append(named)
+            if notice.isIssue { issues.append(named) }
         }
         guard !texts.isEmpty else { return }
+        if lastIssue == nil, !issues.isEmpty { lastIssue = issues.joined(separator: "\n") }
         let notice = texts.joined(separator: "\n")
         explainsAfterSaving = true
         defer { explainsAfterSaving = false }
@@ -606,9 +618,17 @@ public final class DictationPipeline {
         resetLater(after: 3)
     }
 
+    /// The 24-hour clock in every language, as the app's `ClockTime` writes it in History.
+    static func timeOfDay(_ date: Date) -> String {
+        var components = Locale.Components(locale: .current)
+        components.hourCycle = .zeroToTwentyThree
+        return date.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(Locale(components: components)))
+    }
+
     /// `openRecovery` shows Home when this failure kept audio for retry.
     func fail(_ message: String, openRecovery: Bool = false) {
         lastIssue = message
+        lastFailure = (generation, message)
         set(.failed(message))
         if openRecovery { onRecordingBlocked?() }
         resetLater(after: 4)

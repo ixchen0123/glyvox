@@ -2188,6 +2188,34 @@
         }
       }
     },
+    "Earlier dictation (%@): %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictado anterior (%1$@): %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以前の音声入力（%1$@）：%2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之前的听写（%1$@）：%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先前的聽寫（%1$@）：%2$@"
+          }
+        }
+      }
+    },
     "History could not be saved. Unsaved dictations are kept only until you quit Glyvox." : {
       "localizations" : {
         "es" : {
@@ -17458,6 +17486,34 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "This text could not be saved in History. Choose Retry Saving on Home in Glyvox before you quit." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este texto no se pudo guardar en el Historial. Elige “Reintentar guardar” en Inicio de Glyvox antes de salir."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このテキストは「履歴」に保存できませんでした。終了する前に、Glyvox の「ホーム」で「保存を再試行」を選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这段文本无法保存到“历史记录”。退出 Glyvox 前，请到“主页”选择“重新保存”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這段文字無法存進「記錄」。結束 Glyvox 前，請到「首頁」選擇「重新儲存」。"
           }
         }
       }

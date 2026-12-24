@@ -52,10 +52,11 @@ extension DictationPipeline {
         }
 
         /// The notice of a delivery that waited for its save.
-        @MainActor func notice(isSaved: Bool) -> String? {
+        /// `isEarlier` when a newer dictation has begun.
+        @MainActor func notice(isSaved: Bool, isEarlier: Bool) -> String? {
             let kept = String(localized: "Your text is kept in History.", bundle: .module)
             if let savedOnly { return FailureText.sentences(savedOnly, isSaved ? kept : DictationPipeline.unsavedHistoryNotice) }
-            if let failure { return FailureText.sentences(failure.summary, isSaved ? kept : DictationPipeline.unsavedTextNotice, failure.reason) }
+            if let failure { return FailureText.sentences(failure.summary, isSaved ? kept : DictationPipeline.unsavedTextNotice(isEarlier: isEarlier), failure.reason) }
             return isSaved ? notice : DictationPipeline.unsavedHistoryNotice
         }
     }
@@ -64,8 +65,10 @@ extension DictationPipeline {
         String(localized: "History could not be saved. Unsaved dictations are kept only until you quit Glyvox.", bundle: .module)
     }
     /// For text that is nowhere else: neither delivered nor on the clipboard.
-    static var unsavedTextNotice: String {
-        String(localized: "This text could not be saved in History. Copy it from Home in Glyvox before you quit.", bundle: .module)
+    static func unsavedTextNotice(isEarlier: Bool) -> String {
+        // Copy Last Dictation on Home holds the newest text, not an earlier one.
+        isEarlier ? String(localized: "This text could not be saved in History. Choose Retry Saving on Home in Glyvox before you quit.", bundle: .module)
+            : String(localized: "This text could not be saved in History. Copy it from Home in Glyvox before you quit.", bundle: .module)
     }
 
     /// A script can have external side effects, so it is never retried and never
@@ -371,6 +374,7 @@ extension DictationPipeline {
         // The removed History must not name this recording's app again.
         let app = report.savedOnly != nil ? .empty : historyApp(context: context, target: target, snapshot: snapshot)
         let record = DictationRecord(
+            createdAt: clock.date(),
             appBundleId: app.bundleId,
             appName: app.appName,
             windowTitle: context.windowTitle,
@@ -459,6 +463,8 @@ extension DictationPipeline {
             if self.deliveryTailID == tailID {
                 self.deliveryTail = nil
                 self.isFinishingDelivery = false
+                // Only now has this dictation said everything of its own (AD-316).
+                self.sayUnsaidNotices()
             }
         }
         guard ownsState else { return }
@@ -475,7 +481,7 @@ extension DictationPipeline {
         if report.waitsForSave {
             let matters = !report.reviewDraft || report.refusedPaste || recordingNotice != nil
             let text = { @MainActor (isSaved: Bool) in
-                [recordingNotice, report.notice(isSaved: isSaved)].compactMap { $0 }.joined(separator: "\n")
+                [recordingNotice, report.notice(isSaved: isSaved, isEarlier: !isLatest)].compactMap { $0 }.joined(separator: "\n")
             }
             guard isLatest else {
                 sayLater(dictation, isIssue: true) { matters || dictation.recordID == nil ? text(dictation.recordID != nil) : nil }
@@ -487,7 +493,7 @@ extension DictationPipeline {
         } else if savesHistory, !isSaved {
             let leftBehind = insertionEnabled && report.leftTextBehind
             guard leftBehind || (isLatest && !saidHistoryIsUnsaved) else { return }
-            let warning = leftBehind ? Self.unsavedTextNotice : Self.unsavedHistoryNotice
+            let warning = leftBehind ? Self.unsavedTextNotice(isEarlier: !isLatest) : Self.unsavedHistoryNotice
             guard isLatest else {
                 sayLater(dictation, isIssue: false) { dictation.recordID == nil ? [notice, warning].compactMap { $0 }.joined(separator: "\n") : nil }
                 return
@@ -506,8 +512,6 @@ extension DictationPipeline {
 
     private func publishDeliveryNotice(_ notice: String?, requiresAttention: Bool, issue: String?? = nil) {
         if let notice {
-            // The newer dictation failed the same way, so once is enough.
-            unsaidNotices.removeAll { $0.text() == notice }
             lastIssue = issue ?? notice
             set(.notice(notice, requiresAttention: requiresAttention))
             resetLater(after: 3)

@@ -72,7 +72,7 @@ extension DictationPipeline {
             throw error
         }
         guard generation == token else { throw CancellationError() }
-        guard isRecording else { throw RecordingPrerequisiteError(lastIssue ?? String(localized: "Recording did not start.", bundle: .module)) }
+        guard isRecording else { throw RecordingPrerequisiteError(lastFailure.flatMap { $0.token == token ? $0.message : nil } ?? String(localized: "Recording did not start.", bundle: .module)) }
     }
 
     public func stopFromAutomation() throws {
@@ -417,17 +417,12 @@ extension DictationPipeline {
             live?.cancel()
             discardRefinementPreparation()
             releaseSpeechSessionPin()
-            let notice = recordingNotice(for: generation)
+            let fellSilent = captureGap?.token == generation
             clearRecordingNotice(for: generation)
-            if samples.isEmpty, heldSeconds >= Self.noAudioNoticeSeconds {
-                // The input ran without delivering anything (AD-160): say so rather
-                // than treat it like a tap too short to record.
+            if fellSilent || (samples.isEmpty && heldSeconds >= Self.noAudioNoticeSeconds) {
+                // The input delivered nothing (AD-160) or stopped almost at once (AD-316):
+                // say so rather than treat it like a tap too short to record.
                 fail(AudioRecorderError.noAudio(snapshot.microphone.displayName).localizedDescription)
-                return
-            }
-            if let notice {
-                // Too little arrived to be a tap: the microphone fell silent (AD-316).
-                fail(notice)
                 return
             }
             set(.idle)
