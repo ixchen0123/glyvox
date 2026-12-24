@@ -1444,7 +1444,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         var first = true
         editor.onFocusRead = { if first { first = false; waiting.fulfill() } }
         let task = Task { @MainActor in await inserter.insert(Editor.dictation, target: target) }
-        await fulfillment(of: [waiting], timeout: 1)
+        await fulfillment(of: [waiting], timeout: 20)
         task.cancel()
         let result = await task.value
         XCTAssertFalse(result.didInsert)

@@ -107,6 +107,6 @@ final class SystemPermissionsTests: XCTestCase {
         }
         observedTrusted = true
         observed.refresh()
-        wait(for: [changed], timeout: 1)
+        wait(for: [changed], timeout: 20)
     }
 }

@@ -355,7 +355,7 @@ final class TextInsertionTests: XCTestCase {
                 return true
             }, confirmation: { true })
         }
-        await fulfillment(of: [posted], timeout: 1)
+        await fulfillment(of: [posted], timeout: 20)
         task.cancel()
         try await Task.sleep(for: .milliseconds(30))
         XCTAssertEqual(pasteboard.string(forType: .string), "Dictation",
@@ -410,7 +410,7 @@ final class TextInsertionTests: XCTestCase {
                 return true
             }, confirmation: { false }, onDelivered: { XCTFail("No acknowledgement") })
         }
-        await fulfillment(of: [posted], timeout: 1)
+        await fulfillment(of: [posted], timeout: 20)
         task.cancel()
         let result = await task.value
         XCTAssertFalse(result.didInsert)

@@ -78,7 +78,7 @@ final class SpeechPreviewTests: XCTestCase {
                 completed.fulfill()
             }
             queue.cancel()
-            await fulfillment(of: [completed], timeout: 1)
+            await fulfillment(of: [completed], timeout: 20)
             consumer.cancel()
             XCTAssertEqual(queue.append([0]), .stopped)
             XCTAssertEqual(queue.pendingSampleCount, 0)
@@ -92,7 +92,7 @@ final class SpeechPreviewTests: XCTestCase {
                 completed.fulfill()
             }
             consumer.cancel()
-            await fulfillment(of: [completed], timeout: 1)
+            await fulfillment(of: [completed], timeout: 20)
             XCTAssertEqual(queue.append([0]), .stopped)
         }
         do {

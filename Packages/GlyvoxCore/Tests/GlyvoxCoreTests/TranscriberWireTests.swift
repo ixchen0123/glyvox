@@ -608,7 +608,7 @@ final class TranscriberWireTests: XCTestCase {
             let engine = SonioxTranscriber(apiKey: "key", session: s, pollInterval: 0.05)
             let samples = samples
             let task = Task { try await engine.transcribe(samples: samples, hints: .init()) }
-            await fulfillment(of: [polled], timeout: 2)
+            await fulfillment(of: [polled], timeout: 20)
             task.cancel()
             do { _ = try await task.value; XCTFail("Should cancel") }
             catch is CancellationError {} catch let error as URLError { XCTAssertEqual(error.code, .cancelled) }

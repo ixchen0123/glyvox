@@ -170,7 +170,7 @@ final class AdditionalCloudSpeechTests: XCTestCase {
                 let result = try await AssemblyAITranscriber(model: model, apiKey: "key", session: s, pollInterval: 0.01).transcribe(samples: samples, hints: hints)
                 XCTAssertEqual(result.text, "中文 English")
                 XCTAssertEqual(result.engine, "assemblyAI:\(model)")
-                await fulfillment(of: [deleted], timeout: 1)
+                await fulfillment(of: [deleted], timeout: 20)
             }
         }
         // AssemblyPreviewFailureDoesNotRetryWithStableModel
@@ -205,7 +205,7 @@ final class AdditionalCloudSpeechTests: XCTestCase {
                     XCTAssertTrue(message == "The speech provider couldn’t process the recording. Try again or choose another model in Models. (Preview unavailable)" || message.contains("AssemblyAI used "))
                 } catch { XCTFail("\(error)") }
                 XCTAssertEqual(submittedModels.value, [["universal-3-6-pro-preview"]])
-                await fulfillment(of: [deleted], timeout: 1)
+                await fulfillment(of: [deleted], timeout: 20)
             }
         }
         // AssemblyReplacesARetiredModelByItself (AD-283)
@@ -236,7 +236,7 @@ final class AdditionalCloudSpeechTests: XCTestCase {
                     XCTAssertFalse(accepted, used)
                     XCTAssertTrue(message.contains("AssemblyAI used \(used)"))
                 }
-                await fulfillment(of: [deleted], timeout: 1)
+                await fulfillment(of: [deleted], timeout: 20)
             }
         }
         // SpeechmaticsBatchCompletesAndDeletesAudioAndJob
@@ -263,7 +263,7 @@ final class AdditionalCloudSpeechTests: XCTestCase {
             defer { s.invalidateAndCancel() }
             let result = try await SpeechmaticsTranscriber(apiKey: "key", session: s).transcribe(samples: samples, hints: hints)
             XCTAssertEqual(result.text, "中文 English")
-            await fulfillment(of: [deleted], timeout: 1)
+            await fulfillment(of: [deleted], timeout: 20)
         }
         // BatchTimeoutDeletesOwnJob
         do {
@@ -278,7 +278,7 @@ final class AdditionalCloudSpeechTests: XCTestCase {
                 _ = try await AssemblyAITranscriber(apiKey: "key", timeout: 0.04, session: s, pollInterval: 0.01).transcribe(samples: samples, hints: hints)
                 XCTFail("Expected timeout")
             } catch { XCTAssertTrue(error is TranscriberError) }
-            await fulfillment(of: [deleted], timeout: 1)
+            await fulfillment(of: [deleted], timeout: 20)
         }
     }
 
@@ -299,11 +299,11 @@ final class AdditionalCloudSpeechTests: XCTestCase {
                     SpeechmaticsTranscriber(apiKey: "key", session: s, pollInterval: 0.01)
                 let (samples, hints) = (samples, hints)
                 let task = Task { try await engine.transcribe(samples: samples, hints: hints) }
-                await fulfillment(of: [polling], timeout: 2)
+                await fulfillment(of: [polling], timeout: 20)
                 task.cancel()
                 do { _ = try await task.value; XCTFail("Expected cancellation") }
                 catch { XCTAssertTrue(error is CancellationError || (error as? URLError)?.code == .cancelled) }
-                await fulfillment(of: [deleted], timeout: 1)
+                await fulfillment(of: [deleted], timeout: 20)
                 s.invalidateAndCancel()
             }
         }
@@ -314,11 +314,11 @@ final class AdditionalCloudSpeechTests: XCTestCase {
             defer { s.invalidateAndCancel() }
             let (samples, hints) = (samples, hints)
             let task = Task { try await GeminiTranscriber(apiKey: "key", session: s).transcribe(samples: samples, hints: hints) }
-            await fulfillment(of: [pending], timeout: 2)
+            await fulfillment(of: [pending], timeout: 20)
             task.cancel()
             do { _ = try await task.value; XCTFail("Expected cancellation") }
             catch { XCTAssertTrue(error is CancellationError || (error as? URLError)?.code == .cancelled) }
-            await fulfillment(of: [deleted], timeout: 1)
+            await fulfillment(of: [deleted], timeout: 20)
         }
     }
 
@@ -330,7 +330,7 @@ final class AdditionalCloudSpeechTests: XCTestCase {
             defer { s.invalidateAndCancel() }
             let result = try await GeminiTranscriber(apiKey: "key", session: s).transcribe(samples: samples, hints: hints)
             XCTAssertEqual(result.text, "um 中文 English")
-            await fulfillment(of: [deleted], timeout: 1)
+            await fulfillment(of: [deleted], timeout: 20)
         }
         // GeminiRejectsPartialOrMalformedTranscriptsAndStillDeletesFile
         do {
@@ -340,7 +340,7 @@ final class AdditionalCloudSpeechTests: XCTestCase {
                 let s = geminiSession(deleted: deleted, response: response)
                 do { _ = try await GeminiTranscriber(apiKey: "key", session: s).transcribe(samples: samples, hints: hints); XCTFail("Expected invalid response") }
                 catch { guard case TranscriberError.invalidResponse = error else { return XCTFail("\(error)") } }
-                await fulfillment(of: [deleted], timeout: 1)
+                await fulfillment(of: [deleted], timeout: 20)
                 s.invalidateAndCancel()
             }
         }

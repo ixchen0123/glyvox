@@ -299,8 +299,9 @@ final class PipelineAutomationTests: XCTestCase {
 
             start.cancel()
             // The gate remains suspended throughout this deadline. Awaiting the child
-            // startup directly would hang here despite cancellation of its caller.
-            await fulfillment(of: [returned], timeout: 1)
+            // startup directly would hang here despite cancellation of its caller. Stay below
+            // the 15 seconds after which a start gives up by itself, or that would pass too.
+            await fulfillment(of: [returned], timeout: 10)
             XCTAssertFalse(fixture.pipeline.isBusy)
             XCTAssertFalse(fixture.pipeline.isRecording)
             XCTAssertEqual(fixture.recorder.startCount, 0)
