@@ -21,6 +21,8 @@ final class WordConfidenceTests: XCTestCase {
             struct Word: Encodable { let text: String; let start: Double; let end: Double; let confidence: Double?; let uncertain: Bool }
             let id: String; let engine: String; let text: String; let latencyMs: Int; let words: [Word]; let error: String?
         }
+        // Without a folder of its own the run measures nothing.
+        guard TestModelFolder.chosen != nil else { return XCTFail("Set GLYVOX_E2E_MODEL_ROOT to the folder of the models to measure") }
         let job = try JSONDecoder().decode(Job.self, from: Data(contentsOf: URL(fileURLWithPath: jobPath)))
         let items = try JSONDecoder().decode([Item].self, from: Data(contentsOf: URL(fileURLWithPath: job.corpus)))
             .filter { job.corpora?.contains($0.corpus) ?? true }

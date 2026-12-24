@@ -12,7 +12,7 @@ final class QueueYieldLatencyTests: XCTestCase {
     func testDictationDuringABatch() async throws {
         let env = ProcessInfo.processInfo.environment
         guard let file = env["GLYVOX_QUEUE_LATENCY_WAV"], let pairs = env["GLYVOX_QUEUE_LATENCY_PAIRS"],
-              env["GLYVOX_E2E_MODEL_ROOT"]?.hasPrefix("/") == true else {
+              TestModelFolder.chosen != nil else {
             throw XCTSkip("Requires an isolated model root and a speech fixture")
         }
         for pair in pairs.split(separator: ",") {

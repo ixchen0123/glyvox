@@ -256,7 +256,7 @@ final class MediaDocumentTests: XCTestCase {
     @MainActor
     func testOfflineWhisperImport() async throws {
         let env = ProcessInfo.processInfo.environment
-        guard let path = env["GLYVOX_MEDIA_OFFLINE_WAV"], env["GLYVOX_E2E_MODEL_ROOT"]?.hasPrefix("/") == true else {
+        guard let path = env["GLYVOX_MEDIA_OFFLINE_WAV"], TestModelFolder.chosen != nil else {
             throw XCTSkip("Requires an isolated model root and a WAV fixture")
         }
         let root = try directory()
@@ -353,18 +353,15 @@ final class MediaDocumentTests: XCTestCase {
               let fixturePath = environment["GLYVOX_MEDIA_FIXTURE"] else { throw XCTSkip("Opt-in recorded-file model integration") }
         let root = try directory()
         let configuration = ASRConfig(kind: .whisperKit, whisperModel: "large-v3-v20240930_turbo", language: "en")
-        let previous = environment["GLYVOX_E2E_MODEL_ROOT"]
-        if let path = previous {
+        let restore = TestModelFolder.chosen == nil ? TestScratch.useModels(in: root.appendingPathComponent("Models")) : {}
+        defer { restore() }
+        if let path = TestModelFolder.chosen {
             // An explicit fixture root is read-only. Never fill a missing model by downloading it.
-            guard path.hasPrefix("/"), LocalModels.root.standardizedFileURL == URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL,
+            guard LocalModels.root.standardizedFileURL == URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL,
                   LocalModels.isInstalled(configuration), LocalSpeakerDiarizer.isInstalled else {
                 return XCTFail("An isolated root with Whisper Turbo and speaker identification is required")
             }
         } else {
-            setenv("GLYVOX_E2E_MODEL_ROOT", root.appendingPathComponent("Models").path, 1)
-        }
-        defer { if previous == nil { unsetenv("GLYVOX_E2E_MODEL_ROOT") } }
-        if previous == nil {
             try await ModelDownloader.shared.download(configuration) { _ in }
             try await ModelDownloader.shared.downloadSpeakerModel { _ in }
         }

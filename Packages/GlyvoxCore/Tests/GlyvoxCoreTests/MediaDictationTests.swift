@@ -267,7 +267,7 @@ final class MediaDictationTests: XCTestCase {
         let env = ProcessInfo.processInfo.environment
         if let path = env["GLYVOX_QUIET_FIXTURE"] {
             // Opt-in: a verified, very quiet public WAV plus the isolated local model.
-            guard env["GLYVOX_E2E_MODEL_ROOT"]?.hasPrefix("/") == true,
+            guard TestModelFolder.chosen != nil,
                   LocalModels.isInstalled(config.asr) else { return XCTFail("Missing isolated model") }
             asset = try history.importRecording(from: URL(fileURLWithPath: path))
             runner = MediaJobRunner(history: history, directory: root, factory: factory)
@@ -300,7 +300,7 @@ final class MediaDictationTests: XCTestCase {
 
     func testOfflineNanoDictationImport() async throws {
         let env = ProcessInfo.processInfo.environment
-        guard let file = env["GLYVOX_MEDIA_DICTATION_WAV"], env["GLYVOX_E2E_MODEL_ROOT"]?.hasPrefix("/") == true else {
+        guard let file = env["GLYVOX_MEDIA_DICTATION_WAV"], TestModelFolder.chosen != nil else {
             throw XCTSkip("Requires an isolated model root and a speech fixture")
         }
         let (root, settings, history) = try fixture()

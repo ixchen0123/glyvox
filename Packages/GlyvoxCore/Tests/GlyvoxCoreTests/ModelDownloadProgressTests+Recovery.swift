@@ -315,8 +315,6 @@ extension ModelDownloadProgressTests {
     func testUnfinishedFilesAreRemovedWithTheirModelAndAfterAWeek() async throws {
         let fixture = try Fixture()
         defer { fixture.remove() }
-        let restore = TestScratch.useModels(in: fixture.root)
-        defer { restore() }
         let config = ASRConfig(kind: .senseVoice)
         let digests = try ModelDownloader.files(for: config).map(\.sha256) + ModelDownloader.archives(for: config).map(\.sha256)
         XCTAssertGreaterThan(digests.count, 2)

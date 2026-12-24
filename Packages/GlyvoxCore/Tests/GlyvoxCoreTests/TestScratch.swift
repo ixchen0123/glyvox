@@ -45,9 +45,8 @@ enum TestScratch {
         return directory.appendingPathComponent("glyvox-test-settings-\(getpid())", isDirectory: true)
     }()
 
-    /// Points `LocalModels` at `folder` until the returned closure runs. A Core test that asks what
-    /// is installed, downloads or deletes calls this first, or it works on this Mac's own models
-    /// (AD-350); the App tests have an empty folder from the start.
+    /// Points `LocalModels` at `folder` until the returned closure runs, for a test that puts files
+    /// there. Every other test keeps the empty folder both bundles start with (AD-350).
     static func useModels(in folder: URL) -> () -> Void {
         let name = "GLYVOX_E2E_MODEL_ROOT", previous = ProcessInfo.processInfo.environment[name]
         setenv(name, folder.path, 1)
