@@ -2372,6 +2372,14 @@ Retranscription uses a review-only pipeline policy, including explicit retries;
 it never inserts, runs delivery scripts, replaces the original entry or adds to
 history/statistics. Only the user's Copy action changes the clipboard.
 
+## Upgrades
+
+Saved data survives every upgrade (AD-318, `docs/upgrades.md`). A released database
+migration is never edited; a new one adds the rows of that version to
+`UpgradePathTests.history`. Conversions save first and set their flag last. Stores write
+back fields they do not know (`NewerFields`), and an unreadable setting never deletes
+anything. A changed default that people rely on is written down once before it changes.
+
 ## Recording and recovery invariants
 
 Dictation skips recognition for a silent recording (`AudioActivity.isSilent`:
