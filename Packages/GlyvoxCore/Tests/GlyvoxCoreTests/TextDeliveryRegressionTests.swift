@@ -838,9 +838,8 @@ final class TextDeliveryRegressionTests: XCTestCase {
             }
             let inserter = editor.inserter()
             // The deadline is far away, so a busy Mac cannot be mistaken for waiting it out.
-            inserter.captureTimeout = .seconds(30)
-            let deadline = ContinuousClock.now + inserter.captureTimeout
-            let captured = await inserter.captureTarget()
+            let timeout = Duration.seconds(30), deadline = ContinuousClock.now + timeout
+            let captured = await inserter.captureTarget(timeout: timeout)
             let target = try XCTUnwrap(captured, shape)
             XCTAssertLessThan(ContinuousClock.now, deadline,
                               "\(shape): a caretless editor must not hold recording for the full capture deadline")
