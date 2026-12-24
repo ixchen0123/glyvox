@@ -266,9 +266,11 @@ final class MediaDocumentTests: XCTestCase {
         // AD-117: Chinese and Japanese segments join without spaces, and short segments
         // under Auto reuse the language longer segments showed.
         do {
-            XCTAssertEqual(EngineFactory.segmentText("でまだそれが終わんねえんだ。"), "でまだそれが終わんねえんだ。")
-            XCTAssertEqual(EngineFactory.segmentText("最好就是周日，"), "最好就是周日，")
-            XCTAssertEqual(EngineFactory.segmentText("Okay."), "Okay. ")
+            let texts = ["でまだそれが終わんねえんだ。", "それで", "Okay.", "Next one", "最好就是周日，", "OK"]
+            let words = TranscriptJoin.separated(texts.enumerated().map {
+                .init(start: Double($0.offset), end: Double($0.offset + 1), text: $0.element, timing: .segment)
+            })
+            XCTAssertEqual(words.map(\.text).joined(), "でまだそれが終わんねえんだ。それで Okay. Next one 最好就是周日，OK")
             let qwen = ASRConfig(kind: .qwen3, language: "")
             var lock = MediaLanguageLock()
             XCTAssertEqual(lock.config(for: qwen, seconds: 1).language, "", "Nothing is locked before evidence arrives")

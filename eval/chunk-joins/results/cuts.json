@@ -1,0 +1,1062 @@
+{
+ "counts": {
+  "sensevoice": {
+   "all": {
+    "box100": {
+     "seams": 242,
+     "edits": 778,
+     "missing": 74,
+     "damaged_seams": 201
+    },
+    "box300": {
+     "seams": 242,
+     "edits": 756,
+     "missing": 86,
+     "damaged_seams": 199
+    },
+    "fade220": {
+     "seams": 242,
+     "edits": 770,
+     "missing": 77,
+     "damaged_seams": 197
+    },
+    "fade300": {
+     "seams": 242,
+     "edits": 741,
+     "missing": 75,
+     "damaged_seams": 196
+    },
+    "fade420": {
+     "seams": 242,
+     "edits": 760,
+     "missing": 77,
+     "damaged_seams": 197
+    },
+    "frame20": {
+     "seams": 242,
+     "edits": 827,
+     "missing": 92,
+     "damaged_seams": 200
+    }
+   },
+   "pauses": {
+    "box100": {
+     "seams": 152,
+     "edits": 303,
+     "missing": 30,
+     "damaged_seams": 118
+    },
+    "box300": {
+     "seams": 152,
+     "edits": 287,
+     "missing": 35,
+     "damaged_seams": 117
+    },
+    "fade220": {
+     "seams": 152,
+     "edits": 298,
+     "missing": 37,
+     "damaged_seams": 114
+    },
+    "fade300": {
+     "seams": 152,
+     "edits": 285,
+     "missing": 34,
+     "damaged_seams": 115
+    },
+    "fade420": {
+     "seams": 152,
+     "edits": 306,
+     "missing": 35,
+     "damaged_seams": 116
+    },
+    "frame20": {
+     "seams": 152,
+     "edits": 339,
+     "missing": 43,
+     "damaged_seams": 117
+    }
+   },
+   "clean": {
+    "box100": {
+     "seams": 121,
+     "edits": 339,
+     "missing": 33,
+     "damaged_seams": 98
+    },
+    "box300": {
+     "seams": 121,
+     "edits": 336,
+     "missing": 36,
+     "damaged_seams": 99
+    },
+    "fade220": {
+     "seams": 121,
+     "edits": 334,
+     "missing": 30,
+     "damaged_seams": 99
+    },
+    "fade300": {
+     "seams": 121,
+     "edits": 332,
+     "missing": 31,
+     "damaged_seams": 99
+    },
+    "fade420": {
+     "seams": 121,
+     "edits": 330,
+     "missing": 32,
+     "damaged_seams": 93
+    },
+    "frame20": {
+     "seams": 121,
+     "edits": 334,
+     "missing": 36,
+     "damaged_seams": 96
+    }
+   },
+   "zh": {
+    "box100": {
+     "seams": 64,
+     "edits": 47,
+     "missing": 0,
+     "damaged_seams": 33
+    },
+    "box300": {
+     "seams": 64,
+     "edits": 44,
+     "missing": 1,
+     "damaged_seams": 32
+    },
+    "fade220": {
+     "seams": 64,
+     "edits": 45,
+     "missing": 0,
+     "damaged_seams": 31
+    },
+    "fade300": {
+     "seams": 64,
+     "edits": 43,
+     "missing": 1,
+     "damaged_seams": 30
+    },
+    "fade420": {
+     "seams": 64,
+     "edits": 47,
+     "missing": 0,
+     "damaged_seams": 33
+    },
+    "frame20": {
+     "seams": 64,
+     "edits": 49,
+     "missing": 0,
+     "damaged_seams": 32
+    }
+   },
+   "noise": {
+    "box100": {
+     "seams": 121,
+     "edits": 439,
+     "missing": 41,
+     "damaged_seams": 103
+    },
+    "box300": {
+     "seams": 121,
+     "edits": 420,
+     "missing": 50,
+     "damaged_seams": 100
+    },
+    "fade220": {
+     "seams": 121,
+     "edits": 436,
+     "missing": 47,
+     "damaged_seams": 98
+    },
+    "fade300": {
+     "seams": 121,
+     "edits": 409,
+     "missing": 44,
+     "damaged_seams": 97
+    },
+    "fade420": {
+     "seams": 121,
+     "edits": 430,
+     "missing": 45,
+     "damaged_seams": 104
+    },
+    "frame20": {
+     "seams": 121,
+     "edits": 493,
+     "missing": 56,
+     "damaged_seams": 104
+    }
+   },
+   "run-on": {
+    "box100": {
+     "seams": 90,
+     "edits": 475,
+     "missing": 44,
+     "damaged_seams": 83
+    },
+    "box300": {
+     "seams": 90,
+     "edits": 469,
+     "missing": 51,
+     "damaged_seams": 82
+    },
+    "fade220": {
+     "seams": 90,
+     "edits": 472,
+     "missing": 40,
+     "damaged_seams": 83
+    },
+    "fade300": {
+     "seams": 90,
+     "edits": 456,
+     "missing": 41,
+     "damaged_seams": 81
+    },
+    "fade420": {
+     "seams": 90,
+     "edits": 454,
+     "missing": 42,
+     "damaged_seams": 81
+    },
+    "frame20": {
+     "seams": 90,
+     "edits": 488,
+     "missing": 49,
+     "damaged_seams": 83
+    }
+   },
+   "ja": {
+    "box100": {
+     "seams": 64,
+     "edits": 325,
+     "missing": 26,
+     "damaged_seams": 59
+    },
+    "box300": {
+     "seams": 64,
+     "edits": 310,
+     "missing": 23,
+     "damaged_seams": 57
+    },
+    "fade220": {
+     "seams": 64,
+     "edits": 311,
+     "missing": 25,
+     "damaged_seams": 57
+    },
+    "fade300": {
+     "seams": 64,
+     "edits": 301,
+     "missing": 21,
+     "damaged_seams": 56
+    },
+    "fade420": {
+     "seams": 64,
+     "edits": 314,
+     "missing": 32,
+     "damaged_seams": 56
+    },
+    "frame20": {
+     "seams": 64,
+     "edits": 333,
+     "missing": 26,
+     "damaged_seams": 58
+    }
+   },
+   "en": {
+    "box100": {
+     "seams": 46,
+     "edits": 146,
+     "missing": 36,
+     "damaged_seams": 43
+    },
+    "box300": {
+     "seams": 46,
+     "edits": 151,
+     "missing": 45,
+     "damaged_seams": 43
+    },
+    "fade220": {
+     "seams": 46,
+     "edits": 151,
+     "missing": 35,
+     "damaged_seams": 43
+    },
+    "fade300": {
+     "seams": 46,
+     "edits": 147,
+     "missing": 39,
+     "damaged_seams": 43
+    },
+    "fade420": {
+     "seams": 46,
+     "edits": 148,
+     "missing": 33,
+     "damaged_seams": 42
+    },
+    "frame20": {
+     "seams": 46,
+     "edits": 169,
+     "missing": 51,
+     "damaged_seams": 44
+    }
+   },
+   "mixed": {
+    "box100": {
+     "seams": 68,
+     "edits": 260,
+     "missing": 12,
+     "damaged_seams": 66
+    },
+    "box300": {
+     "seams": 68,
+     "edits": 251,
+     "missing": 17,
+     "damaged_seams": 67
+    },
+    "fade220": {
+     "seams": 68,
+     "edits": 263,
+     "missing": 17,
+     "damaged_seams": 66
+    },
+    "fade300": {
+     "seams": 68,
+     "edits": 250,
+     "missing": 14,
+     "damaged_seams": 67
+    },
+    "fade420": {
+     "seams": 68,
+     "edits": 251,
+     "missing": 12,
+     "damaged_seams": 66
+    },
+    "frame20": {
+     "seams": 68,
+     "edits": 276,
+     "missing": 15,
+     "damaged_seams": 66
+    }
+   }
+  },
+  "cohere2nano": {
+   "all": {
+    "box100": {
+     "seams": 124,
+     "edits": 100,
+     "missing": 5,
+     "damaged_seams": 52
+    },
+    "box300": {
+     "seams": 124,
+     "edits": 108,
+     "missing": 7,
+     "damaged_seams": 57
+    },
+    "fade220": {
+     "seams": 124,
+     "edits": 77,
+     "missing": 5,
+     "damaged_seams": 43
+    },
+    "fade300": {
+     "seams": 124,
+     "edits": 95,
+     "missing": 6,
+     "damaged_seams": 53
+    },
+    "fade420": {
+     "seams": 124,
+     "edits": 94,
+     "missing": 7,
+     "damaged_seams": 55
+    },
+    "frame20": {
+     "seams": 124,
+     "edits": 103,
+     "missing": 5,
+     "damaged_seams": 53
+    }
+   },
+   "pauses": {
+    "box100": {
+     "seams": 78,
+     "edits": 44,
+     "missing": 3,
+     "damaged_seams": 24
+    },
+    "box300": {
+     "seams": 78,
+     "edits": 45,
+     "missing": 3,
+     "damaged_seams": 26
+    },
+    "fade220": {
+     "seams": 78,
+     "edits": 29,
+     "missing": 3,
+     "damaged_seams": 17
+    },
+    "fade300": {
+     "seams": 78,
+     "edits": 42,
+     "missing": 3,
+     "damaged_seams": 25
+    },
+    "fade420": {
+     "seams": 78,
+     "edits": 42,
+     "missing": 4,
+     "damaged_seams": 26
+    },
+    "frame20": {
+     "seams": 78,
+     "edits": 41,
+     "missing": 4,
+     "damaged_seams": 22
+    }
+   },
+   "clean": {
+    "box100": {
+     "seams": 62,
+     "edits": 43,
+     "missing": 3,
+     "damaged_seams": 21
+    },
+    "box300": {
+     "seams": 62,
+     "edits": 53,
+     "missing": 4,
+     "damaged_seams": 26
+    },
+    "fade220": {
+     "seams": 62,
+     "edits": 37,
+     "missing": 2,
+     "damaged_seams": 19
+    },
+    "fade300": {
+     "seams": 62,
+     "edits": 44,
+     "missing": 2,
+     "damaged_seams": 24
+    },
+    "fade420": {
+     "seams": 62,
+     "edits": 42,
+     "missing": 2,
+     "damaged_seams": 25
+    },
+    "frame20": {
+     "seams": 62,
+     "edits": 51,
+     "missing": 3,
+     "damaged_seams": 27
+    }
+   },
+   "zh": {
+    "box100": {
+     "seams": 32,
+     "edits": 13,
+     "missing": 0,
+     "damaged_seams": 10
+    },
+    "box300": {
+     "seams": 32,
+     "edits": 22,
+     "missing": 0,
+     "damaged_seams": 13
+    },
+    "fade220": {
+     "seams": 32,
+     "edits": 12,
+     "missing": 0,
+     "damaged_seams": 9
+    },
+    "fade300": {
+     "seams": 32,
+     "edits": 15,
+     "missing": 1,
+     "damaged_seams": 12
+    },
+    "fade420": {
+     "seams": 32,
+     "edits": 14,
+     "missing": 1,
+     "damaged_seams": 11
+    },
+    "frame20": {
+     "seams": 32,
+     "edits": 16,
+     "missing": 1,
+     "damaged_seams": 12
+    }
+   },
+   "noise": {
+    "box100": {
+     "seams": 62,
+     "edits": 57,
+     "missing": 2,
+     "damaged_seams": 31
+    },
+    "box300": {
+     "seams": 62,
+     "edits": 55,
+     "missing": 3,
+     "damaged_seams": 31
+    },
+    "fade220": {
+     "seams": 62,
+     "edits": 40,
+     "missing": 3,
+     "damaged_seams": 24
+    },
+    "fade300": {
+     "seams": 62,
+     "edits": 51,
+     "missing": 4,
+     "damaged_seams": 29
+    },
+    "fade420": {
+     "seams": 62,
+     "edits": 52,
+     "missing": 5,
+     "damaged_seams": 30
+    },
+    "frame20": {
+     "seams": 62,
+     "edits": 52,
+     "missing": 2,
+     "damaged_seams": 26
+    }
+   },
+   "run-on": {
+    "box100": {
+     "seams": 46,
+     "edits": 56,
+     "missing": 2,
+     "damaged_seams": 28
+    },
+    "box300": {
+     "seams": 46,
+     "edits": 63,
+     "missing": 4,
+     "damaged_seams": 31
+    },
+    "fade220": {
+     "seams": 46,
+     "edits": 48,
+     "missing": 2,
+     "damaged_seams": 26
+    },
+    "fade300": {
+     "seams": 46,
+     "edits": 53,
+     "missing": 3,
+     "damaged_seams": 28
+    },
+    "fade420": {
+     "seams": 46,
+     "edits": 52,
+     "missing": 3,
+     "damaged_seams": 29
+    },
+    "frame20": {
+     "seams": 46,
+     "edits": 62,
+     "missing": 1,
+     "damaged_seams": 31
+    }
+   },
+   "ja": {
+    "box100": {
+     "seams": 32,
+     "edits": 35,
+     "missing": 0,
+     "damaged_seams": 14
+    },
+    "box300": {
+     "seams": 32,
+     "edits": 31,
+     "missing": 2,
+     "damaged_seams": 11
+    },
+    "fade220": {
+     "seams": 32,
+     "edits": 22,
+     "missing": 2,
+     "damaged_seams": 9
+    },
+    "fade300": {
+     "seams": 32,
+     "edits": 29,
+     "missing": 2,
+     "damaged_seams": 10
+    },
+    "fade420": {
+     "seams": 32,
+     "edits": 22,
+     "missing": 2,
+     "damaged_seams": 9
+    },
+    "frame20": {
+     "seams": 32,
+     "edits": 32,
+     "missing": 0,
+     "damaged_seams": 12
+    }
+   },
+   "en": {
+    "box100": {
+     "seams": 24,
+     "edits": 10,
+     "missing": 1,
+     "damaged_seams": 7
+    },
+    "box300": {
+     "seams": 24,
+     "edits": 10,
+     "missing": 3,
+     "damaged_seams": 7
+    },
+    "fade220": {
+     "seams": 24,
+     "edits": 8,
+     "missing": 1,
+     "damaged_seams": 5
+    },
+    "fade300": {
+     "seams": 24,
+     "edits": 8,
+     "missing": 1,
+     "damaged_seams": 5
+    },
+    "fade420": {
+     "seams": 24,
+     "edits": 9,
+     "missing": 1,
+     "damaged_seams": 6
+    },
+    "frame20": {
+     "seams": 24,
+     "edits": 8,
+     "missing": 1,
+     "damaged_seams": 6
+    }
+   },
+   "mixed": {
+    "box100": {
+     "seams": 36,
+     "edits": 42,
+     "missing": 4,
+     "damaged_seams": 21
+    },
+    "box300": {
+     "seams": 36,
+     "edits": 45,
+     "missing": 2,
+     "damaged_seams": 26
+    },
+    "fade220": {
+     "seams": 36,
+     "edits": 35,
+     "missing": 2,
+     "damaged_seams": 20
+    },
+    "fade300": {
+     "seams": 36,
+     "edits": 43,
+     "missing": 2,
+     "damaged_seams": 26
+    },
+    "fade420": {
+     "seams": 36,
+     "edits": 49,
+     "missing": 3,
+     "damaged_seams": 29
+    },
+    "frame20": {
+     "seams": 36,
+     "edits": 47,
+     "missing": 3,
+     "damaged_seams": 23
+    }
+   }
+  },
+  "qwen": {
+   "all": {
+    "box100": {
+     "seams": 124,
+     "edits": 128,
+     "missing": 25,
+     "damaged_seams": 57
+    },
+    "box300": {
+     "seams": 124,
+     "edits": 127,
+     "missing": 25,
+     "damaged_seams": 62
+    },
+    "fade220": {
+     "seams": 124,
+     "edits": 108,
+     "missing": 24,
+     "damaged_seams": 59
+    },
+    "fade300": {
+     "seams": 124,
+     "edits": 122,
+     "missing": 27,
+     "damaged_seams": 66
+    },
+    "fade420": {
+     "seams": 124,
+     "edits": 107,
+     "missing": 27,
+     "damaged_seams": 65
+    },
+    "frame20": {
+     "seams": 124,
+     "edits": 138,
+     "missing": 30,
+     "damaged_seams": 65
+    }
+   },
+   "pauses": {
+    "box100": {
+     "seams": 78,
+     "edits": 60,
+     "missing": 17,
+     "damaged_seams": 24
+    },
+    "box300": {
+     "seams": 78,
+     "edits": 57,
+     "missing": 15,
+     "damaged_seams": 29
+    },
+    "fade220": {
+     "seams": 78,
+     "edits": 50,
+     "missing": 16,
+     "damaged_seams": 27
+    },
+    "fade300": {
+     "seams": 78,
+     "edits": 60,
+     "missing": 17,
+     "damaged_seams": 31
+    },
+    "fade420": {
+     "seams": 78,
+     "edits": 47,
+     "missing": 16,
+     "damaged_seams": 29
+    },
+    "frame20": {
+     "seams": 78,
+     "edits": 71,
+     "missing": 20,
+     "damaged_seams": 32
+    }
+   },
+   "clean": {
+    "box100": {
+     "seams": 62,
+     "edits": 66,
+     "missing": 11,
+     "damaged_seams": 31
+    },
+    "box300": {
+     "seams": 62,
+     "edits": 60,
+     "missing": 10,
+     "damaged_seams": 32
+    },
+    "fade220": {
+     "seams": 62,
+     "edits": 49,
+     "missing": 8,
+     "damaged_seams": 30
+    },
+    "fade300": {
+     "seams": 62,
+     "edits": 55,
+     "missing": 9,
+     "damaged_seams": 33
+    },
+    "fade420": {
+     "seams": 62,
+     "edits": 47,
+     "missing": 9,
+     "damaged_seams": 32
+    },
+    "frame20": {
+     "seams": 62,
+     "edits": 64,
+     "missing": 9,
+     "damaged_seams": 34
+    }
+   },
+   "zh": {
+    "box100": {
+     "seams": 32,
+     "edits": 17,
+     "missing": 1,
+     "damaged_seams": 12
+    },
+    "box300": {
+     "seams": 32,
+     "edits": 17,
+     "missing": 0,
+     "damaged_seams": 11
+    },
+    "fade220": {
+     "seams": 32,
+     "edits": 17,
+     "missing": 2,
+     "damaged_seams": 12
+    },
+    "fade300": {
+     "seams": 32,
+     "edits": 13,
+     "missing": 0,
+     "damaged_seams": 11
+    },
+    "fade420": {
+     "seams": 32,
+     "edits": 14,
+     "missing": 2,
+     "damaged_seams": 12
+    },
+    "frame20": {
+     "seams": 32,
+     "edits": 13,
+     "missing": 1,
+     "damaged_seams": 11
+    }
+   },
+   "noise": {
+    "box100": {
+     "seams": 62,
+     "edits": 62,
+     "missing": 14,
+     "damaged_seams": 26
+    },
+    "box300": {
+     "seams": 62,
+     "edits": 67,
+     "missing": 15,
+     "damaged_seams": 30
+    },
+    "fade220": {
+     "seams": 62,
+     "edits": 59,
+     "missing": 16,
+     "damaged_seams": 29
+    },
+    "fade300": {
+     "seams": 62,
+     "edits": 67,
+     "missing": 18,
+     "damaged_seams": 33
+    },
+    "fade420": {
+     "seams": 62,
+     "edits": 60,
+     "missing": 18,
+     "damaged_seams": 33
+    },
+    "frame20": {
+     "seams": 62,
+     "edits": 74,
+     "missing": 21,
+     "damaged_seams": 31
+    }
+   },
+   "run-on": {
+    "box100": {
+     "seams": 46,
+     "edits": 68,
+     "missing": 8,
+     "damaged_seams": 33
+    },
+    "box300": {
+     "seams": 46,
+     "edits": 70,
+     "missing": 10,
+     "damaged_seams": 33
+    },
+    "fade220": {
+     "seams": 46,
+     "edits": 58,
+     "missing": 8,
+     "damaged_seams": 32
+    },
+    "fade300": {
+     "seams": 46,
+     "edits": 62,
+     "missing": 10,
+     "damaged_seams": 35
+    },
+    "fade420": {
+     "seams": 46,
+     "edits": 60,
+     "missing": 11,
+     "damaged_seams": 36
+    },
+    "frame20": {
+     "seams": 46,
+     "edits": 67,
+     "missing": 10,
+     "damaged_seams": 33
+    }
+   },
+   "ja": {
+    "box100": {
+     "seams": 32,
+     "edits": 79,
+     "missing": 14,
+     "damaged_seams": 26
+    },
+    "box300": {
+     "seams": 32,
+     "edits": 69,
+     "missing": 12,
+     "damaged_seams": 28
+    },
+    "fade220": {
+     "seams": 32,
+     "edits": 60,
+     "missing": 10,
+     "damaged_seams": 27
+    },
+    "fade300": {
+     "seams": 32,
+     "edits": 72,
+     "missing": 13,
+     "damaged_seams": 30
+    },
+    "fade420": {
+     "seams": 32,
+     "edits": 55,
+     "missing": 8,
+     "damaged_seams": 27
+    },
+    "frame20": {
+     "seams": 32,
+     "edits": 87,
+     "missing": 16,
+     "damaged_seams": 29
+    }
+   },
+   "en": {
+    "box100": {
+     "seams": 24,
+     "edits": 24,
+     "missing": 9,
+     "damaged_seams": 12
+    },
+    "box300": {
+     "seams": 24,
+     "edits": 27,
+     "missing": 8,
+     "damaged_seams": 12
+    },
+    "fade220": {
+     "seams": 24,
+     "edits": 20,
+     "missing": 10,
+     "damaged_seams": 11
+    },
+    "fade300": {
+     "seams": 24,
+     "edits": 21,
+     "missing": 8,
+     "damaged_seams": 12
+    },
+    "fade420": {
+     "seams": 24,
+     "edits": 25,
+     "missing": 12,
+     "damaged_seams": 15
+    },
+    "frame20": {
+     "seams": 24,
+     "edits": 25,
+     "missing": 10,
+     "damaged_seams": 14
+    }
+   },
+   "mixed": {
+    "box100": {
+     "seams": 36,
+     "edits": 8,
+     "missing": 1,
+     "damaged_seams": 7
+    },
+    "box300": {
+     "seams": 36,
+     "edits": 14,
+     "missing": 5,
+     "damaged_seams": 11
+    },
+    "fade220": {
+     "seams": 36,
+     "edits": 11,
+     "missing": 2,
+     "damaged_seams": 9
+    },
+    "fade300": {
+     "seams": 36,
+     "edits": 16,
+     "missing": 6,
+     "damaged_seams": 13
+    },
+    "fade420": {
+     "seams": 36,
+     "edits": 13,
+     "missing": 5,
+     "damaged_seams": 11
+    },
+    "frame20": {
+     "seams": 36,
+     "edits": 13,
+     "missing": 3,
+     "damaged_seams": 11
+    }
+   }
+  }
+ },
+ "frame20 to fade220": {
+  "sensevoice": {
+   "moved": 230,
+   "better": 71,
+   "worse": 52,
+   "p": 0.1042
+  },
+  "cohere2nano": {
+   "moved": 117,
+   "better": 31,
+   "worse": 15,
+   "p": 0.0259
+  },
+  "qwen": {
+   "moved": 117,
+   "better": 29,
+   "worse": 13,
+   "p": 0.0195
+  },
+  "all": {
+   "moved": 464,
+   "better": 131,
+   "worse": 80,
+   "p": 0.0005
+  }
+ }
+}

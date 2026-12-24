@@ -85,7 +85,7 @@ struct SpeechmaticsStreaming: StreamingSpeechProvider {
                 throw StreamingError.provider("Speechmatics: \(reason)")
             case "AddTranscript":
                 let text = Self.text(of: object)
-                if !text.isEmpty { finalText = ModelSpeechPreview.join(finalText, text) }
+                if !text.isEmpty { finalText = TranscriptJoin.join(finalText, text) }
                 provisional = ""
             case "AddPartialTranscript":
                 provisional = Self.text(of: object)
@@ -108,7 +108,7 @@ struct SpeechmaticsStreaming: StreamingSpeechProvider {
             let words = (object["results"] as? [[String: Any]] ?? []).compactMap { result -> String? in
                 ((result["alternatives"] as? [[String: Any]])?.first?["content"] as? String)
             }
-            return words.reduce("") { ModelSpeechPreview.join($0, $1) }
+            return TranscriptJoin.join(words)
         }
     }
 }

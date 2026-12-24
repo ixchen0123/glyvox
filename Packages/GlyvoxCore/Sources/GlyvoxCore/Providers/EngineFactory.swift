@@ -167,20 +167,13 @@ public actor EngineFactory {
                 window = MediaWindow(words: runs.compactMap { run in
                     guard !run.text.allSatisfy(\.isWhitespace) else { return nil }
                     return .init(start: offset + run.start, end: offset + run.end,
-                                 text: Self.segmentText(run.text), timing: .segment)
+                                 text: run.text.trimmingCharacters(in: .whitespacesAndNewlines), timing: .segment)
                 }, gaps: result.gaps.map { $0.shifted(by: offset) })
             }
             try Task.checkCancellation()
             await self.markUsed(engine.id)
             return window
         }
-    }
-
-    /// Segment texts are concatenated into passages. Chinese and Japanese are
-    /// written without spaces, so only other scripts get a separator (AD-117).
-    static func segmentText(_ text: String) -> String {
-        guard let last = text.unicodeScalars.last, !AudioChunker.isUnspacedScript(last) else { return text }
-        return text + " "
     }
 
     /// Refiners are cheap value types built per call, so a key or model change

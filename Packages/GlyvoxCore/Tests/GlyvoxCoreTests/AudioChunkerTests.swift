@@ -45,6 +45,22 @@ final class AudioChunkerTests: XCTestCase {
             XCTAssertEqual(chunks.count, 2)
             XCTAssertTrue((7.0...7.4).contains(chunks[1].startSeconds), "cut at \(chunks[1].startSeconds)")
         }
+        // APauseBeatsTheSilenceInsideAWord (AD-307)
+        do {
+            // 三つ holds 0.16 s of complete silence; the pause between sentences has room noise.
+            var samples = [Float](repeating: 0.3, count: 40 * 16_000)
+            for i in Int(20.0 * 16_000)..<Int(20.16 * 16_000) { samples[i] = 0 }
+            for i in Int(22.0 * 16_000)..<Int(22.4 * 16_000) { samples[i] = i % 2 == 0 ? 0.003 : -0.003 }
+            let cut = AudioChunker.split(samples, maxSeconds: 25)[1].startSeconds
+            XCTAssertTrue((22.1...22.3).contains(cut), "cut at \(cut), well inside the pause")
+            XCTAssertNil(AudioChunker.quietestPoint(samples, in: 0..<100), "Shorter than one frame")
+            XCTAssertEqual(AudioChunker.quietestPoint(samples, in: 0..<700), 160, "Two frames are too few to compare surroundings")
+            // The range starts right after the pause in 三つ, on the next sound.
+            let edge = Int(20.16 * 16_000)
+            XCTAssertGreaterThan(try XCTUnwrap(AudioChunker.quietestPoint(samples, in: edge..<(edge + 16_000))), edge + 1_600)
+            let middle = LocalASRRecovery.quietestMiddle(samples)
+            XCTAssertTrue((22.1...22.3).contains(Double(middle) / 16_000), "The same rule halves a window")
+        }
         // LongTailKeepsTheOldCutAndZeroMinimumKeepsMeetingsSplit
         do {
             // With at least the minimum left over, the cut search is unchanged.
@@ -224,15 +240,15 @@ final class AudioChunkerTests: XCTestCase {
     func testWindowsJoinWithoutSpacesBetweenChineseOrJapaneseCharactersInBothDecoders() async throws {
         // WindowsJoinWithoutSpacesBetweenChineseOrJapaneseCharacters
         do {
-            XCTAssertEqual(AudioChunker.join(["船室の位置を確認してください。", "氷の中を突き進む"]), "船室の位置を確認してください。氷の中を突き進む")
-            XCTAssertEqual(AudioChunker.join(["今天先開會", "然後再討論"]), "今天先開會然後再討論")
-            XCTAssertEqual(AudioChunker.join(["カタカナ", "ひらがな", "漢字"]), "カタカナひらがな漢字")
-            XCTAssertEqual(AudioChunker.join(["first window.", "Second window"]), "first window. Second window")
-            XCTAssertEqual(AudioChunker.join(["我等一下把 PR", "merge 到 main"]), "我等一下把 PR merge 到 main")
-            XCTAssertEqual(AudioChunker.join(["部署到 main", "branch 之後"]), "部署到 main branch 之後")
-            XCTAssertEqual(AudioChunker.join(["회의를 시작합니다", "다음 안건"]), "회의를 시작합니다 다음 안건", "Korean keeps word spacing")
-            XCTAssertEqual(AudioChunker.join(["only"]), "only")
-            XCTAssertEqual(AudioChunker.join([]), "")
+            XCTAssertEqual(TranscriptJoin.join(["船室の位置を確認してください。", "氷の中を突き進む"]), "船室の位置を確認してください。氷の中を突き進む")
+            XCTAssertEqual(TranscriptJoin.join(["今天先開會", "然後再討論"]), "今天先開會然後再討論")
+            XCTAssertEqual(TranscriptJoin.join(["カタカナ", "ひらがな", "漢字"]), "カタカナひらがな漢字")
+            XCTAssertEqual(TranscriptJoin.join(["first window.", "Second window"]), "first window. Second window")
+            XCTAssertEqual(TranscriptJoin.join(["我等一下把 PR", "merge 到 main"]), "我等一下把 PR merge 到 main")
+            XCTAssertEqual(TranscriptJoin.join(["部署到 main", "branch 之後"]), "部署到 main branch 之後")
+            XCTAssertEqual(TranscriptJoin.join(["회의를 시작합니다", "다음 안건"]), "회의를 시작합니다 다음 안건", "Korean keeps word spacing")
+            XCTAssertEqual(TranscriptJoin.join(["only"]), "only")
+            XCTAssertEqual(TranscriptJoin.join([]), "")
         }
         // DecodersJoinJapaneseWindowsWithoutASpace
         do {

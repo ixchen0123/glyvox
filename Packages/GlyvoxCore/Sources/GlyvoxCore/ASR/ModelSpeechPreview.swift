@@ -68,6 +68,8 @@ public struct ModelPreviewFinals: Sendable {
     public typealias Tail = @Sendable ([Float]) async throws -> Transcript
     public var segment: Segment
     public var tail: Tail
+    /// The recording's dictionary spellings, for engines whose casing is restored after joining.
+    var vocabulary: [String] = []
     public init(segment: @escaping Segment, tail: @escaping Tail) {
         self.segment = segment
         self.tail = tail
@@ -168,7 +170,7 @@ public enum ModelSpeechPreview {
     /// AD-123: the guarded segment and tail decoders for a recording whose live
     /// text becomes its transcript. Display text is cleaned like ordinary preview.
     public static func finals(factory: EngineFactory, request: ModelPreviewRequest) -> ModelPreviewFinals {
-        ModelPreviewFinals(segment: { samples in
+        var finals = ModelPreviewFinals(segment: { samples in
             guard let transcript = try await factory.transcribeLiveSegment(samples, hints: request.hints, config: request.asr) else {
                 return nil
             }
@@ -176,6 +178,8 @@ public enum ModelSpeechPreview {
         }, tail: { samples in
             try await factory.transcribe(samples, hints: request.hints, config: request.asr)
         })
+        finals.vocabulary = request.hints.vocabulary
+        return finals
     }
 
     /// Live text as the HUD shows it: trimmed, in the recording's script.
@@ -221,23 +225,6 @@ public enum ModelSpeechPreview {
             return String(suffix[suffix.index(after: space)...])
         }
         return String(suffix)
-    }
-
-    /// Joins committed and provisional text without a space next to CJK text.
-    static func join(_ head: String, _ tail: String) -> String {
-        let head = head.trimmingCharacters(in: .whitespacesAndNewlines)
-        let tail = tail.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let last = head.unicodeScalars.last else { return tail }
-        guard let first = tail.unicodeScalars.first else { return head }
-        if isUnspaced(last) || isUnspaced(first) || CharacterSet.punctuationCharacters.contains(first) { return head + tail }
-        return head + " " + tail
-    }
-
-    private static func isUnspaced(_ scalar: Unicode.Scalar) -> Bool {
-        switch scalar.value {
-        case 0x3000...0x30FF, 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xAC00...0xD7AF, 0xF900...0xFAFF, 0xFF00...0xFFEF: return true
-        default: return false
-        }
     }
 
     /// The sample index of the quietest 100 ms frame's centre inside `range`.
@@ -386,11 +373,18 @@ public final class ModelPreviewSession: LiveTranscriptSession, Sendable {
             guard let transcript = try? await finals.tail(tail), !Task.isCancelled else { return nil }
             parts.append(transcript)
         }
-        // Joined as the final path joins its windows.
-        let text = AudioChunker.join(parts.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty })
+        // Joined as the final path joins its windows, before any mark or casing is added: one
+        // added to each segment would end a sentence wherever the recording was cut.
+        var text = TranscriptJoin.join(parts.map { $0.textBeforeNormalization ?? $0.text })
+        var adjustments = parts.flatMap(\.adjustments)
+        if parts.contains(where: { $0.textBeforeNormalization != nil }) {
+            let normalized = SpokenTextNormalizer.normalizeCapitalizedOutput(text, vocabulary: finals.vocabulary)
+            text = normalized.text
+            adjustments = adjustments.filter { $0 != .casingNormalized && $0 != .punctuationAdded } + normalized.adjustments
+        }
         return Transcript(text: text, language: parts.last(where: { $0.language != nil })?.language,
                           engine: parts.last?.engine ?? "", latencyMs: Int((now() - started) * 1000),
-                          adjustments: parts.flatMap(\.adjustments))
+                          adjustments: adjustments)
     }
 
     func fail(_ issue: String) { stop(issue: issue) }
@@ -510,7 +504,7 @@ public final class ModelPreviewSession: LiveTranscriptSession, Sendable {
                 switch job {
                 case .commit(_, let end):
                     state.metrics.commits += 1
-                    state.committed = String(ModelSpeechPreview.join(state.committed, text).suffix(maximum * 4))
+                    state.committed = String(TranscriptJoin.join(state.committed, text).suffix(maximum * 4))
                     if let segment { state.segments.append(segment) }
                     let drop = min(state.segment.count, max(0, end - state.segmentStart))
                     state.segment.removeFirst(drop)
@@ -521,7 +515,7 @@ public final class ModelPreviewSession: LiveTranscriptSession, Sendable {
                     state.provisional = text
                     state.decodedEnd = end
                 }
-                let display = ModelSpeechPreview.tail(ModelSpeechPreview.join(state.committed, state.provisional), maximum: maximum)
+                let display = ModelSpeechPreview.tail(TranscriptJoin.join(state.committed, state.provisional), maximum: maximum)
                 guard !display.isEmpty, display != state.published else { return nil }
                 state.published = display
                 return display

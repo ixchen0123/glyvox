@@ -100,7 +100,7 @@ final class TranscriptGapTests: XCTestCase {
         let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in nil },
                                     transcriberBuilder: { _ in Speech(id: config.engineID, asked: asked) })
         let window = try await factory.transcribeMediaWindow(Array(repeating: 0.1, count: 160_000), offset: 100, config: config)
-        XCTAssertEqual(window.words.map(\.text), ["one ", "two "])
+        XCTAssertEqual(window.words.map(\.text), ["one", "two"])
         XCTAssertEqual(window.words.map(\.start), [100, 107])
         XCTAssertEqual(window.words.map(\.end), [104, 110])
         XCTAssertEqual(window.gaps, [.init(start: 104, end: 107)])

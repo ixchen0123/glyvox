@@ -75,7 +75,7 @@ struct ElevenLabsStreaming: StreamingSpeechProvider {
                 provisional = (object["text"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             case "committed_transcript":
                 let text = (object["text"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                if !text.isEmpty { finalText = ModelSpeechPreview.join(finalText, text) }
+                if !text.isEmpty { finalText = TranscriptJoin.join(finalText, text) }
                 provisional = ""
             default:
                 // session_started, warning, and the timestamp or entity variants

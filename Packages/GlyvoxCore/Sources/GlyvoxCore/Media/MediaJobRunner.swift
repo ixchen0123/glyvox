@@ -371,7 +371,7 @@ public final class MediaJobRunner {
                     let seconds = Double(chunk.count) / 16_000
                     let config = languageLock.config(for: initial.configuration.asr, seconds: seconds)
                     let window = try await decodeWindow(chunk, offset: offset, config: config, of: asset.duration)
-                    var words = window.words
+                    var words = TranscriptJoin.separated(window.words)
                     let wasLocked = languageLock.language != nil
                     languageLock.observe(words.map(\.text).joined(), seconds: seconds)
                     if !wasLocked, languageLock.language != nil, let saved = document?.words {
@@ -389,7 +389,7 @@ public final class MediaJobRunner {
                             if text.gaps.isEmpty, let first = text.words.first { revised[index].text = first.text }
                         }
                         try Task.checkCancellation()
-                        try await persist { $0.words = revised; $0.rebuildTurns() }
+                        try await persist { $0.words = TranscriptJoin.separated(revised); $0.rebuildTurns() }
                     }
                     if let segment {
                         let pauses = await Task.detached { TranscriptPause.find(in: chunk, offset: offset) }.value
@@ -403,7 +403,7 @@ public final class MediaJobRunner {
                     }
                     try Task.checkCancellation()
                     try await persist {
-                        $0.words += words
+                        $0.words = TranscriptJoin.separated($0.words + words, from: $0.words.count)
                         $0.addGaps(window.gaps)
                         $0.completedSeconds = Double(frame + chunk.count) / 16_000
                         $0.rebuildTurns()

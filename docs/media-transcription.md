@@ -198,7 +198,8 @@ Under Auto each segment identifies its own language, except segments shorter
 than four seconds: once longer segments show the recording's language
 (`MediaLanguageLock`), shorter ones use it and the short ones decoded before it
 was known are decoded again, so a short reply is not written in another
-language. Segment texts join without a space after Chinese or Japanese text.
+language. Segments are separated by the same rule as decode windows
+(`TranscriptJoin`, `docs/local-speech-models.md`), decided once the next segment is known.
 A new timed transcription also captures the Chinese script setting
 (`MediaConfiguration.chineseScript`), on the Transcribe page and from the command
 line alike. `TranscriptDocument.rebuildTurns` converts each whole turn to

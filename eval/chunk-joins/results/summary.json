@@ -1,0 +1,966 @@
+{
+ "sources": {
+  "eja-asr/results/followup-2026-10-24/utterances.csv": {
+   "coreml:parakeet-ja": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 1,
+      "spaced": 0
+     },
+     "latin_cjk": {
+      "joined": 2,
+      "spaced": 0
+     },
+     "cjk_digit": {
+      "joined": 15,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 21,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 5,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 1,
+    "texts_both_ways": 0
+   },
+   "coreml:parakeet-ja@ad083": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 1,
+      "spaced": 0
+     },
+     "latin_cjk": {
+      "joined": 1,
+      "spaced": 0
+     },
+     "cjk_digit": {
+      "joined": 14,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 20,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 5,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 1,
+    "texts_both_ways": 0
+   },
+   "qwen3:1.7b": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 1,
+      "spaced": 15
+     },
+     "latin_cjk": {
+      "joined": 4,
+      "spaced": 21
+     },
+     "cjk_digit": {
+      "joined": 33,
+      "spaced": 10
+     },
+     "digit_cjk": {
+      "joined": 39,
+      "spaced": 8
+     },
+     "mark_latin": {
+      "joined": 6,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 10,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 6,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 4,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 11,
+    "texts_both_ways": 0
+   },
+   "qwen3:1.7b@ad083": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 0,
+      "spaced": 2
+     },
+     "latin_cjk": {
+      "joined": 2,
+      "spaced": 2
+     },
+     "cjk_digit": {
+      "joined": 25,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 34,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 4,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 9,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 1,
+    "texts_both_ways": 0
+   },
+   "sherpa:senseVoice": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 2,
+      "spaced": 28
+     },
+     "latin_cjk": {
+      "joined": 0,
+      "spaced": 32
+     },
+     "cjk_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 4,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 18,
+    "texts_both_ways": 2
+   },
+   "sherpa:senseVoice@2024@ad083": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "latin_cjk": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "cjk_digit": {
+      "joined": 20,
+      "spaced": 9
+     },
+     "digit_cjk": {
+      "joined": 34,
+      "spaced": 6
+     },
+     "mark_latin": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 6,
+      "spaced": 3
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 0,
+    "texts_both_ways": 0
+   },
+   "sherpa:senseVoice@ad083": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 115,
+      "spaced": 109
+     },
+     "latin_cjk": {
+      "joined": 204,
+      "spaced": 21
+     },
+     "cjk_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 59,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 35,
+    "texts_both_ways": 82
+   },
+   "sherpa:senseVoiceMultilingual": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 11,
+      "spaced": 16
+     },
+     "latin_cjk": {
+      "joined": 19,
+      "spaced": 9
+     },
+     "cjk_digit": {
+      "joined": 64,
+      "spaced": 9
+     },
+     "digit_cjk": {
+      "joined": 85,
+      "spaced": 6
+     },
+     "mark_latin": {
+      "joined": 3,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 2,
+      "spaced": 2
+     },
+     "mark_digit": {
+      "joined": 8,
+      "spaced": 3
+     },
+     "digit_mark": {
+      "joined": 2,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 12,
+    "texts_both_ways": 6
+   },
+   "whisper:turbo@ad083": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 2,
+      "spaced": 1
+     },
+     "latin_cjk": {
+      "joined": 4,
+      "spaced": 0
+     },
+     "cjk_digit": {
+      "joined": 30,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 38,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 0,
+      "spaced": 4
+     },
+     "latin_mark": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 6,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 2,
+    "texts_both_ways": 0
+   }
+  },
+  "eja-asr/results/utterances.csv": {
+   "cohere": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "latin_cjk": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "cjk_digit": {
+      "joined": 14,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 21,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 5,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 0,
+    "texts_both_ways": 0
+   },
+   "coreml:parakeet-ja": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 1,
+      "spaced": 0
+     },
+     "latin_cjk": {
+      "joined": 1,
+      "spaced": 0
+     },
+     "cjk_digit": {
+      "joined": 14,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 20,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 5,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 1,
+    "texts_both_ways": 0
+   },
+   "qwen3:0.6b": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 0,
+      "spaced": 3
+     },
+     "latin_cjk": {
+      "joined": 2,
+      "spaced": 1
+     },
+     "cjk_digit": {
+      "joined": 18,
+      "spaced": 2
+     },
+     "digit_cjk": {
+      "joined": 26,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 2,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 4,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 1,
+    "texts_both_ways": 2
+   },
+   "qwen3:1.7b": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 0,
+      "spaced": 2
+     },
+     "latin_cjk": {
+      "joined": 2,
+      "spaced": 2
+     },
+     "cjk_digit": {
+      "joined": 25,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 34,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 4,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 9,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 1,
+    "texts_both_ways": 0
+   },
+   "sherpa:senseVoice": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 115,
+      "spaced": 109
+     },
+     "latin_cjk": {
+      "joined": 204,
+      "spaced": 21
+     },
+     "cjk_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 59,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 35,
+    "texts_both_ways": 82
+   },
+   "sherpa:senseVoice@2024": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "latin_cjk": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "cjk_digit": {
+      "joined": 20,
+      "spaced": 9
+     },
+     "digit_cjk": {
+      "joined": 34,
+      "spaced": 6
+     },
+     "mark_latin": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 6,
+      "spaced": 3
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 0,
+    "texts_both_ways": 0
+   },
+   "whisper:large-v3": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 2,
+      "spaced": 5
+     },
+     "latin_cjk": {
+      "joined": 6,
+      "spaced": 0
+     },
+     "cjk_digit": {
+      "joined": 28,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 30,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 0,
+      "spaced": 2
+     },
+     "latin_mark": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 6,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 2,
+    "texts_both_ways": 0
+   },
+   "whisper:turbo": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 2,
+      "spaced": 1
+     },
+     "latin_cjk": {
+      "joined": 4,
+      "spaced": 0
+     },
+     "cjk_digit": {
+      "joined": 30,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 38,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 0,
+      "spaced": 4
+     },
+     "latin_mark": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 6,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 2,
+    "texts_both_ways": 0
+   }
+  },
+  "mixed-asr/results/followup-2026-10-24/utterances.csv": {
+   "qwen3:1.7b": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 107,
+      "spaced": 237
+     },
+     "latin_cjk": {
+      "joined": 87,
+      "spaced": 169
+     },
+     "cjk_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 28,
+      "spaced": 1
+     },
+     "latin_mark": {
+      "joined": 132,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 182,
+    "texts_both_ways": 0
+   },
+   "sherpa:senseVoice": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 6,
+      "spaced": 342
+     },
+     "latin_cjk": {
+      "joined": 46,
+      "spaced": 251
+     },
+     "cjk_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 72,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 188,
+    "texts_both_ways": 32
+   },
+   "sherpa:senseVoiceMultilingual": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 321,
+      "spaced": 32
+     },
+     "latin_cjk": {
+      "joined": 269,
+      "spaced": 0
+     },
+     "cjk_digit": {
+      "joined": 8,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 6,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 8,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 106,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 174,
+    "texts_both_ways": 21
+   }
+  },
+  "mixed-asr/results/utterances.csv": {
+   "qwen3:0.6b": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 312,
+      "spaced": 80
+     },
+     "latin_cjk": {
+      "joined": 242,
+      "spaced": 44
+     },
+     "cjk_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 31,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 145,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 223,
+    "texts_both_ways": 4
+   },
+   "qwen3:1.7b": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 120,
+      "spaced": 308
+     },
+     "latin_cjk": {
+      "joined": 98,
+      "spaced": 230
+     },
+     "cjk_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 1,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 28,
+      "spaced": 1
+     },
+     "latin_mark": {
+      "joined": 143,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 231,
+    "texts_both_ways": 0
+   },
+   "sherpa:fireRed": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 0,
+      "spaced": 223
+     },
+     "latin_cjk": {
+      "joined": 193,
+      "spaced": 0
+     },
+     "cjk_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 0,
+    "texts_both_ways": 134
+   },
+   "sherpa:senseVoice": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 8,
+      "spaced": 404
+     },
+     "latin_cjk": {
+      "joined": 58,
+      "spaced": 295
+     },
+     "cjk_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "mark_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 0,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 222,
+    "texts_both_ways": 42
+   },
+   "whisper:turbo": {
+    "seams": {
+     "cjk_latin": {
+      "joined": 404,
+      "spaced": 38
+     },
+     "latin_cjk": {
+      "joined": 300,
+      "spaced": 38
+     },
+     "cjk_digit": {
+      "joined": 10,
+      "spaced": 0
+     },
+     "digit_cjk": {
+      "joined": 6,
+      "spaced": 0
+     },
+     "mark_latin": {
+      "joined": 1,
+      "spaced": 0
+     },
+     "latin_mark": {
+      "joined": 41,
+      "spaced": 1
+     },
+     "mark_digit": {
+      "joined": 0,
+      "spaced": 0
+     },
+     "digit_mark": {
+      "joined": 1,
+      "spaced": 0
+     }
+    },
+    "texts_one_way": 231,
+    "texts_both_ways": 23
+   }
+  }
+ },
+ "digits_follow_letters": {
+  "agree": 38,
+  "differ": 0
+ }
+}

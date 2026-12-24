@@ -288,7 +288,7 @@ final class LocalASRRecoveryTests: XCTestCase {
         }
         XCTAssertGreaterThan(windows.count, 1)
         XCTAssertGreaterThan(shared.repeatsCut, 0)
-        XCTAssertEqual(AudioChunker.join(oneByOne), whole)
+        XCTAssertEqual(TranscriptJoin.join(oneByOne), whole)
     }
 
     func testCancellingWhileListeningAgainStopsBeforeTheNextDecode() async {

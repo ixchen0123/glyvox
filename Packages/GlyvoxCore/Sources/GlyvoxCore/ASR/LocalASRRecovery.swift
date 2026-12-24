@@ -120,7 +120,7 @@ final class LocalASRRecovery {
             }
             try settle(piece, result, seconds: now() - began, &work, onPart)
         }
-        return AudioChunker.join(work.texts)
+        return TranscriptJoin.join(work.texts)
     }
 
     /// The same for engines whose decode is asynchronous. Runs on the caller's actor.
@@ -136,7 +136,7 @@ final class LocalASRRecovery {
             }
             try settle(piece, result, seconds: now() - began, &work, onPart)
         }
-        return AudioChunker.join(work.texts)
+        return TranscriptJoin.join(work.texts)
     }
 
     private static let logger = Logger(subsystem: AppIdentity.logSubsystem, category: "asr-recovery")
@@ -324,18 +324,8 @@ final class LocalASRRecovery {
         TranscriptGap.append(.init(start: Double(piece.start) / 16_000, end: Double(piece.start + piece.samples.count) / 16_000), to: &gaps)
     }
 
-    /// The middle of the quietest 20 ms frame in the middle third.
+    /// The quietest point in the middle third.
     static func quietestMiddle(_ samples: [Float]) -> Int {
-        let frame = 320
-        var best = samples.count / 2
-        var bestEnergy = Float.greatestFiniteMagnitude
-        var start = samples.count / 3
-        while start + frame <= samples.count * 2 / 3 {
-            var energy: Float = 0
-            for index in start..<(start + frame) { energy += samples[index] * samples[index] }
-            if energy < bestEnergy { bestEnergy = energy; best = start + frame / 2 }
-            start += frame
-        }
-        return best
+        AudioChunker.quietestPoint(samples, in: (samples.count / 3)..<(samples.count * 2 / 3)) ?? samples.count / 2
     }
 }

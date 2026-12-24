@@ -1,0 +1,410 @@
+[
+ {
+  "id": "zh-pauses",
+  "engine": "sherpa:senseVoiceMultilingual",
+  "units": 260,
+  "edits": 82,
+  "seams": 2,
+  "edits_near_seams": [
+   "wrong 較>较",
+   "wrong 問>问",
+   "wrong 題>题",
+   "wrong 個>个",
+   "wrong 檔>档",
+   "wrong 順>顺",
+   "wrong 歡>欢"
+  ],
+  "windows_equal_whole": true,
+  "live_equals_final": true,
+  "around_seams": [
+   "程那边还有三个比较大的问题。 | 第一个是档案太大的时候会变慢",
+   "下星期三早上大家一起吃早餐。 | 顺便欢迎新来的同事，地点就在"
+  ]
+ },
+ {
+  "id": "zh-run-on",
+  "engine": "sherpa:senseVoiceMultilingual",
+  "units": 260,
+  "edits": 82,
+  "seams": 1,
+  "edits_near_seams": [
+   "wrong 個>个",
+   "wrong 時>时",
+   "wrong 會>会"
+  ],
+  "windows_equal_whole": true,
+  "live_equals_final": true,
+  "around_seams": [
+   "旧电脑打不开。第三个是文字。 | 有时候会重叠，我请小陈先处理"
+  ]
+ },
+ {
+  "id": "ja-pauses",
+  "engine": "sherpa:senseVoiceMultilingual",
+  "units": 314,
+  "edits": 15,
+  "seams": 2,
+  "edits_near_seams": [],
+  "windows_equal_whole": true,
+  "live_equals_final": true,
+  "around_seams": [
+   "ているのは説明書と動画です。 | 開発には大きな問題が3つあり",
+   "ると支払いは来月になります。 | 最後 に、来週 の 水曜日 "
+  ]
+ },
+ {
+  "id": "ja-run-on",
+  "engine": "sherpa:senseVoiceMultilingual",
+  "units": 301,
+  "edits": 23,
+  "seams": 1,
+  "edits_near_seams": [
+   "missing す"
+  ],
+  "windows_equal_whole": true,
+  "live_equals_final": true,
+  "around_seams": [
+   "目は文字が時々重なることで。 | 最後の問題は毎日目に入るので"
+  ]
+ },
+ {
+  "id": "en-pauses",
+  "engine": "sherpa:senseVoiceMultilingual",
+  "units": 174,
+  "edits": 4,
+  "seams": 1,
+  "edits_near_seams": [],
+  "windows_equal_whole": true,
+  "live_equals_final": true,
+  "around_seams": [
+   "n the program. | The third is t"
+  ]
+ },
+ {
+  "id": "en-run-on",
+  "engine": "sherpa:senseVoiceMultilingual",
+  "units": 173,
+  "edits": 7,
+  "seams": 1,
+  "edits_near_seams": [
+   "missing overlap",
+   "wrong i>over",
+   "wrong asked>lappi"
+  ],
+  "windows_equal_whole": true,
+  "live_equals_final": true,
+  "around_seams": [
+   "es over lappi. | Daniel, to wor"
+  ]
+ },
+ {
+  "id": "mixed-pauses",
+  "engine": "sherpa:senseVoiceMultilingual",
+  "units": 225,
+  "edits": 70,
+  "seams": 2,
+  "edits_near_seams": [
+   "wrong 經>经",
+   "wrong 會>会",
+   "wrong 記>记",
+   "wrong code>cald"
+  ],
+  "windows_equal_whole": true,
+  "live_equals_final": true,
+  "around_seams": [
+   " design已经差不多了。 | 剩下的是document汉胶",
+   "ient每天都会看到。另外。 | 记得把cald push到g"
+  ]
+ },
+ {
+  "id": "mixed-run-on",
+  "engine": "sherpa:senseVoiceMultilingual",
+  "units": 225,
+  "edits": 65,
+  "seams": 1,
+  "edits_near_seams": [
+   "wrong 時>时",
+   "wrong server>servver",
+   "wrong 會>会",
+   "wrong 變>变"
+  ],
+  "windows_equal_whole": true,
+  "live_equals_final": true,
+  "around_seams": [
+   "大档案的时候servver。 | 会变慢，第二个是旧的bser"
+  ]
+ },
+ {
+  "id": "zh-pauses",
+  "engine": "gguf:cohere-transcribe-2.0-nano",
+  "units": 261,
+  "edits": 76,
+  "seams": 2,
+  "edits_near_seams": [
+   "wrong 經>经",
+   "wrong 說>说",
+   "wrong 門>门",
+   "wrong 們>们",
+   "wrong 據>据"
+  ],
+  "windows_equal_whole": true,
+  "live_equals_final": null,
+  "around_seams": [
+   "到。设计的部分已经差不多了。 | 剩下的是说明文件和教学影片。",
+   "到。另外,财务部门提醒我们, | 出差的收据要在这个月二十号以"
+  ]
+ },
+ {
+  "id": "zh-run-on",
+  "engine": "gguf:cohere-transcribe-2.0-nano",
+  "units": 261,
+  "edits": 78,
+  "seams": 1,
+  "edits_near_seams": [
+   "wrong 個>个",
+   "wrong 檔>档",
+   "wrong 時>时"
+  ],
+  "windows_equal_whole": true,
+  "live_equals_final": null,
+  "around_seams": [
+   "三个比较大的问题第一个是档案 | 太大的时候会变慢第二个是旧电"
+  ]
+ },
+ {
+  "id": "ja-pauses",
+  "engine": "gguf:cohere-transcribe-2.0-nano",
+  "units": 314,
+  "edits": 15,
+  "seams": 2,
+  "edits_near_seams": [],
+  "windows_equal_whole": true,
+  "live_equals_final": null,
+  "around_seams": [
+   "ているのは説明書と動画です。 | 開発には大きな問題が3つあり",
+   "さんに先に直してもらいます。 | それから、出張の領収書は今月"
+  ]
+ },
+ {
+  "id": "ja-run-on",
+  "engine": "gguf:cohere-transcribe-2.0-nano",
+  "units": 314,
+  "edits": 15,
+  "seams": 2,
+  "edits_near_seams": [
+   "wrong 一>1"
+  ],
+  "windows_equal_whole": true,
+  "live_equals_final": null,
+  "around_seams": [
+   "は大きな問題が3つあります。 | 1つ目はファイルが大きいと遅",
+   "ると支払いは来月になります。 | 最後に来週の水曜日の朝新しい"
+  ]
+ },
+ {
+  "id": "en-pauses",
+  "engine": "gguf:cohere-transcribe-2.0-nano",
+  "units": 175,
+  "edits": 2,
+  "seams": 2,
+  "edits_near_seams": [],
+  "windows_equal_whole": true,
+  "live_equals_final": null,
+  "around_seams": [
+   "aining videos. | The engineers ",
+   "il next month. | Finally, on We"
+  ]
+ },
+ {
+  "id": "en-run-on",
+  "engine": "gguf:cohere-transcribe-2.0-nano",
+  "units": 175,
+  "edits": 2,
+  "seams": 1,
+  "edits_near_seams": [],
+  "windows_equal_whole": true,
+  "live_equals_final": null,
+  "around_seams": [
+   "hing slow. The | Second is that"
+  ]
+ },
+ {
+  "id": "mixed-pauses",
+  "engine": "gguf:cohere-transcribe-2.0-nano",
+  "units": 224,
+  "edits": 55,
+  "seams": 2,
+  "edits_near_seams": [
+   "wrong task>test",
+   "wrong 應>应",
+   "wrong 該>该",
+   "wrong 還>还",
+   "wrong 後>后",
+   "wrong 個>个",
+   "wrong 為>为"
+  ],
+  "windows_equal_whole": true,
+  "live_equals_final": null,
+  "around_seams": [
+   "要每个人的Test分配清楚。 | 应该还是做得到,UI des",
+   ",我请小陈先fix最后一个。 | 因为client每天都会看到"
+  ]
+ },
+ {
+  "id": "mixed-run-on",
+  "engine": "gguf:cohere-transcribe-2.0-nano",
+  "units": 222,
+  "edits": 57,
+  "seams": 2,
+  "edits_near_seams": [
+   "wrong 較>较",
+   "wrong bug>bot",
+   "wrong 個>个",
+   "missing 個",
+   "wrong pull>个",
+   "wrong request>poolrequest",
+   "wrong 給>给",
+   "wrong 後>后"
+  ],
+  "windows_equal_whole": true,
+  "live_equals_final": null,
+  "around_seams": [
+   "那边还有三个比较大的Bot。 | 第一个是Upload,大档案",
+   "quest给我Review。 | 最后下星期三,早上大家一起吃"
+  ]
+ },
+ {
+  "id": "zh-pauses",
+  "engine": "qwen3:aufklarer/Qwen3-ASR-1.7B-MLX-5bit",
+  "units": 261,
+  "edits": 76,
+  "seams": 2,
+  "edits_near_seams": [
+   "wrong 經>经",
+   "wrong 說>说",
+   "wrong 門>门",
+   "wrong 們>们",
+   "wrong 據>据"
+  ],
+  "windows_equal_whole": true,
+  "live_equals_final": null,
+  "around_seams": [
+   "到。设计的部分已经差不多了。 | 剩下的是说明文件和教学影片，",
+   "到。另外，财务部门提醒我们。 | 出差的收据要在这个月二十号以"
+  ]
+ },
+ {
+  "id": "zh-run-on",
+  "engine": "qwen3:aufklarer/Qwen3-ASR-1.7B-MLX-5bit",
+  "units": 261,
+  "edits": 76,
+  "seams": 1,
+  "edits_near_seams": [
+   "wrong 個>个",
+   "wrong 檔>档",
+   "wrong 時>时"
+  ],
+  "windows_equal_whole": true,
+  "live_equals_final": null,
+  "around_seams": [
+   "比较大的问题，第一个是档案。 | 太大的时候会变慢。第二个是旧"
+  ]
+ },
+ {
+  "id": "ja-pauses",
+  "engine": "qwen3:aufklarer/Qwen3-ASR-1.7B-MLX-5bit",
+  "units": 314,
+  "edits": 8,
+  "seams": 2,
+  "edits_near_seams": [],
+  "windows_equal_whole": true,
+  "live_equals_final": null,
+  "around_seams": [
+   "ているのは説明書と動画です。 | 開発には大きな問題が三つあり",
+   "さんに先に直してもらいます。 | それから出張の領収書は今月の"
+  ]
+ },
+ {
+  "id": "ja-run-on",
+  "engine": "qwen3:aufklarer/Qwen3-ASR-1.7B-MLX-5bit",
+  "units": 314,
+  "edits": 8,
+  "seams": 2,
+  "edits_near_seams": [],
+  "windows_equal_whole": true,
+  "live_equals_final": null,
+  "around_seams": [
+   "は大きな問題が三つあります。 | 一つ目はファイルが大きいと遅",
+   "ると支払いは来月になります。 | 最後に来週の水曜日の朝新しい"
+  ]
+ },
+ {
+  "id": "en-pauses",
+  "engine": "qwen3:aufklarer/Qwen3-ASR-1.7B-MLX-5bit",
+  "units": 175,
+  "edits": 2,
+  "seams": 2,
+  "edits_near_seams": [],
+  "windows_equal_whole": true,
+  "live_equals_final": null,
+  "around_seams": [
+   "aining videos. | The engineers ",
+   "il next month. | Finally, on We"
+  ]
+ },
+ {
+  "id": "en-run-on",
+  "engine": "qwen3:aufklarer/Qwen3-ASR-1.7B-MLX-5bit",
+  "units": 174,
+  "edits": 2,
+  "seams": 1,
+  "edits_near_seams": [
+   "missing the"
+  ],
+  "windows_equal_whole": true,
+  "live_equals_final": null,
+  "around_seams": [
+   "erything slow. | Second is that"
+  ]
+ },
+ {
+  "id": "mixed-pauses",
+  "engine": "qwen3:aufklarer/Qwen3-ASR-1.7B-MLX-5bit",
+  "units": 224,
+  "edits": 52,
+  "seams": 2,
+  "edits_near_seams": [
+   "wrong 應>应",
+   "wrong 該>该",
+   "wrong 還>还",
+   "wrong 後>后",
+   "wrong 個>个",
+   "wrong 為>为"
+  ],
+  "windows_equal_whole": true,
+  "live_equals_final": null,
+  "around_seams": [
+   "个人的 task 分配清楚。 | 应该还是做得到。UI des",
+   "。我请小陈先fix最后一个。 | 因为 client 每天都会"
+  ]
+ },
+ {
+  "id": "mixed-run-on",
+  "engine": "qwen3:aufklarer/Qwen3-ASR-1.7B-MLX-5bit",
+  "units": 225,
+  "edits": 54,
+  "seams": 2,
+  "edits_near_seams": [
+   "wrong 較>较",
+   "wrong 個>个",
+   "wrong 給>给",
+   "wrong 後>后"
+  ],
+  "windows_equal_whole": true,
+  "live_equals_final": null,
+  "around_seams": [
+   "边还有三个比较大的 bug。 | 第一个是 upload 大档",
+   "est 给我 review。 | 最后下星期三早上，大家一起吃"
+  ]
+ }
+]

@@ -91,6 +91,9 @@ public struct Transcript: Sendable, Equatable {
     public internal(set) var gaps: [TranscriptGap] = []
     /// With gaps, the text between them, each run with the bounds of its audio.
     var runs: [Cue] = []
+    /// The joined text before the casing and final mark an engine's output needs. Live segments
+    /// are joined from this, so those are decided once for the whole recording (AD-307).
+    var textBeforeNormalization: String?
 
     public init(text: String, language: String? = nil, engine: String, latencyMs: Int,
                 adjustments: [TranscriptAdjustment] = []) {

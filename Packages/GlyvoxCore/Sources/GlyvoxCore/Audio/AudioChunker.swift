@@ -3,7 +3,7 @@ import Foundation
 /// Splits long recordings at silences so engines with a short context window
 /// (Qwen3-ASR) never see more than `maxSeconds` at once. Cuts are placed at
 /// the quietest point inside the last few seconds of a window so words are
-/// not split in the middle.
+/// not split in the middle (`quietestPoint`).
 public enum AudioChunker {
     /// The shortest last window `split` leaves by default.
     public static let minimumTailSeconds: Double = 3
@@ -23,13 +23,12 @@ public enum AudioChunker {
         sampleRate: Int = 16_000,
         maxSeconds: Double = 25,
         searchWindowSeconds: Double = 6,
-        frameMs: Int = 20,
         minTailSeconds: Double = minimumTailSeconds
     ) -> [Chunk] {
         let maxLen = Int(maxSeconds * Double(sampleRate))
         guard samples.count > maxLen else { return [Chunk(samples: samples, startSeconds: 0)] }
 
-        let frame = sampleRate * frameMs / 1000
+        let frame = sampleRate / 50
         let searchLen = Int(searchWindowSeconds * Double(sampleRate))
         // A minimum longer than half a window could not be honoured on both sides.
         let minTail = min(Int(max(0, minTailSeconds) * Double(sampleRate)), maxLen / 2)
@@ -43,17 +42,8 @@ public enum AudioChunker {
             }
             // Latest allowed cut: a full window, or earlier so the rest keeps minTail.
             let windowEnd = start + min(maxLen, remaining - minTail)
-            // Find the quietest frame in [windowEnd-search, windowEnd).
-            let searchStart = max(start + frame, windowEnd - searchLen)
-            var bestCut = windowEnd
-            var bestEnergy = Float.greatestFiniteMagnitude
-            var i = searchStart
-            while i + frame <= windowEnd {
-                var e: Float = 0
-                for j in i..<(i + frame) { e += samples[j] * samples[j] }
-                if e < bestEnergy { bestEnergy = e; bestCut = i + frame / 2 }
-                i += frame
-            }
+            let searchStart = min(windowEnd, max(start + frame, windowEnd - searchLen))
+            let bestCut = quietestPoint(samples, in: searchStart..<windowEnd, frame: frame) ?? windowEnd
             chunks.append(Chunk(samples: Array(samples[start..<bestCut]), startSeconds: Double(start) / Double(sampleRate)))
             start = bestCut
         }
@@ -75,7 +65,7 @@ public enum AudioChunker {
             decoded += chunk.samples.count
             DecodeProgress.report?(Double(decoded) / Double(max(1, samples.count)))
         }
-        return join(parts)
+        return TranscriptJoin.join(parts)
     }
 
     /// Async engines decode bounded windows sequentially. A failed or cancelled
@@ -99,22 +89,27 @@ public enum AudioChunker {
             decoded += chunk.samples.count
             DecodeProgress.report?(Double(decoded) / Double(max(1, samples.count)))
         }
-        return join(parts)
+        return TranscriptJoin.join(parts)
     }
 
-    /// Joins window texts. Chinese, Japanese, Thai, Lao, Khmer and Myanmar are
-    /// written without spaces, so windows meet directly when both sides of the
-    /// boundary use them; every other boundary (Latin, Hangul, digits) keeps one space.
-    static func join(_ parts: [String]) -> String {
-        var result = ""
-        for part in parts {
-            if let last = result.unicodeScalars.last, let first = part.unicodeScalars.first,
-               !(isUnspacedScript(last) && isUnspacedScript(first)) {
-                result += " "
-            }
-            result += part
+    /// The middle of the 20 ms frame with the quietest surroundings. Frames up to 0.1 s away
+    /// count too, less the farther they are: a single frame is just as silent inside a word (the
+    /// stop in 三つ, the t in "better") as between two sentences, and cutting there lost the word
+    /// (AD-307, `eval/chunk-joins`). The surroundings stay inside the range: a pause just outside
+    /// it would draw the cut to the edge, into the word beside that pause.
+    static func quietestPoint(_ samples: [Float], in range: Range<Int>, frame: Int = 320) -> Int? {
+        let energies = stride(from: range.lowerBound, through: range.upperBound - frame, by: frame).map { start in
+            samples[start..<(start + frame)].reduce(Float(0)) { $0 + $1 * $1 }
         }
-        return result
+        guard !energies.isEmpty else { return nil }
+        let reach = min(5, (energies.count - 1) / 2)
+        var best = reach
+        var least = Float.greatestFiniteMagnitude
+        for index in reach..<(energies.count - reach) {
+            let sum = (-reach...reach).reduce(Float(0)) { $0 + energies[index + $1] * Float(reach + 1 - abs($1)) }
+            if sum < least { least = sum; best = index }
+        }
+        return range.lowerBound + best * frame + frame / 2
     }
 
     /// Han ideographs, kana and the CJK punctuation and full-width forms written

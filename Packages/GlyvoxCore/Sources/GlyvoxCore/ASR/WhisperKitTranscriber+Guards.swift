@@ -32,7 +32,7 @@ extension WhisperKitTranscriber: LocalASRGuardSupport {
         let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: 25) { window in
             try await recovery.decodeAsync(window, using: { part in
                 let results = try await pipe.transcribe(audioArray: part, decodeOptions: options)
-                return LocalASRDecode(text: results.map(\.text).joined(separator: " "), language: results.first?.language,
+                return LocalASRDecode(text: TranscriptJoin.join(results.map(\.text)), language: results.first?.language,
                                       end: Self.end(of: results.flatMap(\.segments), options: options, pipe: pipe))
             })
         }

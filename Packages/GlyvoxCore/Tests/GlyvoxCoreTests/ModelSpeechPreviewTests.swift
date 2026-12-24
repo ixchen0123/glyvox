@@ -190,11 +190,11 @@ final class ModelSpeechPreviewTests: XCTestCase {
 
     func testJoinQuietestCutAndMeetingMixerTimeline() {
         do { // JoinAndQuietestCut
-            XCTAssertEqual(ModelSpeechPreview.join("Hello there", "general"), "Hello there general")
-            XCTAssertEqual(ModelSpeechPreview.join("我們開會", "然後討論"), "我們開會然後討論")
-            XCTAssertEqual(ModelSpeechPreview.join("Done", ", next"), "Done, next")
-            XCTAssertEqual(ModelSpeechPreview.join("", " tail "), "tail")
-            XCTAssertEqual(ModelSpeechPreview.join("head", ""), "head")
+            XCTAssertEqual(TranscriptJoin.join("Hello there", "general"), "Hello there general")
+            XCTAssertEqual(TranscriptJoin.join("我們開會", "然後討論"), "我們開會然後討論")
+            XCTAssertEqual(TranscriptJoin.join("Done", ", next"), "Done, next")
+            XCTAssertEqual(TranscriptJoin.join("", " tail "), "tail")
+            XCTAssertEqual(TranscriptJoin.join("head", ""), "head")
             var samples = [Float](repeating: 0.5, count: 48_000)
             for index in 20_000..<21_600 { samples[index] = 0 }
             XCTAssertEqual(ModelSpeechPreview.quietestCut(samples, in: 16_000..<32_000), 20_800)
@@ -279,27 +279,49 @@ final class ModelSpeechPreviewTests: XCTestCase {
 
             // 34 s of speech with a pause at 27 s: past a full 30-second window plus
             // the chunker's 3-second tail, so the first window commits where the final
-            // path cuts, at the quietest 20 ms frame of its last 6 seconds.
+            // path cuts, at the quietest point of its last 6 seconds.
             var audio = seconds(34, level: 0.3)
             for index in 432_000..<433_600 { audio[index] = 0 }
-            XCTAssertEqual(AudioChunker.split(audio, maxSeconds: 30).first?.samples.count, 432_160)
+            XCTAssertEqual(AudioChunker.split(audio, maxSeconds: 30).first?.samples.count, 432_800)
             session.append(audio)
             try await waitUntil { session.metrics.commits == 1 }
-            XCTAssertEqual(finals.segments, [432_160], "The committed window goes through the guarded segment path")
-            try await waitUntil { events.texts.contains { $0.hasPrefix("shown432160") } }
+            XCTAssertEqual(finals.segments, [432_800], "The committed window goes through the guarded segment path")
+            try await waitUntil { events.texts.contains { $0.hasPrefix("shown432800") } }
 
             // The recording ends a second later; the tail starts at the commit.
             let capture = audio + seconds(1, level: 0.3)
             let finished = await session.finishTranscript(capture: capture)
             let transcript = try XCTUnwrap(finished)
-            XCTAssertEqual(transcript.text, "seg432160 tail\(capture.count - 432_160)")
+            XCTAssertEqual(transcript.text, "seg432800 tail\(capture.count - 432_800)")
             XCTAssertEqual(transcript.engine, "fake-engine")
             XCTAssertEqual(transcript.adjustments, [.repetitionTrimmed, .repetitionTrimmed])
-            XCTAssertEqual(finals.tails, [capture.count - 432_160])
+            XCTAssertEqual(finals.tails, [capture.count - 432_800])
             let shown = events.texts.count
             session.append(seconds(2))
             try await clock.waitUntilTime(clock.now + 3)
             XCTAssertEqual(events.texts.count, shown, "No live text after finishing")
+        }
+
+        do { // CasingAndTheFinalMarkAreDecidedOnceLikeTheFinalPath (AD-307)
+            @Sendable func normalized(_ raw: String) -> Transcript {
+                let result = SpokenTextNormalizer.normalizeCapitalizedOutput(raw, vocabulary: ["Glyvox"])
+                var transcript = Transcript(text: result.text, engine: "fake-engine", latencyMs: 1, adjustments: result.adjustments)
+                transcript.textBeforeNormalization = raw
+                return transcript
+            }
+            let first = "我們先打開GLYVOX看設定", rest = "再把它部署到STAGING"
+            var finals = ModelPreviewFinals(segment: { _ in (normalized(first), first) }, tail: { _ in normalized(rest) })
+            finals.vocabulary = ["Glyvox"]
+            let clock = FakePreviewClock()
+            let session = makeSession(clock: clock, decoder: FakePreviewDecoder(clock: clock, cost: 0.1), events: PreviewEventLog(), finals: finals)
+            defer { session.cancel() }
+            let capture = seconds(34, level: 0.3)
+            session.append(capture)
+            try await waitUntil { session.metrics.commits == 1 }
+            let finished = await session.finishTranscript(capture: capture)
+            XCTAssertEqual(finished?.text, "我們先打開Glyvox看設定再把它部署到staging。", "No mark where the recording was cut")
+            XCTAssertEqual(finished?.text, normalized(TranscriptJoin.join([first, rest])).text)
+            XCTAssertEqual(finished?.adjustments, [.casingNormalized, .punctuationAdded])
         }
 
         do { // BusyEngineNeverDropsAudio

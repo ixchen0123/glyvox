@@ -277,7 +277,7 @@ public final class CloudLiveTranscriptSession: LiveTranscriptSession, Sendable {
         callbackLock.withLock {
             guard !stopped else { return }
             let display = state.withLock { state -> String? in
-                let shown = ModelSpeechPreview.tail(ModelSpeechPreview.join(final, provisional), maximum: 500)
+                let shown = ModelSpeechPreview.tail(TranscriptJoin.join(final, provisional), maximum: 500)
                 guard !shown.isEmpty, shown != state.published else { return nil }
                 state.published = shown
                 return shown

@@ -67,7 +67,7 @@ struct DeepgramStreaming: StreamingSpeechProvider {
     }
 
     /// Each final Results message is a new segment without leading spacing; the
-    /// batch transcript separates them with a space, except next to CJK text.
+    /// batch transcript separates them as `TranscriptJoin` does.
     final class Parser: StreamingParser {
         private(set) var finalText = ""
         private(set) var provisional = ""
@@ -87,7 +87,7 @@ struct DeepgramStreaming: StreamingSpeechProvider {
                     language = detected
                 }
                 if object["is_final"] as? Bool == true {
-                    finalText = ModelSpeechPreview.join(finalText, text)
+                    finalText = TranscriptJoin.join(finalText, text)
                     provisional = ""
                 } else {
                     provisional = text

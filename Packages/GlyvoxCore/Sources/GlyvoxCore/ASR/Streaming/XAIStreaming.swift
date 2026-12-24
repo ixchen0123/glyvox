@@ -70,7 +70,7 @@ struct XAIStreaming: StreamingSpeechProvider {
 
         init(language: String? = nil) { self.language = language }
 
-        var finalText: String { ModelSpeechPreview.join(utterances, chunks) }
+        var finalText: String { TranscriptJoin.join(utterances, chunks) }
 
         func consume(_ frame: StreamingFrame) throws {
             guard let object = frame.jsonObject else { throw StreamingError.invalidMessage }
@@ -80,11 +80,11 @@ struct XAIStreaming: StreamingSpeechProvider {
             case "transcript.partial":
                 if object["speech_final"] as? Bool == true {
                     // The utterance final restates every earlier chunk of the utterance.
-                    utterances = ModelSpeechPreview.join(utterances, text)
+                    utterances = TranscriptJoin.join(utterances, text)
                     chunks = ""
                     provisional = ""
                 } else if object["is_final"] as? Bool == true {
-                    chunks = ModelSpeechPreview.join(chunks, text)
+                    chunks = TranscriptJoin.join(chunks, text)
                     provisional = ""
                 } else {
                     provisional = text
@@ -115,7 +115,7 @@ struct XAIStreaming: StreamingSpeechProvider {
                 chunks = ""
             } else if !chunks.isEmpty {
                 // The last utterance, whose speech_final never arrived.
-                utterances = ModelSpeechPreview.join(utterances, text)
+                utterances = TranscriptJoin.join(utterances, text)
                 chunks = ""
             }
         }

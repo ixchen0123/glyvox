@@ -148,7 +148,7 @@ struct GeminiStreaming: StreamingSpeechProvider {
                 note(interim)
             }
             if let finalized = content["inputTranscription"] as? [String: Any] {
-                finalText = ModelSpeechPreview.join(finalText, finalized["text"] as? String ?? "")
+                finalText = TranscriptJoin.join(finalText, finalized["text"] as? String ?? "")
                 provisional = ""
                 note(finalized)
                 ending = true

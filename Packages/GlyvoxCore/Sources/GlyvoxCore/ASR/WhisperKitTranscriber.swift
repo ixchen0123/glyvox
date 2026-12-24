@@ -68,7 +68,7 @@ public actor WhisperKitTranscriber: Transcriber {
             try await recovery.decodeAsync(window, using: { part in
                 let results = try await pipe.transcribe(audioArray: part, decodeOptions: options)
                 segments = results.flatMap(\.segments)
-                return LocalASRDecode(text: results.map(\.text).joined(separator: " "), language: results.first?.language,
+                return LocalASRDecode(text: TranscriptJoin.join(results.map(\.text)), language: results.first?.language,
                                       end: Self.end(of: segments, options: options, pipe: pipe))
             }, onPart: { part in
                 for segment in segments {
@@ -152,7 +152,7 @@ public actor WhisperKitTranscriber: Transcriber {
         _ = try await recovery.decodeAsync(samples, using: { part in
             let results = try await pipe.transcribe(audioArray: part, decodeOptions: options)
             segments = results.flatMap(\.segments)
-            return LocalASRDecode(text: results.map(\.text).joined(separator: " "), end: Self.end(of: segments, options: options, pipe: pipe))
+            return LocalASRDecode(text: TranscriptJoin.join(results.map(\.text)), end: Self.end(of: segments, options: options, pipe: pipe))
         }, onPart: { part in
             let offset = offset + part.chunk.startSeconds
             words += segments.flatMap { segment -> [TranscriptWord] in

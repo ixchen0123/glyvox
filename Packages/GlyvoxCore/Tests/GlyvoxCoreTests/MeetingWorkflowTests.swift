@@ -461,7 +461,7 @@ final class MeetingWorkflowTests: XCTestCase {
                 XCTAssertEqual(words.first?.start, 12.25)
                 XCTAssertEqual(words.first?.end, 12.75)
                 XCTAssertEqual(words.first?.timing, .segment)
-                XCTAssertEqual(words.first?.text, "segment1 ")
+                XCTAssertEqual(words.first?.text, "segment1")
                 await engine.unloadAll()
             }
         }

@@ -67,11 +67,11 @@ struct OpenAIStreaming: StreamingSpeechProvider {
         private(set) var language: String?
 
         var finalText: String {
-            order.compactMap { completed[$0] }.reduce("") { ModelSpeechPreview.join($0, $1) }
+            TranscriptJoin.join(order.compactMap { completed[$0] })
         }
 
         var provisional: String {
-            order.filter { completed[$0] == nil }.compactMap { deltas[$0] }.reduce("") { ModelSpeechPreview.join($0, $1) }
+            TranscriptJoin.join(order.filter { completed[$0] == nil }.compactMap { deltas[$0] })
         }
 
         /// Every committed item has its final transcript (or failed), or the commit had no audio.

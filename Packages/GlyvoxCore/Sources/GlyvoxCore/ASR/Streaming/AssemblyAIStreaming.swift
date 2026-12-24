@@ -97,8 +97,7 @@ struct AssemblyAIStreaming: StreamingSpeechProvider {
                 if language == nil, let code = object["language_code"] as? String, !code.isEmpty { language = code }
                 if object["end_of_turn"] as? Bool == true {
                     turns[turn] = text
-                    finalText = turns.sorted { $0.key < $1.key }
-                        .reduce("") { ModelSpeechPreview.join($0, $1.value) }
+                    finalText = TranscriptJoin.join(turns.sorted { $0.key < $1.key }.map(\.value))
                     if provisionalTurn == nil || provisionalTurn == turn {
                         provisional = ""
                         provisionalTurn = nil

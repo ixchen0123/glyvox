@@ -273,8 +273,14 @@ still rebuilds it.
 
 Offline decoders split long audio with `AudioChunker`: windows never exceed the
 engine's limit, the last window keeps at least 3 s (the previous cut moves
-earlier instead), and windows meeting between Han or kana characters are joined
-without a space; Latin, Hangul and digits keep one space.
+earlier instead), and `TranscriptJoin` puts the texts back together. It
+decides only the space at each seam and changes no word or mark. Chinese, Japanese, Thai,
+Lao, Khmer and Myanmar meet without one, nothing goes beside full-width marks, and a closing
+mark stays with the word before it. Between those scripts and Latin letters or digits, the
+seam follows the spacing the same recording already shows, since models differ
+(`eval/chunk-joins`). Everything else, Korean included, keeps one space. Live text, cloud
+messages and Transcribe segments use the same rule. The casing and final mark that
+SenseVoice and FireRedASR2 output needs are added once, after joining.
 
 ## Recommendations and tiers in Models
 

@@ -71,8 +71,8 @@ final class InternationalDefaultsTests: XCTestCase {
 
         // Thai windows join without a space.
         do {
-            XCTAssertEqual(AudioChunker.join(["พรุ่งนี้ช่วย", "ส่งรายงาน"]), "พรุ่งนี้ช่วยส่งรายงาน")
-            XCTAssertEqual(AudioChunker.join(["hola", "mundo"]), "hola mundo")
+            XCTAssertEqual(TranscriptJoin.join(["พรุ่งนี้ช่วย", "ส่งรายงาน"]), "พรุ่งนี้ช่วยส่งรายงาน")
+            XCTAssertEqual(TranscriptJoin.join(["hola", "mundo"]), "hola mundo")
         }
 
         // Known hallucinations in other languages.

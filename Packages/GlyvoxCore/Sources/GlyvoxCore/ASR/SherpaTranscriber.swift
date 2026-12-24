@@ -115,6 +115,7 @@ public actor SherpaTranscriber: Transcriber {
         }
         recovery.log(engine: id, sampleCount: samples.count)
         var adjustments: [TranscriptAdjustment] = []
+        let decodedText = text
         if model.isSenseVoice || model == .fireRed {
             // AD-082: these decoders write English in capitals and never punctuate.
             (text, adjustments) = SpokenTextNormalizer.normalizeCapitalizedOutput(text, vocabulary: hints.vocabulary)
@@ -125,6 +126,7 @@ public actor SherpaTranscriber: Transcriber {
         var transcript = Transcript(text: text, language: configuration.language, engine: id, latencyMs: ms, adjustments: adjustments)
         recovery.report(in: &transcript)
         if model.isSenseVoice || model == .fireRed {
+            transcript.textBeforeNormalization = decodedText
             for index in transcript.runs.indices {
                 transcript.runs[index].text = SpokenTextNormalizer.normalizeCapitalizedOutput(transcript.runs[index].text, vocabulary: hints.vocabulary).0
             }

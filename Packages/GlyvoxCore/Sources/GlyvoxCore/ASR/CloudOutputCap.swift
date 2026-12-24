@@ -115,7 +115,7 @@ enum CloudOutputCap {
             }
             offset += seconds(piece)
         }
-        result.text = AudioChunker.join(texts)
+        result.text = TranscriptJoin.join(texts)
         return result
     }
 
