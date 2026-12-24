@@ -20,9 +20,10 @@ struct KeyboardView: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: 64)
                 }
-                .buttonStyle(KeyStyle(sunk: isRecording, radius: 16))
-                .disabled(model.mode == .processing)
+                .buttonStyle(KeyStyle(sunk: isRecording, dimmed: model.nextStep != nil, radius: 16))
+                .disabled(model.mode == .processing || model.nextStep != nil)
                 .accessibilityLabel(Text(microphoneLabel))
+                .accessibilityHint(Text(verbatim: model.nextStep ?? ""))
                 if model.canRetry {
                     Button { model.retryTapped() } label: {
                         VStack(spacing: 4) {
@@ -70,10 +71,19 @@ struct KeyboardView: View {
         .padding(.vertical, 10)
         .foregroundStyle(.primary)
         .onChange(of: model.mode) { _, mode in
+            switch mode {
             // Only a recording that stopped by itself has something to say while it is processed.
-            guard mode == .processing, let message = model.message else { return }
-            AccessibilityNotification.Announcement(message).post()
+            case .processing: announce(model.message)
+            // The microphone key just stopped working.
+            case .needsSession, .needsFullAccess: announce(mode == .needsSession ? model.message : nil, model.nextStep)
+            case .ready, .recording: break
+            }
         }
+    }
+
+    private func announce(_ sentences: String?...) {
+        let present = sentences.compactMap(\.self)
+        if !present.isEmpty { AccessibilityNotification.Announcement(present.joined(separator: " ")).post() }
     }
 
     private var isRecording: Bool {
@@ -101,10 +111,13 @@ struct KeyboardView: View {
     @ViewBuilder private var status: some View {
         Group {
             switch model.mode {
-            case .needsFullAccess:
-                Text("Allow Full Access for Glyvox in Settings to dictate.")
-            case .needsSession:
-                Text(model.message ?? String(localized: "Start a keyboard session in the Glyvox app to dictate."))
+            case .needsFullAccess, .needsSession:
+                VStack(spacing: 2) {
+                    if model.mode == .needsSession, let message = model.message { Text(message) }
+                    // The only way on while the microphone key is dimmed.
+                    if let step = model.nextStep { Text(step).foregroundStyle(.primary) }
+                }
+                .accessibilityElement(children: .combine)
             case .recording(let since, let limit):
                 if let since {
                     HStack(spacing: 6) {
@@ -144,18 +157,21 @@ struct KeyboardView: View {
     }
 }
 
-/// A raised key that sinks while pressed, or stays sunk while it is active.
+/// A raised key that sinks while pressed, or stays sunk while it is active. A dimmed key lies
+/// flat: it does nothing until the step above it is done.
 private struct KeyStyle: ButtonStyle {
     var sunk = false
+    var dimmed = false
     var radius: CGFloat = 10
 
     func makeBody(configuration: Configuration) -> some View {
-        KeyFace(pressed: sunk || configuration.isPressed, radius: radius) { configuration.label }
+        KeyFace(pressed: sunk || configuration.isPressed, dimmed: dimmed, radius: radius) { configuration.label }
     }
 }
 
 private struct KeyFace<Label: View>: View {
     let pressed: Bool
+    var dimmed = false
     let radius: CGFloat
     @ViewBuilder var label: Label
     @Environment(\.colorScheme) private var scheme
@@ -164,8 +180,11 @@ private struct KeyFace<Label: View>: View {
         let dark = scheme == .dark
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         label
+            .opacity(dimmed ? 0.4 : 1)
             .background {
-                if pressed {
+                if dimmed {
+                    shape.fill(Color(white: dark ? 0.2 : 0.9))
+                } else if pressed {
                     shape.fill(Color(white: dark ? 0.15 : 0.84)
                         .shadow(.inner(color: .black.opacity(dark ? 0.6 : 0.25), radius: 3, x: 1.5, y: 2))
                         .shadow(.inner(color: .white.opacity(dark ? 0.08 : 0.9), radius: 3, x: -1.5, y: -2)))

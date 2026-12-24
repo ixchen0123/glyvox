@@ -871,34 +871,6 @@
         }
       }
     },
-    "Glyvox didn't answer. Start a keyboard session in Glyvox again." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox no respondió. Vuelve a iniciar una sesión de teclado en Glyvox."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox から応答がありませんでした。Glyvox でキーボードセッションをもう一度開始してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 没有响应。请在 Glyvox 中重新开始键盘会话。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox 沒有回應。請在 Glyvox 中重新開始鍵盤工作階段。"
-          }
-        }
-      }
-    },
     "Glyvox is turning your voice into text." : {
       "localizations" : {
         "es" : {
@@ -1035,34 +1007,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glyvox 會把你的語音轉換成文字。錄音和轉錄內容保留在這部 iPhone 上；如果你選擇線上語音或潤稿服務，該服務會收到它處理的音訊或文字。"
-          }
-        }
-      }
-    },
-    "Allow Full Access for Glyvox in Settings to dictate." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permite el acceso total para Glyvox en Ajustes para dictar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声入力するには、「設定」で Glyvox の「フルアクセスを許可」をオンにしてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在“设置”中为 Glyvox 打开“允许完全访问”后再听写。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請在「設定」中為 Glyvox 開啟「允許完整取用」後再聽寫。"
           }
         }
       }
@@ -4848,34 +4792,6 @@
         }
       }
     },
-    "Sent to the keyboard" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enviado al teclado"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キーボードに送信済み"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已发送到键盘"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已傳送到鍵盤"
-          }
-        }
-      }
-    },
     "Server URL" : {
       "localizations" : {
         "es" : {
@@ -5432,34 +5348,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 Glyvox 中、從控制中心或用動作按鈕開始鍵盤工作階段。"
-          }
-        }
-      }
-    },
-    "Start a keyboard session in the Glyvox app to dictate." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicia una sesión de teclado en la app Glyvox para dictar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声入力するには、Glyvox アプリでキーボードセッションを開始してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在 Glyvox App 中开始键盘会话后再听写。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請在 Glyvox App 中開始鍵盤工作階段後再聽寫。"
           }
         }
       }
@@ -7530,6 +7418,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「%@」已在詞彙中。"
+          }
+        }
+      }
+    },
+    "To dictate, open Glyvox in Settings, then Keyboards, and turn on Allow Full Access." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para dictar, abre Glyvox en Ajustes, luego Teclados, y activa Permitir acceso total."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力するには、「設定」で Glyvox を開き、「キーボード」で「フルアクセスを許可」をオンにしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要听写，请在“设置”中打开 Glyvox，然后在“键盘”中打开“允许完全访问”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要聽寫，請在「設定」中打開 Glyvox，再到「鍵盤」開啟「允許完整取用」。"
+          }
+        }
+      }
+    },
+    "To dictate, open Glyvox, tap Start Keyboard Session, then come back here." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para dictar, abre Glyvox, toca Iniciar sesión de teclado y vuelve aquí."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力するには、Glyvox を開いて「キーボードセッションを開始」をタップし、ここに戻ってください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要听写，请打开 Glyvox，轻点“开始键盘会话”，然后回到这里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要聽寫，請打開 Glyvox，點一下「開始鍵盤工作階段」，再回到這裡。"
+          }
+        }
+      }
+    },
+    "Glyvox didn’t answer." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox no respondió."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox から応答がありませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 没有响应。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 沒有回應。"
+          }
+        }
+      }
+    },
+    "Sent to the keyboard, unconfirmed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviado al teclado, sin confirmar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーボードに送信済み（未確認）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已发送到键盘，未确认"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已傳送到鍵盤，未確認"
           }
         }
       }

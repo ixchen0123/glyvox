@@ -25,6 +25,18 @@ final class KeyboardModel {
     /// A recording that gave no text waits in the app, and the app can take a request now.
     var canRetry: Bool { mode == .ready && keepsRecording }
 
+    /// What to do before the keyboard can dictate; nil when it can. A keyboard cannot do it for
+    /// the user: only Glyvox itself may open the microphone.
+    var nextStep: String? {
+        switch mode {
+        case .needsFullAccess:
+            String(localized: "To dictate, open Glyvox in Settings, then Keyboards, and turn on Allow Full Access.")
+        case .needsSession:
+            String(localized: "To dictate, open Glyvox, tap Start Keyboard Session, then come back here.")
+        case .ready, .recording, .processing: nil
+        }
+    }
+
     @ObservationIgnored private let proxy: () -> UITextDocumentProxy?
     @ObservationIgnored private let hasFullAccess: () -> Bool
     @ObservationIgnored let nextKeyboard: () -> Void
@@ -117,7 +129,7 @@ final class KeyboardModel {
         startTimeout = Task { [weak self, answerTimeout] in
             try? await Task.sleep(for: answerTimeout)
             guard !Task.isCancelled, let self, self.mode == .ready else { return }
-            self.message = String(localized: "Glyvox didn't answer. Start a keyboard session in Glyvox again.")
+            self.message = String(localized: "Glyvox didn’t answer.")
             self.mode = .needsSession
         }
     }

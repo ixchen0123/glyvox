@@ -23,6 +23,34 @@ final class KeyboardModelTests: XCTestCase {
         XCTAssertTrue(kit.posted.isEmpty)
     }
 
+    /// AD-352: a key that can do nothing is dimmed, and the keyboard says what to do instead.
+    func testAKeyboardThatCannotDictateNamesTheNextStep() throws {
+        let kit = try KeyboardFixture()
+        defer { kit.remove() }
+        for phase in [KeyboardBridge.State.Phase.ready, .recording, .processing] {
+            kit.show(phase)
+            XCTAssertNil(kit.model.nextStep, "\(phase)")
+        }
+        kit.show(.off)
+        let session = try XCTUnwrap(kit.model.nextStep)
+        XCTAssertTrue(session.contains("Start Keyboard Session"), "the button's own name: \(session)")
+        kit.model.microphoneTapped()
+        XCTAssertTrue(kit.posted.isEmpty)
+
+        kit.allowsFullAccess = false
+        kit.show(.ready)
+        let access = try XCTUnwrap(kit.model.nextStep)
+        XCTAssertTrue(access.contains("Allow Full Access"), access)
+        XCTAssertEqual(kit.model.mode, .needsFullAccess)
+
+        // The app says when a session starts, so a dimmed key comes back without a tap.
+        kit.allowsFullAccess = true
+        kit.show(.ready)
+        XCTAssertNil(kit.model.nextStep)
+        kit.model.microphoneTapped()
+        XCTAssertEqual(kit.posted, [.start])
+    }
+
     /// AD-265: the keyboard counts down from the app's own limit, then says why it stopped.
     func testRecordingBringsItsLimitAndProcessingItsReason() throws {
         let kit = try KeyboardFixture()
@@ -127,6 +155,8 @@ final class KeyboardModelTests: XCTestCase {
         let deadline = ContinuousClock.now + .seconds(20)
         while kit.model.mode == .ready, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(kit.model.mode, .needsSession, "an app that does not answer has ended")
+        XCTAssertNotNil(kit.model.message)
+        XCTAssertNotNil(kit.model.nextStep)
         XCTAssertFalse(kit.model.canRetry)
     }
 }
@@ -136,6 +166,7 @@ final class KeyboardModelTests: XCTestCase {
 private final class KeyboardFixture {
     let store: KeyboardBridge.Store
     var field = FixtureField()
+    var allowsFullAccess = true
     private(set) var posted: [KeyboardBridge.Signal] = []
     private(set) var model: KeyboardModel!
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-keyboard-\(UUID().uuidString)")
@@ -145,7 +176,7 @@ private final class KeyboardFixture {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
         let store = try XCTUnwrap(KeyboardBridge.Store(defaults: defaults))
         self.store = store
-        model = KeyboardModel(proxy: { [weak self] in self?.field }, hasFullAccess: { true }, nextKeyboard: {},
+        model = KeyboardModel(proxy: { [weak self] in self?.field }, hasFullAccess: { [weak self] in self?.allowsFullAccess == true }, nextKeyboard: {},
                               answerTimeout: answerTimeout, openStore: { store },
                               post: { [weak self] in self?.posted.append($0) })
     }
