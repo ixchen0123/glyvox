@@ -1204,9 +1204,11 @@ and Local releases below.
   lists the levels the selected model accepts from the tables the requests use: `AnthropicThinking`
   (budget, effort or adaptive thinking by Claude generation; `between_tools` turns Sonnet 5.5 off;
   thinking raises `max_tokens` so the answer keeps its room), `OpenAIReasoning` (`reasoning_effort`
-  only for reasoning models; temperature only with `none` or on non-reasoning models), `OpenRouterReasoning`
-  (`reasoning`, following the upstream family), `GeminiThinking` (`thinkingBudget` on 2.5,
-  `thinkingLevel` from 3, temperature omitted there), `HostedReasoning` (Cerebras and Groq per
+  only for reasoning models; temperature only with `none` or on non-reasoning models;
+  `max` only where Chat Completions takes it, which GPT-6.3 Astra does not), `OpenRouterReasoning`
+  (`reasoning`, following the upstream family), `GeminiThinking` (`thinkingBudget` on 2.5 Flash-Lite,
+  `thinkingLevel` on every other current model, temperature omitted there; an ID Google answers with a
+  newer model takes that model's levels, `GeminiModelID.routed`, but not through OpenRouter), `HostedReasoning` (Cerebras and Groq per
   model, reasoning hidden) and the CLIs' `--effort`/`model_reasoning_effort`. Settings shows
   Thinking effort beside the model for every provider, or Not supported; a saved level maps to the
   nearest one the model takes, and a model that always reasons gets its lowest for `off`. Never
@@ -1214,8 +1216,8 @@ and Local releases below.
 - Fast mode (AD-168) is one switch per refinement provider (`LLMConfig.fastMode`, saved per
   provider like its model), off by default, shown under Thinking effort with its cost, or Not
   supported for a model without a fast tier; custom servers have no row. `FastMode.field` is the
-  only table: Anthropic `speed: "fast"` (Opus 5.5 and later, Fable and Mythos 5.2 and later; never
-  Opus 5's beta preview), OpenAI and Gemini `service_tier: "priority"` on the models their fast or
+  only table and lists model IDs, never a version range: Anthropic `speed: "fast"` (the models its
+  Claude API table lists: Opus 5.5, Fable 5.2 and Mythos 5.2; never Opus 5's beta preview), OpenAI and Gemini `service_tier: "priority"` on the models their fast or
   priority pages list, OpenRouter `service_tier: "priority"` on every model (it falls back to a
   standard endpoint itself). Groq and Cerebras tiers need enterprise or preview access and are not
   offered. The field rides only on the full request, never the minimal 400 retry. A 400, 403 or 429
@@ -2124,10 +2126,12 @@ scripts and docs cite.
   deleted on success, failure and cancellation when reachable; never send Gemini
   speech through a chat prompt or enable its smart mode as implicit refinement.
   Glyvox only announces a cloud model's retirement (AD-269); it never blocks or hides the model
-  or picks another. `SpeechModelRetirement.all` alone holds the dates: check them against their
-  sources before each release. A new default never changes an earlier saved choice.
+  or picks another. `SpeechModelRetirement.all` and, for refinement, `RefinementModelRetirement.all`
+  (AD-342) alone hold the dates: check them against their sources before each release. A new default never changes an earlier saved choice.
   A model its provider replaces by itself is explained only in Models and `glyvox doctor`,
-  never on Home; Glyvox accepts the announced replacement (AD-283).
+  never on Home; Glyvox accepts the announced replacement (AD-283). `RefinementModelRetirement` takes
+  Google's replacements from `GeminiModelID.routed`; update both together. Home mentions a refinement
+  model only while the chosen profile or an app rule refines.
   Only AssemblyAI reports, and so records, the model that answered.
   Core ML speech choices use `CoreMLSpeechModelCatalog` / `FluidAudioTranscriber`
   and FluidAudio's explicit `AsrModels.loadLocal` only; SDK auto-download/recovery is
