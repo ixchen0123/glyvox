@@ -52,7 +52,7 @@ struct RootView: View {
             showsOnboarding = !mobile.hasCompletedOnboarding
             #if DEBUG
             if let screen = DebugLaunch.screen {
-                showsOnboarding = screen == "onboarding"
+                showsOnboarding = screen.hasPrefix("onboarding")
                 tab = switch screen {
                 case "history": .history
                 case "transcribe": .transcribe

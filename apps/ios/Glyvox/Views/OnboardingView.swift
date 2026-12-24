@@ -36,6 +36,9 @@ struct OnboardingView: View {
                 .padding(.bottom, 12)
             }
             .background(MobileTheme.background.ignoresSafeArea())
+            #if DEBUG
+            .onAppear { if DebugLaunch.screen == "onboarding-last" { step = steps - 1 } }
+            #endif
             // Back from Settings, where the microphone may have been turned on.
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { microphone = AVAudioApplication.shared.recordPermission }

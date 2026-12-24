@@ -8,7 +8,9 @@ import SwiftUI
 /// that stop working and `switching` models their provider replaces by itself (AD-349).
 /// AD-351: `model-missing` uses a model whose files are gone, `gaps` and `transcript-failed` change the
 /// sample transcript (`-GlyvoxSampleData`), and `key-save` and `key-unreadable` show a key field over a
-/// made-up Keychain; with `-GlyvoxConfirm`, `key-save` asks before removing. `-GlyvoxScroll <0…1>`
+/// made-up Keychain; with `-GlyvoxConfirm`, `key-save` asks before removing.
+/// AD-352: `no-speech` empties the sample transcript, and `own-server` and `own-server-here` choose a
+/// server of one's own without an address and with this iPhone's. `-GlyvoxScroll <0…1>`
 /// opens pages that far down, for the parts below the first screenful.
 enum DebugFailure: String {
     case start, key, unsaved, refinement, models
@@ -21,6 +23,9 @@ enum DebugFailure: String {
     case transcriptFailed = "transcript-failed"
     case keySave = "key-save"
     case keyUnreadable = "key-unreadable"
+    case noSpeech = "no-speech"
+    case ownServer = "own-server"
+    case ownServerHere = "own-server-here"
 
     static let current = value(of: "-GlyvoxFailure").flatMap(DebugFailure.init)
 
@@ -59,6 +64,10 @@ enum DebugFailure: String {
         case .transcriptFailed:
             document.stage = .failed
             document.issue = FailureText.reason(TranscriberError.modelNotDownloaded)
+        case .noSpeech:
+            document.words = []
+            document.turns = []
+            document.transcriptionComplete = true
         default: break
         }
     }
@@ -112,7 +121,11 @@ enum DebugFailure: String {
             container.settings.asr.select(.transcribeCpp)
             container.settings.asr.model = "whisper-base"
         case .keySave, .keyUnreadable: container.settings.llm.select(.openAI)
-        case .key, .historyClosed, .historyRead, .gaps, .transcriptFailed: break
+        case .ownServer: container.settings.llm.selectOnPhone(.openAICompatible)
+        case .ownServerHere:
+            container.settings.llm.selectOnPhone(.openAICompatible)
+            container.settings.llm.baseURL = LLMProviderKind.openAICompatible.defaultBaseURL
+        case .key, .historyClosed, .historyRead, .gaps, .transcriptFailed, .noSpeech: break
         }
     }
 }

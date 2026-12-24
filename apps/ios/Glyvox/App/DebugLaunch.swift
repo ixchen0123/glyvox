@@ -3,7 +3,7 @@ import GlyvoxCore
 import Foundation
 
 /// Debug-only launch arguments for simulator screenshots, which cannot tap:
-/// `-GlyvoxScreen <home|session|history|history-detail|transcribe|transcript|transcript-playing|transcript-deleting|settings|profiles|vocabulary|vocabulary-exists|speech|refinement|keyboard-setup|onboarding|keyboard>`
+/// `-GlyvoxScreen <home|session|history|history-detail|transcribe|transcript|transcript-playing|transcript-deleting|settings|profiles|vocabulary|vocabulary-exists|speech|refinement|keyboard-setup|onboarding|onboarding-last|keyboard>`
 /// opens that screen (`session` is Home with a keyboard session shown as on), `-GlyvoxConfirm`
 /// opens the question before its deletion, `<kept|kept-replaced|kept-retrying|kept-activity>`
 /// shows Home with a recording that waits for a retry (`kept-activity` also starts its Live Activity),
