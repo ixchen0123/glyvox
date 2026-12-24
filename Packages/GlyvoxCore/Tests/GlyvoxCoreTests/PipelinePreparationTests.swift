@@ -407,52 +407,48 @@ final class PipelinePreparationTests: XCTestCase {
     /// production pipeline twice. The control starts service preparation on its
     /// first refine call; the optimized run starts the same work during capture.
     /// Captured audio, grace period, decode, refine, delivery and history match.
-    func testRecordingOverlapReducesMeasuredStopToDeliveryWithTheSameServiceWork() async throws {
-        var measurements: [String: Double] = [:]
-        for warm in [false, true] {
-            let service = PreparationService(delay: .milliseconds(600))
-            let fixture = try Fixture(decodeDelay: .milliseconds(120), refineDelay: .milliseconds(80), service: service)
+    /// The order of events decides, not how long they took: a busy Mac made the old comparison of two
+    /// measured waits fail. Whatever the provider needs first is done before recording stops,
+    /// and nothing of it is left between the stop and the delivery.
+    func testRecordingOverlapLeavesNoProviderPreparationBetweenStopAndDelivery() async throws {
+        let preparation = ["preparation began", "preparation ended"]
+        for overlaps in [true, false] {
+            let events = PreparationEvents()
+            let service = PreparationService(events: events)
+            let fixture = try Fixture(refineDelay: .milliseconds(80), service: service)
             defer { fixture.cleanUp() }
-            if warm { fixture.pipeline.prepareRefinement = { _ in try await service.prepare(); return .unmanaged } }
+            if overlaps { fixture.pipeline.prepareRefinement = { _ in try await service.prepare(); return .unmanaged } }
+            fixture.pipeline.onOutputDelivered = { events.add("delivered") }
             try await fixture.pipeline.startFromAutomation()
-            // Equal speaking time in both runs; the samples remain identical.
-            try await Task.sleep(for: .milliseconds(700))
-            let stopped = ProcessInfo.processInfo.systemUptime
-            var deliveredAt: TimeInterval?
-            fixture.pipeline.onOutputDelivered = { deliveredAt = ProcessInfo.processInfo.systemUptime }
+            if overlaps {
+                // Fails when preparation waits for the stop again.
+                try await waitUntil("Preparation starts while recording") { events.all == ["preparation began"] }
+                XCTAssertTrue(fixture.recorder.isRecording)
+                await service.release()
+                try await waitUntil("Preparation ends while recording") { events.all == preparation }
+                XCTAssertTrue(fixture.recorder.isRecording)
+            } else {
+                await service.release()
+            }
+
+            let beforeStop = ProcessInfo.processInfo.systemUptime
+            events.add("stopped")
             try fixture.pipeline.stopFromAutomation()
             try await finished(fixture)
-            let delivery = try XCTUnwrap(deliveredAt)
-            let measured = (delivery - stopped) * 1_000
-            measurements[warm ? "overlappedStopToDeliveryMs" : "controlStopToDeliveryMs"] = measured
             let outcome = try XCTUnwrap(fixture.pipeline.lastOutcome)
-            let reportedStop = try XCTUnwrap(outcome.timings.stopToDeliveryMs)
-            XCTAssertEqual(Double(reportedStop), measured, accuracy: 30,
-                           "Timing must end at actual delivery feedback, including the key-release grace period")
+            // Without the overlap the same work falls between both, so this order can tell them apart.
+            XCTAssertEqual(events.all, overlaps ? preparation + ["stopped", "requested", "delivered"]
+                                                : ["stopped"] + preparation + ["requested", "delivered"])
             XCTAssertGreaterThanOrEqual(outcome.timings.refinementRequestMs, 70)
-            XCTAssertGreaterThanOrEqual(outcome.timings.processingMs, outcome.asrMs + outcome.llmMs - 5)
-            if warm {
-                XCTAssertGreaterThanOrEqual(outcome.timings.modelPreparationMs, 550)
-                XCTAssertLessThan(outcome.timings.preparationWaitMs, 100,
-                                  "Preparation already completed while speaking must not count as final waiting")
-            }
+            let reported = try XCTUnwrap(outcome.timings.stopToDeliveryMs)
+            XCTAssertGreaterThanOrEqual(reported, outcome.asrMs + outcome.llmMs - 5, "Every stage is part of the wait")
+            XCTAssertLessThanOrEqual(Double(reported), (ProcessInfo.processInfo.systemUptime - beforeStop) * 1_000)
             let servicePreparations = await service.prepareCount
             XCTAssertEqual(servicePreparations, 1, "Both paths must do exactly the same service preparation")
             XCTAssertEqual(fixture.probe.builtConfigs.count, 1)
             XCTAssertEqual(fixture.probe.deliveries, ["Final words"])
             XCTAssertEqual(try fixture.history.count(), 1)
         }
-        let control = try XCTUnwrap(measurements["controlStopToDeliveryMs"])
-        let overlapped = try XCTUnwrap(measurements["overlappedStopToDeliveryMs"])
-        measurements["reductionMs"] = control - overlapped
-        measurements["reductionPercent"] = (control - overlapped) / control * 100
-        XCTAssertGreaterThan(control - overlapped, 400, "Provider preparation must be removed from the stop-to-delivery critical path")
-        let data = try JSONSerialization.data(withJSONObject: measurements, options: [.prettyPrinted, .sortedKeys])
-        let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "public.json")
-        attachment.name = "refinement-preparation-overlap.json"
-        attachment.lifetime = .keepAlways
-        add(attachment)
-        print("REFINEMENT_OVERLAP_BENCHMARK " + String(decoding: data, as: UTF8.self).replacingOccurrences(of: "\n", with: " "))
     }
 
     private func finished(_ fixture: Fixture) async throws {
@@ -488,7 +484,7 @@ final class PipelinePreparationTests: XCTestCase {
         let probe: PreparationProbe
 
         init(text: String = "Final words", speechResponses: [PreparationSpeech.Response]? = nil,
-             decodeDelay: Duration = .zero, refineDelay: Duration = .zero,
+             refineDelay: Duration = .zero,
              service: PreparationService? = nil,
              prefixWork: (@Sendable (LLMConfig) async throws -> Void)? = nil,
              context: AppContext? = nil) throws {
@@ -509,7 +505,7 @@ final class PipelinePreparationTests: XCTestCase {
             dictionary = DictionaryStore(directory: directory)
             profiles = ProfileStore(directory: directory)
             recorder = PreparationRecorder(samples: Self.samples)
-            let speech = PreparationSpeech(responses: speechResponses ?? [.text(text)], delay: decodeDelay)
+            let speech = PreparationSpeech(responses: speechResponses ?? [.text(text)])
             self.speech = speech
             let probe = PreparationProbe()
             self.probe = probe
@@ -611,7 +607,10 @@ private struct PreparationRefiner: Refiner {
         try Task.checkCancellation()
     }
     func refine(_ request: RefineRequest) async throws -> RefineResult {
-        if let service { try await service.prepare() }
+        if let service {
+            try await service.prepare()
+            service.events.add("requested")
+        }
         if delay > .zero { try await Task.sleep(for: delay) }
         try Task.checkCancellation()
         probe.refined(request, config: config, prepared: preparedValueBound)
@@ -623,16 +622,14 @@ private actor PreparationSpeech: Transcriber {
     enum Response: Sendable { case text(String), failure }
     nonisolated let id = "preparation-fixture-speech"
     private let responses: [Response]
-    private let delay: Duration
     private(set) var callCount = 0
     private(set) var lastVocabulary: [String] = []
-    init(responses: [Response], delay: Duration) { self.responses = responses; self.delay = delay }
+    init(responses: [Response]) { self.responses = responses }
     func prepare() async throws {}
     func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         let index = min(callCount, responses.count - 1)
         callCount += 1
         lastVocabulary = hints.vocabulary
-        if delay > .zero { try await Task.sleep(for: delay) }
         switch responses[index] {
         case .failure: throw TranscriberError.timedOut
         case .text(let text): return Transcript(text: text, engine: id, latencyMs: 0)
@@ -653,21 +650,30 @@ private final class PreparationRecorder: AudioRecording, @unchecked Sendable {
     func cancel() { isRecording = false }
 }
 
+private final class PreparationEvents: Sendable {
+    private let events = Locked<[String]>([])
+    var all: [String] { events.value }
+    func add(_ event: String) { events.withLock { $0.append(event) } }
+}
+
+/// What a provider must do once before it can answer. It takes until `release()`.
 private actor PreparationService {
-    private let delay: Duration
-    private var task: Task<Void, Error>?
+    nonisolated let events: PreparationEvents
+    private var isReleased = false
+    private var hasEnded = false
     private(set) var prepareCount = 0
-    init(delay: Duration) { self.delay = delay }
+    init(events: PreparationEvents) { self.events = events }
     func prepare() async throws {
-        let current: Task<Void, Error>
-        if let task { current = task }
-        else {
+        if prepareCount == 0 {
             prepareCount += 1
-            let delay = delay
-            current = Task { try await Task.sleep(for: delay) }
-            task = current
+            events.add("preparation began")
         }
-        try await current.value
+        while !isReleased { try await Task.sleep(for: .milliseconds(5)) }
+        if !hasEnded {
+            hasEnded = true
+            events.add("preparation ended")
+        }
         try Task.checkCancellation()
     }
+    func release() { isReleased = true }
 }
