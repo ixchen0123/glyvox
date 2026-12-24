@@ -23,13 +23,24 @@ final class PracticeModelTests: XCTestCase {
         await models.loadLLMIfNeeded()
         XCTAssertEqual(models.llmStatus.state, .loaded(instance: "first-1"))
 
-        // Each change is seen a moment later; without the wait both would be seen as one.
+        // The watcher sees a change a moment later, and both at once if it is late. It follows the idle
+        // time too and passes it on in the same step, so a new one shows that it has looked (AD-348).
+        func watcherLooks(_ minutes: Int) async throws {
+            settings.idleUnloadMinutes = minutes
+            let deadline = ContinuousClock.now + .seconds(10)
+            while await container.factory.idleUnloadMinutes != minutes {
+                guard ContinuousClock.now < deadline else { return XCTFail("The watcher never saw \(minutes) minutes") }
+                try await Task.sleep(for: .milliseconds(1))
+            }
+        }
         settings.beginOnboardingPractice()
-        try await Task.sleep(for: .milliseconds(100))
-        settings.endOnboardingPractice()
-        try await Task.sleep(for: .milliseconds(100))
-        XCTAssertEqual(FakeLMStudio.unloads.withLock { $0 }, [])
+        try await watcherLooks(10)
+        // A model it gives up stops being loaded in that same step.
         XCTAssertEqual(models.llmStatus.state, .loaded(instance: "first-1"))
+        settings.endOnboardingPractice()
+        try await watcherLooks(5)
+        XCTAssertEqual(models.llmStatus.state, .loaded(instance: "first-1"))
+        XCTAssertEqual(FakeLMStudio.unloads.withLock { $0 }, [])
 
         // The same watcher does unload it once the user chooses another model.
         settings.llm.model = "second"

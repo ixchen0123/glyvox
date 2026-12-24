@@ -9,7 +9,7 @@ public actor EngineFactory {
     /// Observable load states, for the UI.
     public let status: EngineStatus
     /// Unload engines that have not been used for this long. 0 disables.
-    private var idleUnloadMinutes = 30
+    private(set) var idleUnloadMinutes = 30
     private var local: [String: any Transcriber] = [:]
     private var operationTail: Task<Void, Never>?
     /// Lease operations queued or running. Memory pressure never waits behind one.
