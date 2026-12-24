@@ -92,7 +92,13 @@ public final class MediaJobRunner {
                 try Task.checkCancellation()
                 let history = history
                 let asset = try await Task.detached { try history.importRecording(from: normalized) }.value
-                document = try history.createDocument(asset: asset, title: title ?? url.deletingPathExtension().lastPathComponent, configuration: configuration)
+                do {
+                    document = try history.createDocument(asset: asset, title: title ?? url.deletingPathExtension().lastPathComponent, configuration: configuration)
+                } catch {
+                    // The original is unchanged. A copy without its document would only take up space.
+                    try? history.deleteRecording(id: asset.id)
+                    throw error
+                }
                 onChange?()
                 try await run(dictation: dictation)
             } catch { await failed(error) }
@@ -112,6 +118,21 @@ public final class MediaJobRunner {
                 try await run(dictation: dictation)
             } catch { await failed(error) }
         }
+    }
+    /// Lists a saved recording as ready to transcribe, dated when it was made. `resume(id:)` starts it.
+    /// The configuration is checked only then, so one that cannot run never hides the recording (AD-317).
+    @discardableResult
+    public func add(_ asset: RecordingAsset, configuration: MediaConfiguration) throws -> TranscriptDocument {
+        var configuration = configuration
+        configuration.chineseScript = configuration.chineseScript ?? chineseScript()
+        let document = try history.createDocument(asset: asset, title: asset.title ?? MeetingLibraryEntry.defaultTitle(for: asset.source),
+                                                  configuration: configuration, createdAt: asset.createdAt)
+        onChange?()
+        return document
+    }
+    /// Removes working copies a closed app left behind. Call before any job starts.
+    public nonisolated static func removeLeftovers(in directory: URL) {
+        try? FileManager.default.removeItem(at: directory.appendingPathComponent("MediaStaging"))
     }
     public func keepTranscript(id: String) throws {
         guard !isBusy, var saved = try history.document(id: id), saved.transcriptionComplete else { throw MediaError.busy }

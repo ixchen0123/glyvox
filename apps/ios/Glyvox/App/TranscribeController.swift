@@ -13,6 +13,10 @@ final class TranscribeController {
     private(set) var documents: [TranscriptDocument] = []
     private(set) var recordingStartedAt: Date?
     private(set) var issue: String?
+    /// iOS asks for the microphone only once; after a no, only its Settings app can allow it.
+    private(set) var microphoneDenied = false
+    /// A recording is being opened or saved, so no other one can start.
+    private(set) var isPreparing = false
     private(set) var speakerModelInstalled = LocalSpeakerDiarizer.isInstalled
     private(set) var speakerDownload: Double?
     var configuration: MediaConfiguration {
@@ -27,15 +31,35 @@ final class TranscribeController {
     @ObservationIgnored private let history: HistoryStore?
     @ObservationIgnored private let draftsDirectory: URL
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private let recorder = AudioRecorder()
-    @ObservationIgnored private var sink: RecordingSink?
+    @ObservationIgnored private let recorder: any AudioRecording
+    @ObservationIgnored private let requestMicrophone: () async -> Bool
+    @ObservationIgnored private let makeRecording: RecordingFactory
+    @ObservationIgnored private var recording: MicrophoneRecording?
+    @ObservationIgnored private var audioWatch: Task<Void, Never>?
+    /// The last recording being saved, and interrupted ones being recovered.
+    @ObservationIgnored private(set) var saving: Task<Void, Never>?
+    @ObservationIgnored private(set) var recovery: Task<Void, Never>?
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "transcribe")
     private static let configurationKey = "ios.transcribe.configuration"
+    private static let unlistedKey = "ios.transcribe.unlistedRecordings"
+    private static let unreadableKey = "ios.transcribe.unreadableRecordings"
+    /// Bluetooth can take seconds to open or to hand over to the iPhone's own microphone.
+    static let longestSilence: TimeInterval = 10
 
+    typealias RecordingFactory = (URL, @escaping @Sendable (String, any Error) -> Void) throws -> MicrophoneRecording
+
+    /// Tests pass a recorder that plays samples and a disk that fails; nothing opens a microphone then.
     init(history: HistoryStore?, factory: EngineFactory, directory: URL, speech: ASRConfig,
-         defaults: UserDefaults = .standard) {
+         defaults: UserDefaults = .standard, recorder: any AudioRecording = TranscribeController.microphone(),
+         requestMicrophone: @escaping () async -> Bool = { await AudioRecorder.requestMicrophoneAccess() },
+         makeRecording: @escaping RecordingFactory = { try MicrophoneRecording(directory: $0, onFailure: $1) }) {
         self.history = history
         self.defaults = defaults
+        self.recorder = recorder
+        self.requestMicrophone = requestMicrophone
+        self.makeRecording = makeRecording
+        MediaJobRunner.removeLeftovers(in: directory)
+        try? FileManager.default.removeItem(at: Self.imports)
         draftsDirectory = directory.appendingPathComponent("MeetingDrafts", isDirectory: true)
         runner = history.map { MediaJobRunner(history: $0, directory: directory, factory: factory) }
         if let data = defaults.data(forKey: Self.configurationKey),
@@ -45,13 +69,20 @@ final class TranscribeController {
             configuration = Self.configuration(matching: speech)
         }
         runner?.onChange = { [weak self] in Task { await self?.reload() } }
-        recorder.interruptionHandler = { [weak self] _ in
-            Task { @MainActor in self?.stopRecording() }
+        recorder.interruptionHandler = { [weak self] error in
+            Task { @MainActor in self?.endRecording(because: error) }
         }
         if history == nil {
             // Import and Record cannot do anything until History opens.
             issue = String(localized: "Files and recordings can’t be transcribed because History could not be opened. Close Glyvox and open it again.")
         }
+    }
+
+    /// Long recordings go to disk while they run, never into memory.
+    nonisolated static func microphone() -> AudioRecorder {
+        let recorder = AudioRecorder()
+        recorder.retainsSamples = false
+        return recorder
     }
 
     /// The media model that matches the dictation model, when media supports it.
@@ -96,78 +127,229 @@ final class TranscribeController {
     /// Files from the document picker are security scoped: read them while
     /// access lasts, then the job owns a normalized copy.
     func importFile(_ url: URL) {
-        guard let runner, !isRecording else { return }
-        issue = nil
+        guard let runner, !isRecording, !runner.isBusy else { return }
+        clearIssue()
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("Imports", isDirectory: true)
-        // Earlier copies were normalized into History by their jobs; only the new one is needed.
-        if !runner.isBusy { try? FileManager.default.removeItem(at: root) }
-        let staging = root.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let staging = Self.imports.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let copy = staging.appendingPathComponent(url.lastPathComponent)
         do {
             try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
-            let copy = staging.appendingPathComponent(url.lastPathComponent)
             try FileManager.default.copyItem(at: url, to: copy)
-            runner.importFile(copy, configuration: configuration)
         } catch {
-            issue = PhoneFailure.fileImport(error)
+            // Half a copy would only take up the space that is missing.
+            try? FileManager.default.removeItem(at: staging)
+            issue = PhoneFailure.fileImport(explained(error))
+            return
         }
+        runner.importFile(copy, configuration: configuration)
+        Task {
+            await runner.finished()
+            try? FileManager.default.removeItem(at: staging)
+            // Without a document nothing was added, which the system's own errors do not say.
+            guard case .failed(let error) = runner.outcome, runner.document == nil, !FailureText.isOwn(error) else { return }
+            runner.clearIssue()
+            issue = PhoneFailure.fileImport(explained(error))
+        }
+    }
+
+    private static var imports: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("Imports", isDirectory: true)
+    }
+
+    /// Names a full iPhone, which the system reports in many ways.
+    private func explained(_ error: any Error) -> any Error {
+        MeetingAudioStore.explained(error, at: FileManager.default.temporaryDirectory)
     }
 
     // MARK: - Recording
 
-    func startRecording() {
-        guard history != nil, !isRecording, runner?.isBusy != true else { return }
+    func startRecording() async {
+        guard history != nil, !isRecording, !isPreparing, runner?.isBusy != true else { return }
+        clearIssue()
+        isPreparing = true
+        defer { isPreparing = false }
+        // iOS asks the first time. Without an answer, opening the microphone could only fail.
+        microphoneDenied = !(await requestMicrophone())
+        guard !microphoneDenied else {
+            issue = PhoneFailure.recordingStart(RecordingPrerequisiteError(RecordingPrerequisites.microphoneNotAllowed))
+            return
+        }
         guard !dictationHoldsMicrophone() else {
             issue = String(localized: "End the keyboard session or dictation before recording.")
             return
         }
-        issue = nil
         do {
             try FileManager.default.createDirectory(at: draftsDirectory, withIntermediateDirectories: true)
-            let sink = try RecordingSink(directory: draftsDirectory)
-            recorder.retainsSamples = false
-            recorder.samplesHandler = { samples in sink.append(samples) }
-            try recorder.start(microphone: .systemDefault)
-            self.sink = sink
+            let recording = try makeRecording(draftsDirectory) { [weak self] id, error in
+                Task { @MainActor in
+                    guard let self, self.recording?.id == id else { return }
+                    self.endRecording(because: error)
+                }
+            }
+            recorder.samplesHandler = { recording.append($0) }
+            do { try recorder.start(microphone: .systemDefault) } catch {
+                recorder.samplesHandler = nil
+                await recording.discard()
+                throw error
+            }
+            self.recording = recording
             recordingStartedAt = Date()
+            audioWatch = Task { [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(1))
+                    self?.checkForAudio()
+                }
+            }
             Self.log.notice("recording started")
         } catch {
-            recorder.samplesHandler = nil
-            issue = PhoneFailure.recordingStart(error)
+            issue = PhoneFailure.recordingStart(explained(error))
         }
     }
 
-    func stopRecording() {
-        guard isRecording, let sink else { return }
+    func stopRecording() { endRecording() }
+
+    /// An input that stays open without sound reports nothing by itself.
+    func checkForAudio() {
+        guard let recording, recording.secondsWithoutAudio > Self.longestSilence else { return }
+        endRecording(because: AudioRecorderError.noAudio(""))
+    }
+
+    /// Saves what was recorded and transcribes it. `cause` is set when Glyvox stopped by itself:
+    /// the reason shows at once, and what became of the audio follows it.
+    private func endRecording(because cause: (any Error)? = nil) {
+        guard let recording else { return }
         _ = recorder.stop()
         recorder.samplesHandler = nil
+        audioWatch?.cancel()
         recordingStartedAt = nil
-        self.sink = nil
-        let directory = draftsDirectory
-        let configuration = configuration
-        Task {
-            do {
-                let draft = try await sink.finish()
-                guard let history, let runner else { return }
-                let asset = try await Task.detached {
-                    try MeetingAudioStore.recover(draft, directory: directory, history: history, interrupted: false)
-                }.value
-                runner.transcribeRecording(asset, configuration: configuration)
-                await reload()
-            } catch {
-                issue = PhoneFailure.recordingSave(error)
-                Self.log.error("recording could not be saved: \(error.localizedDescription, privacy: .public)")
-            }
+        self.recording = nil
+        isPreparing = true
+        issue = cause.map { PhoneFailure.recordingStopped($0) }
+        if let cause { Self.log.error("recording stopped by itself: \(cause.localizedDescription, privacy: .public)") }
+        saving = Task {
+            await save(recording, cause: cause)
+            isPreparing = false
         }
+    }
+
+    private func save(_ recording: MicrophoneRecording, cause: (any Error)?) async {
+        guard let history, let runner else { return }
+        unlisted.append(recording.id)
+        do {
+            let asset = try await recording.save(to: history) { failure in (cause ?? failure).map { PhoneFailure.recordingStopped($0) } }
+            let document = try runner.add(asset, configuration: configuration)
+            unlisted.removeAll { $0 == asset.id }
+            if let cause = cause ?? recording.failure { issue = PhoneFailure.recordingStopped(cause, then: PhoneFailure.recordingKept) }
+            // While another transcription runs, it waits in the list as ready.
+            runner.resume(id: document.id)
+            await reload()
+        } catch MeetingError.noAudio {
+            unlisted.removeAll { $0 == recording.id }
+            issue = (cause ?? recording.failure).map { PhoneFailure.recordingStopped($0, then: PhoneFailure.nothingRecorded) }
+                ?? FailureText.reason(MeetingError.noAudio)
+        } catch {
+            issue = PhoneFailure.recordingSave(explained(error), stoppedBy: cause ?? recording.failure)
+            Self.log.error("recording could not be saved: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// Saves recordings Glyvox could not finish: iOS closed the app, it crashed, or the iPhone was full.
+    /// They wait in the list instead of starting by themselves, since a transcription may be what ended the app.
+    func recoverInterrupted() {
+        guard let history, let runner, !isRecording, !isPreparing, recovery == nil else { return }
+        let directory = draftsDirectory
+        // Listed before another recording can start, so its draft is never among them.
+        guard let found = try? MeetingAudioStore.scanDrafts(in: directory) else {
+            Self.log.error("interrupted recordings could not be listed")
+            return
+        }
+        let ids = Set(unlisted + found.drafts.map(\.id))
+        guard !ids.isEmpty || found.unreadable > 0 else { return }
+        unlisted = Array(ids)
+        recovery = Task {
+            let result = await Task.detached(priority: .userInitiated) {
+                MeetingAudioStore.recover(found.drafts, directory: directory, history: history)
+            }.value
+            var listed = 0, waiting = result.waiting.first
+            for id in ids {
+                do {
+                    if let asset = try history.recording(id: id), try history.document(recordingID: id) == nil {
+                        try runner.add(asset, configuration: configuration)
+                        listed += 1
+                    }
+                    unlisted.removeAll { $0 == id }
+                } catch { waiting = explained(error) }
+            }
+            let unreadable = found.unreadable + result.unreadable
+            // Said once: nothing can be done about it, and the files stay.
+            let isNews = unreadable > defaults.integer(forKey: Self.unreadableKey)
+            defaults.set(unreadable, forKey: Self.unreadableKey)
+            let told = [listed > 0 ? PhoneFailure.recordingsRecovered(listed) : nil,
+                        isNews ? PhoneFailure.recordingUnreadable : nil,
+                        waiting.map { PhoneFailure.recordingSave($0) }].compactMap(\.self)
+            if !told.isEmpty { issue = FailureText.sentences(told) }
+            Self.log.notice("interrupted recordings listed=\(listed) waiting=\(result.waiting.count) unreadable=\(unreadable)")
+            await reload()
+            recovery = nil
+        }
+    }
+
+    /// Recordings that may be saved without being in the list yet. If Glyvox closes in between,
+    /// the next launch still lists them. Deleted transcripts are never among them.
+    private var unlisted: [String] {
+        get { defaults.stringArray(forKey: Self.unlistedKey) ?? [] }
+        set { defaults.set(newValue, forKey: Self.unlistedKey) }
     }
 
     // MARK: - Documents
 
-    func delete(_ document: TranscriptDocument) {
-        guard let history else { return }
-        try? history.deleteDocument(id: document.id)
-        documents.removeAll { $0.id == document.id }
+    func isRunning(_ document: TranscriptDocument) -> Bool {
+        runner?.isBusy == true && runner?.document?.id == document.id
+    }
+
+    /// A transcription that ended with the app still says it is running; it is paused at its last checkpoint.
+    func stage(of document: TranscriptDocument) -> TranscriptDocument.Stage {
+        switch document.stage {
+        case .transcribing, .identifyingSpeakers: isRunning(document) ? document.stage : .paused
+        case .ready, .completed, .paused, .failed: document.stage
+        }
+    }
+
+    /// Starts a recording that waits in the list, or continues one from its last checkpoint. Before the
+    /// first checkpoint it takes the options chosen now, so a model that cannot run is no dead end.
+    func transcribe(_ document: TranscriptDocument) {
+        guard let history, let runner, !runner.isBusy else { return }
+        clearIssue()
+        do {
+            var document = document
+            if document.completedSeconds == 0, document.turns.isEmpty, !document.diarizationComplete,
+               document.remoteFileID == nil, document.remoteJobID == nil {
+                document.configuration = configuration
+                document = try history.updateDocument(document)
+            }
+            runner.resume(id: document.id)
+        } catch {
+            issue = FailureText.reason(explained(error))
+        }
+    }
+
+    /// What is missing from the recording behind a transcript, such as the end of an interrupted one.
+    func recordingNote(for document: TranscriptDocument) async -> String? {
+        guard let history, let id = document.recordingID else { return nil }
+        return await Task.detached { try? history.recording(id: id)?.captureIssue }.value
+    }
+
+    /// Returns why a transcript could not be deleted; it then stays in the list.
+    func delete(_ document: TranscriptDocument) -> String? {
+        guard let history else { return nil }
+        do {
+            try history.deleteDocument(id: document.id)
+            documents.removeAll { $0.id == document.id }
+            return nil
+        } catch {
+            return FailureText.reason(explained(error))
+        }
     }
 
     func downloadSpeakerModel() {
@@ -183,44 +365,6 @@ final class TranscribeController {
                 self?.issue = PhoneFailure.speakerModel(error)
             }
             self?.speakerDownload = nil
-        }
-    }
-}
-
-/// Writes microphone audio to a recoverable draft off the realtime thread.
-/// Unchecked: `writer` and `written` are touched only on `queue`.
-private final class RecordingSink: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "glyvox.transcribe.sink")
-    private let writer: MeetingAudioWriter
-    private var written = 0
-    private var failure: Error?
-
-    init(directory: URL) throws {
-        writer = try MeetingAudioWriter(directory: directory, microphone: true)
-    }
-
-    func append(_ samples: [Float]) {
-        queue.async { [self] in
-            guard failure == nil else { return }
-            do {
-                try writer.append(samples, track: .microphone, at: Double(written) / Double(MeetingAudioWriter.sampleRate))
-                written += samples.count
-            } catch {
-                failure = error
-            }
-        }
-    }
-
-    func finish() async throws -> MeetingDraft {
-        try await withCheckedThrowingContinuation { continuation in
-            queue.async { [self] in
-                do {
-                    if let failure { throw failure }
-                    continuation.resume(returning: try writer.finish())
-                } catch {
-                    continuation.resume(throwing: error)
-                }
-            }
         }
     }
 }

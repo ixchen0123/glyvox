@@ -66,8 +66,11 @@ The header actions share the 28-point control height.
   asset before completing recovery, preventing a duplicate after interruption.
   Staging is removed only after adoption; failed saves remain recoverable.
 - Capture stops at two hours. Start requires 2,000,000,000 available bytes when
-  capacity is reported; periodic writer checks stop below 256 MiB. There is no
-  whole-recording sample array in capture or WAV finalization.
+  capacity is reported; periodic writer checks stop below 256 MiB plus the size of
+  the finished WAV, which is written beside the tracks before they are removed. There
+  is no whole-recording sample array in capture or WAV finalization.
+- Recovery checks for that room before it writes, and a failed attempt removes its
+  unfinished WAV, so trying again never fills the disk.
 - Fifteen seconds without received audio buffers stops capture; this is not a
   silence detector. Capture more than five seconds behind the host clock also
   stops. Gaps over 0.25 seconds, missing sources and early track endings become
@@ -89,6 +92,18 @@ available audio without creating a transcript. A draft cut off before any audio
 arrived has nothing to save: recovering it says so and removes it. Only a draft whose
 two track files are both there and hold no byte is removed; one byte, a missing file
 or a file that cannot be read keeps it.
+
+On iPhone, Transcribe records the microphone alone through `MicrophoneRecording`
+(AD-317), which writes the same draft and saves it with the same recovery code. It
+starts with 500,000,000 available bytes. The first write that fails, too little space, a call, Siri
+or another app taking the microphone, ten seconds without a buffer and the two-hour
+limit all end the recording at once. What reached the disk becomes a normal recording,
+is listed and transcribed, and the page says why it stopped. A headset that
+disconnects does not end it: the recorder opens the input iOS offers next. When saving
+fails, the draft stays. `TranscribeController.recoverInterrupted` tries again at launch and
+whenever the app returns to the foreground: it saves each draft, removes empty ones and
+lists the result as ready to transcribe. Nothing starts by itself, since a transcription
+may be what ended the app. A draft that cannot be read is mentioned once and never deleted.
 
 `MeetingFailure.swift` words each failure by the step it happened in: before a
 recording nothing exists, during one everything until then is kept, and after a

@@ -2592,28 +2592,94 @@
     },
     "Recording didn’t start because disk space is low. Free up space until %@ is available, then try again." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your iPhone is almost out of storage. Free up space until %@ is available, then try again."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Recording didn’t start because disk space is low. Free up space until %@ is available, then try again."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La grabación no empezó porque queda poco espacio en el disco. Libera espacio hasta tener %@ disponibles y vuelve a intentarlo."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Al iPhone casi no le queda espacio. Libera espacio hasta tener %@ disponibles y vuelve a intentarlo."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "La grabación no empezó porque queda poco espacio en el disco. Libera espacio hasta tener %@ disponibles y vuelve a intentarlo."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ディスクの空き容量が不足しているため、録音を開始できませんでした。%@ 以上の空き容量を確保してから、もう一度試してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iPhone の空き容量がほとんどありません。%@ 以上の空き容量を確保してから、もう一度試してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "ディスクの空き容量が不足しているため、録音を開始できませんでした。%@ 以上の空き容量を確保してから、もう一度試してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "磁盘空间不足，录音没有开始。请释放空间，留出至少 %@，然后再试一次。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iPhone 的存储空间快用完了。请释放空间，留出至少 %@，然后再试一次。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "磁盘空间不足，录音没有开始。请释放空间，留出至少 %@，然后再试一次。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "磁碟空間不足，錄音沒有開始。請釋放空間，留出至少 %@，然後再試一次。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iPhone 的儲存空間快用完了。請釋放空間，留出至少 %@，然後再試一次。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "磁碟空間不足，錄音沒有開始。請釋放空間，留出至少 %@，然後再試一次。"
+                }
+              }
+            }
           }
         }
       }
@@ -11421,7 +11487,7 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Your iPhone is almost out of storage. Free up space, then record again."
+                  "value" : "Your iPhone is almost out of storage. Free up space, then try again."
                 }
               },
               "other" : {
@@ -11439,7 +11505,7 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Al iPhone casi no le queda espacio. Libera espacio y vuelve a grabar."
+                  "value" : "Al iPhone casi no le queda espacio. Libera espacio y vuelve a intentarlo."
                 }
               },
               "other" : {
@@ -11457,7 +11523,7 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "iPhone の空き容量がほとんどありません。空き容量を確保してから、もう一度録音してください。"
+                  "value" : "iPhone の空き容量がほとんどありません。空き容量を確保してから、もう一度試してください。"
                 }
               },
               "other" : {
@@ -11475,7 +11541,7 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "iPhone 的存储空间快用完了。请释放空间，然后重新录音。"
+                  "value" : "iPhone 的存储空间快用完了。请释放空间，然后再试一次。"
                 }
               },
               "other" : {
@@ -11493,7 +11559,7 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "iPhone 的儲存空間快用完了。請釋放空間，然後重新錄音。"
+                  "value" : "iPhone 的儲存空間快用完了。請釋放空間，然後再試一次。"
                 }
               },
               "other" : {
@@ -15078,7 +15144,7 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "The audio could not be written. Check that your iPhone has free storage, then record again."
+                  "value" : "The audio could not be written. Check that your iPhone has free storage, then try again."
                 }
               },
               "other" : {
@@ -15096,7 +15162,7 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "No se pudo escribir el audio. Comprueba que el iPhone tenga espacio libre y vuelve a grabar."
+                  "value" : "No se pudo escribir el audio. Comprueba que el iPhone tenga espacio libre y vuelve a intentarlo."
                 }
               },
               "other" : {
@@ -15114,7 +15180,7 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "音声を書き込めませんでした。iPhone の空き容量を確認してから、もう一度録音してください。"
+                  "value" : "音声を書き込めませんでした。iPhone の空き容量を確認してから、もう一度試してください。"
                 }
               },
               "other" : {
@@ -15132,7 +15198,7 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "无法写入音频。请确认 iPhone 有可用空间，然后重新录音。"
+                  "value" : "无法写入音频。请确认 iPhone 有可用空间，然后再试一次。"
                 }
               },
               "other" : {
@@ -15150,7 +15216,7 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "無法寫入音訊。請確認 iPhone 有可用空間，然後重新錄音。"
+                  "value" : "無法寫入音訊。請確認 iPhone 有可用空間，然後再試一次。"
                 }
               },
               "other" : {

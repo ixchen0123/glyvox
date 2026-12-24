@@ -29,10 +29,46 @@ enum PhoneFailure {
         FailureText.because(String(localized: "The file could not be imported. The original is unchanged, so you can import it again."), error)
     }
 
-    /// The unfinished audio stays in the app's folder, but nothing on iPhone reopens it yet.
-    static func recordingSave(_ error: any Error) -> String {
-        if case MeetingError.noAudio = error { return FailureText.reason(error) }
-        return FailureText.because(String(localized: "This recording could not be saved, and Glyvox can’t recover it."), error)
+    /// Why a recording ended before the person stopped it, `then` what became of the audio (AD-317).
+    static func recordingStopped(_ cause: any Error, then outcome: String = "") -> String {
+        switch cause {
+        case MediaError.tooLong:
+            FailureText.sentences(String(localized: "Recording stopped at the two-hour limit."), outcome)
+        case MeetingError.diskSpace:
+            FailureText.sentences(String(localized: "Recording stopped because your iPhone is almost out of storage."), outcome)
+        case AudioRecorderError.inputChanged:
+            FailureText.sentences(String(localized: "Recording stopped because a call, Siri or another app took the microphone."), outcome)
+        case is AudioRecorderError, MeetingError.invalidClock:
+            FailureText.sentences(String(localized: "Recording stopped because no usable sound came from the microphone."), outcome)
+        default:
+            unwritten(cause, then: outcome)
+        }
+    }
+
+    private static func unwritten(_ cause: any Error, then outcome: String) -> String {
+        let what = FailureText.sentences(String(localized: "Recording stopped because the audio could not be written."), outcome)
+        // Glyvox's own errors would say again that the recording stopped.
+        return FailureText.isOwn(cause) ? what : FailureText.because(what, cause)
+    }
+
+    static var recordingKept: String { String(localized: "What you recorded until then is saved.") }
+    static var nothingRecorded: String { String(localized: "Nothing was recorded.") }
+
+    /// The audio is still in the app's folder, and `TranscribeController.recoverInterrupted` tries again.
+    static func recordingSave(_ error: any Error, stoppedBy cause: (any Error)? = nil) -> String {
+        let kept = FailureText.because(String(localized: "The recording isn’t saved yet. Glyvox still has it and will try again the next time you open the app."), error)
+        // A full iPhone is the reason for both; once is enough.
+        if case MeetingError.diskSpace? = cause, case MeetingError.diskSpace = error { return kept }
+        return cause.map { FailureText.sentences(recordingStopped($0), kept) } ?? kept
+    }
+
+    static func recordingsRecovered(_ count: Int) -> String {
+        count == 1 ? String(localized: "An interrupted recording was saved and is ready to transcribe. Its end may be missing.")
+            : String(localized: "Interrupted recordings were saved and are ready to transcribe. Their ends may be missing.")
+    }
+
+    static var recordingUnreadable: String {
+        String(localized: "An interrupted recording can’t be read, so Glyvox can’t recover it.")
     }
 
     static func speakerModel(_ error: any Error) -> String {

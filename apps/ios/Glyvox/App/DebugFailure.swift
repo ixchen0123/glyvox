@@ -10,7 +10,7 @@ enum DebugFailure: String {
     case start, key, unsaved, refinement, models
     case historyClosed = "history-closed"
     case historyRead = "history-read"
-    case recording, file, keyboard
+    case recording, recovered, file, keyboard
 
     static let current = value(of: "-GlyvoxFailure").flatMap(DebugFailure.init)
 
@@ -48,7 +48,9 @@ enum DebugFailure: String {
                 audioSeconds: 5.2, profileName: "Clean")
             container.controller.debugShow(result)
             if current == .unsaved { container.dictation.showPreviewUnsaved(result, error: diskFull) }
-        case .recording: container.transcribe.debugShow(issue: PhoneFailure.recordingSave(MeetingError.diskSpace))
+        case .recording:
+            container.transcribe.debugShow(issue: PhoneFailure.recordingStopped(MeetingError.diskSpace, then: PhoneFailure.recordingKept))
+        case .recovered: container.transcribe.debugShow(issue: PhoneFailure.recordingsRecovered(1))
         case .file: container.transcribe.debugShow(issue: PhoneFailure.fileImport(missingFile))
         case .models: container.settings.llm.select(.openAI)
         case .keyboard:

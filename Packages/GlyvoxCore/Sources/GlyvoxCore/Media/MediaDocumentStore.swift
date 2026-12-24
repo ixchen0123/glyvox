@@ -3,10 +3,10 @@ import GRDB
 import AVFoundation
 
 extension HistoryStore {
-    public func createDocument(asset: RecordingAsset, title: String, configuration: MediaConfiguration) throws -> TranscriptDocument {
+    public func createDocument(asset: RecordingAsset, title: String, configuration: MediaConfiguration, createdAt: Date = Date()) throws -> TranscriptDocument {
         try dbQueue.write { db in
             guard try RecordingAsset.fetchOne(db, key: asset.id) != nil else { throw MediaError.unavailable }
-            let document = TranscriptDocument(recordingID: asset.id, title: title, configuration: configuration)
+            let document = TranscriptDocument(recordingID: asset.id, title: title, configuration: configuration, createdAt: createdAt)
             try db.execute(sql: "INSERT INTO mediaDocument (id, createdAt, recordingID, title, text, revision, payload) VALUES (?, ?, ?, ?, ?, ?, ?)",
                            arguments: [document.id, document.createdAt, asset.id, title, "", 0, try JSONEncoder().encode(document)])
             return document

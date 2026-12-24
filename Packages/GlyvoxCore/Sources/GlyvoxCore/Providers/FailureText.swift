@@ -73,7 +73,8 @@ public enum FailureText {
         return isUnexplained(error) ? "\(code.domain) \(code.code)" : error.localizedDescription
     }
 
-    private static func isOwn(_ error: any Error) -> Bool {
+    /// Whether Glyvox wrote the error's words, which then already say what to do.
+    public static func isOwn(_ error: any Error) -> Bool {
         error is any LocalizedError && String(reflecting: type(of: error)).hasPrefix("GlyvoxCore.")
     }
 

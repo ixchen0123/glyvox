@@ -132,6 +132,11 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
             Self.log.error("recorder: audio session failed code=\(code)")
             throw AudioRecorderError.sessionUnavailable(code)
         }
+        engine = try startEngine()
+        observeSession()
+    }
+
+    private func startEngine() throws -> AVAudioEngine {
         let engine = AVAudioEngine()
         try installCaptureTap(on: engine)
         do {
@@ -143,8 +148,22 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
             Self.log.error("recorder: engine start failed code=\(code)")
             throw AudioRecorderError.sessionUnavailable(code)
         }
-        self.engine = engine
-        observeSession()
+        return engine
+    }
+
+    /// A headset that disconnects stops the engine without an error, and the recording would go on
+    /// without sound. A fresh engine takes the input iOS offers now; captured audio stays (AD-317).
+    private func reopenInput() {
+        guard let old = engine else { return }
+        old.inputNode.removeTap(onBus: 0)
+        old.stop()
+        do {
+            try AVAudioSession.sharedInstance().setActive(true)
+            engine = try startEngine()
+            Self.log.notice("recorder: input reopened after a route change recording=\(self.isRecording)")
+        } catch {
+            interrupt(error as? AudioRecorderError ?? .sessionUnavailable((error as NSError).code))
+        }
     }
 
     private func closeInput() {
@@ -165,12 +184,26 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         ) { [weak self] note in
             guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
                   AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
-            MainActor.assumeIsolated { self?.interrupt(.inputChanged) }
+            let reason = (note.userInfo?[AVAudioSessionInterruptionReasonKey] as? UInt).flatMap(AVAudioSession.InterruptionReason.init)
+            MainActor.assumeIsolated {
+                // The headset left, not the microphone: iOS has another input.
+                if reason == .routeDisconnected { self?.reopenInput() } else { self?.interrupt(.inputChanged) }
+            }
+        })
+        // Posted from the engine's own queue, which must not wait for the engine to be replaced.
+        observers.append(notifications.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil
+        ) { [weak self] note in
+            guard let changed = (note.object as? AVAudioEngine).map(ObjectIdentifier.init) else { return }
+            DispatchQueue.main.async {
+                guard let self, let engine = self.engine, ObjectIdentifier(engine) == changed, !engine.isRunning else { return }
+                self.reopenInput()
+            }
         })
         observers.append(notifications.addObserver(
             forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.interrupt(.inputChanged) }
+            MainActor.assumeIsolated { self?.interrupt(.sessionUnavailable(AVAudioSession.ErrorCode.mediaServicesFailed.rawValue)) }
         })
     }
 

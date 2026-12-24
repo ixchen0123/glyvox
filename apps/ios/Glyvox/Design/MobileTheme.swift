@@ -192,3 +192,14 @@ struct SoftPage<Content: View>: View {
         .background(MobileTheme.background.ignoresSafeArea())
     }
 }
+
+extension View {
+    /// An action that failed: what happened, then why. Closing it clears the reason.
+    func failureAlert(_ title: LocalizedStringKey, reason: Binding<String?>) -> some View {
+        alert(title, isPresented: Binding(get: { reason.wrappedValue != nil }, set: { if !$0 { reason.wrappedValue = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(reason.wrappedValue ?? "")
+        }
+    }
+}

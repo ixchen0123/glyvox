@@ -10,6 +10,7 @@ struct HistoryView: View {
     @State private var records: [DictationRecord] = []
     @State private var query = ""
     @State private var loadError: String?
+    @State private var deletionIssue: String?
 
     var body: some View {
         NavigationStack {
@@ -54,7 +55,7 @@ struct HistoryView: View {
                         }
                         .listRowBackground(Color.clear)
                     }
-                    .onDelete { offsets in delete(offsets.map { group.records[$0] }) }
+                    .onDelete { offsets in deletionIssue = delete(offsets.map { group.records[$0] }) }
                 } header: {
                     Text(group.day, format: .dateTime.weekday(.abbreviated).month().day())
                 }
@@ -62,6 +63,7 @@ struct HistoryView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .failureAlert("The dictation could not be deleted.", reason: $deletionIssue)
         .navigationDestination(for: DictationRecord.self) { record in
             HistoryDetailView(record: record) {
                 delete([record])
@@ -99,14 +101,18 @@ struct HistoryView: View {
         }
     }
 
-    private func delete(_ doomed: [DictationRecord]) {
-        guard let store = container.history else { return }
-        for record in doomed {
-            guard let id = record.id else { continue }
-            try? store.delete(id: id)
+    /// Returns why a dictation could not be deleted; it then stays in the list.
+    private func delete(_ doomed: [DictationRecord]) -> String? {
+        guard let store = container.history else { return nil }
+        do {
+            for id in doomed.compactMap(\.id) {
+                try store.delete(id: id)
+                records.removeAll { $0.id == id }
+            }
+            return nil
+        } catch {
+            return FailureText.reason(MeetingAudioStore.explained(error, at: FileManager.default.temporaryDirectory))
         }
-        let removed = Set(doomed.compactMap(\.id))
-        records.removeAll { $0.id.map(removed.contains) ?? false }
     }
 }
 
@@ -133,11 +139,13 @@ private struct HistoryRow: View {
 
 struct HistoryDetailView: View {
     let record: DictationRecord
-    let onDelete: () -> Void
+    /// Returns why the dictation could not be deleted.
+    let onDelete: () -> String?
 
     @Environment(\.dismiss) private var dismiss
     @State private var copied = false
     @State private var confirmsDelete = false
+    @State private var deletionIssue: String?
 
     var body: some View {
         SoftPage {
@@ -193,10 +201,11 @@ struct HistoryDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Delete this dictation?", isPresented: $confirmsDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
-                onDelete()
-                dismiss()
+                deletionIssue = onDelete()
+                if deletionIssue == nil { dismiss() }
             }
         }
+        .failureAlert("The dictation could not be deleted.", reason: $deletionIssue)
     }
 
     private var deliveryLabel: String {

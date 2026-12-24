@@ -19,14 +19,21 @@ final class PhoneFailureTests: XCTestCase {
     func testWhatHappenedComesBeforeItsReason() {
         XCTAssertEqual(PhoneFailure.recordingStart(RecordingPrerequisiteError(RecordingPrerequisites.missingSpeechModel)),
                        "Recording didn’t start. Choose a speech model in Glyvox Settings → Speech model.")
-        XCTAssertEqual(PhoneFailure.recordingSave(MeetingError.diskSpace),
-                       "This recording could not be saved, and Glyvox can’t recover it. Your iPhone is almost out of storage. Free up space, then record again.")
-        // Nothing was recorded, so nothing was lost either.
-        XCTAssertTrue(PhoneFailure.recordingSave(MeetingError.noAudio).hasPrefix("No sound reached Glyvox."))
+        XCTAssertEqual(PhoneFailure.recordingStart(MeetingError.diskSpaceToStart(500_000_000)),
+                       "Recording didn’t start. Your iPhone is almost out of storage. Free up space until 500 MB is available, then try again.")
+        // A full iPhone ends the recording and keeps it from being saved; once is enough.
+        let kept = "The recording isn’t saved yet. Glyvox still has it and will try again the next time you open the app."
+        let full = kept + " Your iPhone is almost out of storage. Free up space, then try again."
+        XCTAssertEqual(PhoneFailure.recordingSave(MeetingError.diskSpace), full)
+        XCTAssertEqual(PhoneFailure.recordingSave(MeetingError.diskSpace, stoppedBy: MeetingError.diskSpace), full)
+        XCTAssertEqual(PhoneFailure.recordingSave(MeetingError.diskSpace, stoppedBy: AudioRecorderError.inputChanged),
+                       "Recording stopped because a call, Siri or another app took the microphone. " + full)
         // The system's own words close the message.
         let system = CocoaError(.fileReadNoSuchFile)
         XCTAssertEqual(PhoneFailure.fileImport(system),
                        "The file could not be imported. The original is unchanged, so you can import it again. (\(system.localizedDescription))")
+        XCTAssertEqual(PhoneFailure.recordingStopped(system, then: PhoneFailure.recordingKept),
+                       "Recording stopped because the audio could not be written. What you recorded until then is saved. (\(system.localizedDescription))")
     }
 
     func testModelListNamesTheFieldsBesideIt() {

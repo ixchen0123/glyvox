@@ -32,7 +32,7 @@ Implemented behavior only; release and verification status live in the vault.
 | Refinement | Off, Apple Intelligence, OpenAI, Anthropic, Gemini, OpenRouter, Groq, Cerebras, a self-hosted server; model list loading; raw text on failure |
 | Profiles and vocabulary | Choose the active profile; add, edit and delete terms |
 | History | Day sections, search, detail with original transcript, delivery and engines; delete; times on the 24-hour clock in every language |
-| Transcribe | Import audio or video, record long audio from the microphone, optional on-device speaker labels, resumable jobs, copy and share |
+| Transcribe | Import audio or video, record long audio from the microphone (kept up to the moment something stops it, and recovered after the app was closed), optional on-device speaker labels, resumable jobs, copy and share |
 | Failures | Each says what happened, whether the text or audio is safe, then the next step by this app's page names (Glyvox Settings → Speech model); the system's own words come last. A dictation missing from History says so on its card, and a History that did not open says so in History and Transcribe |
 | Onboarding | Welcome, microphone, speech, keyboard; can be skipped |
 | Languages | English, Spanish, Japanese, Simplified and Traditional Chinese |

@@ -33,12 +33,12 @@ struct TranscribeView: View {
                                 Label("Import", systemImage: "square.and.arrow.down")
                             }
                             .buttonStyle(.soft)
-                            Button { transcribe.startRecording() } label: {
+                            Button { Task { await transcribe.startRecording() } } label: {
                                 Label("Record", systemImage: "mic")
                             }
                             .buttonStyle(.soft)
                         }
-                        .disabled(transcribe.runner?.isBusy == true)
+                        .disabled(transcribe.runner?.isBusy == true || transcribe.isPreparing)
                     }
                     if let runner = transcribe.runner, runner.isBusy {
                         RowDivider()
@@ -53,11 +53,18 @@ struct TranscribeView: View {
                                 .buttonStyle(.softCompact)
                         }
                     }
-                    if let issue = transcribe.issue ?? transcribe.runner?.issue {
+                    // Why a recording stopped stays beside a transcription that failed after it.
+                    ForEach([transcribe.issue, transcribe.runner?.issue].compactMap(\.self), id: \.self) { issue in
                         Text(issue)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if transcribe.microphoneDenied, transcribe.issue != nil {
+                        Button("Open Settings") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                        }
+                        .buttonStyle(.softCompact)
                     }
                 }
                 TranscribeOptions()
@@ -66,7 +73,7 @@ struct TranscribeView: View {
                         ForEach(Array(transcribe.documents.enumerated()), id: \.element.id) { index, document in
                             if index > 0 { RowDivider() }
                             NavigationLink(value: document.id) {
-                                DocumentRow(document: document)
+                                DocumentRow(document: document, stage: transcribe.stage(of: document))
                             }
                             .buttonStyle(.plain)
                         }
@@ -142,6 +149,7 @@ private struct TranscribeOptions: View {
 
 private struct DocumentRow: View {
     let document: TranscriptDocument
+    let stage: TranscriptDocument.Stage
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -151,7 +159,7 @@ private struct DocumentRow: View {
                     .lineLimit(1)
                 HStack(spacing: 0) {
                     Text(ClockTime.dayTime(document.createdAt))
-                    Text(verbatim: " · \(document.stage.title)")
+                    Text(verbatim: " · \(stage.title)")
                 }
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -181,6 +189,8 @@ struct TranscriptDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var copied = false
     @State private var confirmsDelete = false
+    @State private var deletionIssue: String?
+    @State private var recordingNote: String?
 
     private var document: TranscriptDocument? {
         transcribe.documents.first { $0.id == documentID }
@@ -189,25 +199,34 @@ struct TranscriptDetailView: View {
     var body: some View {
         SoftPage {
             if let document {
+                let stage = transcribe.stage(of: document)
                 SoftCard {
-                    Text(document.stage.title)
+                    Text(stage.title)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    HStack(spacing: 12) {
-                        Button {
-                            UIPasteboard.general.string = plainText(document)
-                            copied = true
-                        } label: {
-                            Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
-                        }
-                        .buttonStyle(.soft)
-                        ShareLink(item: plainText(document)) {
-                            Label("Share", systemImage: "square.and.arrow.up")
-                        }
-                        .buttonStyle(.soft)
+                    if let recordingNote {
+                        Text(recordingNote)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    if document.stage == .paused || document.stage == .failed {
-                        Button("Resume") { transcribe.runner?.resume(id: document.id) }
+                    if !document.turns.isEmpty || document.hasGaps {
+                        HStack(spacing: 12) {
+                            Button {
+                                UIPasteboard.general.string = plainText(document)
+                                copied = true
+                            } label: {
+                                Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+                            }
+                            .buttonStyle(.soft)
+                            ShareLink(item: plainText(document)) {
+                                Label("Share", systemImage: "square.and.arrow.up")
+                            }
+                            .buttonStyle(.soft)
+                        }
+                    }
+                    if [.ready, .paused, .failed].contains(stage) {
+                        Button(stage == .ready ? "Transcribe" : "Resume") { transcribe.transcribe(document) }
                             .buttonStyle(.softProminent)
                             .disabled(transcribe.runner?.isBusy == true)
                     }
@@ -237,13 +256,17 @@ struct TranscriptDetailView: View {
                     .buttonStyle(.soft)
             }
         }
+        .task {
+            if let document { recordingNote = await transcribe.recordingNote(for: document) }
+        }
+        .failureAlert("The transcript could not be deleted.", reason: $deletionIssue)
         .navigationTitle(Text(verbatim: document?.title ?? ""))
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Delete this transcript?", isPresented: $confirmsDelete,
                             titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
-                if let document { transcribe.delete(document) }
-                dismiss()
+                if let document { deletionIssue = transcribe.delete(document) }
+                if deletionIssue == nil { dismiss() }
             }
         }
     }

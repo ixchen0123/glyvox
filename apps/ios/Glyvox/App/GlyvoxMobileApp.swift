@@ -25,6 +25,7 @@ struct GlyvoxMobileApp: App {
                 .onOpenURL { url in handle(url) }
                 .task {
                     connectIntents()
+                    container.transcribe.recoverInterrupted()
                     #if DEBUG
                     DebugLaunch.loadSampleData(into: container)
                     DebugFailure.show(in: container)
@@ -32,7 +33,10 @@ struct GlyvoxMobileApp: App {
                 }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { container.controller.refresh() }
+            guard phase == .active else { return }
+            container.controller.refresh()
+            // Space may have been freed since the last try.
+            container.transcribe.recoverInterrupted()
         }
     }
 

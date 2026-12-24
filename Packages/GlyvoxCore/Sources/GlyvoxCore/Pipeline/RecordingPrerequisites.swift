@@ -17,6 +17,7 @@ public struct RecordingPrerequisiteError: LocalizedError, Sendable {
 /// cannot prove future service availability, but a missing or inaccessible key
 /// must never cost the user a recording.
 public enum RecordingPrerequisites {
+    public static var microphoneNotAllowed: String { String(localized: "Allow microphone access in Settings.", bundle: .module) }
     public struct Environment {
         public var microphoneAuthorized: Bool
         public var accessibility: AccessibilityAccess
@@ -78,7 +79,7 @@ public enum RecordingPrerequisites {
             throw RecordingPrerequisiteError(message, kind: kind)
         }
         guard environment.microphoneAuthorized else {
-            try reject(String(localized: "Allow microphone access in Settings.", bundle: .module), .permission); return
+            try reject(microphoneNotAllowed, .permission); return
         }
         guard !insertionEnabled || environment.accessibilityAuthorized else {
             try reject(String(localized: "Allow Accessibility access in System Settings to insert text.", bundle: .module), .permission); return

@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import GRDB
 
 public enum MeetingTrack: String, Codable, CaseIterable, Sendable { case microphone, system }
 public struct MeetingDraft: Codable, Identifiable, Sendable {
@@ -9,6 +10,16 @@ public struct MeetingDraft: Codable, Identifiable, Sendable {
     public var interruptions: [String] = []
     /// Set when one app was chosen instead of All Apps, so its silence means something is missing (AD-300).
     public var choseApplication: Bool?
+    /// False for a recording of the microphone alone, which misses no app audio (AD-317).
+    public var appAudio: Bool?
+    /// Older drafts do not say. An iPhone can record only its microphone.
+    var recordsApps: Bool {
+        #if os(macOS)
+        appAudio ?? true
+        #else
+        appAudio ?? false
+        #endif
+    }
 }
 public enum MeetingError: LocalizedError {
     case storage, invalidClock, permission, noDisplay, sourceGone, diskSpace, noAudio
@@ -29,6 +40,17 @@ public enum MeetingError: LocalizedError {
     }
 }
 
+/// What a recording asks of the disk. Tests pass one that is full or fails, so none is ever filled (AD-317).
+struct RecordingDisk {
+    /// Kept free for everything else on the device.
+    static let reserve: Int64 = 256 * 1_024 * 1_024
+    var write: (FileHandle, Data) throws -> Void = { try $0.write(contentsOf: $1) }
+    var synchronize: (FileHandle) throws -> Void = { try $0.synchronize() }
+    var available: (URL) throws -> Int64? = {
+        try $0.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
+    }
+}
+
 /// Single serial capture queue owns this writer. Raw PCM files survive process interruption;
 /// their lengths, rather than a buffered header, determine the recoverable duration.
 public final class MeetingAudioWriter {
@@ -36,16 +58,21 @@ public final class MeetingAudioWriter {
     private let folder: URL
     private var handles: [MeetingTrack: FileHandle] = [:]
     private var ends: [MeetingTrack: Int] = [:]
-    private var draft: MeetingDraft
+    private(set) var draft: MeetingDraft
+    private let disk: RecordingDisk
     private var lastSyncFrame = 0
     private var closed = false
     public var duration: Double { Double(ends.values.max() ?? 0) / 16_000 }
     public var id: String { draft.id }
     public func end(of track: MeetingTrack) -> Double { Double(ends[track] ?? 0) / 16_000 }
-    public init(directory: URL, microphone: Bool) throws {
+    public convenience init(directory: URL, microphone: Bool) throws {
+        try self.init(directory: directory, microphone: microphone, appAudio: nil, disk: RecordingDisk())
+    }
+    init(directory: URL, microphone: Bool, appAudio: Bool?, disk: RecordingDisk) throws {
+        self.disk = disk
         let root = directory.appendingPathComponent("MeetingStaging", isDirectory: true)
         try MeetingAudioStore.ensureDirectory(root)
-        draft = MeetingDraft(id: UUID().uuidString, createdAt: Date(), microphone: microphone)
+        draft = MeetingDraft(id: UUID().uuidString, createdAt: Date(), microphone: microphone, appAudio: appAudio)
         folder = root.appendingPathComponent(draft.id, isDirectory: true)
         try MeetingAudioStore.ensureDirectory(folder)
         do {
@@ -79,12 +106,13 @@ public final class MeetingAudioWriter {
         }
         let pcm = samples[skipped..<(skipped + count)].map { Int16(max(-1, min(1, $0)) * 32767).littleEndian }
         try handle.seek(toOffset: UInt64(position * 2)) // Sparse holes preserve missing time without unbounded allocations.
-        try pcm.withUnsafeBytes { try handle.write(contentsOf: Data($0)) }
+        try pcm.withUnsafeBytes { try disk.write(handle, Data($0)) }
         ends[track] = position + count
         if position + count - lastSyncFrame >= 32_000 {
-            try handle.synchronize(); lastSyncFrame = position + count
-            let free = try folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
-            if let free, free < 256 * 1_024 * 1_024 { throw MeetingError.diskSpace }
+            try disk.synchronize(handle); lastSyncFrame = position + count
+            // Saving writes the recording once more, in stereo, before the tracks are removed.
+            let finished = Int64(ends.values.max() ?? 0) * 4
+            if let free = try disk.available(folder), free < RecordingDisk.reserve + finished { throw MeetingError.diskSpace }
         }
     }
     public func note(_ issue: String) throws {
@@ -100,13 +128,13 @@ public final class MeetingAudioWriter {
     public func finish(reason: String? = nil) throws -> MeetingDraft {
         guard !closed else { return draft }
         if let reason { try note(reason) }
-        if (ends[.system] ?? 0) == 0 { try note(MeetingAudioStore.noAppAudio) }
+        if draft.recordsApps && (ends[.system] ?? 0) == 0 { try note(MeetingAudioStore.noAppAudio) }
         if draft.microphone && (ends[.microphone] ?? 0) == 0 { try note(MeetingAudioStore.noMicrophoneAudio) }
         let longest = ends.values.max() ?? 0
-        for track in MeetingTrack.allCases where track == .system || draft.microphone {
+        for track in MeetingTrack.allCases where track == .system ? draft.recordsApps : draft.microphone {
             if let end = ends[track], longest - end > 4_000 { try note(String(localized: "\(track.displayName) ended \(NumberText.decimal(Double(longest - end) / 16_000)) seconds before the recording stopped.", bundle: .module)) }
         }
-        for handle in handles.values { try handle.synchronize(); try handle.close() }
+        for handle in handles.values { try disk.synchronize(handle); try handle.close() }
         handles.removeAll(); closed = true
         guard (ends.values.max() ?? 0) > 0 else { throw MeetingError.noAudio }
         return draft
@@ -151,6 +179,9 @@ public enum MeetingAudioStore {
     }
     /// Mix captured sources equally into both playback channels using bounded reads.
     public static func recover(_ draft: MeetingDraft, directory: URL, history: HistoryStore, interrupted: Bool) throws -> RecordingAsset {
+        try recover(draft, directory: directory, history: history, interrupted: interrupted, disk: RecordingDisk())
+    }
+    static func recover(_ draft: MeetingDraft, directory: URL, history: HistoryStore, interrupted: Bool, disk: RecordingDisk) throws -> RecordingAsset {
         guard UUID(uuidString: draft.id) != nil else { throw MeetingError.storage }
         let root = directory.appendingPathComponent("MeetingStaging")
         try ensureDirectory(root)
@@ -171,11 +202,15 @@ public enum MeetingAudioStore {
         defer { for (handle, _) in tracks { try? handle.close() } }
         let length = tracks.map(\.1).max() ?? 0
         guard length > 0 else { throw MeetingError.noAudio }
+        // Without room for the finished file, trying would only fill the disk.
+        if let free = try disk.available(folder), free < Int64(length) * 4 { throw MeetingError.diskSpace }
         let sourceCount = Float(tracks.filter { $0.1 > 0 }.count)
         // A stream can deliver nothing but zeros. Any other sample counts; there is no level threshold.
         var heard = tracks.map { _ in false }
         let output = folder.appendingPathComponent("complete.wav")
         if FileManager.default.fileExists(atPath: output.path) { try regular(output); try FileManager.default.removeItem(at: output) }
+        // Half a file would only take the space the next attempt needs.
+        defer { try? FileManager.default.removeItem(at: output) }
         do {
             let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 2)!
             let file = try AVAudioFile(forWriting: output, settings: [AVFormatIDKey: kAudioFormatLinearPCM,
@@ -211,7 +246,7 @@ public enum MeetingAudioStore {
         // With All Apps, a microphone that heard something can be a conversation in the room.
         let expectsAppAudio = draft.choseApplication == true || !heard[0]
         // A track without samples was never heard either. A microphone left out on purpose is not missing (AD-308).
-        let missesApp = tracks[1].1 == 0 || (!heard[1] && expectsAppAudio)
+        let missesApp = draft.recordsApps && (tracks[1].1 == 0 || (!heard[1] && expectsAppAudio))
         let missesMicrophone = draft.microphone && !heard[0]
         // The writer may have noted one of them already; one sentence covers both.
         notes.removeAll { $0 == noAppAudio || $0 == noMicrophoneAudio }
@@ -226,6 +261,55 @@ public enum MeetingAudioStore {
             captureIssue: notes.isEmpty ? nil : FailureText.sentences(Array(Set(notes)).sorted()), createdAt: draft.createdAt)
         try FileManager.default.removeItem(at: folder)
         return asset
+    }
+    /// What became of recordings that were never finished.
+    public struct Recovery: Sendable {
+        public var saved: [RecordingAsset] = []
+        /// Why some could not be saved this time, such as a full disk. Their audio is still in the folder.
+        public var waiting: [any Error] = []
+        /// Drafts whose files cannot be read. They stay too, but nothing can be promised about them.
+        public var unreadable = 0
+    }
+    /// Saves each draft as a normal recording and removes the ones without a single byte (AD-317).
+    /// Pass drafts listed before a new recording can start, so none of them is still being written.
+    public static func recover(_ drafts: [MeetingDraft], directory: URL, history: HistoryStore) -> Recovery {
+        var result = Recovery()
+        for draft in drafts {
+            if (try? discardEmpty(id: draft.id, directory: directory)) == true { continue }
+            // A crash can leave part of a folder whose recording is already saved, so its files come second.
+            do { result.saved.append(try recover(draft, directory: directory, history: history, interrupted: true)) }
+            catch MeetingError.noAudio { result.unreadable += 1 } // Half a sample is not a sound, but it is not empty either.
+            catch {
+                // A missing track never comes back, unlike free space.
+                if canRead(id: draft.id, directory: directory) { result.waiting.append(explained(error, at: directory)) } else { result.unreadable += 1 }
+            }
+        }
+        return result
+    }
+    /// A full disk arrives as many different codes, some of them without words. Glyvox's own errors stay as they are.
+    public static func explained(_ error: any Error, at directory: URL) -> any Error {
+        explained(error, at: directory, disk: RecordingDisk())
+    }
+    static func explained(_ error: any Error, at directory: URL, disk: RecordingDisk) -> any Error {
+        guard !FailureText.isOwn(error) else { return error }
+        if (error as? DatabaseError)?.resultCode == .SQLITE_FULL { return MeetingError.diskSpace }
+        var next: NSError? = error as NSError
+        while let code = next {
+            switch (code.domain, code.code) {
+            case (NSCocoaErrorDomain, NSFileWriteOutOfSpaceError), (NSPOSIXErrorDomain, Int(ENOSPC)): return MeetingError.diskSpace
+            default: next = code.userInfo[NSUnderlyingErrorKey] as? NSError
+            }
+        }
+        // Audio frameworks report a write that failed, never why.
+        if let free = try? disk.available(directory), free < RecordingDisk.reserve / 4 { return MeetingError.diskSpace }
+        return error
+    }
+    private static func canRead(id: String, directory: URL) -> Bool {
+        guard let folder = try? stagingFolder(id: id, directory: directory) else { return false }
+        return MeetingTrack.allCases.allSatisfy { track in
+            let url = folder.appendingPathComponent(track.rawValue + ".pcm")
+            return (try? regular(url)) != nil && FileManager.default.isReadableFile(atPath: url.path)
+        }
     }
     /// Whether both track files are there without a single byte. A file that cannot be checked throws.
     public static func isEmpty(id: String, directory: URL) throws -> Bool {

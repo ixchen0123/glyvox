@@ -85,6 +85,62 @@
         }
       }
     },
+    "An interrupted recording can’t be read, so Glyvox can’t recover it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede leer una grabación interrumpida, así que Glyvox no puede recuperarla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中断された録音を読み込めないため、復元できません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有一段中断的录音无法读取，因此无法恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有一段中斷的錄音無法讀取，因此無法復原。"
+          }
+        }
+      }
+    },
+    "An interrupted recording was saved and is ready to transcribe. Its end may be missing." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se guardó una grabación interrumpida y ya se puede transcribir. Puede faltar el final."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中断された録音を保存しました。文字起こしできます。最後の部分が欠けている可能性があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存一段中断的录音，可以转录了。结尾可能不完整。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已儲存一段中斷的錄音，可以轉錄了。結尾可能不完整。"
+          }
+        }
+      }
+    },
     "API key" : {
       "localizations" : {
         "es" : {
@@ -2017,6 +2073,34 @@
         }
       }
     },
+    "Interrupted recordings were saved and are ready to transcribe. Their ends may be missing." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se guardaron grabaciones interrumpidas y ya se pueden transcribir. Puede faltar el final."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中断された録音をすべて保存しました。文字起こしできます。最後の部分が欠けている可能性があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存多段中断的录音，可以转录了。结尾可能不完整。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已儲存多段中斷的錄音，可以轉錄了。結尾可能不完整。"
+          }
+        }
+      }
+    },
     "Keep recordings" : {
       "localizations" : {
         "es" : {
@@ -2773,6 +2857,34 @@
         }
       }
     },
+    "Nothing was recorded." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se grabó nada."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何も録音されていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有录到任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有錄到任何內容。"
+          }
+        }
+      }
+    },
     "Off" : {
       "localizations" : {
         "es" : {
@@ -2797,6 +2909,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關閉"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aceptar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "好"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "好"
           }
         }
       }
@@ -3358,6 +3498,146 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "錄音時間上限"
+          }
+        }
+      }
+    },
+    "Recording stopped at the two-hour limit." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo al alcanzar el límite de dos horas."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 時間の上限に達したため録音を停止しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音已达两小时上限并停止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音已達兩小時上限並停止。"
+          }
+        }
+      }
+    },
+    "Recording stopped because a call, Siri or another app took the microphone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo porque una llamada, Siri u otra app empezó a usar el micrófono."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "電話、Siri、またはほかのアプリがマイクを使い始めたため、録音を停止しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来电、Siri 或其他 App 占用了麦克风，录音已停止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來電、Siri 或其他 App 使用了麥克風，錄音已停止。"
+          }
+        }
+      }
+    },
+    "Recording stopped because no usable sound came from the microphone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo porque no llegaba sonido utilizable del micrófono."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイクから使用できる音声が届かなくなったため、録音を停止しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麦克风没有传来可用的声音，录音已停止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麥克風沒有傳來可用的聲音，錄音已停止。"
+          }
+        }
+      }
+    },
+    "Recording stopped because the audio could not be written." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo porque no se pudo escribir el audio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声を書き込めなかったため、録音を停止しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法写入音频，录音已停止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法寫入音訊，錄音已停止。"
+          }
+        }
+      }
+    },
+    "Recording stopped because your iPhone is almost out of storage." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo porque al iPhone casi no le queda espacio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone の空き容量がほとんどないため、録音を停止しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone 的存储空间快用完了，录音已停止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone 的儲存空間快用完了，錄音已停止。"
           }
         }
       }
@@ -4594,6 +4874,34 @@
         }
       }
     },
+    "The dictation could not be deleted." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo eliminar el dictado."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力を削除できませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法删除听写。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法刪除聽寫。"
+          }
+        }
+      }
+    },
     "The file could not be imported. The original is unchanged, so you can import it again." : {
       "localizations" : {
         "es" : {
@@ -4818,6 +5126,34 @@
         }
       }
     },
+    "The recording isn’t saved yet. Glyvox still has it and will try again the next time you open the app." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación aún no está guardada. Glyvox la conserva y volverá a intentarlo la próxima vez que abras la app."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音はまだ保存されていません。録音した音声は Glyvox に残っており、次にアプリを開いたときにもう一度保存します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音尚未保存。Glyvox 仍保留着这段录音，下次打开 App 时会再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音尚未儲存。Glyvox 仍保留這段錄音，下次打開 App 時會再試一次。"
+          }
+        }
+      }
+    },
     "The speaker model could not be downloaded." : {
       "localizations" : {
         "es" : {
@@ -4846,30 +5182,30 @@
         }
       }
     },
-    "This recording could not be saved, and Glyvox can’t recover it." : {
+    "The transcript could not be deleted." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo guardar esta grabación y Glyvox no puede recuperarla."
+            "value" : "No se pudo eliminar la transcripción."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この録音は保存できませんでした。Glyvox で復元することもできません。"
+            "value" : "文字起こしを削除できませんでした。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这段录音无法保存，Glyvox 也无法恢复。"
+            "value" : "无法删除转录。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這段錄音無法儲存，Glyvox 也無法復原。"
+            "value" : "無法刪除轉錄。"
           }
         }
       }
@@ -5234,6 +5570,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "詞彙"
+          }
+        }
+      }
+    },
+    "What you recorded until then is saved." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que grabaste hasta entonces está guardado."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "それまでの録音は保存されています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止前录下的内容已保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止前錄下的內容已儲存。"
           }
         }
       }

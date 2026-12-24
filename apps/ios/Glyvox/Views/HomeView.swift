@@ -112,7 +112,7 @@ private struct SetupIssueRow: View {
                 Image(systemName: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
                     .accessibilityHidden(true)
-                Text(microphone == .undetermined ? String(localized: "Glyvox needs the microphone to dictate.") : issue)
+                Text(problem)
                     .font(.footnote)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
@@ -123,6 +123,15 @@ private struct SetupIssueRow: View {
         }
         // First-run setup asks for the microphone too, over this page.
         .onChange(of: scenePhase) { microphone = AVAudioApplication.shared.recordPermission }
+    }
+
+    /// The microphone comes first, so the sentence and its button always name the same problem (AD-317).
+    private var problem: String {
+        switch microphone {
+        case .undetermined: String(localized: "Glyvox needs the microphone to dictate.")
+        case .denied: RecordingPrerequisites.microphoneNotAllowed
+        default: issue
+        }
     }
 
     /// iOS lists the microphone in its Settings app only after Glyvox has asked once.
