@@ -41,10 +41,13 @@ Reset looks whether what it deleted is gone (AD-346), because macOS does not alw
 folder cannot be written macOS answers that the settings are gone while the file, which the
 next launch reads, still holds them. `PreferenceReset` therefore compares both macOS's answer
 and the file with the marks Reset leaves (`AppResetAdapters.resetMarks`). It looks right after
-clearing, then follows only what was left at that moment for up to half a second, since another
-program writes the file. What stays is cleared once more and followed for another half second;
-if some still stays, the step fails with Retry. Settings that were gone and are written again,
-such as the window position AppKit saves while Glyvox stays open, do not count. Clearing and
+clearing, then follows only what was left at that moment: for up to half a second what macOS
+still answers with, and for up to 13 seconds what only the file still holds. macOS writes a file
+in the Preferences folder at most once in ten seconds, so after a recent change this step normally
+takes that long. (A settings file elsewhere, as in the tests, is written at once.) What stays is
+cleared once more and followed again; if some still stays, the step fails with Retry. Settings that were gone from both and are
+written again do not count. While only the file is late, that holds for the window positions AppKit
+saves and for nothing else: macOS may have read any other setting from the old file again. Clearing and
 looking stay on the main thread, and waiting never holds it. `PreferenceReset` looks at names
 only and logs the domain and how many are left, never a name or a value. macOS
 writes only what it takes for a change, so a setting left in the file alone is set to nothing

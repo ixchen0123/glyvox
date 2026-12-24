@@ -20,9 +20,12 @@ public struct PreferenceReset {
         public let afterWaiting: Int
     }
 
-    /// Another program writes the file, and a busy Mac may take a moment. Half a second for each of
-    /// the two rounds, however many domains there are.
+    /// Another program answers, and a busy Mac may take a moment. Half a second for each of the two
+    /// rounds, however many domains there are.
     static let waits: [Duration] = [20, 50, 100, 150, 180].map { .milliseconds($0) }
+    /// macOS writes a file in the Preferences folder at most once in ten seconds. So after any recent
+    /// change the file is normally that late, while macOS already answers that the settings are gone.
+    static let fileWaits = [Duration](repeating: .milliseconds(500), count: 25)
     var clear: (String) -> Void
     /// The names macOS answers with, and those in the file.
     var names: (String) -> (live: Set<String>, file: Set<String>)
@@ -58,23 +61,32 @@ public struct PreferenceReset {
         return found
     }
 
-    /// Follows only what was left at once. A setting that was gone and is there again is new, such as
-    /// the window position AppKit saves while Glyvox stays open: Reset did remove the old one.
+    /// Follows only what was left at once, in macOS's answer or in the file. What was gone from both
+    /// and is there again is new, such as the window position AppKit saves while Glyvox stays open.
     private func clearAndLook(_ domains: [String]) async -> [Leftover] {
-        var left: [String: Set<String>] = [:]
+        var left: [String: Set<String>] = [:], answeredAtOnce: [String: Set<String>] = [:]
         for domain in domains {
             clear(domain)
             left[domain] = self.left(in: domain)
+            answeredAtOnce[domain] = answered(in: domain)
         }
         let atOnce = left.filter { !$0.value.isEmpty }
-        for wait in Self.waits where left.contains(where: { !$0.value.isEmpty }) {
+        for (index, wait) in (Self.waits + Self.fileWaits).enumerated() where left.contains(where: { !$0.value.isEmpty }) {
+            // Only the file may be this late. What macOS itself still answers with is cleared again.
+            if index >= Self.waits.count, left.contains(where: { !$0.value.isDisjoint(with: self.answered(in: $0.key)) }) { break }
             await pause(wait)
-            for (domain, names) in left where !names.isEmpty { left[domain] = names.intersection(self.left(in: domain)) }
+            for (domain, names) in left where !names.isEmpty {
+                // AppKit saves a window's position again while the file is late, which says nothing about
+                // the old one. Anything else that comes back may be the old setting, read from the file.
+                let new = answered(in: domain).subtracting(answeredAtOnce[domain] ?? []).filter { $0.hasPrefix("NSWindow Frame ") }
+                left[domain] = names.intersection(self.left(in: domain)).subtracting(new)
+            }
         }
         return domains.compactMap { domain in
             guard let first = atOnce[domain]?.count else { return nil }
             let last = left[domain]?.count ?? 0
-            Self.log.error("\(domain, privacy: .public): \(first) settings left right after clearing, \(last) after waiting")
+            Self.log.log(level: last == 0 ? .default : .error,
+                         "\(domain, privacy: .public): \(first) settings left right after clearing, \(last) after waiting")
             return Leftover(domain: domain, atOnce: first, afterWaiting: last)
         }
     }
@@ -82,8 +94,12 @@ public struct PreferenceReset {
     /// Settings that should be gone, and marks that should be there: without them the next launch
     /// would take over an older version's settings.
     private func left(in domain: String) -> Set<String> {
-        let (live, file) = names(domain), marks = Set(AppResetAdapters.resetMarks.keys)
-        return live.union(file).subtracting(marks).union(marks.subtracting(live))
+        names(domain).file.subtracting(AppResetAdapters.resetMarks.keys).union(answered(in: domain))
+    }
+
+    /// The part of them that macOS answers with, whatever the file holds.
+    private func answered(in domain: String) -> Set<String> {
+        names(domain).live.symmetricDifference(AppResetAdapters.resetMarks.keys)
     }
 
     /// A domain is a bundle ID or, for a file elsewhere, its path without `.plist`.
