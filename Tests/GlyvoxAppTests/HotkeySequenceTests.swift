@@ -1,0 +1,279 @@
+import Foundation
+import GlyvoxCore
+import XCTest
+
+/// Random orders of keys, interruptions and settings through the app's own shortcut code
+/// (AD-328). `HotkeyViolation.Rule` lists what must hold after every step. Nothing listens to
+/// the keyboard, registers a shortcut, posts a key or asks for access.
+///
+/// A failure prints its seed and the shortest order that still breaks the rule. Paste that order
+/// into a test below to keep it. `GLYVOX_LONG_TESTS=1` runs many more seeds;
+/// `GLYVOX_SEQUENCE_SEEDS=12-40` runs some again.
+@MainActor
+final class HotkeySequenceTests: XCTestCase {
+    func testRandomOrdersNeverLoseAKeyOrARelease() {
+        let environment = ProcessInfo.processInfo.environment
+        let isLong = environment["GLYVOX_LONG_TESTS"] == "1"
+        var seeds: ClosedRange<UInt64> = 1...(isLong ? 20_000 : 300)
+        if let range = environment["GLYVOX_SEQUENCE_SEEDS"]?.split(separator: "-").compactMap({ UInt64($0) }), let first = range.first,
+           let last = range.last, first <= last { seeds = first...last }
+
+        var failures: [(seed: UInt64, steps: [HotkeyStep], violation: HotkeyViolation)] = []
+        var reached: [String: Int] = [:]
+        for seed in seeds {
+            let steps = HotkeySequenceGenerator.steps(seed: seed)
+            if let result = Self.violation(in: steps, reached: &reached) {
+                failures.append((seed, Array(steps.prefix(result.count)), result.violation))
+            }
+        }
+        // Situations count sequences, steps count each time one did something.
+        let expected = HotkeySequenceWorld.Situation.allCases.map(\.rawValue) + HotkeyStep.names.map { "." + $0 }
+        let report = expected.map { "\($0) \(reached[$0] ?? 0)" }.joined(separator: ", ")
+        XCTContext.runActivity(named: "\(seeds.count) sequences reached: \(report)") { _ in }
+        if seeds.count >= 2000 {
+            let missing = expected.filter { reached[$0] == nil }
+            XCTAssertTrue(missing.isEmpty, "The steps never reach \(missing), so these rules prove nothing there")
+        }
+        // One report per rule: the same fault breaks many seeds.
+        for rule in HotkeyViolation.Rule.allCases {
+            let found = failures.filter { $0.violation.rule == rule }
+            guard let shortest = found.min(by: { $0.steps.count < $1.steps.count }) else { continue }
+            let short = Self.shorten(shortest.steps, rule: rule) ?? (shortest.steps, shortest.violation)
+            XCTFail("""
+            \(rule.rawValue): \(found.count) of \(seeds.count) seeds, such as \(found.prefix(8).map { String($0.seed) }.joined(separator: ", "))
+            \(short.violation.detail)
+            [\(short.steps.map(\.description).joined(separator: ", "))]
+            """)
+        }
+    }
+
+    // MARK: - Orders that once broke a rule
+
+    /// macOS reports no release for a shortcut that is no longer registered.
+    func testChangingAHeldShortcutEndsItsRecording() {
+        assertHolds([.shortcut(.optionSpace), .down(.option), .down(.space), .practice(true)])
+        assertHolds([.shortcut(.optionSpace), .down(.option), .down(.space), .shortcut(.rightOption), .letGo])
+    }
+
+    func testSleepAndAnotherUserEndAHeldRecording() {
+        for shortcut in HotkeyStep.Shortcut.allCases {
+            for away in [HotkeyStep.sleep, .switchUser] {
+                assertHolds([.shortcut(shortcut)] + shortcut.keys.map(HotkeyStep.down) + [away])
+            }
+        }
+    }
+
+    /// ⌃⌥ is part of ⌃⌥E: E must neither stop what ⌃⌥ records nor count as another press.
+    func testAShortcutInsideALongerOneStaysOneHold() {
+        for toggles in [false, true] {
+            assertHolds([.extras([.controlOptionE]), .toggles(toggles), .down(.control), .down(.option), .down(.e), .up(.e), .wait(ms: 700), .letGo])
+        }
+        assertHolds([.shortcut(.controlOptionE), .extras([.controlOption]), .down(.control), .down(.option), .down(.e), .up(.control)])
+        assertHolds([.extras([.controlOptionShift]), .down(.control), .down(.option), .down(.shift), .up(.shift), .wait(ms: 700), .letGo])
+        assertHolds([.shortcut(.fnSpace), .extras([.controlOptionShift, .controlOption]), .down(.control), .down(.option), .down(.shift), .up(.shift), .wait(ms: 700), .letGo])
+        assertHolds([.shortcut(.optionSpace), .extras([.rightOption]), .down(.rightOption), .down(.space), .up(.space), .wait(ms: 700), .letGo])
+    }
+
+    /// The monitor of ⌃⌥E holds E back, so the one of ⌃⌥ never sees it.
+    func testALongerShortcutCancelsAShorterOneThatWaits() {
+        assertHolds([.shortcut(.fnSpace), .extras([.controlOption, .controlOptionE]), .delay(ms: 200),
+                     .down(.control), .down(.option), .down(.e), .wait(ms: 700), .letGo])
+    }
+
+    func testTheTriggerDelayStartsNothingOnceItsMonitorStopped() {
+        assertHolds([.shortcut(.rightOption), .delay(ms: 500), .down(.rightOption), .wait(ms: 199), .tapsDie, .letGo, .down(.rightOption)])
+        assertHolds([.shortcut(.optionSpace), .delay(ms: 500), .down(.option), .down(.space), .secureInput(true), .repeats])
+    }
+
+    func testLosingAccessWhileTheTriggerDelayRunsStartsNothing() {
+        assertHolds([.delay(ms: 500), .down(.option), .down(.control), .access(.someApps), .down(.shift), .wait(ms: 700)])
+    }
+
+    func testAPasswordFieldNeverKeepsARecordingOrAKey() {
+        assertHolds([.shortcut(.fnSpace), .down(.fn), .down(.space), .secureInput(true), .letGo])
+        assertHolds([.shortcut(.optionSpace), .delay(ms: 500), .down(.option), .down(.space), .secureInput(true), .letGo])
+    }
+
+    func testLettingGoWhileAMonitorIsRestoredEndsTheRecording() {
+        assertHolds([.shortcut(.controlOption), .down(.control), .down(.option), .tapsTimeOut, .letGoDuringCheck])
+    }
+
+    /// Letting go of ⇧ first leaves ⌃⌥, and letting go of one ⌥ leaves the other: nobody pressed anything.
+    func testLettingGoOfMoreKeysStartsNothing() {
+        assertHolds([.toggles(true), .down(.shift), .down(.control), .down(.option), .up(.shift), .wait(ms: 700)])
+        assertHolds([.down(.option), .down(.rightOption), .down(.shift), .down(.control), .up(.shift), .up(.option), .wait(ms: 700)])
+    }
+
+    private func assertHolds(_ steps: [HotkeyStep], file: StaticString = #filePath, line: UInt = #line) {
+        var reached: [String: Int] = [:]
+        guard let result = Self.violation(in: steps, reached: &reached) else { return }
+        XCTFail("\(result.violation.rule.rawValue): \(result.violation.detail), after step \(result.count)", file: file, line: line)
+    }
+
+    /// Otherwise the shortcut would stay held, and no shortcut would start anything again.
+    func testAPressAfterAReleaseThatCarbonNeverReportedCountsAgain() {
+        var system = HotkeySystem.live
+        system.notifications = NotificationCenter()
+        let registered = RegisteredID()
+        system.registerHotKey = { _, id in registered.id = id; return {} }
+        let hotkey = CarbonHotkey(system: system)
+        var heard: [String] = []
+        hotkey.onPress = { heard.append("press") }
+        hotkey.onRelease = { heard.append("release") }
+        XCTAssertTrue(hotkey.register(.optionSpace))
+        CarbonHotkey.receive(id: registered.id, pressed: true)
+        CarbonHotkey.receive(id: registered.id, pressed: true)
+        XCTAssertTrue(heard == ["press", "release", "press"], "\(heard)")
+        hotkey.unregister()
+    }
+
+    @MainActor
+    private final class RegisteredID { var id: UInt32 = 0 }
+
+    // MARK: - Running
+
+    /// Runs `steps`, then ends every interruption. Nil when every rule held.
+    private static func violation(in steps: [HotkeyStep], reached: inout [String: Int]) -> (violation: HotkeyViolation, count: Int)? {
+        let world = HotkeySequenceWorld()
+        defer {
+            for situation in world.reached { reached[situation.rawValue, default: 0] += 1 }
+            for (step, count) in world.acted { reached["." + step, default: 0] += count }
+            world.close()
+        }
+        var done = 0
+        do {
+            for step in steps {
+                done += 1
+                try world.run(step)
+            }
+            try world.finish()
+            return nil
+        } catch let violation as HotkeyViolation {
+            return (violation, done)
+        } catch {
+            return (HotkeyViolation(rule: .works, detail: "The test itself failed: \(error)"), done)
+        }
+    }
+
+    /// Removes steps, large runs first, while the same rule still breaks.
+    private static func shorten(_ failing: [HotkeyStep], rule: HotkeyViolation.Rule) -> (steps: [HotkeyStep], violation: HotkeyViolation)? {
+        var steps = failing, ignored: [String: Int] = [:]
+        var last: HotkeyViolation?
+        var size = max(1, steps.count / 2)
+        while true {
+            var start = 0, removedAny = false
+            while start < steps.count {
+                var fewer = steps
+                fewer.removeSubrange(start..<min(start + size, steps.count))
+                if let result = violation(in: fewer, reached: &ignored), result.violation.rule == rule {
+                    (steps, last, removedAny) = (Array(fewer.prefix(result.count)), result.violation, true)
+                } else { start += size }
+            }
+            if size > 1 { size /= 2 } else if !removedAny { break }
+        }
+        return last.map { (steps, $0) }
+    }
+}
+
+/// The same seed always gives the same steps, on every Mac.
+struct HotkeySequenceGenerator {
+    private var state: UInt64
+
+    private mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+
+    private mutating func pick<T>(_ choices: [(Int, T)]) -> T {
+        var left = Int(next() % UInt64(choices.reduce(0) { $0 + $1.0 }))
+        for (weight, value) in choices {
+            if left < weight { return value }
+            left -= weight
+        }
+        return choices[choices.count - 1].1
+    }
+
+    private mutating func chance(_ percent: UInt64) -> Bool { next() % 100 < percent }
+    private mutating func any<T>(_ choices: [T]) -> T { choices[Int(next() % UInt64(choices.count))] }
+
+    /// Steps come in short scenes, since a purely random order rarely completes a shortcut.
+    static func steps(seed: UInt64) -> [HotkeyStep] {
+        // Never a multiple of the step above: seeds would then share one stream, each a value later.
+        var random = HotkeySequenceGenerator(state: seed)
+        let interruptions = random.pick([(1, UInt64(0)), (3, 12), (2, 30)])
+        var main = random.any(HotkeyStep.Shortcut.allCases)
+        var extras = random.extras(beside: main)
+        var steps: [HotkeyStep] = [.shortcut(main), .extras(extras), .delay(ms: random.any([0, 0, 200, 500])), .toggles(random.chance(35))]
+        for _ in 0..<(2 + random.next() % 5) {
+            if random.chance(15) {
+                main = random.any(HotkeyStep.Shortcut.allCases.filter { !extras.contains($0) })
+                steps.append(.shortcut(main))
+            }
+            if random.chance(10) { extras = random.extras(beside: main); steps.append(.extras(extras)) }
+            for step in random.scene(random.any([main] + extras)) {
+                if random.chance(interruptions) { steps.append(random.interruption()) }
+                steps.append(step)
+            }
+        }
+        return steps
+    }
+
+    private mutating func extras(beside main: HotkeyStep.Shortcut) -> [HotkeyStep.Shortcut] {
+        var left = HotkeyStep.Shortcut.allCases.filter { $0 != main }, extras: [HotkeyStep.Shortcut] = []
+        for _ in 0..<any([0, 1, 2, 3]) { extras.append(left.remove(at: Int(next() % UInt64(left.count)))) }
+        return extras
+    }
+
+    private mutating func scene(_ shortcut: HotkeyStep.Shortcut) -> [HotkeyStep] {
+        var keys = shortcut.keys
+        // Modifiers go down in any order, the key last.
+        if keys.count > 2 || shortcut.hotkey.isModifierOnly, chance(50) { keys.swapAt(0, 1 % keys.count) }
+        var steps = keys.map(HotkeyStep.down)
+        let hold = pick([(2, 40), (2, 199), (1, 200), (3, 260), (2, 700), (1, 2500)])
+        switch pick([(5, 0), (2, 1), (2, 2), (1, 3), (1, 4)]) {
+        case 0: steps += [.wait(ms: hold)]
+        case 1: steps += [.wait(ms: hold), .repeats, .repeats, .wait(ms: hold)]
+        // Another key while the shortcut is held, or one more modifier.
+        case 2: steps += [.wait(ms: any([10, 300])), .down(.a), .wait(ms: 20), .up(.a), .wait(ms: hold)]
+        case 3: steps += [.wait(ms: any([10, 300])), .down(any([.shift, .command])), .wait(ms: hold), .up(any([.shift, .command]))]
+        default: steps = [.down(any([.shift, .command])), .down(.a), .up(.a)] + steps + [.wait(ms: hold), .up(any([.shift, .command]))]
+        }
+        if chance(25) { steps.append(interruption()) }
+        if chance(5) { steps += [.tapsTimeOut, .letGoDuringCheck] }
+        steps += chance(50) ? [.letGo] : (chance(50) ? keys : keys.reversed()).map(HotkeyStep.up)
+        if chance(70) { steps.append(.letGo) }
+        if chance(75) { steps.append(.processed) }
+        if chance(50) { steps.append(.wait(ms: any([20, 400, 2100]))) }
+        return steps
+    }
+
+    private mutating func interruption() -> HotkeyStep {
+        switch next() % 25 {
+        case 0: .click
+        case 1: .switchApp
+        case 2, 3: .wait(ms: any([10, 150, 600, 2100]))
+        case 4: .delay(ms: any([0, 200, 500]))
+        case 5: .toggles(chance(50))
+        case 6: .recorder(chance(50))
+        case 7: .practice(chance(40))
+        case 8, 9: .access(any([.full, .full, .someApps, .none]))
+        case 10: .tapsTimeOut
+        case 11: .tapsDie
+        case 12, 13: .secureInput(chance(50))
+        case 14: .sleep
+        case 15: .switchUser
+        case 16: .stallMain(chance(50))
+        case 17: .stallInput(chance(50))
+        case 18: .otherWork(chance(40))
+        case 19: .repeats
+        case 20: .processed
+        case 21: chance(15) ? .quit : .letGo
+        case 23: .letGoDuringCheck
+        case 22: .shortcut(any(HotkeyStep.Shortcut.allCases))
+        default: .down(any(HotkeyStep.Key.allCases))
+        }
+    }
+}

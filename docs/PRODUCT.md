@@ -300,6 +300,7 @@ independently of the native app.
 - Website UI changes are inspected in the browser at desktop and mobile widths.
 - Every pipeline change is exercised with `GLYVOX_SELFTEST=<wav>` (Debug builds) and confirmed in the log and history.
 - The default Control + Option shortcut observes only modifier changes. Modifier shortcuts always use a listen-only tap. Trigger Delay adds observation of cancellation events. Only shortcuts that must withhold a key use a filtering tap. All taps require Accessibility and share a dedicated input thread. They deliver shortcut actions asynchronously so typing and clicks never wait for a window redraw. Immediate key combinations such as Option + Space use Carbon.
+- Shortcuts may share keys, such as Control + Option and Control + Option + E. One hold runs one action: the first shortcut that starts keeps the hold until its own keys come up, and letting go of a larger combination starts nothing. Sleep, another user, a changed shortcut or a password field that hides the release also end a hold. `HotkeySequenceTests` runs random orders of these events through `HotkeySystem`, without a tap, a registered shortcut or a posted key.
 
 ## Non-goals for now
 
