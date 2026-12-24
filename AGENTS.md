@@ -2433,6 +2433,12 @@ explicit cancel still cancel. The timer and limit count from capture start. Log
 `pressToCaptureMs` (acceptance to first buffer). Refinement Off and Verbatim do not
 require refinement credentials; unexpected refinement errors still preserve raw text.
 Recording callbacks, release timers and asynchronous results belong to their session.
+`PipelineSequenceTests` runs random orders of events through the real pipeline and checks after
+every step that the words are kept, pasted at most once and explained when they fail (AD-316). A
+change to `DictationPipeline` or `TextInserter` runs it with `GLYVOX_LONG_TESTS=1`; keep the
+shortest sequence of each fault as a fixed test. The first release while the destination is still
+being found ends the recording, whatever is pressed after it, except a cancel. A failure that saving
+explains after a newer dictation began waits in `unsaidNotices` until nothing is recorded or shown.
 Keep failed speech audio in memory for explicit retry or discard, and warn before
 quitting with recoverable audio or unsaved changes. A kept recording never blocks
 new dictation: keep at most `DictationPipeline.maximumPendingRecordings` (3)
