@@ -71,7 +71,7 @@ func makeTranscriber(_ args: Args) -> any Transcriber {
     if let id = args.optionalValue("gguf", default: "whisper-tiny") { return GGUFTranscriber(modelID: id) }
     if let id = args.optionalValue("cohere", default: defaults.cohereModel) { return CohereTranscriber(modelId: id) }
     if let id = args.optionalValue("qwen3", default: defaults.qwen3Model) { return Qwen3ASRTranscriber(modelId: id) }
-    if args["sensevoice"] != nil { return SherpaTranscriber(model: .senseVoice) }
+    if args["sensevoice"] != nil { return SherpaTranscriber(model: .senseVoiceMultilingual) }
     if args["firered"] != nil { return SherpaTranscriber(model: .fireRed) }
     if args["parakeet"] != nil { return SherpaTranscriber(model: .parakeet) }
     if let locale = args.optionalValue("apple", default: defaults.appleLocale) { return AppleSpeechTranscriber(locale: locale) }

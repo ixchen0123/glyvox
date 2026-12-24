@@ -378,7 +378,8 @@ def plan_cases(targets, prefixes, methods, output, gate_reports=None):
     return cases
 
 
-ACCESSIBILITY_PAGE = "Accessibility (System & App Protection Override on macOS 27.3 or later)"
+ACCESSIBILITY_PAGE = ("Accessibility (Device Control and Data Access on macOS 27.0 to 27.2, "
+                      "System & App Protection Override on 27.3 or later)")
 
 
 def access_instructions(app, bundle, launcher):

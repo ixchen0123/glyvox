@@ -177,4 +177,4 @@ for app in apps {
 }
 
 print("Done. Settings, models, history, and Keychain credentials were left untouched.")
-print("If an older path-based entry remains in System Settings → Privacy & Security → Accessibility (System & App Protection Override on macOS 27.3 or later), remove it there with the minus button.")
+print("If an older path-based entry remains in System Settings → Privacy & Security → Accessibility (Device Control and Data Access on macOS 27.0 to 27.2, System & App Protection Override on 27.3 or later), remove it there with the minus button.")

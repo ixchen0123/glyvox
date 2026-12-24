@@ -50,8 +50,8 @@ enum Theme {
     static let overlayRadius: CGFloat = NavigationStyle.cornerRadius + overlayPadding
     /// Width of text fields and model pickers in settings rows.
     static let fieldWidth: CGFloat = 240
-    /// The page island is a mid-tone at the Home hero's surface gray (0.91–0.89 light,
-    /// 0.19–0.17 dark), so neumorphic surfaces rise from it, and below the chrome.
+    /// The page island is a mid-tone at or just below the Home hero's surface gray (0.90 light,
+    /// 0.18 dark), so neumorphic surfaces rise from it, and below the chrome.
     static let islandBackground = Color(nsColor: NSColor(name: "glyvox.island") { appearance in
         NSColor(white: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? 0.15 : 0.90, alpha: 1)
     })

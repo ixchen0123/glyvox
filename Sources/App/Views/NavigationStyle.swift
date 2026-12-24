@@ -3,7 +3,7 @@ import SwiftUI
 // THESIS: Quiet navigation and a focused profile editor, following the user's Codex reference.
 // OWN-WORLD: System type, monochrome SF Symbols, neutral selection, restrained native controls.
 // STORY: Choose a destination or profile, edit its behavior, return to dictation.
-// FIRST VIEWPORT: A 200 pt sidebar with 32 pt rows; Profiles pairs a compact list with an open editor.
+// FIRST VIEWPORT: A 180 pt sidebar with 34 pt destinations; Profiles puts a name menu above an open editor.
 // FORM: User-pinned native macOS direction; code-led, seed 43724242 (brief overrides assignment).
 // FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review,
 // the verdict, DESIGN.md, and every shipping raster carrying its provenance.
