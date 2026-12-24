@@ -1129,23 +1129,76 @@ struct WaveformBars: View {
             let maxGap = (geo.size.width - 2 * minimumInset - barWidth * CGFloat(count)) / gaps
             let gapPixels = min((preferredGap * displayScale).rounded(), (maxGap * displayScale).rounded(.down))
             let spacing = max(1, gapPixels) / displayScale
-            HStack(alignment: .center, spacing: spacing) {
-                ForEach(Array(padded.enumerated()), id: \.offset) { index, level in
-                    Capsule(style: .continuous)
-                        .fill((disco?.color(at: Double(index) / Double(count - 1),
-                                            shade: 0.72 + Double(shaped(level / peak)) * 0.28) ?? .white)
-                            .opacity(dimmed ? 0.28 : 0.92))
-                        .frame(width: barWidth, height: max(2.5, CGFloat(shaped(level / peak)) * geo.size.height))
-                }
-            }
-            .frame(width: geo.size.width, height: geo.size.height)
-            .animation(reduceMotion ? nil : .linear(duration: 0.08), value: padded)
+            let shares = padded.map { CGFloat(shaped($0 / peak)) }
+            WaveformBarRow(bars: WaveformBarValues(heights: shares.map { max(2.5, $0 * geo.size.height) },
+                                                   shades: shares.map { 0.72 + $0 * 0.28 }),
+                           count: count, barWidth: barWidth, spacing: spacing,
+                           displayScale: displayScale, opacity: dimmed ? 0.28 : 0.92, disco: disco)
+                .animation(reduceMotion ? nil : .linear(duration: 0.08), value: padded)
         }
     }
 
     private func shaped(_ level: Float) -> Float {
         min(1, pow(max(0, level), 0.7))
     }
+}
+
+/// One drawing for all bars. A view per bar laid the whole row out again on every frame of
+/// a recording (AD-309).
+private struct WaveformBarRow: View, Animatable {
+    var bars: WaveformBarValues
+    let count: Int
+    let barWidth: CGFloat
+    let spacing: CGFloat
+    let displayScale: CGFloat
+    let opacity: Double
+    let disco: HUDDiscoFrame?
+
+    nonisolated var animatableData: WaveformBarValues {
+        get { bars }
+        set { bars = newValue }
+    }
+
+    var body: some View {
+        Canvas { context, size in
+            func snapped(_ value: CGFloat) -> CGFloat { (value * displayScale).rounded() / displayScale }
+            let first = (size.width - barWidth * CGFloat(count) - spacing * CGFloat(count - 1)) / 2
+            for index in 0..<count {
+                let height = bars.heights[index]
+                let x = snapped(first + CGFloat(index) * (barWidth + spacing))
+                let top = snapped((size.height - height) / 2)
+                let bar = CGRect(x: x, y: top, width: barWidth, height: snapped((size.height + height) / 2) - top)
+                let color = disco?.color(at: Double(index) / Double(count - 1), shade: bars.shades[index]) ?? .white
+                context.fill(Capsule(style: .continuous).path(in: bar), with: .color(color.opacity(opacity)))
+            }
+        }
+    }
+}
+
+/// Animates between two waveforms without an allocation per frame.
+struct WaveformBarValues: VectorArithmetic {
+    static let capacity = SIMD32<Double>.scalarCount
+    var heights = SIMD32<Double>()
+    var shades = SIMD32<Double>()
+
+    init(heights: [CGFloat], shades: [CGFloat]) {
+        for (index, height) in heights.prefix(Self.capacity).enumerated() { self.heights[index] = height }
+        for (index, shade) in shades.prefix(Self.capacity).enumerated() { self.shades[index] = shade }
+    }
+
+    private init(heights: SIMD32<Double>, shades: SIMD32<Double>) {
+        self.heights = heights
+        self.shades = shades
+    }
+
+    static var zero: Self { Self(heights: .zero, shades: .zero) }
+    static func + (a: Self, b: Self) -> Self { Self(heights: a.heights + b.heights, shades: a.shades + b.shades) }
+    static func - (a: Self, b: Self) -> Self { Self(heights: a.heights - b.heights, shades: a.shades - b.shades) }
+    mutating func scale(by factor: Double) {
+        heights *= factor
+        shades *= factor
+    }
+    var magnitudeSquared: Double { (heights * heights).sum() + (shades * shades).sum() }
 }
 
 struct ElapsedTime: View {

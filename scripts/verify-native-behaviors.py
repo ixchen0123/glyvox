@@ -692,12 +692,38 @@ def run_suite(directory: Path, name: str, sources: dict[str, str], fixture: str,
 MODULE_BUNDLE = "import Foundation\nextension Bundle { static let module = Bundle.main }\n"
 
 
-def disco_intensity() -> str:
+def disco_intensity(source=source) -> str:
     """AppSettings' Disco intensity default and clamp, as the HUD files use them."""
     settings = source("Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/AppSettings.swift")
     start = settings.index("    public nonisolated static let defaultDiscoIntensity")
     end = settings.index("    public var hudTimer:", start)
     return "import Foundation\nenum AppSettings {\n" + settings[start:end] + "}\n"
+
+
+def hud_sources(source=source) -> dict[str, str]:
+    """The recording window's production files, compiled without the app."""
+    return {
+        "IndicatorPanel.swift": source("Sources/App/HUD/IndicatorPanel.swift"),
+        "SpatialHUDVisualizer.swift": source("Sources/App/HUD/SpatialHUDVisualizer.swift"),
+        "HUDDisco.swift": source("Sources/App/HUD/HUDDisco.swift"),
+        "RecordingLimitCountdown.swift": source("Sources/App/HUD/RecordingLimitCountdown.swift"),
+        "RecordingCountdownLabel.swift": source("Sources/App/HUD/RecordingCountdownLabel.swift"),
+        # The HUD keeps its light physical and aligns messages by their own
+        # writing direction (right-to-left readiness).
+        "SurfaceShadows.swift": source("Sources/App/Views/SurfaceShadows.swift"),
+        "WritingDirection.swift": source("Sources/App/Views/WritingDirection.swift"),
+        "HUDTimerOptions.swift": source("Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/HUDTimerOptions.swift"),
+        "LiveTextOptions.swift": source("Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/LiveTextOptions.swift"),
+        "LiveTextRevealTimeline.swift": source(
+            "Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/LiveTextRevealTimeline.swift"),
+        "NumberText.swift": source("Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/NumberText.swift"),
+        "ModuleBundle.swift": MODULE_BUNDLE,
+        # The HUD reads only AppSettings' Disco intensity bounds; take them verbatim.
+        "DiscoIntensity.swift": disco_intensity(source),
+        "PipelineState.swift": "import Foundation\npublic enum PipelineState" + source(
+            "Packages/GlyvoxCore/Sources/GlyvoxCore/Pipeline/DictationPipeline.swift"
+        ).split("public enum PipelineState", 1)[1].split("public struct DictationOutcome", 1)[0],
+    }
 
 
 def verify(directory: Path, skip_hud: bool, show_hud: bool = False) -> None:
@@ -721,28 +747,9 @@ def verify(directory: Path, skip_hud: bool, show_hud: bool = False) -> None:
     if skip_hud:
         print("SKIP: HUD visibility, --skip-hud selected", flush=True)
     else:
-        run_suite(directory, "hud-visibility", {
-            "IndicatorPanel.swift": source("Sources/App/HUD/IndicatorPanel.swift"),
-            "SpatialHUDVisualizer.swift": source("Sources/App/HUD/SpatialHUDVisualizer.swift"),
-            "HUDDisco.swift": source("Sources/App/HUD/HUDDisco.swift"),
-            "RecordingLimitCountdown.swift": source("Sources/App/HUD/RecordingLimitCountdown.swift"),
-            "RecordingCountdownLabel.swift": source("Sources/App/HUD/RecordingCountdownLabel.swift"),
-            # The HUD keeps its light physical and aligns messages by their own
-            # writing direction (right-to-left readiness).
-            "SurfaceShadows.swift": source("Sources/App/Views/SurfaceShadows.swift"),
-            "WritingDirection.swift": source("Sources/App/Views/WritingDirection.swift"),
-            "HUDTimerOptions.swift": source("Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/HUDTimerOptions.swift"),
-            "LiveTextOptions.swift": source("Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/LiveTextOptions.swift"),
-            "LiveTextRevealTimeline.swift": source(
-                "Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/LiveTextRevealTimeline.swift"),
-            "ModuleBundle.swift": MODULE_BUNDLE,
-            # The HUD reads only AppSettings' Disco intensity bounds; take them verbatim.
-            "DiscoIntensity.swift": disco_intensity(),
-            "PipelineState.swift": "import Foundation\npublic enum PipelineState" + source(
-                "Packages/GlyvoxCore/Sources/GlyvoxCore/Pipeline/DictationPipeline.swift"
-            ).split("public enum PipelineState", 1)[1].split("public struct DictationOutcome", 1)[0],
-        # Five presets each exercise real five-second deadlines and fades.
-        }, HUD_FIXTURE, ("--show-hud",) if show_hud else (), timeout=120)
+        run_suite(directory, "hud-visibility", hud_sources(),
+            # Five presets each exercise real five-second deadlines and fades.
+            HUD_FIXTURE, ("--show-hud",) if show_hud else (), timeout=120)
 
 
 def main() -> None:

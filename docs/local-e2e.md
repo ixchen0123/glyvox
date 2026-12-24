@@ -399,6 +399,19 @@ An idle state should stay near 0%. Motion is allowed only while its window is in
 that with `appearsActive`, because on macOS `scenePhase` stays active for every open window.
 A Debug build is slower than a release, and what macOS spends drawing the window is not included.
 
+### Recording window
+
+`python3 scripts/measure-hud.py` measures the recording window and its Settings previews while they
+move, in about three minutes: every style, Disco, live text, the timer and Neumorphism. It compiles
+only the window's own sources, optimized like a release, and needs no app build, microphone or speech
+model. The window stays transparent and never takes the focus. Compare the instructions per second:
+processor percentage and energy move with whatever else the Mac is doing. An almost empty 60 Hz
+animation costs about 75 million a second, so that is the floor.
+
+Before and after a drawing change, `--ref <commit>` measures older sources and `--compare <commit>`
+draws the same moments with both and compares every pixel. A frame must be built once: advance motion
+before reading it, and never keep it in observed state.
+
 ## Updater fixture
 
 ```sh

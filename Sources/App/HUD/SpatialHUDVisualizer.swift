@@ -1,8 +1,9 @@
 import GlyvoxCore
-import Observation
 import SwiftUI
 
-@Observable final class SpatialHUDAnimation {
+/// Advanced while a frame is built and never observed: publishing it would build every
+/// frame twice (AD-309).
+final class SpatialHUDAnimation {
     var motion = SpatialHUDMotion()
     var disco = HUDDiscoMotion()
 }
@@ -43,6 +44,14 @@ struct SpatialHUDVisualizer: View {
 
     private func visualizer(at date: Date?) -> some View {
         let target = SpatialHUDMotion.energy(levels: levels, recording: recording)
+        if let time = date?.timeIntervalSinceReferenceDate {
+            if style != .classic && style != .none {
+                animation.motion.advance(to: time, target: target, recording: recording)
+            }
+            if discoEnabled {
+                animation.disco.advance(to: time, target: target, intensity: discoIntensity)
+            }
+        }
         let energy = frozenEnergy ?? (frozenTime != nil || reduceMotion ? target : animation.motion.energy)
         let phase = reduceMotion ? 0.65 : frozenTime ?? animation.motion.phase
         let disco: HUDDiscoFrame? = discoEnabled
@@ -65,15 +74,6 @@ struct SpatialHUDVisualizer: View {
                     case .classic, .none: break
                     }
                 }
-            }
-        }
-        .onChange(of: date, initial: true) { _, date in
-            guard let date else { return }
-            if style != .classic && style != .none {
-                animation.motion.advance(to: date.timeIntervalSinceReferenceDate, target: target, recording: recording)
-            }
-            if discoEnabled {
-                animation.disco.advance(to: date.timeIntervalSinceReferenceDate, target: target, intensity: discoIntensity)
             }
         }
     }
