@@ -2380,6 +2380,14 @@ migration is never edited; a new one adds the rows of that version to
 back fields they do not know (`NewerFields`), and an unreadable setting never deletes
 anything. A changed default that people rely on is written down once before it changes.
 
+Nothing the app does by itself deletes or replaces data it cannot account for (AD-319).
+Audio expires only under a saved choice: automatic cleanup takes its cutoff from
+`AppSettings.savedAudioCutoff()`, and a retention control asks through `asksBeforeChoosing`.
+`HistoryStore.pruneAudio` keeps links while the Recordings folder is missing and keeps files no
+asset names when there are several. The transcription queue sets a damaged list aside under a new
+name and writes back jobs it does not know. A new automatic cleanup states what proves a file is
+disposable and what happens when that proof is missing, empty or from a wrong clock.
+
 ## Recording and recovery invariants
 
 Dictation skips recognition for a silent recording (`AudioActivity.isSilent`:
