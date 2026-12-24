@@ -7,8 +7,11 @@ import Synchronization
 /// One thing a person, a service or the Mac does to Transcribe. The description is the Swift that repeats it.
 enum TranscribeStep: Equatable, CustomStringConvertible {
     enum Pick { case newest, oldest }
-    /// Text only, Whisper's own word times, timed segments, segments with speakers, or a provider.
-    enum Mode: CaseIterable { case text, words, segments, speakers, cloud }
+    /// Text only, Whisper's own word times (whose speakers come last), timed segments (whose speakers
+    /// come first), or a provider.
+    enum Mode: CaseIterable { case text, words, wordsAndSpeakers, segments, speakers, cloud
+        var identifiesSpeakers: Bool { self == .speakers || self == .wordsAndSpeakers }
+    }
     enum Answer { case works, fails, nothing }
     /// Low leaves room for the finished file, not for going on.
     enum Disk { case fine, low, full }
@@ -81,6 +84,78 @@ enum TranscribeStep: Equatable, CustomStringConvertible {
         case .cleanUpAgain: ".cleanUpAgain"
         case .quit: ".quit"
         case .crash: ".crash"
+        }
+    }
+}
+
+extension TranscribeStep {
+    /// What a batch of sequences has to do at least once.
+    enum Kind: String, CaseIterable {
+        case record, recordSlowly, sound, stopRecording, cancelStart, interrupt, reachLimit, recover
+        case importFile, transcribe, resume, resumeWithoutSpeakers, keepAsIs, cancelWork, submit, submitRecording
+        case cancelJob, resumeJob, retryJob, retryWithoutSpeakers, removeJob, collect
+        case edit, summarize, summarizeFirst, deleteTranscript, deleteRecording, dictate, cancelDictation, changeSetup
+        case answerWorks, answerFails, answerNothing, finishWork, answerLate, slowToStop, diskFine, diskLow, diskFull
+        case historyWorks, historyRefusesEverything, historyRefusesNewTranscripts, historyRefusesChanges, historyRefusesNames, list
+        case hideAudio, returnAudio, cleanUpHistory, cleanUpAudio, cleanUpBoth, cleanUpAgain, wait, quit, crash
+    }
+
+    var kind: Kind {
+        switch self {
+        case .record: .record
+        case .recordSlowly: .recordSlowly
+        case .sound: .sound
+        case .stopRecording: .stopRecording
+        case .cancelStart: .cancelStart
+        case .interrupt: .interrupt
+        case .reachLimit: .reachLimit
+        case .recover: .recover
+        case .importFile: .importFile
+        case .transcribe: .transcribe
+        case .resume: .resume
+        case .resumeWithoutSpeakers: .resumeWithoutSpeakers
+        case .keepAsIs: .keepAsIs
+        case .cancelWork: .cancelWork
+        case .submit: .submit
+        case .submitRecording: .submitRecording
+        case .cancelJob: .cancelJob
+        case .resumeJob: .resumeJob
+        case .retryJob: .retryJob
+        case .retryWithoutSpeakers: .retryWithoutSpeakers
+        case .removeJob: .removeJob
+        case .collect: .collect
+        case .edit: .edit
+        case .summarize: .summarize
+        case .summarizeFirst: .summarizeFirst
+        case .deleteTranscript: .deleteTranscript
+        case .deleteRecording: .deleteRecording
+        case .dictate: .dictate
+        case .cancelDictation: .cancelDictation
+        case .changeSetup: .changeSetup
+        case .answer(.works): .answerWorks
+        case .answer(.fails): .answerFails
+        case .answer(.nothing): .answerNothing
+        case .finishWork: .finishWork
+        case .answerLate: .answerLate
+        case .slowToStop: .slowToStop
+        case .disk(.fine): .diskFine
+        case .disk(.low): .diskLow
+        case .disk(.full): .diskFull
+        case .history(.nothing): .historyWorks
+        case .history(.everything): .historyRefusesEverything
+        case .history(.newTranscripts): .historyRefusesNewTranscripts
+        case .history(.changes): .historyRefusesChanges
+        case .history(.names): .historyRefusesNames
+        case .list: .list
+        case .hideAudio: .hideAudio
+        case .returnAudio: .returnAudio
+        case .cleanUp(.history, _): .cleanUpHistory
+        case .cleanUp(.audio, _): .cleanUpAudio
+        case .cleanUp: .cleanUpBoth
+        case .cleanUpAgain: .cleanUpAgain
+        case .wait: .wait
+        case .quit: .quit
+        case .crash: .crash
         }
     }
 }
@@ -494,6 +569,10 @@ final class TranscribeSequenceWorld {
 
     private(set) var launch: TranscribeLaunch
     private(set) var reached: Set<Situation> = []
+    /// How often each step had something to act on. The steps of `finish` do not count.
+    private(set) var acted: [TranscribeStep.Kind: Int] = [:]
+    private var didNothing = false
+    private var isFinishing = false
     let root: URL
     private let suite = "transcribe-sequence-\(UUID().uuidString)"
     private let start = Date()
@@ -505,6 +584,7 @@ final class TranscribeSequenceWorld {
     private var disk = TranscribeStep.Disk.fine
     private var refusal = TranscribeStep.Refusal.nothing
     private var listWorks = true
+    private var isSlowToStop = false
     /// Recordings whose file is out of reach, and those a queued file could not use meanwhile.
     private var hidden: [String: String] = [:]
     private var wasHidden: Set<String> = []
@@ -527,6 +607,10 @@ final class TranscribeSequenceWorld {
     private var knownAssets: Set<String> = []
     private var knownDocuments: Set<String> = []
     private var discardable: Set<String> = []
+    /// Recordings of the queue's that the person transcribed again: they stay after all.
+    private var usedAgain: Set<String> = []
+    /// Those with more than one use at the last check.
+    private var shared: Set<String> = []
     /// Asked to go, so it may be missing; and gone, so it must be.
     private var mayBeMissing: Set<String> = []
     private var gone: Set<String> = []
@@ -565,7 +649,11 @@ final class TranscribeSequenceWorld {
     func run(_ step: TranscribeStep) async throws {
         setListFlag(!listWorks) // The file may have appeared only now.
         // Both the page and the command refuse a job until a cleanup is over.
-        if !(step.changesJob && launch.cleanup.blocksWork) { try await perform(step) }
+        if !(step.changesJob && launch.cleanup.blocksWork) {
+            didNothing = !acts(step)
+            try await perform(step)
+            if !didNothing, !isFinishing { acted[step.kind, default: 0] += 1 }
+        }
         try await settle(after: step)
         noteSituations()
         do { try check() } catch is TranscribeViolation {
@@ -576,17 +664,40 @@ final class TranscribeSequenceWorld {
         }
     }
 
+    /// Whether `step` finds what it is about. `perform` notes the steps that must look for it.
+    private func acts(_ step: TranscribeStep) -> Bool {
+        switch step {
+        case .stopRecording, .interrupt: launch.meeting.state == .recording
+        case .cancelStart: launch.meeting.state == .starting
+        case .cancelWork: launch.media.isBusy
+        case .cancelDictation: pipeline.state.isBusy
+        case .answer, .finishWork: !launch.desk.waiting.isEmpty
+        case .answerLate: launch.desk.late > 0
+        case .slowToStop(let slow): slow != isSlowToStop
+        case .disk(let state): state != disk
+        case .history(let refuses): refuses != refusal
+        case .list(let works): works != listWorks
+        case .returnAudio: !hidden.isEmpty
+        case .cleanUp(let scope, _): mayCleanUp(scope)
+        case .cleanUpAgain: launch.cleanup.pendingScope.map(mayCleanUp) == true
+        case .summarize: !pipeline.isBusy
+        case .quit: !launch.cleanup.isRunning
+        default: true
+        }
+    }
+    private func skip() { didNothing = true }
+
     private func perform(_ step: TranscribeStep) async throws {
         switch step {
         case .record, .recordSlowly:
-            guard !pipeline.isBusy, !launch.meeting.isBusy else { return }
+            guard !pipeline.isBusy, !launch.meeting.isBusy else { return skip() }
             lastNumber += 1
             current = nil; recovering = nil
             launch.capturesSlowly = step == .recordSlowly
             launch.capture = nil
             launch.meeting.start(applicationID: nil, microphoneID: nil, microphone: false, title: lastNumber % 2 == 0 ? "Named \(lastNumber)" : "")
         case .sound(let seconds):
-            guard launch.meeting.state == .recording, let capture = launch.capture else { return }
+            guard launch.meeting.state == .recording, let capture = launch.capture else { return skip() }
             let told = launch.told.count
             if !capture.hear(numbers[capture.id] ?? lastNumber, seconds: seconds) { expectsNotice = told }
         case .stopRecording: background { await $0.meeting.stop() }
@@ -595,35 +706,35 @@ final class TranscribeSequenceWorld {
             if launch.meeting.state == .recording { expectsNotice = launch.told.count; reached.insert(.recordingInterrupted) }
             launch.capture?.fail()
         case .reachLimit:
-            guard launch.meeting.state == .recording, let capture = launch.capture else { return }
+            guard launch.meeting.state == .recording, let capture = launch.capture else { return skip() }
             expectsNotice = launch.told.count
             clock.move(to: clock.now + MediaConfiguration.maximumDuration)
             capture.report()
             for _ in 0..<5 { try await Task.sleep(for: .milliseconds(1)) }
             clock.wake()
         case .recover(let pick):
-            guard !pipeline.isBusy, let draft = pick == .newest ? launch.meeting.drafts.last : launch.meeting.drafts.first else { return }
+            guard !pipeline.isBusy, let draft = pick == .newest ? launch.meeting.drafts.last : launch.meeting.drafts.first else { return skip() }
             recover(draft)
         case .importFile(let mode):
-            guard !pipeline.isBusy else { return }
+            guard !pipeline.isBusy else { return skip() }
             let url = root.appendingPathComponent("original-\(lastNumber + 1).wav")
             try newSound().write(to: url)
             launch.media.importFile(url, configuration: configuration(mode), dictation: dictation(mode))
         case .transcribe(let pick, let mode):
-            guard !pipeline.isBusy, let asset = try choose(pick, from: recordings().filter { !isQueued($0) }) else { return }
+            guard !pipeline.isBusy, let asset = try choose(pick, from: recordings().filter { !isQueued($0) }) else { return skip() }
             launch.media.transcribeRecording(asset, configuration: configuration(mode), dictation: dictation(mode))
         case .resume(let pick), .resumeWithoutSpeakers(let pick):
-            guard !pipeline.isBusy, let document = try choose(pick, from: resumable()) else { return }
+            guard !pipeline.isBusy, let document = try choose(pick, from: resumable()) else { return skip() }
             reached.insert(.resumed)
             var without = false
             if case .resumeWithoutSpeakers = step { without = document.configuration.identifySpeakers && document.configuration.engine == .local }
             launch.media.resume(id: document.id, withoutSpeakers: without, dictation: document.configuration.dictation.map { _ in pipeline.mediaDictation(refine: false) })
         case .keepAsIs(let pick):
-            guard !pipeline.isBusy, let document = try choose(pick, from: resumable().filter { $0.transcriptionComplete && $0.remoteFileID == nil }) else { return }
+            guard !pipeline.isBusy, let document = try choose(pick, from: resumable().filter { $0.transcriptionComplete && $0.remoteFileID == nil }) else { return skip() }
             try? launch.media.keepTranscript(id: document.id)
         case .cancelWork: launch.media.cancel()
         case .submit(let count, let mode, let keep):
-            guard (try? queue.prepareInputsDirectory()) != nil else { return }
+            guard (try? queue.prepareInputsDirectory()) != nil else { return skip() }
             var inputs: [TranscriptionQueue.Input] = []
             for _ in 0..<count {
                 let sound = newSound(), name = "file-\(lastNumber).wav"
@@ -632,35 +743,35 @@ final class TranscribeSequenceWorld {
             }
             _ = try? queue.submit(inputs, options: options(mode, keep: keep))
         case .submitRecording(let pick, let mode):
-            guard let asset = try choose(pick, from: recordings().filter { !isQueued($0) }) else { return }
-            _ = try? queue.submit([.recording(id: asset.id, name: "Recording")], options: options(mode, keep: .all))
-        case .cancelJob(let pick): if let job = choose(pick, from: queue.jobs.filter { !$0.isFinished }) { try? queue.cancel(jobID: job.id); reached.insert(.jobCancelled) }
-        case .resumeJob(let pick): if let job = choose(pick, from: queue.jobs.filter { $0.count(.cancelled) > 0 }) { try? queue.resume(jobID: job.id); reached.insert(.jobResumed) }
+            guard let asset = try choose(pick, from: recordings().filter { !isQueued($0) }) else { return skip() }
+            if (try? queue.submit([.recording(id: asset.id, name: "Recording")], options: options(mode, keep: .all))) != nil { usedAgain.insert(asset.id) }
+        case .cancelJob(let pick): if let job = choose(pick, from: queue.jobs.filter { !$0.isFinished }) { try? queue.cancel(jobID: job.id); reached.insert(.jobCancelled) } else { skip() }
+        case .resumeJob(let pick): if let job = choose(pick, from: queue.jobs.filter { $0.count(.cancelled) > 0 }) { try? queue.resume(jobID: job.id); reached.insert(.jobResumed) } else { skip() }
         case .retryJob(let pick):
-            if let job = choose(pick, from: queue.jobs.filter { $0.count(.failed) > 0 }) { try? queue.retry(jobID: job.id); reached.insert(.jobRetried) }
+            if let job = choose(pick, from: queue.jobs.filter { $0.count(.failed) > 0 }) { try? queue.retry(jobID: job.id); reached.insert(.jobRetried) } else { skip() }
         case .retryWithoutSpeakers(let pick):
-            if let job = choose(pick, from: queue.jobs.filter { $0.count(.failed) > 0 }) { try? queue.retry(jobID: job.id, withoutSpeakers: true) }
+            if let job = choose(pick, from: queue.jobs.filter { $0.count(.failed) > 0 }) { try? queue.retry(jobID: job.id, withoutSpeakers: true) } else { skip() }
         case .removeJob(let pick):
-            guard let job = choose(pick, from: queue.jobs.filter(\.isFinished)) else { return }
+            guard let job = choose(pick, from: queue.jobs.filter(\.isFinished)) else { return skip() }
             mayBeMissing.insert(job.id)
             if (try? queue.remove(jobID: job.id)) != nil { gone.insert(job.id); reached.insert(.jobRemoved) }
         case .collect(let pick):
-            guard let job = choose(pick, from: queue.jobs.filter { $0.items.contains(where: \.holdsResult) }) else { return }
+            guard let job = choose(pick, from: queue.jobs.filter { $0.items.contains(where: \.holdsResult) }) else { return skip() }
             for item in job.items where item.holdsResult { try checkHeld(job, item) }
             try? queue.discardResults(jobID: job.id, itemIDs: job.items.map(\.id))
         case .edit(let pick):
-            guard !pipeline.isBusy, var document = try choose(pick, from: editable()) else { return }
+            guard !pipeline.isBusy, var document = try choose(pick, from: editable()) else { return skip() }
             lastNumber += 1
             document.title = "Title \(lastNumber)"
             let turn = document.turns.first?.id
             if turn != nil { document.turns[0].editedText = "Edited \(lastNumber)" }
             let speaker = document.editableSpeakerIDs.first
             if let speaker { document.speakerNames[speaker] = "Name \(lastNumber)" }
-            guard (try? history.updateDocument(document)) != nil else { return }
+            guard (try? history.updateDocument(document)) != nil else { return skip() }
             edits[document.id] = (document.title, turn, "Edited \(lastNumber)", speaker, "Name \(lastNumber)")
             reached.insert(.edited)
         case .summarize(let pick), .summarizeFirst(let pick):
-            guard let document = try choose(pick, from: editable().filter { !$0.text.isEmpty }) else { return }
+            guard let document = try choose(pick, from: editable().filter { !$0.text.isEmpty }) else { return skip() }
             lastNumber += 1
             launch.summarizes("Summary \(lastNumber)")
             let configuration = LLMConfig(kind: .openAICompatible)
@@ -670,8 +781,9 @@ final class TranscribeSequenceWorld {
                 background { launch in await launch.queue.runFirst { launch.media.summarize(id: document.id, configuration: configuration) } }
             }
         case .deleteTranscript(let pick):
-            guard !pipeline.isBusy, let document = try choose(pick, from: documents().filter { !queue.owns(documentID: $0.id) }) else { return }
+            guard !pipeline.isBusy, let document = try choose(pick, from: documents().filter { !queue.owns(documentID: $0.id) }) else { return skip() }
             mayBeMissing.insert(document.id)
+            shared = []
             deletionIssue = nil
             background { [weak self] launch in
                 do {
@@ -682,11 +794,11 @@ final class TranscribeSequenceWorld {
                 } catch { self?.deletionIssue = FailureText.reason(error) }
             }
         case .deleteRecording(let pick):
-            guard !pipeline.isBusy, let asset = try choose(pick, from: recordings().filter { !isQueued($0) }) else { return }
+            guard !pipeline.isBusy, let asset = try choose(pick, from: recordings().filter { !isQueued($0) }) else { return skip() }
             mayBeMissing.insert(asset.id)
             if (try? history.deleteRecording(id: asset.id)) != nil { gone.insert(asset.id); reached.insert(.deleted) }
         case .dictate:
-            guard !pipeline.isBusy else { return }
+            guard !pipeline.isBusy else { return skip() }
             let samples = TranscribeSound.samples(TranscribeSound.dictation, seconds: 1)
             if queue.activity != nil { reached.insert(.queueYielded) }
             pipeline.retranscribe(loadSamples: { samples })
@@ -701,12 +813,12 @@ final class TranscribeSequenceWorld {
         case .answerLate:
             if launch.desk.late > 0 { reached.insert(.lateDecoder) }
             launch.desk.answerLate()
-        case .slowToStop(let slow): launch.desk.ignoreCancellation(slow)
+        case .slowToStop(let slow): isSlowToStop = slow; launch.desk.ignoreCancellation(slow)
         case .disk(let state): disk = state; launch.setDisk(state)
         case .history(let refuses): refusal = refuses; try setRefusal(refuses)
         case .list(let works): listWorks = works; setListFlag(!works)
         case .hideAudio(let pick):
-            guard let asset = try choose(pick, from: recordings()), let url = history.audioURL(for: asset) else { return }
+            guard let asset = try choose(pick, from: recordings()), let url = history.audioURL(for: asset) else { return skip() }
             try FileManager.default.moveItem(at: url, to: root.appendingPathComponent("hidden-" + asset.filename))
             hidden[asset.id] = asset.filename; wasHidden.insert(asset.id)
             reached.insert(.audioMissing)
@@ -747,8 +859,12 @@ final class TranscribeSequenceWorld {
         clock.move(to: end)
     }
 
+    private func mayCleanUp(_ scope: DataCleanupScope) -> Bool {
+        !launch.cleanup.isRunning && (launch.cleanup.pendingScope == nil || launch.cleanup.pendingScope == scope)
+    }
+
     private func cleanUp(_ scope: DataCleanupScope, stopsBefore: Int?) {
-        guard !launch.cleanup.isRunning, launch.cleanup.pendingScope == nil || launch.cleanup.pendingScope == scope else { return }
+        guard mayCleanUp(scope) else { return }
         background { [weak self] launch in
             let jobs = Set(launch.queue.jobs.map(\.id))
             await launch.performCleanup(scope, stopsBefore: stopsBefore) { step, isOver in
@@ -775,8 +891,9 @@ final class TranscribeSequenceWorld {
         let launch = launch
         if launch.media.isBusy || queue.activity != nil || launch.meeting.isBusy { reached.insert(.quitWhileWorking) }
         guard !launch.cleanup.isRunning else { return }
-        launch.media.cancel(); pipeline.cancel()
+        launch.media.cancel(); pipeline.beginQuitting()
         let quitting = Task { @MainActor in
+            await launch.pipeline.finishDeliveryForQuit()
             await launch.queue.suspendWork()
             await launch.meeting.prepareForQuit()
         }
@@ -852,19 +969,19 @@ final class TranscribeSequenceWorld {
     private func speech(_ mode: TranscribeStep.Mode) -> ASRConfig {
         switch mode {
         case .text: launch.settings.asr
-        case .words: ASRConfig(kind: .whisperKit)
+        case .words, .wordsAndSpeakers: ASRConfig(kind: .whisperKit)
         case .segments, .speakers: ASRConfig(kind: .senseVoiceMultilingual)
         case .cloud: ASRConfig(kind: .soniox)
         }
     }
     private func configuration(_ mode: TranscribeStep.Mode) -> MediaConfiguration {
         mode == .text ? MediaConfiguration(identifySpeakers: false)
-            : try! MediaConfiguration(timing: speech(mode), identifySpeakers: mode == .speakers)
+            : try! MediaConfiguration(timing: speech(mode), identifySpeakers: mode.identifiesSpeakers)
     }
     private func dictation(_ mode: TranscribeStep.Mode) -> MediaDictationRequest? { mode == .text ? pipeline.mediaDictation(refine: false) : nil }
     private func options(_ mode: TranscribeStep.Mode, keep: TranscriptionJobOptions.Keep) -> TranscriptionJobOptions {
         TranscriptionJobOptions(profileID: RefinementProfile.cleanID, speechModel: mode == .text ? nil : ProfileSpeechModel(config: speech(mode)),
-                                refine: false, timestamps: mode != .text, identifySpeakers: mode == .speakers, keep: keep)
+                                refine: false, timestamps: mode != .text, identifySpeakers: mode.identifiesSpeakers, keep: keep)
     }
 
     // MARK: - Trouble
@@ -1007,6 +1124,9 @@ final class TranscribeSequenceWorld {
                 throw fail(.audioSurvives, "The recording of sound \(numbers[id] ?? 0) is gone")
             }
         }
+        for id in shared.subtracting(mayBeMissing).subtracting(hidden.keys) where assets[id] == nil {
+            throw fail(.audioSurvives, "The recording of sound \(numbers[id] ?? 0) went while something else used it")
+        }
         for id in knownDocuments.subtracting(mayBeMissing).subtracting(discardable) where !documents.contains(where: { $0.id == id }) {
             throw fail(.audioSurvives, "The transcript of sound \(documentNumbers[id] ?? 0) is gone")
         }
@@ -1018,6 +1138,13 @@ final class TranscribeSequenceWorld {
         let named = Set(documents.compactMap(\.remoteFileID))
         let orphans = launch.desk.held.withLock { $0 }.subtracting(named)
         if !orphans.isEmpty, refusal == .nothing { throw fail(.providerCopies, "\(orphans.count) uploaded files have no transcript") }
+        shared = usedTwice(entries)
+    }
+
+    private func usedTwice(_ entries: [MeetingLibraryEntry]) -> Set<String> {
+        let uses = entries.flatMap(\.documents).compactMap(\.recordingID)
+            + queue.jobs.flatMap(\.items).filter { $0.state != .done && $0.documentID == nil }.compactMap(\.recordingID)
+        return Set(Dictionary(grouping: uses) { $0 }.filter { $1.count > 1 }.keys)
     }
 
     /// Notes what exists now, so that it can be missed later.
@@ -1051,6 +1178,7 @@ final class TranscribeSequenceWorld {
                 discardable.formUnion(knownAssets.filter { numbers[$0] == number })
             }
         }
+        usedAgain.formUnion(usedTwice(entries))
         // The profile changed: a file of the queue starts over.
         for job in queue.jobs { for item in job.items where !item.state.isFinished { if let id = item.documentID { discardable.insert(id) } } }
     }
@@ -1143,7 +1271,7 @@ final class TranscribeSequenceWorld {
         // Also when the job left the list meanwhile.
         guard queue.issue == nil, !launch.cleanup.blocksWork else { return }
         for file in finished.values {
-            if assets.keys.contains(where: { numbers[$0] == file.number && !wasHidden.contains($0) && !mayBeMissing.contains($0) }) {
+            if assets.keys.contains(where: { numbers[$0] == file.number && !wasHidden.contains($0) && !mayBeMissing.contains($0) && !usedAgain.contains($0) }) {
                 throw fail(.keepsWhatWasAsked, "\(file.name) left its recording and nothing says so")
             }
             if file.keep == .none, documents.contains(where: { $0.id == file.document }) {
@@ -1197,6 +1325,7 @@ final class TranscribeSequenceWorld {
 
     /// Every trouble is over: whatever is left can be finished, also by the next launch.
     func finish() async throws {
+        isFinishing = true
         for step: TranscribeStep in [.disk(.fine), .history(refuses: .nothing), .list(works: true), .returnAudio, .slowToStop(false), .answerLate] { try await run(step) }
         launch.desk.answerAlways(true)
         try await settle(after: .finishWork)
@@ -1209,6 +1338,8 @@ final class TranscribeSequenceWorld {
             let ids = job.items.filter { item in
                 item.state != .done && (item.input != nil || item.recordingID.map { !mayBeMissing.contains($0) && !discardable.contains($0) } == true)
             }.map(\.id)
+            // Its setup may have changed: then it starts over, and `check` sees only the new transcript.
+            discardable.formUnion(job.items.filter { $0.state != .done }.compactMap(\.documentID))
             if job.count(.failed) > 0 { try? queue.retry(jobID: job.id) }
             if job.count(.cancelled) > 0 { try? queue.resume(jobID: job.id) }
             for _ in 0..<20 where queue.remainingCount > 0 { try await run(.wait(4)) }

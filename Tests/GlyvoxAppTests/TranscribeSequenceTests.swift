@@ -10,6 +10,7 @@ final class TranscribeSequenceTests: XCTestCase {
     private typealias World = TranscribeSequenceWorld
     private struct Failure { let seed: UInt64; let steps: [TranscribeStep]; let violation: TranscribeViolation }
     private static var reached: [World.Situation: Int] = [:]
+    private static var acted: [TranscribeStep.Kind: Int] = [:]
     private static let isLong = ProcessInfo.processInfo.environment["GLYVOX_LONG_TESTS"] == "1"
 
     private static var seeds: ClosedRange<UInt64> {
@@ -19,13 +20,16 @@ final class TranscribeSequenceTests: XCTestCase {
     }
 
     func testRandomSequencesKeepTheirPromises() async throws {
-        Self.reached = [:]
+        (Self.reached, Self.acted) = ([:], [:])
         let seeds = Self.seeds
         let failures = await Self.failures(seeds: Array(seeds))
         let counts = World.Situation.allCases.map { "\($0.rawValue): \(Self.reached[$0] ?? 0)" }.joined(separator: ", ")
         XCTContext.runActivity(named: "Seeds \(seeds.lowerBound)-\(seeds.upperBound) reached \(counts)") { _ in }
+        let steps = TranscribeStep.Kind.allCases.map { "\($0.rawValue): \(Self.acted[$0] ?? 0)" }.joined(separator: ", ")
+        XCTContext.runActivity(named: "Steps that had an effect: \(steps)") { _ in }
         if seeds.count >= 1_000 {
             for situation in World.Situation.allCases where Self.reached[situation] == nil { XCTFail("No sequence reached: \(situation.rawValue)") }
+            for step in TranscribeStep.Kind.allCases where Self.acted[step] == nil { XCTFail("No sequence did: \(step.rawValue)") }
         }
         for (rule, group) in Dictionary(grouping: failures, by: \.violation.rule).sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             var shortest: Failure?
@@ -35,6 +39,41 @@ final class TranscribeSequenceTests: XCTestCase {
             }
             guard let shortest else { continue }
             XCTFail("\(rule.rawValue). \(group.count) of \(seeds.count) seeds.\n Seed \(shortest.seed): \(shortest.steps)\n \(shortest.violation.detail)")
+        }
+    }
+
+    /// Neighbouring seeds once shared all but one of their numbers, so many seeds tried little.
+    func testSeedsShareNoNumbers() {
+        let numbers = (1...2_000 as ClosedRange<UInt64>).flatMap { seed in
+            var random = TranscribeSequenceGenerator(seed: seed)
+            return (0..<64).map { _ in random.next() }
+        }
+        XCTAssertEqual(Set(numbers).count, numbers.count)
+    }
+
+    /// Seed 5562: a file that failed starts over when it is tried again with another setup.
+    func testAFailedFileStartsOverAfterTheSetupChanged() async {
+        await assertHolds([.history(refuses: .changes), .submit(2, .text, .all), .changeSetup])
+    }
+
+    /// Seed 294: a finished file's recording stays until the list is saved. Transcribed again meanwhile,
+    /// it is no longer the queue's to delete, also not after a restart.
+    func testARecordingTranscribedAgainStaysWhenTheListIsSaved() async {
+        for keep in [TranscriptionJobOptions.Keep.text, .none] {
+            for again: [TranscribeStep] in [[.submitRecording(.newest, .cloud)], [.transcribe(.newest, .words)], [.transcribe(.newest, .words), .finishWork]] {
+                await assertHolds([.list(works: false), .submit(1, .words, keep), .finishWork, again[0]] + again.dropFirst()
+                                  + [.list(works: true), .submit(1, .text, .all), .finishWork, .quit, .finishWork])
+            }
+        }
+    }
+
+    /// Whisper tells speakers apart after the words are written. Whatever stops that step, the words can
+    /// be kept, or the step tried again or left out.
+    func testWordsWithoutSpeakersCanBeKept() async throws {
+        for stop: [TranscribeStep] in [[.answer(.fails)], [.answer(.nothing)], [.cancelWork], [.crash]] {
+            for next: TranscribeStep in [.keepAsIs(.newest), .resume(.newest), .resumeWithoutSpeakers(.newest)] {
+                await assertHolds([.importFile(.wordsAndSpeakers), .answer(.works)] + stop + [next, .finishWork, .quit])
+            }
         }
     }
 
@@ -66,6 +105,7 @@ final class TranscribeSequenceTests: XCTestCase {
             let world = try World()
             defer {
                 for situation in world.reached { reached[situation, default: 0] += 1 }
+                acted.merge(world.acted, uniquingKeysWith: +)
                 world.close()
             }
             do {
@@ -195,7 +235,8 @@ final class TranscribeSequenceTests: XCTestCase {
 /// SplitMix64: the same seed gives the same steps on every Mac.
 struct TranscribeSequenceGenerator: RandomNumberGenerator {
     private var state: UInt64
-    private init(seed: UInt64) { state = seed &* 0x9E37_79B9_7F4A_7C15 }
+    /// Never a multiple of the step below: seed 6 would then be seed 5 without its first number.
+    init(seed: UInt64) { state = seed }
 
     mutating func next() -> UInt64 {
         state &+= 0x9E37_79B9_7F4A_7C15
@@ -229,7 +270,7 @@ struct TranscribeSequenceGenerator: RandomNumberGenerator {
         return choices[0].1
     }
     private mutating func which() -> TranscribeStep.Pick { pick([(3, .newest), (1, .oldest)]) }
-    private mutating func mode() -> TranscribeStep.Mode { pick([(3, .text), (2, .words), (1, .segments), (2, .speakers), (3, .cloud)]) }
+    private mutating func mode() -> TranscribeStep.Mode { pick([(3, .text), (2, .words), (2, .wordsAndSpeakers), (1, .segments), (2, .speakers), (3, .cloud)]) }
     private mutating func answer() -> TranscribeStep { .answer(pick([(5, .works), (2, .fails), (1, .nothing)])) }
 
     /// How work that has begun goes on.
@@ -245,7 +286,7 @@ struct TranscribeSequenceGenerator: RandomNumberGenerator {
 
     /// A few steps that belong together.
     private mutating func scene() -> [TranscribeStep] {
-        switch pick([(4, 0), (3, 1), (3, 2), (5, 3), (2, 4), (2, 5), (3, 6), (2, 7), (2, 8), (1, 9), (2, 10)]) {
+        switch pick([(4, 0), (3, 1), (3, 2), (5, 3), (2, 4), (2, 5), (3, 6), (2, 7), (2, 8), (1, 9), (2, 10), (1, 11), (1, 12)]) {
         case 0: // Record.
             var steps: [TranscribeStep] = [pick([(4, .record), (1, .recordSlowly)])]
             if steps[0] == .recordSlowly { steps.append(pick([(3, answer()), (1, .cancelStart)])) }
@@ -277,6 +318,10 @@ struct TranscribeSequenceGenerator: RandomNumberGenerator {
             let scope: DataCleanupScope = pick([(2, .history), (2, .audio), (1, .historyAndAudio)])
             let cut: Int? = pick([(3, nil), (1, 0), (1, 1), (1, 2), (1, 3)])
             return [.cleanUp(scope, stopsBefore: cut), .finishWork] + (cut == nil ? [] : [pick([(1, .cleanUpAgain), (1, .crash)]), .cleanUpAgain, .finishWork])
+        case 11: return [.submit(1, mode(), .all), .dictate, pick([(2, .cancelDictation), (1, .wait(4))]), .finishWork]
+        case 12: // The words are there, but not who said them.
+            return [.importFile(.wordsAndSpeakers), .answer(.works), pick([(2, .answer(.fails)), (1, .answer(.nothing)), (1, .cancelWork), (1, .crash)]),
+                    pick([(2, .keepAsIs(.newest)), (1, .resume(.newest)), (1, .resumeWithoutSpeakers(.newest))]), .finishWork]
         case 10: // The disk fills up while recording.
             return [.record, .sound(3), .disk(pick([(1, .low), (1, .full)])), .sound(3), .stopRecording, .disk(.fine), .recover(which())]
         default: return [.slowToStop(true), .importFile(mode()), .cancelWork, .answerLate, .slowToStop(false)]

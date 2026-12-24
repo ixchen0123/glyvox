@@ -18,14 +18,21 @@ final class PipelineSequenceTests: XCTestCase {
         } else {
             seeds = 1...(LongTests.enabled ? 2_000 : 40)
         }
-        Self.reached = [:]
+        (Self.reached, Self.acted) = ([:], [:])
         let failures = await Self.failures(seeds: seeds)
-        let reached = Self.reached
+        let (reached, acted) = (Self.reached, Self.acted)
         let report = PipelineSequenceWorld.Situation.allCases.map { "\($0.rawValue) \(reached[$0, default: 0])" }.joined(separator: ", ")
         XCTContext.runActivity(named: "\(seeds.count) sequences reached: \(report)") { _ in }
-        if seeds.count >= 1_000 {
-            let missing = PipelineSequenceWorld.Situation.allCases.filter { reached[$0] == nil }.map(\.rawValue)
-            XCTAssertTrue(missing.isEmpty, "No sequence reached: \(missing.joined(separator: ", "))")
+        let steps = SequenceStep.Kind.allCases.map { "\($0.rawValue) \(acted[$0, default: 0])" }.joined(separator: ", ")
+        XCTContext.runActivity(named: "Steps that had an effect: \(steps)") { _ in }
+        if seeds.count >= 40 {
+            // The short run cannot do everything, but it always reaches these brief moments.
+            let isLong = seeds.count >= 1_000
+            let situations: [PipelineSequenceWorld.Situation] = isLong ? .init(PipelineSequenceWorld.Situation.allCases)
+                : [.cancelledSend, .cancelledWaiting, .cancelledRefining, .quitRecognizing, .quitRefining, .quitDelivering]
+            let missing = situations.filter { reached[$0] == nil }.map(\.rawValue)
+                + (isLong ? SequenceStep.Kind.allCases.filter { acted[$0] == nil }.map(\.rawValue) : [])
+            XCTAssertTrue(missing.isEmpty, "Never happened: \(missing.joined(separator: ", "))")
         }
         // One report per rule: the same fault breaks many seeds.
         for (rule, found) in Dictionary(grouping: failures, by: \.violation.rule).sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
@@ -36,6 +43,15 @@ final class PipelineSequenceTests: XCTestCase {
             }
             XCTFail(report.joined(separator: "\n"))
         }
+    }
+
+    /// Neighbouring seeds once shared all but one of their numbers, so many seeds tried little.
+    func testSeedsShareNoNumbers() {
+        let numbers = (1...2_000 as ClosedRange<UInt64>).flatMap { seed in
+            var random = SequenceGenerator(seed: seed)
+            return (0..<64).map { _ in random.next() }
+        }
+        XCTAssertEqual(Set(numbers).count, numbers.count)
     }
 
     // MARK: - Sequences that broke a rule
@@ -240,6 +256,75 @@ final class PipelineSequenceTests: XCTestCase {
         await assertHolds([.sendsWithShift(true), .press, .shift, .release, .wait(0.4), .speech(.words), .cancel, .quit])
     }
 
+    /// A paste into an app that cannot confirm it, then a dictation that waits until that app has
+    /// read the clipboard.
+    private static let waitingForTheClipboard: [SequenceStep] = [
+        .arrive(2), .press, .wait(1), .release, .wait(0.4), .speech(.words), .press, .wait(0.5), .release, .wait(0.4), .speech(.words)]
+    /// Pasted, and Return follows unless Esc comes first.
+    private static let waitingToSend: [SequenceStep] = [.sendsWithShift(true), .press, .wait(1), .shift, .release, .wait(0.4), .speech(.words)]
+
+    func testCancellingWhileWaitingForTheClipboardSavesTheText() async {
+        let steps = Self.waitingForTheClipboard + [.cancel]
+        await assertHolds(steps)
+        await assertWorld(after: steps + [.wait(5)], line: #line) { world in
+            XCTAssertTrue(world.reached.contains(.cancelledWaiting))
+            XCTAssertEqual(world.desktop.posted.count, 1)
+            XCTAssertEqual(world.desktop.clipboard.string(forType: .string), world.desktop.userCopy)
+            XCTAssertEqual(try? world.history.recent(limit: 10).map(\.outputSucceeded), [false, true])
+        }
+    }
+
+    func testCancellingASendKeepsThePaste() async {
+        let steps = Self.waitingToSend + [.cancel]
+        await assertHolds(steps)
+        await assertWorld(after: steps + [.wait(5)], line: #line) { world in
+            XCTAssertTrue(world.reached.contains(.cancelledSend))
+            XCTAssertEqual(world.desktop.pasted.count, 1)
+            XCTAssertTrue(world.desktop.returns.isEmpty)
+            XCTAssertEqual(try? world.history.recent(limit: 10).map(\.submitted), [false])
+        }
+    }
+
+    // MARK: - Quitting
+
+    /// Whatever had been understood when quitting was approved is in History when the process ends.
+    func testQuittingSavesWordsThatWereAlreadyKnown() async throws {
+        let refining: [SequenceStep] = [.refines(true), .press, .wait(2), .release, .wait(0.4), .speech(.words)]
+        for (steps, stage, rows) in [(refining, PipelineSequenceWorld.Situation.quitRefining, 1), (Self.waitingToSend, .quitDelivering, 1),
+                                     (Self.waitingForTheClipboard, .quitDelivering, 2)] {
+            for savesFirst in [true, false] {
+                let world = try PipelineSequenceWorld()
+                defer { world.close() }
+                for step in steps { try await world.run(step) }
+                try await world.quit(savesFirst: savesFirst)
+                // Read at once: the process would be gone.
+                XCTAssertEqual(try world.history.recent(limit: 10).count, rows, "\(stage), saves first: \(savesFirst)")
+                XCTAssertTrue(world.reached.contains(stage) || savesFirst)
+                XCTAssertEqual(world.desktop.clipboard.string(forType: .string), world.desktop.userCopy)
+            }
+        }
+        // Nobody has understood these yet. The app says that they go before it quits.
+        for steps: [SequenceStep] in [[.press, .wait(2)], [.press, .wait(2), .release, .wait(0.4)]] { await assertHolds(steps + [.quit]) }
+    }
+
+    /// Words spoken into a recording that starts now would go with the process.
+    func testNoRecordingBeginsOnceQuittingIsApproved() async throws {
+        let world = try PipelineSequenceWorld()
+        defer { world.close() }
+        try await world.run(.quit)
+        world.pipeline.startRecording()
+        try await world.settle()
+        XCTAssertEqual(world.recorder.number, 0)
+        XCTAssertTrue(world.messages.last?.hasPrefix("Glyvox is quitting.") == true, "\(world.messages)")
+        do { try await world.pipeline.startFromAutomation(); XCTFail("Quitting") } catch {}
+        XCTAssertEqual(world.recorder.number, 0)
+    }
+
+    /// Seed 1242: a review can end and be closed while an earlier dictation is still being saved.
+    func testAReviewClosedDuringASaveWasExplained() async {
+        await assertHolds([.toggle, .historySlow(true), .toggle, .wait(0.4), .speech(.words), .review, .speech(.words), .closeReview])
+    }
+
     func testANoticeGoesAwayAfterCleanup() async {
         await assertHolds([.press, .wait(2), .release, .wait(0.4), .speech(.fails), .remove(.audio)])
     }
@@ -279,6 +364,7 @@ final class PipelineSequenceTests: XCTestCase {
     }
 
     private static var reached: [PipelineSequenceWorld.Situation: Int] = [:]
+    private static var acted: [SequenceStep.Kind: Int] = [:]
 
     /// Runs `steps`, then lets everything finish. Nil when every rule held.
     static func violation(in steps: [SequenceStep]) async -> (violation: SequenceViolation, count: Int)? {
@@ -287,6 +373,7 @@ final class PipelineSequenceTests: XCTestCase {
             let world = try PipelineSequenceWorld()
             defer {
                 for situation in world.reached { reached[situation, default: 0] += 1 }
+                acted.merge(world.acted, uniquingKeysWith: +)
                 world.close()
             }
             for step in steps {
@@ -352,7 +439,8 @@ final class PipelineSequenceTests: XCTestCase {
 /// The same seed always gives the same steps, on every Mac.
 struct SequenceGenerator: RandomNumberGenerator {
     private var state: UInt64
-    init(seed: UInt64) { state = seed &* 0x9E37_79B9_7F4A_7C15 }
+    /// Never a multiple of the step below: seed 6 would then be seed 5 without its first number.
+    init(seed: UInt64) { state = seed }
 
     mutating func next() -> UInt64 {
         state &+= 0x9E37_79B9_7F4A_7C15
@@ -390,7 +478,7 @@ struct SequenceGenerator: RandomNumberGenerator {
     }
 
     private mutating func scene() -> [SequenceStep] {
-        switch pick([(12, 0), (4, 1), (3, 2), (2, 3), (2, 4), (3, 5), (2, 6)]) {
+        switch pick([(12, 0), (4, 1), (3, 2), (2, 3), (2, 4), (3, 5), (2, 6), (2, 7), (2, 8), (2, 9)]) {
         case 0: return dictation()
         case 1: return [.retry(pick([(3, .newest), (1, .oldest)]))] + results()
         case 2: return [setting(), setting()]
@@ -400,6 +488,16 @@ struct SequenceGenerator: RandomNumberGenerator {
             return next() % 2 == 0 ? retry : retry + [.retry(.newest), .history(works: true), .saveAgain] + results()
         case 4: return [.review] + results() + [.closeReview]
         case 6: return [.remove(scope()), .wait(pick([(1, 0), (1, 5)]))]
+        case 7: // Esc while Return waits to be pressed.
+            return [.output(.cursor), .sendsWithShift(true), .arrive(pick([(1, 0), (1, 1)])), .press, .wait(1), .shift, .release, .wait(0.4),
+                    .speech(.words), .refinement(.words), pick([(3, .cancel), (1, .quit)])]
+        case 9: // Quits once the words are known: while they are refined, or after they were pasted.
+            let isRefining = next() % 2 == 0
+            return [.output(.cursor), .refines(isRefining), .sendsWithShift(true), .arrive(pick([(1, 0), (1, 1)])), .press, .wait(1), .shift,
+                    .release, .wait(0.4), .speech(.words), .quit]
+        case 8: // Esc while an app that cannot confirm a paste still reads the clipboard.
+            return [.output(.cursor), .arrive(2), .press, .wait(1), .release, .wait(0.4), .speech(.words), .refinement(.words),
+                    .press, .wait(0.5), .release, .wait(0.4), .speech(.words), .refinement(.words), .cancel]
         default:
             // The first text is saved at any moment of the next dictation. Often its output fails.
             var next = dictation()
@@ -428,8 +526,8 @@ struct SequenceGenerator: RandomNumberGenerator {
     }
 
     private mutating func results() -> [SequenceStep] {
-        // Esc while the words are refined, a moment that random interruptions rarely hit.
-        if next() % 12 == 0 { return [.speech(.words), .cancel] }
+        // While the words are refined, a moment that random interruptions rarely hit.
+        if next() % 12 == 0 { return [.speech(.words), pick([(2, .cancel), (1, .quit)])] }
         return [.speech(pick([(7, .words), (2, .nothing), (3, .fails)])),
          .refinement(pick([(4, .words), (1, .fails), (1, .timesOut)])),
          .wait(pick([(2, 0), (2, 1), (2, 3), (1, 10)]))]
@@ -448,7 +546,7 @@ struct SequenceGenerator: RandomNumberGenerator {
     }
 
     private mutating func interruption() -> SequenceStep {
-        switch pick([(4, 0), (4, 1), (4, 2), (4, 3), (2, 4), (3, 5), (2, 6), (2, 7), (2, 8), (2, 9), (2, 10), (2, 11), (3, 12), (1, 13), (2, 14), (1, 15), (1, 16), (2, 17), (1, 18), (1, 19)]) {
+        switch pick([(4, 0), (4, 1), (4, 2), (4, 3), (2, 4), (3, 5), (2, 6), (2, 7), (2, 8), (2, 9), (2, 10), (2, 11), (3, 12), (1, 13), (2, 14), (1, 15), (1, 16), (2, 17), (1, 18), (1, 19), (1, 20)]) {
         case 0: .cancel
         case 1: .press
         case 2: .release
@@ -468,6 +566,7 @@ struct SequenceGenerator: RandomNumberGenerator {
         case 16: .remove(scope())
         case 17: pick([(2, .room(silent: next() % 2 == 0)), (1, .stubborn(next() % 2 == 0)), (1, .microphone(works: next() % 3 != 0)), (2, .shift)])
         case 18: .copyLast
+        case 20: .quit
         default: .wait(pick([(1, 0.1), (2, 2), (1, 6)]))
         }
     }

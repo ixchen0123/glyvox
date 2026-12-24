@@ -69,6 +69,67 @@ enum SequenceStep: Equatable, CustomStringConvertible {
     }
 }
 
+extension SequenceStep {
+    /// What a batch of sequences has to do at least once.
+    enum Kind: String, CaseIterable {
+        case press, release, toggle, cancel, shift, wait, room, cutsOut, interrupt, microphone, leave, arrive, type, pastes, userCopies
+        case unload, loadReady, loadFails, speechWords, speechNothing, speechFails, refinementWords, refinementFails, refinementTimesOut, stubborn
+        case refines, outputCursor, outputCopy, outputScript, outputFile, outputs, sendsWithShift, history, historySlow, saveAgain
+        case retryNewest, retryOldest, discardNewest, discardOldest, removeHistory, removeAudio, removeBoth, copyLast, review, closeReview, quit
+    }
+
+    var kind: Kind {
+        switch self {
+        case .press: .press
+        case .release: .release
+        case .toggle: .toggle
+        case .cancel: .cancel
+        case .shift: .shift
+        case .wait: .wait
+        case .room: .room
+        case .cutsOut: .cutsOut
+        case .interrupt: .interrupt
+        case .microphone: .microphone
+        case .leave: .leave
+        case .arrive: .arrive
+        case .type: .type
+        case .pastes: .pastes
+        case .userCopies: .userCopies
+        case .unload: .unload
+        case .load(.ready): .loadReady
+        case .load(.fails): .loadFails
+        case .speech(.words): .speechWords
+        case .speech(.nothing): .speechNothing
+        case .speech(.fails): .speechFails
+        case .refinement(.words): .refinementWords
+        case .refinement(.fails): .refinementFails
+        case .refinement(.timesOut): .refinementTimesOut
+        case .stubborn: .stubborn
+        case .refines: .refines
+        case .output(.cursor): .outputCursor
+        case .output(.copy): .outputCopy
+        case .output(.script): .outputScript
+        case .output(.file): .outputFile
+        case .outputs: .outputs
+        case .sendsWithShift: .sendsWithShift
+        case .history: .history
+        case .historySlow: .historySlow
+        case .saveAgain: .saveAgain
+        case .retry(.newest): .retryNewest
+        case .retry(.oldest): .retryOldest
+        case .discard(.newest): .discardNewest
+        case .discard(.oldest): .discardOldest
+        case .remove(.history): .removeHistory
+        case .remove(.audio): .removeAudio
+        case .remove: .removeBoth
+        case .copyLast: .copyLast
+        case .review: .review
+        case .closeReview: .closeReview
+        case .quit: .quit
+        }
+    }
+}
+
 /// A rule of `PipelineSequenceWorld` that a sequence broke.
 struct SequenceViolation: Error, Equatable {
     enum Rule: String {
@@ -399,9 +460,14 @@ final class PipelineSequenceWorld {
         case refined, refinementFailed, modelFailedToLoad, pressedReturn
         case stoppedAtLimit, missedAudio, interrupted, releasedWhileStarting, noWords
         case keptForRetry, keptThree, retried, reviewed, savedAfterRemoval
-        case quit, unsaved, savedLater, recordedWhileSaving, cancelledRefining, cancelledRecognizing, waitedForClipboard
+        case unsaved, savedLater, recordedWhileSaving, waitedForClipboard
+        case cancelledStarting, cancelledRecording, cancelledRecognizing, cancelledRefining, cancelledWaiting, cancelledSend
+        case quitIdle, quitStarting, quitRecording, quitRecognizing, quitRefining, quitDelivering
     }
     private(set) var reached: Set<Situation> = []
+    /// How often each step had something to act on. The steps of `finish` do not count.
+    private(set) var acted: [SequenceStep.Kind: Int] = [:]
+    private var isFinishing = false
     /// What the test knows about one recording.
     struct Recording {
         /// The app it was made for, and whether its text field was known at the start.
@@ -420,6 +486,8 @@ final class PipelineSequenceWorld {
         var endedByPerson = false
         /// Remove History cleared where it was going.
         var isRemoved = false
+        /// Esc or quitting ended it before anything was written, so nothing may be copied either.
+        var isCancelled = false
         /// Copy Last Dictation was chosen for it: the one way its words may reach the clipboard then.
         var isCopiedByPerson = false
         var firstMessage = 0
@@ -548,6 +616,7 @@ final class PipelineSequenceWorld {
         let recordingsBefore = recorder.number
         let wasBusy = pipeline.isBusy
         if !Self.happensByItself(step) { unread = nil }
+        if !isFinishing, acts(step) { acted[step.kind, default: 0] += 1 }
         try await perform(step)
         try await settle()
         if let replaced { throw SequenceViolation(rule: .messagesCanBeRead, detail: replaced) }
@@ -564,6 +633,49 @@ final class PipelineSequenceWorld {
         }
         if !wasBusy, step == .press || step == .toggle, recorder.number == recordingsBefore, !pipeline.isBusy, messages.count == messagesBefore {
             throw SequenceViolation(rule: .failureIsExplained, detail: "\(step) started nothing and said nothing")
+        }
+    }
+
+    /// Whether `step` finds what it is about. A step that changes nothing proves nothing.
+    private func acts(_ step: SequenceStep) -> Bool {
+        switch step {
+        case .press, .review: !pipeline.isBusy
+        case .release: pipeline.isRecording || pipeline.recordingRequest != nil
+        case .cancel: pipeline.isBusy
+        case .shift, .cutsOut, .interrupt: recorder.isRecording
+        case .room(let silent): silent != recorder.isSilent
+        case .microphone(let works): works != recorder.works
+        case .leave: desktop.front != nil
+        case .arrive(let place): desktop.front != place
+        case .type: desktop.front.map { desktop.places[$0].showsCaret } == true
+        case .pastes(let arrive): arrive != desktop.pastesArrive
+        case .unload: !pipeline.isBusy && speech.ready.value
+        case .load: speech.loads.count > 0
+        case .speech: speech.decodes.count > 0
+        case .refinement: answers.count > 0
+        case .stubborn(let on): on != speech.stubborn.value
+        case .refines(let on): on == (settings.llm.kind == .none)
+        case .output(let output): output != selectedOutput
+        case .outputs(let work): work != outputsWork.value
+        case .sendsWithShift(let on): on != settings.sendWithShift
+        case .history(let works): works != historyWorks.value
+        case .historySlow(let slow): slow != historyIsSlow
+        case .saveAgain: pipeline.hasUnsavedDictations && !pipeline.isSavingHistory
+        // With one kept recording the oldest is the newest.
+        case .retry(let which), .discard(let which): !pipeline.isBusy && pipeline.recoveries.count > (which == .oldest ? 1 : 0)
+        case .remove: !historyIsSlow && !pipeline.isBusy && !pipeline.isSavingHistory && !pipeline.isFinishingDelivery
+        case .copyLast: pipeline.copyableDictationID != nil
+        case .closeReview: pipeline.reviewOutcome != nil || active.map { recordings[$0]?.isReview == true } == true
+        case .toggle, .wait, .userCopies, .quit: true
+        }
+    }
+
+    private var selectedOutput: SequenceStep.Output {
+        switch pipeline.selectedOutput(profile: profiles.activeProfile).target {
+        case .cursor: .cursor
+        case .copy: .copy
+        case .script: .script
+        case .file: .file
         }
     }
 
@@ -591,15 +703,21 @@ final class PipelineSequenceWorld {
             if pipeline.recordingRequest != nil, !pipeline.isRecording { giveUp("cancelled while starting") }
             pipeline.toggle()
         case .cancel:
-            if pipeline.isSendPending { pipeline.cancelPendingSend(); return }
+            if pipeline.isSendPending { reached.insert(.cancelledSend); pipeline.cancelPendingSend(); return }
             // Only words nobody has recognized yet may go. A retry keeps its audio.
             switch pipeline.state {
+            case .recording: reached.insert(.cancelledRecording)
             case .transcribing: reached.insert(.cancelledRecognizing)
             case .refining: reached.insert(.cancelledRefining)
-            default: break
+            case .inserting where pipeline.deliveryAwaitingClipboard: reached.insert(.cancelledWaiting)
+            default: if pipeline.recordingRequest != nil { reached.insert(.cancelledStarting) }
             }
             switch pipeline.state {
-            case .refining, .inserting: active.map { recordings[$0]?.endedByPerson = true }
+            case .refining, .inserting:
+                if let active {
+                    recordings[active]?.endedByPerson = true
+                    if !pipeline.deliveryCommitted { recordings[active]?.isCancelled = true }
+                }
             default: giveUp("cancelled before its words were known")
             }
             let mayCancel = !(pipeline.state == .inserting && !pipeline.deliveryAwaitingClipboard)
@@ -683,6 +801,12 @@ final class PipelineSequenceWorld {
             pipeline.retranscribe { SequenceWords.samples(number, seconds: 2, silent: false) }
             active = number
         case .closeReview:
+            // The sheet had to say something before the person closed it, even when an earlier
+            // dictation is still being saved and `check` therefore waits.
+            for number in unexplained where recordings[number]?.isReview == true {
+                try checkExplained(number, saved: nil)
+                recordings[number]?.endedByPerson = true
+            }
             if let active, recordings[active]?.isReview == true { recordings[active]?.endedByPerson = true }
             pipeline.dismissReview()
         }
@@ -715,13 +839,7 @@ final class PipelineSequenceWorld {
     private func noteStart() {
         guard recorder.number > 0, recordings[recorder.number] == nil else { return }
         if let active { unexplained.append(active) }
-        let output: SequenceStep.Output = switch pipeline.selectedOutput(profile: profiles.activeProfile).target {
-        case .cursor: .cursor
-        case .copy: .copy
-        case .script: .script
-        case .file: .file
-        }
-        recordings[recorder.number] = Recording(firstMessage: messages.count, output: output)
+        recordings[recorder.number] = Recording(firstMessage: messages.count, output: selectedOutput)
         active = recorder.number
     }
 
@@ -740,6 +858,7 @@ final class PipelineSequenceWorld {
         guard let number = SequenceWords.number(kept.samples) else { return }
         recordings[number]?.isRetry = true
         recordings[number]?.endedByPerson = false
+        recordings[number]?.isCancelled = false
         recordings[number]?.firstMessage = messages.count
         active = number
     }
@@ -908,9 +1027,24 @@ final class PipelineSequenceWorld {
             try require(names.isEmpty, .leavesNothingBehind, "Idle, but still holds: \(names.joined(separator: ", "))")
         }
 
-        // The person's copy, or words they were told to paste.
-        if !numbers(in: clipboard).isEmpty { return }
-        try require(clipboard == desktop.userCopy, .clipboardReturns, "The clipboard holds “\(clipboard)”")
+        // The person's copy, or words they were told to paste. While a paste is under way or
+        // waits to be undone, its text is there too.
+        let copied = numbers(in: clipboard)
+        if copied.isEmpty { try require(clipboard == desktop.userCopy, .clipboardReturns, "The clipboard holds “\(clipboard)”") }
+        guard !pipeline.isBusy, !pipeline.isFinishingDelivery, !pipeline.inserter.hasPendingClipboardRestoration else { return }
+        for number in copied where recordings[number]?.isCopiedByPerson == false {
+            try require(mayStayOnClipboard(number), .clipboardReturns, "Recording \(number) is still on the clipboard")
+        }
+    }
+
+    /// Copy Only, and a paste that failed or that nobody can confirm, leave their text to paste.
+    /// App 2 cannot confirm a paste either, but Glyvox knows that and undoes it.
+    private func mayStayOnClipboard(_ number: Int) -> Bool {
+        guard let recording = recordings[number], !recording.isCancelled else { return false }
+        let marker = SequenceWords.marker(number)
+        let isDelivered = desktop.pasted.contains { $0.text.contains(marker) && desktop.places[$0.place].showsCaret }
+            || desktop.posted.contains { $0.text.contains(marker) && $0.place == 2 }
+        return recording.output == .copy || recording.output == .cursor && !isDelivered
     }
 
     private func noteSituations(saved rows: [DictationRecord], unsaved: Set<Int>, clipboard: String) {
@@ -1008,38 +1142,49 @@ final class PipelineSequenceWorld {
         try result?.get()
     }
 
-    /// Quits in the middle of whatever is going on. The app offers to stay while audio is kept, so
-    /// what counts here is that every known word is saved and that quitting ends.
-    private func quit() async throws {
+    /// Quits in the middle of whatever is going on, as `AppDelegate` does: what is delivered is
+    /// saved first, then the person confirms that the rest may go. Every word already known at that
+    /// moment is in History when the process ends, with nothing left to happen by luck (AD-327).
+    /// Audio kept for retry goes too, which the app says before it asks. While History refuses, the
+    /// app says that as well; here the person then stays until it works.
+    func quit(savesFirst: Bool = true) async throws {
         historyWorks.value = true
         historyIsSlow = false
         saves.answersAlways(())
-        var isUnsaved = false
-        try await bounded("Quitting") {
-            // The app looks again after waiting (`QuitReview`) and asks before it quits during a
-            // delivery. Here the person then lets that delivery finish.
-            repeat {
-                while self.pipeline.deliveryCommitted { try await Task.sleep(for: .microseconds(300)) }
-                await self.pipeline.finishDeliveryForQuit()
-            } while self.pipeline.deliveryCommitted || self.pipeline.hasPendingDelivery
-            isUnsaved = self.pipeline.hasUnsavedDictations
+        if savesFirst, pipeline.hasPendingDelivery || pipeline.hasUnsavedDictations {
+            try await bounded("Saving before quitting") { await self.pipeline.finishDeliveryForQuit() }
         }
-        hasQuit = true
-        reached.insert(.quit)
-        if isUnsaved { throw SequenceViolation(rule: .wordsSurvive, detail: "Quit with unsaved words although History works") }
-        // The process ends here: work in progress stops, and nobody can say anything any more.
         noteStart()
-        if let active {
-            recordings[active]?.givenUp = "the app quit while it was being made"
-            recordings[active]?.endedByPerson = true
+        let stage: Situation = switch pipeline.state {
+        case .recording: .quitRecording
+        case .preparingModel, .transcribing: .quitRecognizing
+        case .refining: .quitRefining
+        case .inserting: .quitDelivering
+        case .idle, .failed, .notice: pipeline.recordingRequest == nil ? .quitIdle : .quitStarting
         }
-        pipeline.cancel()
+        reached.insert(stage)
+        let knowsWords = stage == .quitRefining || stage == .quitDelivering
+        let ended = stage == .quitIdle ? nil : active
+        if let ended {
+            recordings[ended]?.endedByPerson = true
+            if knowsWords { recordings[ended]?.isCancelled = !pipeline.deliveryCommitted }
+            else if recordings[ended]?.isRetry == false { recordings[ended]?.givenUp = "the app quit before its words were known" }
+        }
+        pipeline.beginQuitting()
+        try await bounded("Quitting") { await self.pipeline.finishDeliveryForQuit() }
+        hasQuit = true
         unexplained = []
+        if pipeline.hasUnsavedDictations { throw SequenceViolation(rule: .wordsSurvive, detail: "Quit with unsaved words although History works") }
+        if pipeline.isBusy || pipeline.hasPendingDelivery { throw SequenceViolation(rule: .workEnds, detail: "Quit while still at work: \(pipeline.state)") }
+        if knowsWords, let ended, recordings[ended]?.isRetry == false, recordings[ended]?.isReview == false, try savedNumbers()[ended] == nil {
+            throw SequenceViolation(rule: .wordsSurvive, detail: "Recording \(ended) was understood, and quitting lost it")
+        }
     }
 
     /// Lets everything finish the ordinary way, then quits.
     func finish() async throws {
         guard !hasQuit else { return }
+        isFinishing = true
         try await run(.history(works: true))
         try await run(.historySlow(false))
         try await run(.stubborn(false))
@@ -1054,6 +1199,7 @@ final class PipelineSequenceWorld {
         if pipeline.isBusy { throw SequenceViolation(rule: .workEnds, detail: "Never finished: \(pipeline.state)") }
         try await run(.wait(30))
         if pipeline.state != .idle { throw SequenceViolation(rule: .workEnds, detail: "A notice never went away: \(pipeline.state)") }
+        if pipeline.inserter.hasPendingClipboardRestoration { throw SequenceViolation(rule: .clipboardReturns, detail: "The clipboard was never given back") }
         try await bounded("Quitting") { await self.pipeline.finishDeliveryForQuit() }
         try check()
         if pipeline.hasUnsavedDictations { throw SequenceViolation(rule: .wordsSurvive, detail: "Quit with unsaved words although History works") }
