@@ -2438,7 +2438,10 @@ every step that the words are kept, pasted at most once and explained when they 
 change to `DictationPipeline` or `TextInserter` runs it with `GLYVOX_LONG_TESTS=1`; keep the
 shortest sequence of each fault as a fixed test. The first release while the destination is still
 being found ends the recording, whatever is pressed after it, except a cancel. A failure that saving
-explains after a newer dictation began waits in `unsaidNotices` until nothing is recorded or shown.
+explains after a newer dictation began waits in `unsaidNotices` until the newer one has said its own
+and that message has been read. It starts with the time History shows and never points to Copy Last
+Dictation, which holds the newer text. A command reports only its own session's failure
+(`lastFailure`), never `lastIssue`.
 Keep failed speech audio in memory for explicit retry or discard, and warn before
 quitting with recoverable audio or unsaved changes. A kept recording never blocks
 new dictation: keep at most `DictationPipeline.maximumPendingRecordings` (3)
