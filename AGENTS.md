@@ -1168,9 +1168,11 @@ and Local releases below.
   repeats 408, 429, 5xx and lost connections within the operation's deadline, honours
   `Retry-After` and keeps checks under 60 a minute. Never repeat an upload or job creation.
 - A provider that returns an ID for uploaded speech gets a `CloudCopy.Kind` (AD-324): list the copy in
-  `CloudCopies` as soon as its ID is known and delete it through `CloudSpeechResources.delete`, so a
-  crash, a lost connection or a running job only delays the deletion. The list holds no text, audio,
-  address or key. Check a provider's retention in its documentation before changing `daysKept`.
+  `CloudCopies` as soon as its ID is known and end every path through `CloudSpeechResources.release`
+  (AD-325), which hands it to the list instead of waiting; only without a list on disk does the
+  deletion come first. A crash, a lost connection or a running job only delays the deletion. The list
+  holds no text, audio, address or key. Check a provider's retention in its documentation before
+  changing `daysKept`.
 - Apple Intelligence refinement uses Foundation Models on macOS 26+ with a fresh
   on-device session per dictation. Check system availability before recording;
   never read a key or contact an endpoint for it. Keep the shared prompts and
