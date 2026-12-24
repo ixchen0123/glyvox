@@ -39,7 +39,7 @@ struct AccessibilityPermissionHelp: View {
                         }.buttonStyle(.link)
                     }
                     .appFont(.body)
-                    .padding(12)
+                    .padding(Theme.cardPadding)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background {
                         SoftRaisedSurface(shape: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous), elevation: .card)
@@ -73,6 +73,9 @@ struct AccessibilityPermissionHelp: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            // Room for the card's light and shade, which the scroll view would clip at its edges.
+            .contentMargins(.horizontal, Theme.controlSpacing, for: .scrollContent)
+            .padding(.horizontal, -Theme.controlSpacing)
 
             HStack {
                 Button(copied ? "Copied" : "Copy Diagnostics") {
@@ -99,7 +102,7 @@ struct AccessibilityPermissionHelp: View {
         }
         .padding(24)
         .frame(width: 620, height: 680)
-        .background { PageSurface(fallback: Color(nsColor: .windowBackgroundColor)) }
+        .background { PageSurface() }
         .onAppear { container.permissions.refresh() }
     }
 }

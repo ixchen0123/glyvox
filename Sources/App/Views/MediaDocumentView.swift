@@ -296,7 +296,7 @@ struct MediaDocumentEditor: View {
                 .padding(.top, Theme.controlSpacing)
         }
         .frame(width: 680, height: RenderMode.value("HEIGHT").flatMap(Double.init) ?? 580)
-        .background { PageSurface(fallback: Theme.islandBackground) }
+        .background { PageSurface() }
         .interactiveDismissDisabled(dirty)
         .onChange(of: document.title) { _, _ in otherChanges = true }
         .onChange(of: container.pipeline.isBusy) { _, busy in if busy { playback.stop() } }
@@ -355,7 +355,7 @@ struct MediaDocumentEditor: View {
         VStack(alignment: .leading, spacing: Theme.controlSpacing) {
             HStack(alignment: .top, spacing: Theme.controlSpacing) {
                 VStack(alignment: .leading, spacing: 3) {
-                    TextField("Title", text: $document.title)
+                    TextField(quiet: "Title", text: $document.title)
                         .appFont(.title).textFieldStyle(.plain)
                         .focused($titleFocused).onSubmit { titleFocused = false }
                         .disabled(!editable).help("Rename transcript")
@@ -404,7 +404,7 @@ struct MediaDocumentEditor: View {
                         SettingRow(title: Self.speakerLabel(id)) {
                             HStack(spacing: 8) {
                                 // One name per speaker ID renames every passage assigned to it.
-                                TextField("Name", text: Binding(get: { document.speakerNames[id] ?? "" }, set: { document.setSpeakerName($0, for: id); otherChanges = true }))
+                                TextField(quiet: "Name", text: Binding(get: { document.speakerNames[id] ?? "" }, set: { document.setSpeakerName($0, for: id); otherChanges = true }))
                                     .softField().frame(width: Theme.fieldWidth).disabled(!editable)
                                     .accessibilityLabel(Text(Self.speakerNameLabel(id)))
                                 recentNamesMenu(for: id)
@@ -529,7 +529,8 @@ struct MediaDocumentEditor: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .naturalAlignment(for: turn.originalText)
             } else {
-                TextField("Transcript", text: Binding(get: { document.turns[index].text }, set: { document.turns[index].editedText = $0; otherChanges = true }), axis: .vertical)
+                TextField(text: Binding(get: { document.turns[index].text }, set: { document.turns[index].editedText = $0; otherChanges = true }),
+                          prompt: .quietPrompt("Transcript"), axis: .vertical) { Text("Transcript") }
                     .appFont(.body).textFieldStyle(.plain).disabled(!editable)
                     .accessibilityLabel(document.configuration.dictation == nil ? Text("Transcript at \(HistoryRecordingControls.time(turn.start))") : Text("Transcript"))
             }

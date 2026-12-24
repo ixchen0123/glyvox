@@ -83,7 +83,7 @@ private struct ContentIsland: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: Theme.islandRadius, style: .continuous)
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background { PageSurface(fallback: Theme.islandBackground) }
+            .background { PageSurface() }
             .clipShape(shape)
             .overlay {
                 shape.strokeBorder(Color.primary.opacity(contrast == .increased ? 0.35 : scheme == .dark ? 0.08 : 0.06),
@@ -354,7 +354,7 @@ struct SettingsNumberStepper: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            TextField(title, text: Binding(get: { draft.text }, set: { draft.type($0) }))
+            TextField(quiet: .verbatim(title), text: Binding(get: { draft.text }, set: { draft.type($0) }))
                 .multilineTextAlignment(.trailing)
                 .focused($isEditing)
                 .softField(focused: isEditing)
@@ -836,7 +836,7 @@ private struct PageHeaderBackdrop: View {
     var body: some View {
         Group {
             if reduceTransparency {
-                PageSurface(fallback: Theme.islandBackground)
+                PageSurface()
             } else {
                 ProgressiveHeaderBlur(maximumRadius: Theme.pageHeaderBlurRadius)
             }
@@ -874,25 +874,40 @@ struct SegmentMeter: View {
     }
 }
 
-/// Toolbar-style search field.
-struct SearchField: View {
-    @Environment(\.usesFlatSurfaces) private var flatSurfaces
-    @Binding var text: String
-    var placeholder: LocalizedStringResource = "Search"
+/// What every search field shares: a recessed track, unlike the raised fields that hold a
+/// setting, and an accent edge while editing.
+struct SearchFieldFrame<Content: View>: View {
+    let width: CGFloat
+    let focused: Bool
+    @ViewBuilder var content: Content
+
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            TextField(String(localized: placeholder), text: $text).textFieldStyle(.plain).appFont(.body)
-                .accessibilityLabel(Text(placeholder))
+            content
         }
         .padding(.horizontal, 9)
-        .frame(height: SoftControl.height)
-        .background {
-            if flatSurfaces { SoftInsetTrack(shape: SoftControl.shape) }
-            else { SoftRaisedSurface(shape: SoftControl.shape) }
+        .frame(width: width, height: SoftControl.height)
+        .background { SoftInsetTrack(shape: SoftControl.shape) }
+        .overlay {
+            SoftControl.shape.strokeBorder(focused ? Color.accentColor.opacity(0.65) : .clear, lineWidth: 1.5)
+                .allowsHitTesting(false).accessibilityHidden(true)
         }
-        .frame(width: 220)
+    }
+}
+
+/// Toolbar-style search field.
+struct SearchField: View {
+    @FocusState private var focused: Bool
+    @Binding var text: String
+    var placeholder: LocalizedStringResource = "Search"
+    var body: some View {
+        SearchFieldFrame(width: 220, focused: focused) {
+            TextField(quiet: placeholder, text: $text).textFieldStyle(.plain).appFont(.body)
+                .focused($focused)
+                .accessibilityLabel(Text(placeholder))
+        }
     }
 }
 
@@ -1012,6 +1027,7 @@ private struct SettingsDisclosure: View {
 /// a 28 pt heading row, and content that brings its own 32 pt rows.
 struct OverlayPanel<Content: View>: View {
     @Environment(\.usesFlatSurfaces) private var flatSurfaces
+    @Environment(\.colorSchemeContrast) private var contrast
     @FocusState private var closeFocused: Bool
     let title: LocalizedStringResource
     var width: CGFloat
@@ -1054,8 +1070,9 @@ struct OverlayPanel<Content: View>: View {
             if flatSurfaces {
                 FlatSurface(shape: shape, role: .control)
             } else {
-                shape.fill(Color(nsColor: .windowBackgroundColor))
-                    .overlay(shape.strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.5))
+                // The panel covers cards of nearly its own tone, so its edge has to show on every side.
+                shape.fill(Theme.islandBackground)
+                    .overlay(shape.strokeBorder(Color.primary.opacity(contrast == .increased ? 0.35 : 0.16), lineWidth: 1))
             }
         }
         .background {

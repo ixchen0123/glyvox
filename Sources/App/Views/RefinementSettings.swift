@@ -112,7 +112,7 @@ struct RefinementSettings: View {
         }
         RowDivider()
         SettingRow(title: "Base URL") {
-            TextField("Base URL", text: $settings.llm.baseURL).softField()
+            TextField(quiet: "Base URL", text: $settings.llm.baseURL).softField()
                 .accessibilityLabel("Base URL")
                 .labelsHidden().frame(width: Theme.fieldWidth)
         }
@@ -266,7 +266,7 @@ struct APIKeyField: View {
         @Bindable var editor = editor
         VStack(alignment: .trailing, spacing: Theme.controlSpacing) {
             HStack(spacing: 8) {
-                SecureField("Enter API key", text: $editor.value)
+                SecureField(quiet: "Enter API key", text: $editor.value)
                     .softField().fieldWidth().disabled(editor.isBusy)
                     .accessibilityLabel("API key")
                 Button("Save") {
@@ -370,7 +370,7 @@ struct RefinementModelRow: View {
             SettingRow(title: "Model", detail: modelDetail) {
                 HStack(spacing: 6) {
                     if models.isEmpty || customModel {
-                        TextField(tool == nil ? String(localized: "Model ID or alias") : String(localized: "Empty uses the default"),
+                        TextField(quiet: tool == nil ? LocalizedStringResource("Model ID or alias") : LocalizedStringResource("Empty uses the default"),
                                   text: $settings.llm.model)
                             .softField().fieldWidth()
                             .accessibilityLabel("Model ID or alias")

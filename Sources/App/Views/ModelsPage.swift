@@ -432,7 +432,7 @@ struct ModelsPage: View {
                     }
                     RowDivider()
                     SettingRow(title: "Base URL") {
-                        TextField("Base URL", text: $settings.asr.baseURL).softField()
+                        TextField(quiet: "Base URL", text: $settings.asr.baseURL).softField()
                             .labelsHidden().frame(width: Theme.fieldWidth)
                             .accessibilityLabel("Base URL")
                     }

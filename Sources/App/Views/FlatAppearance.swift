@@ -24,15 +24,14 @@ extension AppSettings {
     }
 }
 
-/// Sheets with their own backdrop must follow the page as well as its controls.
-/// A transparent fallback leaves system-provided sheet materials intact.
+/// The backdrop of the page, its sheets and its panels. Each one names it, so none is left
+/// on a system color that matches neither style.
 struct PageSurface: View {
-    var fallback: Color = .clear
     @Environment(\.usesFlatSurfaces) private var flat
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        (flat ? FlatPalette(scheme).page : fallback)
+        (flat ? FlatPalette(scheme).page : Theme.islandBackground)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

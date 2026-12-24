@@ -53,7 +53,7 @@ struct PermissionGuideView: View {
         .padding(Theme.cardPadding)
         .frame(width: PermissionGuide.panelWidth, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
-        .background { PageSurface(fallback: Theme.islandBackground).clipShape(shape) }
+        .background { PageSurface().clipShape(shape) }
         .overlay { shape.strokeBorder(Color.primary.opacity(0.1), lineWidth: 1) }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { guide.contentHeight = $0 }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

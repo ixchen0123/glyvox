@@ -146,6 +146,26 @@ enum SoftControl {
 
 // MARK: Fields
 
+extension Text {
+    /// What an empty field asks for, in the secondary color. Left to SwiftUI, renders drew it
+    /// almost as dark as typed text, so an empty field looked filled in.
+    static func quietPrompt(_ title: LocalizedStringResource) -> Text {
+        Text(title).foregroundStyle(.secondary)
+    }
+}
+
+extension TextField where Label == Text {
+    init(quiet title: LocalizedStringResource, text: Binding<String>) {
+        self.init(text: text, prompt: .quietPrompt(title)) { Text(title) }
+    }
+}
+
+extension SecureField where Label == Text {
+    init(quiet title: LocalizedStringResource, text: Binding<String>) {
+        self.init(text: text, prompt: .quietPrompt(title)) { Text(title) }
+    }
+}
+
 private struct SoftFieldChrome: ViewModifier {
     let focused: Bool
 
@@ -426,6 +446,7 @@ struct UndimmedButtonStyle: ButtonStyle {
 /// a plain button against a card, especially in dark mode.
 struct SoftThumb: View {
     @Environment(\.usesFlatSurfaces) private var flatSurfaces
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if flatSurfaces {
@@ -434,7 +455,9 @@ struct SoftThumb: View {
                 .accessibilityHidden(true)
                 .allowsHitTesting(false)
         } else {
-            SoftRaisedSurface(shape: Circle())
+            // On a dark card, a knob in the usual control tone all but disappears when off or
+            // disabled. This one keeps 3:1 against the blue track as well as the empty one.
+            SoftRaisedSurface(shape: Circle(), tint: scheme == .dark ? Color(white: 0.8) : nil)
         }
     }
 }

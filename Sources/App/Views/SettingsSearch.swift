@@ -196,11 +196,8 @@ struct SettingsSearchField: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 12)).foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            TextField("Search settings", text: $search.query)
+        SearchFieldFrame(width: 270, focused: focused) {
+            TextField(quiet: "Search settings", text: $search.query)
                 .textFieldStyle(.plain)
                 .appFont(.body)
                 .focused($focused)
@@ -237,10 +234,6 @@ struct SettingsSearchField: View {
                 .accessibilityIdentifier("settings.search.clear")
             }
         }
-        .padding(.horizontal, 9)
-        .frame(width: 270, height: SoftControl.height)
-        .background { SoftInsetTrack(shape: SoftControl.shape) }
-        .overlay { SoftControl.shape.strokeBorder(focused ? Color.accentColor.opacity(0.65) : .clear, lineWidth: 1.5).allowsHitTesting(false).accessibilityHidden(true) }
         .background {
             Button("Find Setting") { focused = true }
                 .keyboardShortcut("f", modifiers: .command)

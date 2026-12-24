@@ -346,6 +346,10 @@ bars. `EdgeBand` draws its fine even edges. With no shadow to separate them, the
 microphone picker takes the control tone and edge, and the review panel and permission
 guide keep an outline. Keep native system controls and the two style samples in their own material.
 
+Every page, sheet and panel names its backdrop with `PageSurface`, in both styles;
+never leave one on a system window color. In Neumorphism `OverlayPanel` uses the same
+page tone with a 1-point edge, since it covers cards of nearly that tone.
+
 The floating recording panel follows the style even while visible. Flat uses
 a dark plate, a fine outline and a solid meter well without a panel shadow.
 Glass and Frost retain their transparency choices with flat fills. Preserve the
@@ -356,11 +360,14 @@ In Neumorphism, Home's top-left lighting extends across the window. Every page c
 with the hero's highlight and shade at full strength and the sidebar microphone
 button's reach (radius 4, offset 2); buttons, text fields and editors, menu pickers,
 segmented controls, switches, sliders and stepper buttons are raised at radius 3,
-offset 1.5 (`SoftElevation` and `SoftRaisedSurface` in `SoftControls.swift`). The
+offset 1.5 (`SoftElevation` and `SoftRaisedSurface` in `SoftControls.swift`). Search
+fields are recessed instead, in both styles (`SearchFieldFrame`). The
 light falls at 45 degrees, so every raised surface offsets its highlight and its
 shade by the same distance on both axes in opposite directions. Pressed buttons sink into an inset well; segmented controls,
 switches and sliders sit in inset tracks; a switch's on state fills its track with
-the system accent; editing fields show an accent ring. Buttons, menu buttons,
+the system accent; editing fields show an accent ring. In dark mode switch and slider
+knobs (`SoftThumb`) are one light gray, white level 0.8, so they stay visible when on,
+off or disabled. Buttons, menu buttons,
 pickers, segmented tracks, search fields and text inputs share one shape,
 `SoftControl.shape`: 8-point continuous corners, never a capsule or circle.
 Segmented thumbs sit concentric 2 points inside their track; only switch and
@@ -793,6 +800,9 @@ delivery. Practice skips refinement and pastes at the cursor without changing th
 saved refinement and output settings.
 
 ### Text fields and sheets
+
+An empty field's prompt is in the secondary color: create fields with
+`TextField(quiet:text:)` or `SecureField(quiet:text:)`.
 
 Pointer clicks clear stale control focus before the new target handles the click.
 Clicks inside the active text editor preserve its selection and composition.

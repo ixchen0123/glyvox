@@ -128,7 +128,7 @@ enum NativeUIVerification {
         let window = show(MainWindowView().environment(container), width: Theme.windowWidth, height: 640)
         defer { close(window) }
         func textFields(in view: NSView) -> [NSTextField] { [view as? NSTextField].compactMap(\.self) + view.subviews.flatMap(textFields) }
-        guard let field = window.contentView.map(textFields)?.first(where: { $0.placeholderString == String(localized: "Word or misheard phrase") }) else {
+        guard let field = window.contentView.map(textFields)?.first(where: { ($0.placeholderAttributedString?.string ?? $0.placeholderString) == String(localized: "Word or misheard phrase") }) else {
             preconditionFailure("Vocabulary has no field for a word")
         }
         window.makeFirstResponder(field)

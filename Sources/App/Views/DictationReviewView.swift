@@ -304,7 +304,7 @@ struct DictationReviewView: View {
         .fixedSize(horizontal: false, vertical: true)
         .background {
             ReviewKeys(session: session)
-            PageSurface(fallback: Theme.islandBackground)
+            PageSurface()
         }
         .clipShape(shape)
         .overlay {

@@ -45,7 +45,7 @@ struct MeetingSheet: View {
                     .accessibilityIdentifier("meeting.start")
             }
         }.padding(Theme.pagePadding).frame(width: 480)
-        .background { PageSurface(fallback: Theme.islandBackground) }
+        .background { PageSurface() }
             .onAppear { if let meeting = container.meeting { selection.provider = meeting.sourceProvider } }
     }
 }
