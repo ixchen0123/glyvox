@@ -908,7 +908,10 @@ and Local releases below.
   freeze its phase and energy during delivery fade. Reduce Motion stops rotation and travelling
   waves while retaining a static level response. Settings previews use
   synthetic input for every visible style, including the Classic waveform, and
-  pause in renders, inactive scenes and Reduce Motion. Keep specimens at the same
+  pause in renders, inactive scenes and Reduce Motion. Decide
+  "inactive" with `appearsActive`, not `scenePhase` alone: macOS keeps the scene of every
+  open window active, even behind other apps (AD-304; `scripts/measure-idle.py` measures
+  what idle windows cost). Keep specimens at the same
   0.78 scale (1.2 times the former spatial specimen), in 115.2-by-72-point preview
   faces, with three columns below the setting title. Theme previews retain their size.
   Recording window, Live text style and Text animation share `ChoiceGrid` (AD-180):
