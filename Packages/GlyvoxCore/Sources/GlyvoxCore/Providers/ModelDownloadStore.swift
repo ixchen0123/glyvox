@@ -24,6 +24,8 @@ public final class ModelDownloadStore {
     public private(set) var jobs: [String: Job] = [:]
     /// Failures of this session that no page has shown yet, by engine ID.
     public private(set) var unseenFailures: Set<String> = []
+    /// Runs after every finished download, whoever asked for it.
+    @ObservationIgnored public var onInstalled: (ASRConfig) -> Void = { _ in }
     @ObservationIgnored private var tasks: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var rates: [String: DownloadRate] = [:]
     @ObservationIgnored private let now: @Sendable () -> Double
@@ -101,6 +103,7 @@ public final class ModelDownloadStore {
                 try Task.checkCancellation()
                 guard installed(config) else { throw ModelDownloader.DownloadError.incomplete }
                 jobs[id] = Job(progress: nil, token: token)
+                onInstalled(config)
                 onComplete()
             } catch {
                 let cancelled = Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled

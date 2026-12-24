@@ -63,7 +63,7 @@ public actor CohereTranscriber: Transcriber {
         if let model { return model }
         if loading == nil {
             let modelId = self.modelId
-            guard LocalModels.hasCohere(modelId) else { throw TranscriberError.modelNotDownloaded }
+            guard LocalModels.isInstalled(ASRConfig(kind: .cohere, cohereModel: modelId)) else { throw TranscriberError.modelNotDownloaded }
             loading = Task { try await CohereTranscribeModel.fromPretrained(modelId, cacheDir: LocalModels.cohereFolder(for: modelId), offlineMode: true) }
         }
         do {

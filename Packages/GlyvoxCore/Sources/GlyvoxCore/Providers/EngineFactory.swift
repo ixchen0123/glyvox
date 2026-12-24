@@ -19,6 +19,8 @@ public actor EngineFactory {
     private var idleTask: Task<Void, Never>?
     private let modelLoadTimeout: TimeInterval
     private var retiringLoads: [String: Task<Void, Never>] = [:]
+    /// Requests for a model whose stopped load has not returned yet.
+    private var retirementWaiters: [String: Int] = [:]
     private let transcriberBuilder: (@Sendable (ASRConfig) -> any Transcriber)?
     private let refinerBuilder: (@Sendable (LLMConfig) -> (any Refiner)?)?
     private let credentialReader: @Sendable (String) throws -> String?
@@ -26,6 +28,8 @@ public actor EngineFactory {
     let cloudCopies: CloudCopies?
     private let streamingConnector: StreamingConnector
     private let now: @Sendable () -> Date
+    /// Ends the wait for a model load. Tests move their own clock.
+    private let sleep: @Sendable (TimeInterval) async throws -> Void
     /// Active dictation sessions keep their speech engine resident. Each pin
     /// has a hard deadline so a leaked session cannot hold a model forever.
     private var sessionPins: [UUID: (engineID: String, expiresAt: Date)] = [:]
@@ -39,7 +43,9 @@ public actor EngineFactory {
                 transcriberBuilder: (@Sendable (ASRConfig) -> any Transcriber)? = nil,
                 refinerBuilder: (@Sendable (LLMConfig) -> (any Refiner)?)? = nil,
                 streamingConnector: @escaping StreamingConnector = CloudLiveTranscript.urlSessionConnector,
-                now: @escaping @Sendable () -> Date = { Date() }) {
+                now: @escaping @Sendable () -> Date = { Date() },
+                sleep: @escaping @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }) {
+        self.sleep = sleep
         self.streamingConnector = streamingConnector
         self.transcriberBuilder = transcriberBuilder
         self.refinerBuilder = refinerBuilder
@@ -148,6 +154,7 @@ public actor EngineFactory {
         // Exact digital silence contains no speech; do not let generative models invent a segment.
         // Quiet nonzero audio still reaches the recognizer.
         guard samples.contains(where: { $0 != 0 }) else { return [] }
+        try await waitForRetirement(of: config.engineID)
         return try await serialize {
             // Media setup owns explicit installation, including Apple's language assets.
             if config.kind == .apple, !(await self.transcriber(for: config).isReady()) {
@@ -259,7 +266,41 @@ public actor EngineFactory {
     /// Loads the engine for `config`, reports progress on `status`, and
     /// unloads every other cached engine so only one model sits in memory.
     public func prepare(_ config: ASRConfig) async throws {
+        if try await waitForRetirement(of: config.engineID) {
+            // A dictation with another model began meanwhile. Loading this one would take that
+            // model out of memory; this one loads when it is needed.
+            let pinned = activePinnedEngineIDs()
+            guard pinned.isEmpty || pinned.contains(config.engineID) else { throw CancellationError() }
+        }
         _ = try await serialize { try await self.prepareExclusive(config) }
+    }
+
+    /// A load that was cancelled or took too long can still run in native code. The same model
+    /// waits for it here, outside the lease, so other models stay selectable, and then loads
+    /// afresh: choosing A, B and A again must not end in a failure (AD-323).
+    @discardableResult
+    private func waitForRetirement(of id: String) async throws -> Bool {
+        guard retiringLoads[id] != nil else { return false }
+        retirementWaiters[id, default: 0] += 1
+        // Only while it still stops: `finishRetiringLoad` ends both in one step, so a request that
+        // wakes late never covers the state of the next load.
+        await MainActor.run { if status.isRetiring(id) { status.set(id, .loading) } }
+        var failure: (any Error)?
+        do {
+            try await OperationDeadline.run(seconds: modelLoadTimeout, sleep: sleep) {
+                while let retiring = await self.retiringLoads[id] { await retiring.value }
+            }
+        } catch {
+            failure = Task.isCancelled || error is CancellationError ? CancellationError() : TranscriberError.modelLoadStillStopping
+        }
+        let left = (retirementWaiters[id] ?? 1) - 1
+        retirementWaiters[id] = left > 0 ? left : nil
+        guard let failure else { return true }
+        if left <= 0 {
+            let state: EngineLoadState = failure is CancellationError ? .notLoaded : .failed(failure.localizedDescription)
+            await MainActor.run { if status.isRetiring(id) { status.set(id, state) } }
+        }
+        throw failure
     }
 
     /// Loading, inference and unloading share a lease. Actor isolation alone is
@@ -271,6 +312,7 @@ public actor EngineFactory {
         var resolvedHints = hints
         resolvedHints.language = language.language
         let effectiveHints = resolvedHints
+        try await waitForRetirement(of: config.engineID)
         return try await serialize {
             let engine = try await self.prepareExclusive(config, onPreparing: onPreparing)
             let prepared = ProcessInfo.processInfo.systemUptime
@@ -405,7 +447,7 @@ public actor EngineFactory {
             }
         }
         do {
-            try await OperationDeadline.run(seconds: modelLoadTimeout) {
+            try await OperationDeadline.run(seconds: modelLoadTimeout, sleep: sleep) {
                 try await withTaskCancellationHandler {
                     try await preparation.value
                 } onCancel: { preparation.cancel() }
@@ -440,7 +482,15 @@ public actor EngineFactory {
 
     private func finishRetiringLoad(_ engineID: String) async {
         retiringLoads[engineID] = nil
-        await MainActor.run { status.setRetiring(engineID, false) }
+        await MainActor.run {
+            status.setRetiring(engineID, false)
+            // Requests that waited start afresh, and the reason to refuse others is gone, so
+            // neither may stay on Home and Models.
+            let state = status.state(for: engineID)
+            if state == .loading || state == .failed(TranscriberError.modelLoadStillStopping.localizedDescription) {
+                status.set(engineID, .notLoaded)
+            }
+        }
     }
 
     public func markUsed(_ engineID: String) async {
@@ -454,6 +504,11 @@ public actor EngineFactory {
         // outside the lease, so it cannot block an unrelated model selection.
         let pending = Array(retiringLoads.values)
         for task in pending { await task.value }
+    }
+
+    /// Frees one model, before its files are deleted.
+    public func unload(_ engineID: String) async {
+        _ = try? await serialize { if let engine = await self.local[engineID] { await self.unload(engine) } }
     }
 
     private func unloadAllExclusive(except keep: String? = nil) async {
@@ -484,7 +539,9 @@ public actor EngineFactory {
 
     /// One idle pass; the watch calls it every 30 seconds. Internal for tests.
     func unloadIdle() async {
-        guard idleUnloadMinutes > 0 else { return }
+        // A pass during any work would only cancel the live text being decoded (AD-323). A model
+        // in use is not idle, and another pass follows in 30 seconds.
+        guard idleUnloadMinutes > 0, leaseOperations == 0 else { return }
         _ = try? await serialize { await self.unloadIdleExclusive() }
     }
 

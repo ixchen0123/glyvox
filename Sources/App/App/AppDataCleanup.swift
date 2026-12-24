@@ -97,7 +97,8 @@ extension AppContainer {
             // A batch never blocks a cleanup: it stops at its last checkpoint
             // before anything looks for work in progress or removes staging files.
             await self.mediaQueue?.beginDataMaintenance()
-            guard !self.downloads.isBusy, (!self.pipeline.isBusy || self.pipeline.isMaintainingData), !self.pipeline.isSavingHistory, !self.pipeline.isFinishingDelivery else { throw CleanupError.busy }
+            let isDownloading = await self.modelDownloader.isBusy
+            guard !isDownloading, !self.downloads.isBusy, (!self.pipeline.isBusy || self.pipeline.isMaintainingData), !self.pipeline.isSavingHistory, !self.pipeline.isFinishingDelivery else { throw CleanupError.busy }
             if !self.isolatedData {
                 let siblings = NSWorkspace.shared.runningApplications.filter {
                     $0.processIdentifier != ProcessInfo.processInfo.processIdentifier &&

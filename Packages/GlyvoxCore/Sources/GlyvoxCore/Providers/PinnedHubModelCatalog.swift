@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// An immutable Hugging Face revision with every file's size and SHA-256, for
 /// models the app downloads file by file. Qwen3-ASR and WhisperKit come from the bundled
@@ -37,9 +38,18 @@ public struct PinnedHubArtifact: Codable, Sendable, Identifiable, Equatable {
             guard destination.standardizedFileURL.resolvingSymlinksInPath().path.hasPrefix(root) else {
                 throw ModelDownloader.DownloadError.unsafePath(file.path)
             }
-            return .init(url: url(for: file), destination: destination, size: file.bytes, sha256: file.sha256)
+            let transfer = ModelDownloadTransfer.File(url: url(for: file), destination: destination, size: file.bytes, sha256: file.sha256)
+            #if DEBUG
+            if let replace = Self.testFile.withLock({ $0 }) { return replace(transfer) }
+            #endif
+            return transfer
         }
     }
+
+    #if DEBUG
+    /// Tests give every pinned file a few bytes instead of gigabytes.
+    static let testFile = Mutex<(@Sendable (ModelDownloadTransfer.File) -> ModelDownloadTransfer.File)?>(nil)
+    #endif
 }
 
 /// The bundled manifest could not be read: the app bundle is damaged or incomplete.

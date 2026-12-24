@@ -188,7 +188,7 @@ public actor Qwen3ASRTranscriber: Transcriber {
         let task: Task<Void, Error>
         if let loading { task = loading }
         else {
-            guard LocalModels.hasQwen3(modelId) else { throw TranscriberError.modelNotDownloaded }
+            guard LocalModels.isInstalled(ASRConfig(kind: .qwen3, qwen3Model: modelId)) else { throw TranscriberError.modelNotDownloaded }
             // Unstructured: a waiter that stops waiting does not cancel the shared load.
             task = Task { try await self.load() }
             loading = task

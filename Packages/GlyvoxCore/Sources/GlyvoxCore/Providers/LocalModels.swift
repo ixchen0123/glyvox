@@ -61,7 +61,16 @@ public enum LocalModels {
         }
         // An unfinished download may have left only partials.
         if FileManager.default.fileExists(atPath: folder.path) { try FileManager.default.removeItem(at: folder) }
+        if config.kind == .whisperKit { try removeUnusedWhisperTokenizer() }
         ModelDownloader.removePartials(of: config)
+    }
+
+    /// Every Whisper model shares one tokenizer. It goes with the last of them; an unfinished
+    /// download already has its folder, so it keeps the tokenizer too.
+    private static func removeUnusedWhisperTokenizer() throws {
+        let models = (try? FileManager.default.contentsOfDirectory(at: whisperKitRoot, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
+        guard models.isEmpty, FileManager.default.fileExists(atPath: whisperTokenizerFolder.path) else { return }
+        try FileManager.default.removeItem(at: whisperTokenizerFolder)
     }
 
     /// Unfinished downloads, beside the model folders and never inside one, so none counts as installed.

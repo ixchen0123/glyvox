@@ -9,11 +9,16 @@ import Synchronization
 public actor ModelDownloader {
     public static let shared = ModelDownloader()
 
-    private let fetch: ModelDownloadTransfer.Fetch
+    private let makeContext: @Sendable (URL) -> ModelDownloadTransfer.Context
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "downloads")
 
     init(fetch: @escaping ModelDownloadTransfer.Fetch = { try await ModelDownloadTransfer.network($0, $1) }) {
-        self.fetch = fetch
+        makeContext = { .init(partials: $0, fetch: fetch) }
+    }
+
+    /// Tests replace the network, the pauses and the free space.
+    init(context: @escaping @Sendable (URL) -> ModelDownloadTransfer.Context) {
+        makeContext = context
     }
 
     #if DEBUG
@@ -28,7 +33,7 @@ public actor ModelDownloader {
     }
     #endif
 
-    private var context: ModelDownloadTransfer.Context { .init(partials: LocalModels.partialsFolder, fetch: fetch) }
+    private var context: ModelDownloadTransfer.Context { makeContext(LocalModels.partialsFolder) }
 
     public struct Progress: Sendable, Equatable {
         public enum Phase: Sendable, Equatable {
@@ -149,6 +154,9 @@ public actor ModelDownloader {
     /// Keys of downloads in flight; a second request fails instead of claiming completion.
     private var active: Set<String> = []
 
+    /// Whether anything is on its way, including what no page tracks, such as the speaker model.
+    public var isBusy: Bool { !active.isEmpty }
+
     private func exclusive(_ key: String, _ work: () async throws -> Void) async throws {
         guard !active.contains(key) else { throw DownloadError.alreadyInProgress }
         active.insert(key)
@@ -175,6 +183,9 @@ public actor ModelDownloader {
     /// that the first one cannot be reached (AD-252). Models without one ignore it.
     public func download(_ config: ASRConfig, fromBackup: Bool = false, progress: @escaping ProgressHandler) async throws {
         try await exclusive("install:\(config.engineID)") {
+            // A finished model is never marked unfinished: cancelling a second request would
+            // take a working model away (AD-323).
+            if LocalModels.folder(for: config) != nil, LocalModels.isInstalled(config) { return }
             let marker: URL?
             if let folder = LocalModels.folder(for: config) {
                 let root = LocalModels.root.standardizedFileURL.resolvingSymlinksInPath().path + "/"

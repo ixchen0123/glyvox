@@ -29,6 +29,8 @@ final class ModelLifecycle {
     private var llmCleanupGeneration = UUID()
     private(set) var dictationBusy = false
     private var started = false
+    /// A load asked for while work was busy, such as after a download that finished then.
+    private var loadsSpeechWhenIdle = false
     private var usedLLMEndpoints: [URL: Set<String>] = [:]
     private var llmUnloads: [UUID: (url: URL, id: String, task: Task<Void, Error>)] = [:]
     private var deferredLLMInstances: [URL: [String: LLMConfig]] = [:]
@@ -50,6 +52,7 @@ final class ModelLifecycle {
         if busy && !dictationBusy { llmCleanupGeneration = UUID() }
         dictationBusy = busy
         if !busy && started { handleSettingsChange() }
+        if !busy && !llmStopping && loadsSpeechWhenIdle { loadSpeechModel() }
         if !busy && !llmStopping { cleanDeferredLLMInstances() }
         // A pressure pass skipped while work was busy runs now, with its grace periods.
         if !busy && !llmStopping { memoryPressure?.resumeDeferred() }
@@ -128,6 +131,7 @@ final class ModelLifecycle {
 
     /// Load the selected local speech engine now, so status is visible before the first dictation.
     func loadSpeechModel() {
+        loadsSpeechWhenIdle = dictationBusy
         guard !dictationBusy else { return }
         speechLoadTask?.cancel()
         let config = speechConfig

@@ -225,8 +225,8 @@ enum ModelHandlers {
         }
         let installed = await Task.detached { LocalSpeakerDiarizer.isInstalled }.value
         if !installed {
-            let work = Task {
-                try await ModelDownloader.shared.downloadSpeakerModel { [report = context.report] in
+            let work = Task { [downloader = context.container.modelDownloader] in
+                try await downloader.downloadSpeakerModel { [report = context.report] in
                     report(.progress(nil, fraction: $0.fraction, data: nil))
                 }
             }
@@ -272,30 +272,21 @@ enum ModelHandlers {
                 || ModelDownloader.savedFraction(of: config) != nil
         }.value
         guard files.installed || partial else { throw ControlError.invalid("“\(name)” is not installed.", next: "glyvox models list --installed") }
-        // Nothing can use an unfinished download yet.
-        switch files.installed ? container.speechModelUse({ selects(choice, $0) }) : nil {
-        case nil: break
-        case .appRule(let profile)?:
-            throw ControlError.invalid("“\(name)” is used by the profile “\(profile)”.", next: "glyvox profiles edit \(ReadinessChecks.quoted(profile)) --speech-model default")
-        default: throw ControlError.invalid("“\(name)” is the model dictation uses. Choose another first.", next: "glyvox models use <model>")
+        func refusal(_ block: SpeechModelDeletionBlock) -> ControlError {
+            switch block {
+            case .inUse(.appRule(let profile)):
+                ControlError.invalid("“\(name)” is used by the profile “\(profile)”.", next: "glyvox profiles edit \(ReadinessChecks.quoted(profile)) --speech-model default")
+            case .inUse: ControlError.invalid("“\(name)” is the model dictation uses. Choose another first.", next: "glyvox models use <model>")
+            case .downloading: ControlError(.busy, "“\(name)” is downloading.", next: "glyvox models cancel \(choice.id)")
+            case .busy: ControlError(.busy, "Glyvox is using speech models. Try again when it is done.")
+            case .queued: ControlError(.busy, "“\(name)” is needed by a transcription job that has not finished.", next: "glyvox jobs list")
+            }
         }
-        guard container.downloads.jobs[config.engineID]?.progress == nil else {
-            throw ControlError(.busy, "“\(name)” is downloading.", next: "glyvox models cancel \(choice.id)")
-        }
-        guard !container.pipeline.isBusy, !container.engineStatus.hasPendingLoad(for: config.engineID) else {
-            throw ControlError(.busy, "Glyvox is using speech models. Try again when it is done.")
-        }
-        guard !isQueued(choice, container) else {
-            throw ControlError(.busy, "“\(name)” is needed by a transcription job that has not finished.", next: "glyvox jobs list")
-        }
+        if let block = container.deletionBlock(of: config) { throw refusal(block) }
         if !context.isDryRun {
-            if container.engineStatus.state(for: config.engineID) == .ready { await container.factory.unloadAll() }
-            do {
-                if files.installed { try await Task.detached { try LocalModels.remove(config) }.value } else { try container.downloads.discard(config) }
-            } catch {
+            do { try await container.deleteSpeechModel(config) } catch let block as SpeechModelDeletionBlock { throw refusal(block) } catch {
                 throw ControlError(.internal, "The files could not be deleted: \(error.localizedDescription)")
             }
-            container.languageBlockedModels.remove(config.engineID)
             await container.setupFacts.refresh(container.setupFactsInputs)
         }
         return ControlResult(["removed": [["id": .string(choice.id), "name": .string(name), "sizeBytes": .optional(files.bytes)]]])

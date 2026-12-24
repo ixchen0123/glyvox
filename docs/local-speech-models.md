@@ -244,6 +244,29 @@ until Models has been opened. Retry appears only where it can help. Renders take
 `GLYVOX_RENDER_DOWNLOAD=stalled|paused|offline|unreachable|busy|space|refused|intercepted|preparing|unpacking`
 for Models and the `onboarding-*-downloading` pages.
 
+## Switching, stopping and deleting
+
+At most one speech model is in memory. Native code can ignore a request to stop, so a load that
+was cancelled or passed its 120 seconds is retired: its files stay protected until it returns,
+and other models can load meanwhile. Choosing that same model again waits outside the lease for
+the old load to return, at most 120 seconds more, and then loads a fresh copy (AD-323). Only
+after that wait does it fail, and that reason goes as soon as the old load returns.
+
+- An unfinished download never counts as a model: every engine checks the marker as well as the
+  files, and a finished model is never downloaded again or marked unfinished.
+- A model that arrives while dictation or Transcribe is busy loads when that work ends, if it is
+  still the chosen one. A finished download also clears an earlier failure of that model.
+- The idle check does nothing while a model loads or transcribes; queueing it would cancel the
+  live text being decoded.
+- Models and `glyvox models delete` share `AppContainer.deleteSpeechModel`. It refuses a model in
+  use, downloading, loading or needed by a transcription, takes a loaded one out of memory first
+  and checks again before it deletes. The last Whisper model takes the shared tokenizer with it.
+
+`ModelSequenceTests` runs random orders of downloads, network failures, loads, switches,
+dictations, deletions, idle and memory-pressure unloads, resets and relaunches through the app's
+own stores, over tiny files and fake engines. `GLYVOX_LONG_TESTS=1` runs 500 of them, and
+`GLYVOX_SEQUENCE_SEEDS=<first>-<last>` repeats some.
+
 ## SenseVoice artifacts
 
 Two sherpa-onnx SenseVoice models exist, each pinned by revision, bytes and SHA-256:

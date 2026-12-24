@@ -19,6 +19,10 @@ final class AppContainer {
         var transcriberBuilder: @Sendable (ASRConfig) -> any Transcriber
         var recordingPreflight: @MainActor @Sendable (ASRConfig, LLMConfig, Bool, MicrophonePreference, Bool) async throws -> Void
         var requestMicrophoneAccess: @Sendable () async -> Bool
+        /// Replaces the engine factory and the downloads, for tests that move their own clock.
+        var makeFactory: (@MainActor (EngineStatus) -> EngineFactory)?
+        var downloads: ModelDownloadStore?
+        var modelDownloader: ModelDownloader?
     }
     #else
     /// Fixtures compile only into Debug builds. In Release this type has no
@@ -94,7 +98,9 @@ final class AppContainer {
         })
     let hotkeys: HotkeyService
     let microphones = MicrophoneStore()
-    let downloads = ModelDownloadStore()
+    let downloads: ModelDownloadStore
+    /// Everything `downloads` does not track, such as the speaker model. A cleanup waits for it.
+    let modelDownloader: ModelDownloader
     /// Models that arrived after the speech language had changed to one they do not support, by
     /// engine ID, until their files go or are downloaded again. Models says why it did not switch to them (AD-280).
     var languageBlockedModels: Set<String> = []
@@ -151,15 +157,22 @@ final class AppContainer {
         let copiesFile = lease == nil ? nil : dir.appendingPathComponent("cloud-copies.json")
         cloudCopies = isolatedData ? CloudCopies(file: copiesFile, credentialReader: { _ in nil }) : CloudCopies(file: copiesFile)
         #if DEBUG
-        if LocalE2E.isActive {
+        downloads = dictationBoundary?.downloads ?? ModelDownloadStore()
+        modelDownloader = dictationBoundary?.modelDownloader ?? .shared
+        if let makeFactory = dictationBoundary?.makeFactory {
+            factory = makeFactory(engineStatus)
+        } else if LocalE2E.isActive {
             factory = EngineFactory(status: engineStatus, credentialReader: { _ in nil }, cloudCopies: cloudCopies,
                                     transcriberBuilder: dictationBoundary?.transcriberBuilder)
         } else {
             factory = EngineFactory(status: engineStatus, cloudCopies: cloudCopies, transcriberBuilder: dictationBoundary?.transcriberBuilder)
         }
         #else
+        downloads = ModelDownloadStore()
+        modelDownloader = .shared
         factory = EngineFactory(status: engineStatus, cloudCopies: cloudCopies)
         #endif
+        downloads.onInstalled = { [engineStatus] in engineStatus.noteInstalled($0.engineID) }
         dictionary = DictionaryStore(directory: readableDirectory)
         profiles = ProfileStore(directory: readableDirectory)
         models = ModelLifecycle(settings: settings, factory: factory, engineStatus: engineStatus, profiles: profiles)

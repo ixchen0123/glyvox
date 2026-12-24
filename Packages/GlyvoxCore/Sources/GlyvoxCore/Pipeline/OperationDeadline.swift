@@ -5,6 +5,7 @@ import Synchronization
 /// Late results are discarded; the losing task is cancelled, never awaited.
 public enum OperationDeadline {
     public static func run<Value: Sendable>(seconds: TimeInterval,
+        sleep: @escaping @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) },
         operation: @escaping @Sendable () async throws -> Value) async throws -> Value {
         let race = DeadlineRace<Value>()
         return try await withTaskCancellationHandler {
@@ -18,7 +19,7 @@ public enum OperationDeadline {
                 }
                 let timer = Task {
                     do {
-                        try await Task.sleep(for: .seconds(max(0, seconds)))
+                        try await sleep(max(0, seconds))
                         race.finish(.failure(RefinerError.timeout))
                     } catch {}
                 }

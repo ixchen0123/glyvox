@@ -34,6 +34,14 @@ public final class EngineStatus {
         state(for: engineID) == .loading || retiringLoads.contains(engineID)
     }
 
+    /// New files make an earlier failure out of date, such as "not downloaded" (AD-323).
+    public func noteInstalled(_ engineID: String) {
+        if case .failed = state(for: engineID) { set(engineID, .notLoaded) }
+    }
+
+    /// A stopped load of this model has not returned yet.
+    func isRetiring(_ id: String) -> Bool { retiringLoads.contains(id) }
+
     func setRetiring(_ id: String, _ retiring: Bool) {
         if retiring { retiringLoads.insert(id) }
         else { retiringLoads.remove(id) }

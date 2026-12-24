@@ -1114,18 +1114,19 @@ struct ModelRow: View {
     }
 
     private func deleteFiles() {
-        guard !isSelectedForUse, !isQueued, !container.pipeline.isBusy,
-              !container.engineStatus.hasPendingLoad(for: entryConfig.engineID) else { return }
-        do {
-            try LocalModels.remove(entryConfig)
-            container.languageBlockedModels.remove(entryConfig.engineID)
-            error = nil
-        } catch {
-            self.error = String(localized: "Could not delete the model files: \(error.localizedDescription)")
+        Task {
+            do {
+                try await container.deleteSpeechModel(entryConfig)
+                error = nil
+            } catch is SpeechModelDeletionBlock {
+                // The button already says why; the model was put to use a moment ago.
+            } catch {
+                self.error = String(localized: "Could not delete the model files: \(error.localizedDescription)")
+            }
+            installed = LocalModels.isInstalled(entryConfig)
+            // Home's Speech and App rules rows read measured facts: measure again now.
+            await container.setupFacts.refresh(container.setupFactsInputs)
         }
-        installed = LocalModels.isInstalled(entryConfig)
-        // Home's Speech and App rules rows read measured facts: measure again now.
-        Task { await container.setupFacts.refresh(container.setupFactsInputs) }
     }
 
     /// Nil while nothing is on disk.
@@ -1172,4 +1173,36 @@ extension AppContainer {
         }
         return nil
     }
+
+    /// Why the files of a speech model stay for now, or nil when they can go.
+    func deletionBlock(of config: ASRConfig) -> SpeechModelDeletionBlock? {
+        func matches(_ other: ASRConfig) -> Bool { other.engineID == config.engineID }
+        // Nothing can use an unfinished download yet.
+        if LocalModels.isInstalled(config), let use = speechModelUse(matches) { return .inUse(use) }
+        if downloads.jobs[config.engineID]?.progress != nil { return .downloading }
+        if pipeline.isBusy || engineStatus.hasPendingLoad(for: config.engineID) { return .busy }
+        return queueUses(matches) ? .queued : nil
+    }
+
+    /// Deletes a speech model, finished or not, for Models and the command line. A loaded one
+    /// leaves memory first; nothing suspends between the last check and the deletion.
+    func deleteSpeechModel(_ config: ASRConfig) async throws {
+        if let block = deletionBlock(of: config) { throw block }
+        if engineStatus.state(for: config.engineID) == .ready {
+            await factory.unload(config.engineID)
+            if let block = deletionBlock(of: config) { throw block }
+            guard engineStatus.state(for: config.engineID) != .ready else { throw SpeechModelDeletionBlock.busy }
+        }
+        if LocalModels.isInstalled(config) { try LocalModels.remove(config) } else { try downloads.discard(config) }
+        languageBlockedModels.remove(config.engineID)
+    }
+}
+
+enum SpeechModelDeletionBlock: Error, Equatable {
+    case inUse(SpeechModelUse)
+    case downloading
+    /// Dictation, Transcribe or a model load is running.
+    case busy
+    /// A transcription that has not finished needs it.
+    case queued
 }
