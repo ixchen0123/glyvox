@@ -1849,7 +1849,8 @@ everything, including the full-length tests (`GLYVOX_LONG_TESTS=1`).
 | Core change | The Mac tests above plus an iOS Simulator build (`moon run ios:build`) |
 | Docs or vault only | `check-vault.py` when the vault changed; nothing else |
 
-Before merging a change to Swift sources, run
+Before merging a change to Swift sources, tests or scripts, run
+`python3 -B scripts/test-release.py` (seconds; CI and release preparation stop when it fails) and
 `scripts/verify-native-checks.py --typecheck --app <Debug.app>` (seconds; the Mac tests in moon,
 CI and release preparation run it too): checks that compile app files alone list them by hand and
 break silently (AD-314). Without `--typecheck` it runs every native check that neither CI nor
