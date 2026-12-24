@@ -2387,6 +2387,9 @@ Audio expires only under a saved choice: automatic cleanup takes its cutoff from
 asset names when there are several. The transcription queue sets a damaged list aside under a new
 name and writes back jobs it does not know. A new automatic cleanup states what proves a file is
 disposable and what happens when that proof is missing, empty or from a wrong clock.
+A saved transcript this version cannot read hides no other and never blocks a cleanup for good:
+only its provider IDs are read, a provider's refusal stops the cleanup so it can be retried, and
+when the IDs cannot be read the cleanup goes on and says that Soniox may keep the audio.
 
 ## Recording and recovery invariants
 
