@@ -604,10 +604,10 @@ struct SequenceGenerator: RandomNumberGenerator {
         case 7: // Esc while Return waits to be pressed.
             return [.output(.cursor), .sendsWithShift(true), .arrive(pick([(1, 0), (1, 1)])), .press, .wait(1), .shift, .release, .wait(0.4),
                     .speech(.words), .refinement(.words), pick([(3, .cancel), (1, .quit)])]
-        case 9: // Quits once the words are known: while they are refined, or after they were pasted.
-            let isRefining = next() % 2 == 0
-            return [.output(.cursor), .refines(isRefining), .sendsWithShift(true), .arrive(pick([(1, 0), (1, 1)])), .press, .wait(1), .shift,
-                    .release, .wait(0.4), .speech(.words), .quit]
+        case 9: // Quits before the words are known, while they are refined, or after they were pasted.
+            let moment = next() % 3
+            return [.output(.cursor), .refines(moment == 1), .sendsWithShift(true), .arrive(pick([(1, 0), (1, 1)])), .press, .wait(1), .shift,
+                    .release, .wait(0.4)] + (moment == 0 ? [] : [.speech(.words)]) + [.quit]
         case 10: // Leaves in the middle and comes back to the same app or another one, before or after the words are known.
             let words: [SequenceStep] = [.speech(.words), .refinement(.words)]
             let start: [SequenceStep] = [.sendsWithShift(next() % 2 == 0)] + (next() % 3 == 0 ? [.leave] : []) + [pick([(1, .press), (1, .toggle)]), .wait(1)]
