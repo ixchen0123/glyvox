@@ -48,6 +48,7 @@ extension DictationPipeline {
             if historyStore == nil, let historyDirectory {
                 let opened = try HistoryStore(directory: historyDirectory)
                 historyStore = opened
+                historyRevision += 1
                 onHistoryOpened?(opened)
             }
             guard let historyStore else { return }
@@ -60,6 +61,7 @@ extension DictationPipeline {
                 lastSavedRecordID = saved.id
                 pending.recordID = saved.id
                 unsavedHistory.removeAll { $0 === pending }
+                historyRevision += 1
                 if let id = pending.recoveryID { recoveries.removeAll { $0.info.id == id } }
             }
             if unsavedHistory.isEmpty { historyStorageError = nil }
@@ -90,6 +92,7 @@ extension DictationPipeline {
 
     /// Deleting an individual History entry also retires its in-memory shortcut.
     public func didDeleteDictation(_ id: Int64) {
+        historyRevision += 1
         unsaidNotices.removeAll { $0.dictation.recordID == id }
         guard lastSavedRecordID == id, unsavedHistory.isEmpty else { return }
         lastSavedRecordID = nil
@@ -116,6 +119,7 @@ extension DictationPipeline {
     public func endDataMaintenance() {
         isMaintainingData = false
         maintenanceReason = nil
+        historyRevision += 1
         sayUnsaidNotices()
     }
 
@@ -218,6 +222,7 @@ extension DictationPipeline {
         guard isMaintainingData else { throw CleanupError.busy }
         if let history { try await Task.detached { try history.close() }.value }
         historyStore = nil
+        historyRevision += 1
     }
 }
 

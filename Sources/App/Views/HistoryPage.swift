@@ -115,8 +115,7 @@ struct HistoryPage: View {
         .sheet(isPresented: $showReview, onDismiss: { container.pipeline.dismissReview() }) {
             HistoryTranscriptionReview().environment(container)
         }
-        .onChange(of: container.pipeline.lastOutcome) { _, _ in Task { await reload() } }
-        .onChange(of: container.history == nil) { _, _ in Task { await reload() } }
+        .onChange(of: container.pipeline.historyRevision) { _, _ in Task { await reload() } }
         .onReceive(NotificationCenter.default.publisher(for: .historyEntriesChanged)) { _ in
             playback.stop(); Task { await reload() }
         }

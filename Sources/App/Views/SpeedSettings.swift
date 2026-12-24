@@ -143,7 +143,7 @@ private struct SpeedMeasurementRows: View {
                 .buttonStyle(SoftButtonStyle())
                 .accessibilityLabel("Refresh measurements")
         }
-        .task { await load() }
+        .task(id: container.history == nil) { await load() }
     }
 
     private var summary: String {

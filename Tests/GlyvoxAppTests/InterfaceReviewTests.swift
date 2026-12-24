@@ -1,4 +1,6 @@
+import AppKit
 @testable import GlyvoxCore
+import SwiftUI
 import XCTest
 
 /// What the interface review of 2026-12-25 found (AD-345): advice that loses dictations, and
@@ -22,6 +24,92 @@ final class InterfaceReviewTests: XCTestCase {
 
     private func asksToRestart(_ text: String) -> Bool {
         ["restart", "reopen", "relaunch"].contains { text.localizedCaseInsensitiveContains($0) }
+    }
+
+    private static func record(_ text: String) -> DictationRecord {
+        DictationRecord(mode: "Clean", family: "other", rawTranscript: text, refinedText: text, finalText: text,
+                        asrEngine: "fixture", audioSeconds: 1, asrMs: 0, llmMs: 0, inserted: true)
+    }
+
+    private struct Sidebar: View {
+        let total: WordTotal
+        @FocusState private var overlay: WindowOverlay?
+        var body: some View { SidebarView(openMicrophone: {}, overlayFocus: $overlay, total: total) }
+    }
+
+    /// The sidebar followed only a save it could see beginning and ending, so its total stayed at 0
+    /// until the next dictation when History opened later (AD-354).
+    func testTheSidebarCountsTheWordsWheneverHistoryChanges() async throws {
+        let files = FileManager.default
+        let fixture = IsolatedContainer(seed: { data in
+            try files.createDirectory(at: data, withIntermediateDirectories: true)
+            let history = try HistoryStore(directory: data)
+            _ = try history.save(Self.record("Three saved words"), samples: nil)
+            try history.close()
+            let held = data.deletingLastPathComponent().appendingPathComponent("held")
+            try files.createDirectory(at: held, withIntermediateDirectories: true)
+            for name in try files.contentsOfDirectory(atPath: data.path) where name.hasPrefix("history.sqlite") {
+                try files.moveItem(at: data.appendingPathComponent(name), to: held.appendingPathComponent(name))
+            }
+            try files.createDirectory(at: data.appendingPathComponent("history.sqlite"), withIntermediateDirectories: true)
+        })
+        defer { fixture.tearDown() }
+        let container = fixture.container, pipeline = fixture.container.pipeline
+        XCTAssertNil(container.history)
+
+        // The real sidebar, in a window nobody sees and that never takes focus.
+        let total = WordTotal(words: 99)
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 180, height: 600),
+                            styleMask: [.titled, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.animationBehavior = .none
+        panel.alphaValue = 0
+        panel.ignoresMouseEvents = true
+        panel.isReleasedWhenClosed = false
+        let host = NSHostingView(rootView: Sidebar(total: total).environment(container))
+        host.sizingOptions = []
+        panel.contentView = host
+        panel.orderBack(nil)
+        defer { panel.orderOut(nil); panel.contentView = nil; panel.close() }
+        func waitFor(_ words: Int, _ what: String) async throws {
+            let deadline = ContinuousClock.now + .seconds(10)
+            while total.words != words {
+                guard ContinuousClock.now < deadline else { return XCTFail("\(what): \(total.words) words, not \(words)") }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+        }
+        try await waitFor(0, "a closed History")
+
+        // Nothing waits to be saved, so opening it ends as soon as it began.
+        try unblock(fixture)
+        let held = fixture.root.appendingPathComponent("held")
+        for name in try files.contentsOfDirectory(atPath: held.path) {
+            try files.moveItem(at: held.appendingPathComponent(name), to: container.dataDirectory.appendingPathComponent(name))
+        }
+        await pipeline.retryHistorySave()
+        let history = try XCTUnwrap(container.history)
+        try await waitFor(3, "History opened later")
+
+        // A save that failed changes nothing; the retry that works does, without a new dictation.
+        pipeline.saveToHistory = { _, _, _ in throw CocoaError(.fileWriteOutOfSpace) }
+        pipeline.unsavedHistory.append(.init(Self.record("Two more"), samples: nil))
+        var revision = pipeline.historyRevision
+        await pipeline.retryHistorySave()
+        XCTAssertEqual(pipeline.historyRevision, revision)
+        pipeline.saveToHistory = { store, record, samples in try store.save(record, samples: samples) }
+        await pipeline.retryHistorySave()
+        try await waitFor(5, "Retry Saving")
+
+        let newest = try XCTUnwrap(history.recent(limit: 1).first?.id)
+        try history.delete(id: newest)
+        pipeline.didDeleteDictation(newest)
+        try await waitFor(3, "a deleted dictation")
+
+        try pipeline.beginDataMaintenance()
+        try history.deleteHistoryKeepingAudio()
+        revision = pipeline.historyRevision
+        pipeline.endDataMaintenance()
+        XCTAssertGreaterThan(pipeline.historyRevision, revision)
+        try await waitFor(0, "a cleanup")
     }
 
     // MARK: - History that is not open

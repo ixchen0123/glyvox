@@ -262,6 +262,10 @@ public final class DictationPipeline {
     var saidHistoryIsUnsaved = false
     let historyDirectory: URL?
     public internal(set) var historyStore: HistoryStore?
+    /// Grows whenever what History holds may have changed: it opened or closed, a dictation was
+    /// saved or deleted, or a cleanup ended. Pages follow this and never `isSavingHistory`: a save
+    /// that ends as soon as it began shows them no change at all (AD-354).
+    public internal(set) var historyRevision = 0
     /// Told at once when a History that was closed at launch opens after all (AD-345).
     @ObservationIgnored public var onHistoryOpened: ((HistoryStore) -> Void)?
     public internal(set) var lastOutcome: DictationOutcome?
