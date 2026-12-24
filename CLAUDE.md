@@ -2466,10 +2466,14 @@ settings within `SpeechInputLimits.recordingSecondsRange` (10–600 seconds), wi
 600-second default (`SpeechInputLimits.defaultRecordingSeconds`; 300 before 0.20.0)
 and saved shorter choices preserved. Clamp older saved values.
 The recording timer stops capture and processes once at the effective limit;
-shorter provider limits still apply. Sleep and a switch to another user end every dictation
-recording at once, however it began (`DictationPipeline.personLeft`, AD-330): its words are processed
-as usual and never sent. `ScreenPresence.onLeave` reports only those two; a dark display and the lock
-alone end nothing. While the screen is locked or shows another user (`TextInserter.Environment.isAway`),
+shorter provider limits still apply. The lock, sleep and a switch to another user end every
+dictation recording at once, however it began (`DictationPipeline.personLeft`, AD-330, AD-335): its
+words are processed as usual and never sent. `ScreenPresence.onLeave` reports those three; a dark
+display alone ends nothing, and `keepsDisplaysOn` holds idle displays on while a dictation records, so
+the Mac does not lock itself in the middle of one. While `ScreenPresence.hasLeft`, App Intents and
+`glyvox dictate start` are refused (`RecordingPrerequisiteError.Kind.away`, `user_away`); it reads the
+lock live, since a missed unlock notification must not refuse every later start. Transcribe goes on
+behind the lock. While the screen is locked or shows another user (`TextInserter.Environment.isAway`),
 nothing is pasted, sent or brought forward: the text is copied. Recording limits and the kept-audio checks use
 the recording snapshot's speech config. Imported audio keeps its provider input limits.
 
