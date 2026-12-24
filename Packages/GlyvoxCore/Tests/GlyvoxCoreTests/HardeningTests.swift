@@ -27,10 +27,19 @@ final class HardeningTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: dir.appendingPathComponent(backup), encoding: .utf8), "not json")
     }
 
-    func testModelRemovalStaysInsideModelsFolder() {
+    func testModelRemovalStaysInsideModelsFolder() throws {
+        let folder = TestScratch.directory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let restore = TestScratch.useModels(in: folder.appendingPathComponent("a/b/c/d/Models"))
+        defer { restore() }
         var config = ASRConfig(kind: .qwen3)
         config.qwen3Model = "../../../../outside"
+        let outside = try XCTUnwrap(LocalModels.folder(for: config)).standardizedFileURL
+        XCTAssertTrue(outside.path.hasPrefix(folder.standardizedFileURL.path + "/"), "The test must stay in its own folder")
+        XCTAssertFalse(outside.path.hasPrefix(LocalModels.root.standardizedFileURL.path + "/"))
+        try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
         XCTAssertThrowsError(try LocalModels.remove(config))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: outside.path))
     }
 
     func testCLIProcessTimesOutAndStops() async throws {
