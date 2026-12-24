@@ -47,6 +47,58 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-37-3",
+    version: "0.37.3",
+    // Draft: set the publication day.
+    date: "2026-12-24",
+    title: "Saved recordings and transcripts are better protected",
+    changes: [
+      // Draft: true only once dictation cleanup uses savedAudioCutoff().
+      {
+        title: "Losing your settings no longer deletes recordings",
+        description:
+          "If Glyvox’s settings were lost or damaged while your data was still there, Keep recordings went back to Off, and the next launch deleted your saved dictation recordings. Glyvox now deletes them only after you have chosen Off or a time limit yourself.",
+        kind: "fixed",
+      },
+      {
+        title:
+          "Recordings stay when their folder or History is moved or restored",
+        description:
+          "If the Recordings folder was missing when Glyvox opened, its recordings were unlinked from History and later deleted. If you restored an older backup of History, newer recordings were deleted at the next launch. Glyvox now keeps them. Put the folder back and its recordings play again. Recordings that the older History doesn’t know stay on your Mac but aren’t listed.",
+        kind: "fixed",
+      },
+      {
+        title: "One unreadable transcript no longer hides the others",
+        description:
+          "If one transcript was damaged or came from a newer version of Glyvox, Transcribe couldn’t show any of them, and Remove History failed. The others now appear as usual, and Transcribe tells you how many couldn’t be read. Those stay saved until you delete them.",
+        kind: "fixed",
+      },
+      {
+        title: "Long recordings leave room to be saved",
+        description:
+          "Saving a Transcribe recording takes extra disk space. On a nearly full Mac, a long recording could use up the space it needed, and couldn’t be saved until you made room. It now stops while there is still enough, and tells you why.",
+        kind: "fixed",
+      },
+      {
+        title: "Empty recordings no longer stay in Transcribe",
+        description:
+          "If a recording was cut off before any sound arrived, it stayed in Transcribe, and Recover Recording only showed an error. Glyvox now tells you that nothing was recorded and removes it.",
+        kind: "fixed",
+      },
+      {
+        title:
+          "Profiles and vocabulary aren’t replaced when they can’t be opened",
+        description:
+          "If Glyvox couldn’t open your profiles or vocabulary, it set the file aside and started over without them, even if nothing was wrong with it. It now leaves the file where it is and doesn’t save over it. Changes that a newer version of Glyvox made to them are kept too.",
+        kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-37-2",
     version: "0.37.2",
     date: "2026-12-24",

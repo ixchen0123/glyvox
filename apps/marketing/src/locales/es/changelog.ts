@@ -3,6 +3,42 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-37-3": {
+    title: "Tus grabaciones y transcripciones, mejor protegidas",
+    changes: [
+      {
+        title: "Perder los ajustes ya no elimina grabaciones",
+        description:
+          "Si los ajustes de Glyvox se perdían o se dañaban pero tus datos seguían ahí, «Conservar grabaciones» volvía a «Desactivado» y, al abrir Glyvox de nuevo, se eliminaban las grabaciones de tus dictados. Ahora solo se eliminan si tú has elegido «Desactivado» o un plazo.",
+      },
+      {
+        title: "Las grabaciones se conservan al mover o restaurar datos",
+        description:
+          "Si faltaba la carpeta de grabaciones al abrir Glyvox, estas perdían su vínculo con el Historial y después se eliminaban. Si restaurabas una copia anterior del Historial, las grabaciones más recientes se eliminaban al volver a abrir Glyvox. Ahora se conservan. Devuelve la carpeta a su sitio y podrás reproducirlas de nuevo. Las que no figuran en la copia anterior siguen en tu Mac, pero no aparecen en Glyvox.",
+      },
+      {
+        title: "Una transcripción ilegible ya no oculta las demás",
+        description:
+          "Si una transcripción estaba dañada o venía de una versión más reciente de Glyvox, Transcribir no podía mostrar ninguna y «Eliminar historial» fallaba. Ahora las demás aparecen como siempre y Transcribir te dice cuántas no se pudieron leer. Esas siguen guardadas hasta que las elimines.",
+      },
+      {
+        title: "Las grabaciones largas dejan espacio para guardarse",
+        description:
+          "Guardar una grabación de Transcribir requiere espacio adicional en el disco. En un Mac casi lleno, una grabación larga podía agotar ese espacio y no se podía guardar hasta que liberabas más. Ahora se detiene cuando aún queda suficiente y te dice por qué.",
+      },
+      {
+        title: "Las grabaciones vacías ya no se quedan en Transcribir",
+        description:
+          "Si una grabación se interrumpía antes de recibir sonido, se quedaba en Transcribir y «Recuperar grabación» solo mostraba un error. Ahora Glyvox te dice que no se grabó nada y la quita.",
+      },
+      {
+        title:
+          "Los perfiles y el vocabulario ya no se sustituyen si no se pueden abrir",
+        description:
+          "Si Glyvox no podía abrir tus perfiles o tu vocabulario, apartaba el archivo y empezaba de cero, aunque no tuviera ningún problema. Ahora lo deja en su sitio y no lo sobrescribe. También conserva lo que haya añadido una versión más reciente de Glyvox.",
+      },
+    ],
+  },
   "0-37-2": {
     title: "Errores que te dicen qué hacer",
     changes: [

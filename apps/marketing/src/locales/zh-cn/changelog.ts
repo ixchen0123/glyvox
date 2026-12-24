@@ -3,6 +3,41 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-37-3": {
+    title: "已保存的录音和转录文本更有保障",
+    changes: [
+      {
+        title: "设置丢失时，不会再删除录音",
+        description:
+          "以前如果 Glyvox 的设置丢失或损坏，但数据还在，“保留录音”会变回“关闭”，下次打开时就会删除已保存的听写录音。现在只有你自己选过“关闭”或保留期限，Glyvox 才会删除。",
+      },
+      {
+        title: "移动或恢复数据时，录音会留下",
+        description:
+          "以前打开 Glyvox 时，如果找不到录音文件夹，录音会和“历史记录”失去关联，之后还会被删除；如果恢复较旧的“历史记录”备份，较新的录音也会在下次打开时被删除。现在都会保留。把文件夹放回来，录音就能再次播放。旧备份里没有的录音会留在 Mac 上，但不会列在 Glyvox 里。",
+      },
+      {
+        title: "一份转录文本无法读取，不会再影响其他的",
+        description:
+          "以前只要有一份转录文本损坏，或者由较新版本的 Glyvox 创建，“转录”就一份都无法显示，“移除历史记录”也会失败。现在其他转录文本会照常显示，“转录”也会说明有几份无法读取。那几份会一直保存，直到你删除为止。",
+      },
+      {
+        title: "长时间录音会留出保存所需的空间",
+        description:
+          "保存“转录”的录音时，需要额外的磁盘空间。以前 Mac 快没有空间时，长时间录音可能会把这些空间用完，要等你腾出空间才能保存。现在会在空间还够时停止录音，并告诉你原因。",
+      },
+      {
+        title: "空录音不会再留在“转录”里",
+        description:
+          "以前录音如果在收到声音之前就中断，会一直留在“转录”里，点按“恢复录音”也只会显示错误。现在 Glyvox 会告诉你没有录到声音，并移除这条录音。",
+      },
+      {
+        title: "模式和词汇打不开时，不会再被取代",
+        description:
+          "以前 Glyvox 如果打不开你的模式或词汇，即使文件没有问题，也会把它移到一旁，从头开始。现在会把文件留在原处，也不会覆盖。较新版本的 Glyvox 在里面添加的内容也会保留。",
+      },
+    ],
+  },
   "0-37-2": {
     title: "出错时，会告诉你下一步怎么做",
     changes: [

@@ -5,6 +5,41 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-37-3": {
+    title: "已儲存的錄音和逐字稿更有保障",
+    changes: [
+      {
+        title: "設定遺失時，不會再刪掉錄音",
+        description:
+          "以前如果 Glyvox 的設定遺失或損壞，但資料還在，「保留錄音」會變回「關閉」，下次打開時就會刪掉已儲存的聽寫錄音。現在只有你自己選過「關閉」或保留期限，Glyvox 才會刪除。",
+      },
+      {
+        title: "搬動或還原資料時，錄音會留下",
+        description:
+          "以前打開 Glyvox 時，如果找不到錄音資料夾，錄音會和「記錄」失去連結，之後還會被刪掉；如果還原較舊的「記錄」備份，比較新的錄音也會在下次打開時刪掉。現在都會保留。把資料夾放回來，錄音就能再播放。舊備份裡沒有的錄音會留在 Mac 上，但不會列在 Glyvox 裡。",
+      },
+      {
+        title: "一份逐字稿讀不到，不會再影響其他的",
+        description:
+          "以前只要有一份逐字稿損壞，或是由較新版本的 Glyvox 建立，「轉錄」就一份都無法顯示，「移除記錄」也會失敗。現在其他逐字稿會照常顯示，「轉錄」也會說明有幾份無法讀取。那幾份會一直保存，直到你刪除為止。",
+      },
+      {
+        title: "長時間錄音會留下儲存所需的空間",
+        description:
+          "儲存「轉錄」的錄音時，需要額外的磁碟空間。以前 Mac 快沒有空間時，長時間錄音可能會把這些空間用完，要等你清出空間才能儲存。現在會在空間還夠時停止錄音，並告訴你原因。",
+      },
+      {
+        title: "空的錄音不會再留在「轉錄」",
+        description:
+          "以前錄音如果在收到聲音之前就中斷，會一直留在「轉錄」，按「復原錄音」也只會顯示錯誤。現在 Glyvox 會告訴你沒有錄到聲音，並移除這筆錄音。",
+      },
+      {
+        title: "模式和詞彙打不開時，不會再被取代",
+        description:
+          "以前 Glyvox 如果打不開你的模式或詞彙，就算檔案沒有問題，也會把它移到一旁，從頭開始。現在會把檔案留在原處，也不會覆蓋。較新版本的 Glyvox 在裡面加入的內容也會保留。",
+      },
+    ],
+  },
   "0-37-2": {
     title: "出錯時，會告訴你下一步怎麼做",
     changes: [
