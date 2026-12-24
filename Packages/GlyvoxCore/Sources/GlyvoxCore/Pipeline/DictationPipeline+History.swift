@@ -136,8 +136,9 @@ extension DictationPipeline {
 
     /// Nil without a dictation, and for a retry or a review, whose audio exists elsewhere.
     public var dictationAtQuit: DictationAtQuit? {
-        if state == .inserting || keepCancelledText != nil || onKeepReviewDraft != nil { return .text }
         let isNew = retryingRecovery == nil && reviewGeneration != generation
+        // A retry still waiting for the clipboard is cancelled, and only its audio is kept.
+        if deliveryCommitted || (state == .inserting && isNew) || keepCancelledText != nil || onKeepReviewDraft != nil { return .text }
         return recordingRequest != nil || (state.isBusy && isNew) ? .speech : nil
     }
 

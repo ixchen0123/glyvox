@@ -380,6 +380,9 @@ final class PipelineSequenceTests: XCTestCase {
         }
         // Nobody has understood these yet. The app says that they go before it quits.
         for steps: [SequenceStep] in [[.press, .wait(2)], [.press, .wait(2), .release, .wait(0.4)]] { await assertHolds(steps + [.quit]) }
+        // A retry waits for the paste before it. Quitting ends the retry, so the app must not say that its text is saved.
+        await assertHolds([.press, .release, .wait(0.4), .speech(.fails), .arrive(2), .press, .release, .wait(0.4), .speech(.words),
+                           .retry(.newest), .speech(.words), .quit])
     }
 
     /// Words spoken into a recording that starts now would go with the process.
