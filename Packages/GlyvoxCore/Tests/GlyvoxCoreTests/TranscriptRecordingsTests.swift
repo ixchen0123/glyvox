@@ -122,6 +122,12 @@ final class TranscriptRecordingsTests: XCTestCase {
         XCTAssertEqual(Set(found.ids), Set(left.map(\.id)))
         let bytes = try left.reduce(0) { try $0 + Data(contentsOf: folder.appendingPathComponent($1.filename)).count }
         XCTAssertEqual(found.bytes, Int64(bytes))
+        // A transcript this version cannot read is not listed, but it still uses its recording (AD-319).
+        try history.dbQueue.write { try $0.execute(sql: "UPDATE mediaDocument SET payload = ?", arguments: [Data("newer".utf8)]) }
+        XCTAssertEqual(try history.documents(), [])
+        XCTAssertEqual(Set(try history.unusedRecordings(excluding: [waiting.id]).ids), Set(left.map(\.id)))
+        try history.deleteUnusedRecordings([used.id])
+        XCTAssertNotNil(history.audioURL(for: used))
 
         // Transcribed again after the question was asked, so it is no longer unused.
         _ = try history.createDocument(asset: left[2], title: "Again", configuration: .init())
