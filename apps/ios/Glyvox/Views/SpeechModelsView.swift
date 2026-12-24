@@ -284,7 +284,10 @@ private struct CloudSpeechRow: View {
         Menu {
             ForEach(models) { model in
                 Button { use(model) } label: {
-                    if model.id == selected?.id { Label(model.title, systemImage: "checkmark") } else { Text(model.title) }
+                    Text(model.title)
+                    // The menu shows a second text as the item's subtitle.
+                    if let retirement = SpeechModelRetirement.of(preset.kind, model: model.id) { Text(retirement.label) }
+                    if model.id == selected?.id { Image(systemName: "checkmark") }
                 }
             }
         } label: {
@@ -319,6 +322,12 @@ private struct CloudSpeechRow: View {
             }
             if let pricing = selected?.vocabularyPricing {
                 Text(pricing)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let selected, let retirement = SpeechModelRetirement.of(preset.kind, model: selected.id) {
+                Text(retirement.detail(at: .now))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

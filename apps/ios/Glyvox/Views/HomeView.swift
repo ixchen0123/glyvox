@@ -68,6 +68,7 @@ struct HomeView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            ModelRetirementReminders()
         }
     }
 

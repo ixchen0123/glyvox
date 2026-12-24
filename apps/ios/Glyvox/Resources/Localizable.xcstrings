@@ -1,6 +1,202 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ may have been retired on %@. Choose another model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que %1$@ se haya retirado el %2$@. Elige otro modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ は %2$@に提供を終了した可能性があります。別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 可能已于 %2$@停用。请选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 可能已於 %2$@停用。請選擇其他模型。"
+          }
+        }
+      }
+    },
+    "%@ may have been retired on %@. If so, dictation uses raw text without refinement. Choose another refinement model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que %1$@ se haya retirado el %2$@. En ese caso, el dictado usa el texto sin procesar, sin refinamiento. Elige otro modelo de refinamiento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ は %2$@に提供を終了した可能性があります。その場合、音声入力では整形していない元のテキストが使われます。別の整形モデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 可能已于 %2$@停用。停用后，听写会使用未经润色的原始文本。请选择其他润色模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 可能已於 %2$@停用。停用後，聽寫會使用未經潤稿的原始文字。請選擇其他潤稿模型。"
+          }
+        }
+      }
+    },
+    "%@ may stop working on %@. Choose another model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ podría dejar de funcionar el %2$@. Elige otro modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ は %2$@に使用できなくなる可能性があります。別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 可能于 %2$@停用。请选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 可能於 %2$@停用。請選擇其他模型。"
+          }
+        }
+      }
+    },
+    "%@ stops working on %@. Choose another model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ dejará de funcionar el %2$@. Elige otro modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ は %2$@に提供を終了します。別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 将于 %2$@停用。请选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 將於 %2$@停用。請選擇其他模型。"
+          }
+        }
+      }
+    },
+    "%@ stops working on %@. Dictation will then use raw text without refinement. Choose another refinement model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ dejará de funcionar el %2$@. A partir de entonces, el dictado usará el texto sin procesar, sin refinamiento. Elige otro modelo de refinamiento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ は %2$@に提供を終了します。それ以降、音声入力では整形していない元のテキストが使われます。別の整形モデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 将于 %2$@停用。之后听写会使用未经润色的原始文本。请选择其他润色模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 將於 %2$@停用。之後聽寫會使用未經潤稿的原始文字。請選擇其他潤稿模型。"
+          }
+        }
+      }
+    },
+    "%@ takes over on %@. You can choose it now or do nothing. Date as of %@. The provider may change it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ lo sustituye el %2$@. Puedes elegirlo ya o no hacer nada. Fecha consultada el %3$@. El proveedor puede cambiarla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@に%1$@へ自動で切り替わります。今すぐ選択しても、そのままにしてもかまいません。%3$@時点の日付です。プロバイダによって変更される場合があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@起自动改用 %1$@。你现在就可以选用，也可以什么都不做。这是 %3$@查到的日期，提供商可能会更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@起自動改用 %1$@。你現在就可以選用，也可以什麼都不做。這是 %3$@查到的日期，供應商可能更改。"
+          }
+        }
+      }
+    },
+    "%@’s date as of %@. OpenRouter hasn’t announced one." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fecha de %1$@ consultada el %2$@. OpenRouter no ha anunciado ninguna."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@時点の %1$@ の提供終了日です。OpenRouter はまだ発表していません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是 %2$@查到的 %1$@ 停用日期，OpenRouter 尚未公布。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是 %2$@查到的 %1$@ 停用日期，OpenRouter 尚未公告。"
+          }
+        }
+      }
+    },
     "%lld languages" : {
       "localizations" : {
         "es" : {
@@ -507,6 +703,34 @@
         }
       }
     },
+    "Date as of %@. The provider may change it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fecha consultada el %@. El proveedor puede cambiarla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@時点の日付です。プロバイダによって変更される場合があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是 %@查到的日期，提供商可能会更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是 %@查到的日期，供應商可能更改。"
+          }
+        }
+      }
+    },
     "Delete the unfinished download of %@?" : {
       "localizations" : {
         "es" : {
@@ -563,6 +787,34 @@
         }
       }
     },
+    "Expected retirement: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirada prevista: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提供終了の見込み：%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预计停用：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預計停用：%@"
+          }
+        }
+      }
+    },
     "Files and recordings can’t be transcribed because History could not be opened. Close Glyvox and open it again." : {
       "localizations" : {
         "es" : {
@@ -587,6 +839,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法打開記錄，所以不能轉錄檔案或錄音。請關閉 Glyvox，再重新打開。"
+          }
+        }
+      }
+    },
+    "From %@, %@ answers instead. You don’t need to do anything." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A partir del %1$@ responde %2$@ en su lugar. No tienes que hacer nada."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@以降は代わりに %2$@ が使われます。操作は必要ありません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@起自动改用 %2$@，你无需操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@起自動改用 %2$@，你不必做任何事。"
           }
         }
       }
@@ -2523,6 +2803,90 @@
         }
       }
     },
+    "May have been retired on %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que se haya retirado el %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に提供を終了した可能性があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能已于 %@停用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能已於 %@停用。"
+          }
+        }
+      }
+    },
+    "May have been retired on %@. If refinement fails, choose another model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que se haya retirado el %@. Si el refinamiento falla, elige otro modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に提供を終了した可能性があります。整形に失敗する場合は、別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能已于 %@停用。如果润色失败，请选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能已於 %@停用。如果潤稿失敗，請選擇其他模型。"
+          }
+        }
+      }
+    },
+    "May stop working on %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podría dejar de funcionar el %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に使用できなくなる可能性があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能于 %@停用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能於 %@停用。"
+          }
+        }
+      }
+    },
     "Microphone access is off. Turn it on for Glyvox in Settings." : {
       "localizations" : {
         "es" : {
@@ -3980,6 +4344,34 @@
         }
       }
     },
+    "Retirement: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirada: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提供終了：%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停用日期：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停用日期：%@"
+          }
+        }
+      }
+    },
     "Retry Saving" : {
       "localizations" : {
         "es" : {
@@ -4876,6 +5268,90 @@
         }
       }
     },
+    "Stops working on %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejará de funcionar el %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に提供を終了します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将于 %@停用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將於 %@停用。"
+          }
+        }
+      }
+    },
+    "Stops working on %@. Dictation will then use raw text." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejará de funcionar el %@. A partir de entonces, el dictado usará el texto sin procesar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に提供を終了します。それ以降、音声入力では元のテキストが使われます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将于 %@停用，之后听写会使用原始文本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將於 %@停用，之後聽寫會使用原始文字。"
+          }
+        }
+      }
+    },
+    "Switches automatically: %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambio automático: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動切り替え：%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动更换：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動更換：%@"
+          }
+        }
+      }
+    },
     "Tap the microphone, speak, then tap it again. Your text appears where you were typing." : {
       "localizations" : {
         "es" : {
@@ -5208,6 +5684,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "供應商拒絕了這個 API 金鑰。請檢查金鑰，再重新載入模型。"
+          }
+        }
+      }
+    },
+    "The provider’s replacement, %@, can be chosen now." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El sustituto del proveedor, %@, ya se puede elegir."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロバイダの後継モデル %@ は、今すぐ選択できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提供商的替代模型 %@ 现在就可以选用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "供應商的替代模型 %@ 現在就可以選用。"
           }
         }
       }

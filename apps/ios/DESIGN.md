@@ -44,6 +44,9 @@ shared (they live in files that use AppKit). Change them together:
   recessed socket, sunk into its well while recording.
 - Model rows put their action (Download, Use, Cancel) at the trailing edge;
   the selected model shows a checkmark.
+- Home's reminder of a retiring model sits in the record card below a `RowDivider`: a neutral
+  calendar, the sentences, then a button named after its page. The orange triangle is for
+  problems that keep dictation from working.
 - No private API: the Mac's progressive header blur is not used; the system
   scroll edge effect handles bars.
 

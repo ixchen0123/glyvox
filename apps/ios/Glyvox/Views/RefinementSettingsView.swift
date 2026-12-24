@@ -88,6 +88,11 @@ struct RefinementSettingsView: View {
                              : String(localized: "Not in the provider’s list. If refinement fails, choose another model."))
                             .font(.footnote).foregroundStyle(.secondary)
                     }
+                    if let retirement = RefinementModelRetirement.of(settings.llm.kind, model: settings.llm.model) {
+                        Text(retirement.detail(at: .now))
+                            .font(.footnote).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if let modelError {
                         Text(modelError).font(.footnote).foregroundStyle(.secondary)
                     }

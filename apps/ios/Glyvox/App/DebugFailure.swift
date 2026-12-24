@@ -4,13 +4,15 @@ import SwiftUI
 
 /// Debug-only: `-GlyvoxFailure <case>` shows one failure in the words people read, for simulator
 /// screenshots together with `-GlyvoxScreen`. Nothing is recorded, sent or deleted.
-/// `history-closed` is real: History opens in a folder that cannot exist. `-GlyvoxScroll <0…1>`
+/// `history-closed` is real: History opens in a folder that cannot exist. `retiring` chooses models
+/// that stop working and `switching` models their provider replaces by itself (AD-349). `-GlyvoxScroll <0…1>`
 /// opens pages that far down, for the parts below the first screenful.
 enum DebugFailure: String {
     case start, key, unsaved, refinement, models
     case historyClosed = "history-closed"
     case historyRead = "history-read"
     case recording, recovered, file, keyboard
+    case retiring, switching
 
     static let current = value(of: "-GlyvoxFailure").flatMap(DebugFailure.init)
 
@@ -53,6 +55,16 @@ enum DebugFailure: String {
         case .recovered: container.transcribe.debugShow(issue: PhoneFailure.recordingsRecovered(1))
         case .file: container.transcribe.debugShow(issue: PhoneFailure.fileImport(missingFile))
         case .models: container.settings.llm.select(.openAI)
+        case .retiring:
+            container.settings.asr.select(.openAI)
+            container.settings.asr.selectModel("gpt-4o-transcribe")
+            container.settings.llm.select(.anthropic)
+            container.settings.llm.model = "claude-opus-4-5"
+        case .switching:
+            container.settings.asr.select(.soniox)
+            container.settings.asr.selectModel("stt-async-v5")
+            container.settings.llm.select(.gemini)
+            container.settings.llm.model = "gemini-2.5-pro"
         case .keyboard:
             Task {
                 // After `KeyboardPreviewScreen` has written the state it shows.
