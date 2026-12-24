@@ -32,6 +32,7 @@ Keep output small: `--limit`, `--offset` and `--since` on lists, `--output-dir` 
 | --- | --- | --- | --- |
 | 0 | | Done | |
 | 1 | `internal`, `unsupported` | It failed, or this version or model can't do it | Report the message; don't retry in a loop |
+| 1 | `user_away` | The Mac is locked, asleep or shows another user, so it does not dictate | Tell the user; don't wait for them to come back and start it then |
 | 2 | `invalid_argument`, `ambiguous` | Wrong usage, or a name matches several items | Check `--help`; for `ambiguous`, use an ID from `details.candidates` |
 | 3 | `cli_disabled`, `recording_disabled` | The user has not allowed this | Ask them to turn the switch on in Settings > Command line and AI agents |
 | 4 | `not_found` | No such item | List the items; don't guess a name |

@@ -53,6 +53,9 @@ extension DictationPipeline {
     /// App Intents use the same startup task and only report success once capture begins.
     public func startFromAutomation(_ request: RecordingRequest = RecordingRequest()) async throws {
         if isRecording { return }
+        guard !hasPersonLeft() else {
+            throw RecordingPrerequisiteError(String(localized: "Dictation can’t start while your Mac is locked, asleep or showing another user. Unlock it, then try again.", bundle: .module), kind: .away)
+        }
         guard !isBusy else { throw RecordingPrerequisiteError(String(localized: "Glyvox is already starting or processing a recording.", bundle: .module)) }
         guard canKeepAnotherRecording else { throw RecordingPrerequisiteError(String(localized: "Retry or discard the saved recording in Glyvox first.", bundle: .module)) }
         try Task.checkCancellation()
@@ -71,6 +74,8 @@ extension DictationPipeline {
             }
             throw error
         }
+        // The person left while it started. Speech heard until then is still processed.
+        if sessionLeft == token { throw RecordingPrerequisiteError(Self.leftNotice, kind: .away) }
         guard generation == token else { throw CancellationError() }
         guard isRecording else { throw RecordingPrerequisiteError(lastFailure.flatMap { $0.token == token ? $0.message : nil } ?? String(localized: "Recording did not start.", bundle: .module)) }
     }
@@ -387,7 +392,7 @@ extension DictationPipeline {
         }
     }
 
-    /// The Mac goes to sleep or shows another user (AD-330). However it began, the recording
+    /// The Mac is locked, goes to sleep or shows another user (AD-330, AD-335). However it began, the recording
     /// ends now, without the release grace: that could still be running after the Mac wakes,
     /// with the microphone open. Its speech is processed as usual; what sleep interrupts goes
     /// on afterwards or is kept for retry. Nothing is sent for someone who has left.
@@ -408,7 +413,7 @@ extension DictationPipeline {
     }
 
     static var leftNotice: String {
-        String(localized: "Recording stopped because your Mac went to sleep or switched users.", bundle: .module)
+        String(localized: "Recording stopped because your Mac was locked, went to sleep or switched users.", bundle: .module)
     }
 
     /// `keepingSeconds` drops audio captured after a release that arrived

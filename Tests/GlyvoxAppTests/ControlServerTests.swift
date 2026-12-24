@@ -31,6 +31,12 @@ final class ControlServerTests: ControlTestCase {
         refusal = await error("dictate start")
         XCTAssertTrue([.recordingDisabled, .unsupported].contains(refusal?.code))
 
+        container.settings.commandLineRecordingEnabled = true
+        container.pipeline.hasPersonLeft = { true }
+        refusal = await error("dictate start")
+        XCTAssertEqual(refusal?.code, .userAway)
+        container.settings.commandLineRecordingEnabled = false
+
         container.settings.commandLineEnabled = false
         refusal = await error("status")
         XCTAssertEqual(refusal?.code, .cliDisabled)

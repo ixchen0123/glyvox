@@ -397,10 +397,15 @@ final class AppContainer {
         }
     }
 
-    /// Whoever leaves the Mac ends a recording, also one no held key keeps going (AD-330).
+    /// Whoever leaves the Mac ends a recording, also one no held key keeps going (AD-330, AD-335).
     func watchPresence(_ presence: ScreenPresence) {
         screenPresence = presence
         presence.onLeave = { [weak self] in self?.pipeline.personLeft() }
+        pipeline.hasPersonLeft = { [weak presence] in presence?.hasLeft == true }
+        observeChanges({ [weak self] in _ = self?.pipeline.isRecording }) { [weak self] in
+            guard let self else { return }
+            self.screenPresence?.keepsDisplaysOn = self.pipeline.isRecording
+        }
     }
 
     /// A message shown while nobody can see the screen shows once more when they are back.

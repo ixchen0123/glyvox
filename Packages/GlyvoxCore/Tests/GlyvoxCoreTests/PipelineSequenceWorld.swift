@@ -20,8 +20,9 @@ enum SequenceStep: Equatable, CustomStringConvertible {
     case room(silent: Bool), cutsOut(Double), interrupt, microphone(works: Bool)
     // Apps: 0 and 1 show their caret, 2 draws its own text, 3 has no text field.
     case leave, arrive(Int), type, pastes(arrive: Bool), userCopies
-    // The Mac sleeps or shows another user, locked, until it wakes to the person.
-    case sleeps, wakes
+    // The Mac is locked, sleeps or shows another user until it wakes to the person. `command` is
+    // Apple Shortcuts or `glyvox` starting a dictation meanwhile.
+    case sleeps, wakes, command
     // Services. `stubborn` engines ignore cancellation.
     case unload, load(Load), speech(Speech), refinement(Refinement), stubborn(Bool)
     // Settings.
@@ -50,6 +51,7 @@ enum SequenceStep: Equatable, CustomStringConvertible {
         case .userCopies: ".userCopies"
         case .sleeps: ".sleeps"
         case .wakes: ".wakes"
+        case .command: ".command"
         case .unload: ".unload"
         case .load(let answer): ".load(.\(answer))"
         case .speech(let answer): ".speech(.\(answer))"
@@ -76,7 +78,7 @@ enum SequenceStep: Equatable, CustomStringConvertible {
 extension SequenceStep {
     /// What a batch of sequences has to do at least once.
     enum Kind: String, CaseIterable {
-        case press, release, toggle, cancel, shift, wait, room, cutsOut, interrupt, microphone, leave, arrive, type, pastes, userCopies, sleeps, wakes
+        case press, release, toggle, cancel, shift, wait, room, cutsOut, interrupt, microphone, leave, arrive, type, pastes, userCopies, sleeps, wakes, command
         case unload, loadReady, loadFails, speechWords, speechNothing, speechFails, refinementWords, refinementFails, refinementTimesOut, stubborn
         case refines, outputCursor, outputCopy, outputScript, outputFile, outputs, sendsWithShift, history, historySlow, saveAgain
         case retryNewest, retryOldest, discardNewest, discardOldest, removeHistory, removeAudio, removeBoth, copyLast, review, closeReview, quit
@@ -101,6 +103,7 @@ extension SequenceStep {
         case .userCopies: .userCopies
         case .sleeps: .sleeps
         case .wakes: .wakes
+        case .command: .command
         case .unload: .unload
         case .load(.ready): .loadReady
         case .load(.fails): .loadFails
@@ -583,6 +586,7 @@ final class PipelineSequenceWorld {
         pipeline.recordingLimitSeconds = { _, _ in Self.limit }
         pipeline.keptAudioBudgetSeconds = Self.budget
         pipeline.accessibilityAccess = { .full }
+        pipeline.hasPersonLeft = { [desktop] in desktop.isAway }
         pipeline.saveToHistory = { [saves, historyWorks] store, record, samples in
             try await saves.wait()
             guard historyWorks.value else { throw CocoaError(.fileWriteOutOfSpace) }
@@ -670,6 +674,7 @@ final class PipelineSequenceWorld {
         case .pastes(let arrive): arrive != desktop.pastesArrive
         case .sleeps: !desktop.isAway
         case .wakes: desktop.isAway
+        case .command: desktop.isAway && !pipeline.isRecording
         case .unload: !pipeline.isBusy && speech.ready.value
         case .load: speech.loads.count > 0
         case .speech: speech.decodes.count > 0
@@ -709,7 +714,7 @@ final class PipelineSequenceWorld {
 
     private static func happensByItself(_ step: SequenceStep) -> Bool {
         switch step {
-        case .wait, .sleeps, .wakes, .load, .speech, .refinement, .history, .historySlow, .outputs, .pastes, .microphone, .room, .stubborn: true
+        case .wait, .sleeps, .wakes, .command, .load, .speech, .refinement, .history, .historySlow, .outputs, .pastes, .microphone, .room, .stubborn: true
         default: false
         }
     }
@@ -784,6 +789,17 @@ final class PipelineSequenceWorld {
                 throw SequenceViolation(rule: .microphoneCloses, detail: "Still recording after the person left")
             }
         case .wakes: desktop.isAway = false
+        case .command:
+            guard desktop.isAway, !pipeline.isRecording else { return }
+            let started = recorder.number
+            do {
+                try await pipeline.startFromAutomation()
+                throw SequenceViolation(rule: .nothingWhileAway, detail: "A command started a dictation behind the lock screen")
+            } catch let error as RecordingPrerequisiteError {
+                guard error.kind == .away, recorder.number == started else {
+                    throw SequenceViolation(rule: .nothingWhileAway, detail: "A command behind the lock screen: \(error.message)")
+                }
+            }
         case .unload: if !pipeline.isBusy { speech.ready.value = false }
         case .load(.ready): speech.loads.answer(.success(()))
         case .load(.fails):

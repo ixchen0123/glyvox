@@ -423,6 +423,8 @@ public final class DictationPipeline {
     /// The session that stopped by itself, at its recording limit or because the person left
     /// the Mac (AD-330), with the reason to show.
     var limitStop: (token: UUID, notice: String)?
+    /// The Mac is locked, asleep or shows another user, so no command may open the microphone (AD-335).
+    @ObservationIgnored public var hasPersonLeft: @MainActor () -> Bool = { false }
     /// The session that was under way when the person last left the Mac. It never sends.
     @ObservationIgnored var sessionLeft: UUID?
     /// The session whose microphone fell silent for a while, with the notice to show (AD-298).

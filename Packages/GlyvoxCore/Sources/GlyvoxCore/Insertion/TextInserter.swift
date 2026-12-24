@@ -37,6 +37,14 @@ public struct InsertionTarget {
 /// Puts text at the cursor of the app the user was dictating into.
 @MainActor
 public final class TextInserter {
+    /// The screen is locked or shows another user. The lock key is undocumented and only there
+    /// while locked. Without it the checks of app, field and caret still decide a paste.
+    public static func sessionIsAway() -> Bool {
+        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return false }
+        return session[kCGSessionOnConsoleKey as String] as? Bool == false
+            || session["CGSSessionScreenIsLocked"] as? Bool == true
+    }
+
     /// The OS boundary is injectable so regression tests execute capture,
     /// validation and delivery together without touching real apps or clipboard.
     @MainActor
@@ -99,13 +107,7 @@ public final class TextInserter {
             }, postReturn: { postReturnKey() },
             modifierFlags: { CGEventSource.flagsState(.combinedSessionState).rawValue },
             mayControl: { AccessibilityAccess.mayControl($0) },
-            isAway: {
-                guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return false }
-                // The lock key is undocumented and only there while locked. Without it the
-                // checks of app, field and caret still decide.
-                return session[kCGSessionOnConsoleKey as String] as? Bool == false
-                    || session["CGSSessionScreenIsLocked"] as? Bool == true
-            })
+            isAway: { sessionIsAway() })
         }
 
         private static func copyFocus(in root: AXUIElement,

@@ -127,7 +127,7 @@ written to a temporary sibling and renamed; an existing file is refused unless
 - Error codes are stable strings (`cli_disabled`, `recording_disabled`,
   `not_found`, `ambiguous`, `invalid_argument`, `setup_required`, `busy`,
   `confirmation_required`, `confirm_in_app`, `unsupported`, `version_mismatch`,
-  `app_unavailable`, `cancelled`, `internal`). `details.next` names a command or
+  `app_unavailable`, `cancelled`, `user_away`, `internal`). `details.next` names a command or
   Settings page that resolves it, when one exists.
 - A sandboxed shell, such as Codex's default one, may not connect to the app's
   socket or start the app. The command then returns `app_unavailable` at once and

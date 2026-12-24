@@ -48,28 +48,38 @@ final class RecordingWindowMessageTests: XCTestCase {
         XCTAssertEqual(shown.count, 2, "A shown message does not come back")
     }
 
-    /// AD-330: only sleep and another user end a recording. A dark display and the lock do not.
-    func testOnlySleepAndAnotherUserCountAsLeaving() {
+    /// AD-330, AD-335: the lock, sleep and another user end a recording. A dark display does not.
+    func testTheLockSleepAndAnotherUserCountAsLeaving() {
         let workspace = NotificationCenter(), session = NotificationCenter()
-        let presence = ScreenPresence(workspace: workspace, session: session, settle: {})
+        var isLocked = false
+        let presence = ScreenPresence(workspace: workspace, session: session, settle: {}, sessionIsAway: { isLocked })
         var left = 0
         presence.onLeave = { left += 1 }
         workspace.post(name: NSWorkspace.screensDidSleepNotification, object: nil)
-        session.post(name: Notification.Name("com.apple.screenIsLocked"), object: nil)
         XCTAssertEqual(left, 0)
-        XCTAssertTrue(presence.isAway)
-        workspace.post(name: NSWorkspace.willSleepNotification, object: nil)
+        XCTAssertTrue(presence.isAway, "Nobody can read a message on a dark display")
+        XCTAssertFalse(presence.hasLeft, "Someone may still be there")
+        isLocked = true
+        session.post(name: Notification.Name("com.apple.screenIsLocked"), object: nil)
         XCTAssertEqual(left, 1)
-        workspace.post(name: NSWorkspace.didWakeNotification, object: nil)
-        workspace.post(name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
-        XCTAssertEqual(left, 1, "Coming back ends nothing")
-        workspace.post(name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        XCTAssertTrue(presence.hasLeft)
+        workspace.post(name: NSWorkspace.willSleepNotification, object: nil)
         XCTAssertEqual(left, 2)
+        isLocked = false
+        XCTAssertTrue(presence.hasLeft, "Asleep without a lock")
+        workspace.post(name: NSWorkspace.didWakeNotification, object: nil)
+        XCTAssertFalse(presence.hasLeft, "A missed unlock notification refuses nothing")
+        session.post(name: Notification.Name("com.apple.screenIsUnlocked"), object: nil)
+        workspace.post(name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
+        XCTAssertEqual(left, 2, "Coming back ends nothing")
+        workspace.post(name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        XCTAssertEqual(left, 3)
     }
 
     /// AD-330: a recording that nobody's held key keeps going ends through the app's own wiring.
     func testLeavingTheMacEndsARecordingStartedByACommand() async throws {
-        for name in [NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
+        let lock = Notification.Name("com.apple.screenIsLocked")
+        for name in [NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification, lock] {
             let recorder = LeavingRecorder()
             let isolated = IsolatedContainer(transcriber: { _ in LeavingSpeech() }, recorder: recorder)
             defer { isolated.tearDown() }
@@ -79,15 +89,31 @@ final class RecordingWindowMessageTests: XCTestCase {
             var profile = container.profiles.activeProfile
             profile.output = ProfileOutput(kind: .copy)
             container.profiles.update(profile)
-            let workspace = NotificationCenter()
-            container.watchPresence(ScreenPresence(workspace: workspace, session: NotificationCenter(), settle: {}))
+            let workspace = NotificationCenter(), session = NotificationCenter()
+            var isAway = false, holds = 0
+            container.watchPresence(ScreenPresence(workspace: workspace, session: session, settle: {}, sessionIsAway: { isAway },
+                                                   holdDisplays: { holds += 1; return { holds -= 1 } }))
+            func waitForHolds(_ count: Int) async throws {
+                let deadline = Date().addingTimeInterval(10)
+                while holds != count, Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+                XCTAssertEqual(holds, count, "\(name.rawValue)")
+            }
 
             try await container.pipeline.startFromAutomation()
             XCTAssertTrue(recorder.isRecording)
-            workspace.post(name: name, object: nil)
+            // Idle displays would go dark, and the lock that follows would end the recording.
+            try await waitForHolds(1)
+            isAway = name != NSWorkspace.willSleepNotification
+            (name == lock ? session : workspace).post(name: name, object: nil)
             XCTAssertFalse(recorder.isRecording, "The microphone closes before the Mac sleeps")
             XCTAssertFalse(container.pipeline.isRecording)
+            try await waitForHolds(0)
             container.pipeline.cancel()
+            do {
+                try await container.pipeline.startFromAutomation()
+                XCTFail("Started while away: \(name.rawValue)")
+            } catch let error as RecordingPrerequisiteError { XCTAssertEqual(error.kind, .away) }
+            XCTAssertFalse(recorder.isRecording)
         }
     }
 }

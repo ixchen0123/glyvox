@@ -29,6 +29,8 @@ public enum ControlErrorCode: String, Codable, Sendable, CaseIterable {
     case versionMismatch = "version_mismatch"
     case appUnavailable = "app_unavailable"
     case cancelled
+    /// The Mac is locked, asleep or shows another user.
+    case userAway = "user_away"
     case `internal`
 
     public init(from decoder: any Decoder) throws {
@@ -46,7 +48,7 @@ public enum ControlErrorCode: String, Codable, Sendable, CaseIterable {
         case .confirmationRequired, .confirmInApp: .confirmationRequired
         case .versionMismatch, .appUnavailable: .appUnavailable
         case .cancelled: .interrupted
-        case .unsupported, .internal: .failure
+        case .unsupported, .userAway, .internal: .failure
         }
     }
 }
