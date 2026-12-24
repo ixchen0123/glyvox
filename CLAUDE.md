@@ -1442,6 +1442,10 @@ and Local releases below.
   confines its state. Engine actors publish non-Sendable SDK models into their own
   state instead of returning them from a `Task`; do not silence SDKs with
   `@preconcurrency`. Test fixtures share mutable state through `Locked`.
+  Never wait on a shared Swift thread for work that needs another one: AVFoundation and
+  `DispatchQueue.global()` use the same few threads, so a small Mac stops for good (AD-332). Give
+  blocking work a thread through `BlockingWorkQueue`; tests leave one shared thread with
+  `FewThreads`, always with a limit.
 - Prompt changes bump `PromptBuilder.version` so history records stay comparable, and must be
   scored with `eval/run_correction_eval.py` on `correction_cases.json`, the held-out
   `holdout_cases.json` and `multilingual_cases.json` (every language with a writing note)
@@ -1604,7 +1608,9 @@ Keep repeat, release, cancellation and persistence regressions in the core suite
 Profile and Edit shortcuts (AD-104) use the same delay and Hold/Toggle behavior.
 One hold runs one action (`HotkeyService.holder`, AD-328), and whatever hides a release (sleep,
 another user, a changed shortcut, a stopped monitor, a password field) must end the hold.
-Letting go of a larger combination starts nothing. Ask macOS only through `HotkeySystem`: tests
+Letting go of a larger combination starts nothing. A shortcut whose keys include a
+modifier-only one never starts at Trigger Delay 0; `HotkeyService.overlap` says so in Settings and
+changes nothing. Ask macOS only through `HotkeySystem`: tests
 never create a tap, register a shortcut or post a key. A change to `Sources/App/Hotkeys`,
 `HotkeyPressState` or `HotkeyTriggerState` runs `HotkeySequenceTests` with `GLYVOX_LONG_TESTS=1`;
 keep the shortest sequence of each fault as a fixed test.
@@ -2009,6 +2015,8 @@ scripts and docs cite.
   `profiles`, `base-prompt`, `language-notes` or `vocabulary`, with its reason.
   `GLYVOX_RENDER_HUD_DISCO=1` with `GLYVOX_RENDER_HUD_DISCO_INTENSITY=<0…1>`
   renders the recording-window previews at that Disco intensity.
+  `GLYVOX_RENDER_SHORTCUTS=1` with `--e2e-local` shows what Settings says about the shortcuts in
+  the isolated settings without registering any.
   `GLYVOX_RENDER_SAMPLE_DATA=1` uses isolated preview records. Verify the
   progressive header blur in a live window; bitmap captures do not reproduce
   compositor backdrop blur. Check the full-height radius ramp, not just opacity.
@@ -2452,7 +2460,11 @@ settings within `SpeechInputLimits.recordingSecondsRange` (10–600 seconds), wi
 600-second default (`SpeechInputLimits.defaultRecordingSeconds`; 300 before 0.20.0)
 and saved shorter choices preserved. Clamp older saved values.
 The recording timer stops capture and processes once at the effective limit;
-shorter provider limits still apply. Recording limits and the kept-audio checks use
+shorter provider limits still apply. Sleep and a switch to another user end every dictation
+recording at once, however it began (`DictationPipeline.personLeft`, AD-330): its words are processed
+as usual and never sent. `ScreenPresence.onLeave` reports only those two; a dark display and the lock
+alone end nothing. While the screen is locked or shows another user (`TextInserter.Environment.isAway`),
+nothing is pasted, sent or brought forward: the text is copied. Recording limits and the kept-audio checks use
 the recording snapshot's speech config. Imported audio keeps its provider input limits.
 
 Check recording prerequisites before opening the microphone or prewarming a
