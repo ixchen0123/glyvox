@@ -1843,6 +1843,15 @@ everything, including the full-length tests (`GLYVOX_LONG_TESTS=1`).
 | Core change | The Mac tests above plus an iOS Simulator build (`moon run ios:build`) |
 | Docs or vault only | `check-vault.py` when the vault changed; nothing else |
 
+Before merging a change to Swift sources, run
+`scripts/verify-native-checks.py --typecheck --app <Debug.app>` (seconds; the Mac tests in moon,
+CI and release preparation run it too): checks that compile app files alone list them by hand and
+break silently (AD-314). Without `--typecheck` it runs every native check that neither CI nor
+`release.py` runs; do so before each release, or `--only <check>` after changing one component.
+Compile a standalone fixture through `standalone_sources.compile_fixture` and list new checks
+there; `test-release.py` refuses one that nothing runs. Render checks with
+`GLYVOX_RENDER_OFFSCREEN=1`, which keeps their windows off the screen.
+
 Tests use injected time instead of waiting: `EngineFactory`'s `now`,
 `DictationPipeline.recordingLimitSeconds` and `resetDelayScale`,
 `TextInserter`'s delays and `HUDPreviewNotice`'s `sleep`. A timer-driven type
