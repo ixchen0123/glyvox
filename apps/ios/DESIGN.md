@@ -48,6 +48,11 @@ shared (they live in files that use AppKit). Change them together:
   instead, and an `IssueNote` that it is in use.
 - `APIKeyField` opens empty and closes only when the key is saved. Until the Keychain has
   answered, its row keeps its place without saying anything.
+- A field outside a form uses `TitledField`: its name stays above it, and the prompt is an example.
+- A control that looks the same in every row names its row for VoiceOver (`spokenName(_:of:)`).
+- At the accessibility sizes a menu's chosen value is drawn by the app (`SettingPickerRow`), so
+  it wraps and grows; the system's own label is cut.
+- Setup's page dots have a row of their own below the pages and never lie over text.
 - Home's reminder of a retiring model sits in the record card below a `RowDivider`: a neutral
   calendar, the sentences, then a button named after its page. The orange triangle is for
   problems that keep dictation from working.
@@ -61,6 +66,8 @@ One wide microphone key over space, delete and return; the globe key appears
 when iOS asks for it. Status text sits above the keys in footnote size, up to
 four lines. Text grows no further than the first accessibility size: a taller
 keyboard would cover the text being written, as the system's own avoids.
+A microphone key that cannot work yet is dimmed and flat but still takes a press, which
+looks again, and the line above it names the next step in primary text.
 While a recording waits for a retry, a 92-point Retry key stands beside the
 microphone key and the status says what happened, then what the next failure
 would replace.
