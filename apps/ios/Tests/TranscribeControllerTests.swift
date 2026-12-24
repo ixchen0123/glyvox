@@ -99,8 +99,8 @@ final class TranscribeControllerTests: XCTestCase {
             XCTAssertEqual(asset.duration, 3, accuracy: 0.001)
             XCTAssertEqual(asset.captureIssue, sentence)
             XCTAssertNoThrow(try AVAudioFile(forReading: XCTUnwrap(launch.history.audioURL(for: asset))))
-            let note = await launch.controller.recordingNote(for: document)
-            XCTAssertEqual(note, sentence)
+            let kept = await launch.controller.recording(of: document)
+            XCTAssertEqual(kept?.note, sentence)
             XCTAssertEqual(try drafts(in: folder), 0)
         }
     }
@@ -157,11 +157,12 @@ final class TranscribeControllerTests: XCTestCase {
         XCTAssertEqual(next.controller.runner?.isBusy, false)
         XCTAssertEqual(try self.drafts(in: folder), 0)
         let recovered = try XCTUnwrap(next.controller.documents.first { $0.recordingID == writer.id })
-        let note = await next.controller.recordingNote(for: recovered)
-        XCTAssertEqual(note, "Recovered after recording was interrupted; the final audio may be incomplete.", "iPhone records no app audio")
+        let kept = await next.controller.recording(of: recovered)
+        XCTAssertEqual(kept?.note, "Recovered after recording was interrupted; the final audio may be incomplete.", "iPhone records no app audio")
 
         // A deleted transcript never comes back, and a refused deletion keeps its row.
-        XCTAssertNil(next.controller.delete(recovered))
+        let deleted = await next.controller.delete(recovered)
+        XCTAssertTrue(deleted)
         let last = try Launch(folder, history: first.history)
         last.controller.recoverInterrupted()
         await last.controller.recovery?.value
@@ -171,8 +172,59 @@ final class TranscribeControllerTests: XCTestCase {
         try await first.history.dbQueue.write {
             try $0.execute(sql: "CREATE TRIGGER refuse BEFORE DELETE ON mediaDocument BEGIN SELECT RAISE(ABORT, 'refused'); END")
         }
-        XCTAssertNotNil(last.controller.delete(last.controller.documents[0]))
+        let refused = await last.controller.delete(last.controller.documents[0])
+        XCTAssertFalse(refused)
         XCTAssertEqual(last.controller.documents.count, 1)
+    }
+
+    func testATranscriptGoesWithItsRecordingOrStaysWithIt() async throws {
+        let folder = try folder(), launch = try Launch(folder), history = launch.history, controller = launch.controller
+        var stops = 0
+        controller.stopPlayback = { stops += 1 }
+        let asset = try history.saveRecording(samples: Array(repeating: 0.5, count: 16_000), source: .meeting)
+        var document = try history.createDocument(asset: asset, title: "Talk", configuration: MediaConfiguration(engine: .soniox))
+        document.remoteFileID = "file"
+        document = try history.updateDocument(document)
+        await controller.reload()
+        let kept = await controller.recording(of: document)
+        XCTAssertNotNil(kept?.url)
+        XCTAssertEqual(kept?.isShared, false)
+        // The online service still holds a copy, and without a key Glyvox cannot delete it.
+        let refused = await controller.delete(document)
+        XCTAssertFalse(refused)
+        XCTAssertEqual(controller.failedDeletion, FailedDeletion(documentID: document.id, reason:
+            "The transcript and its recording are still on this iPhone. Add your Soniox API key in Glyvox Settings → Speech model."))
+        XCTAssertEqual(controller.documents.count, 1)
+        XCTAssertNotNil(history.audioURL(for: asset))
+        XCTAssertEqual(stops, 0)
+
+        document.remoteFileID = nil
+        document = try history.updateDocument(document)
+        let deleted = await controller.delete(document)
+        XCTAssertTrue(deleted)
+        XCTAssertNil(controller.failedDeletion)
+        XCTAssertTrue(controller.documents.isEmpty)
+        XCTAssertNil(history.audioURL(for: asset))
+        XCTAssertEqual(stops, 1)
+
+        // Left by earlier deletions: counted, and deleted only when asked. One still to be listed is not among them.
+        let left = try history.saveRecording(samples: Array(repeating: 0.5, count: 16_000), source: .meeting)
+        let waiting = try history.saveRecording(samples: Array(repeating: 0.5, count: 16_000), source: .meeting)
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        defaults.set([waiting.id], forKey: "ios.transcribe.unlistedRecordings")
+        await controller.measureUnusedRecordings()
+        XCTAssertEqual(controller.unusedRecordings.ids, [left.id])
+        XCTAssertGreaterThan(controller.unusedRecordings.bytes, 32_000)
+        let reason = await controller.deleteUnusedRecordings(controller.unusedRecordings)
+        XCTAssertNil(reason)
+        XCTAssertEqual(controller.unusedRecordings, UnusedRecordings())
+        XCTAssertNotNil(history.audioURL(for: waiting))
+        // Recording comes before listening.
+        await controller.startRecording()
+        XCTAssertTrue(controller.isRecording)
+        XCTAssertEqual(stops, 2)
+        controller.stopRecording()
+        try await launch.settle()
     }
 
     func testAnUnreadableRecordingIsMentionedOnceAndNeverDeleted() async throws {

@@ -28,7 +28,7 @@ struct TranscribeView: View {
                         Button("Stop and Transcribe") { transcribe.stopRecording() }
                             .buttonStyle(.softProminent)
                     } else {
-                        HStack(spacing: 12) {
+                        SoftButtonPair {
                             Button { importing = true } label: {
                                 Label("Import", systemImage: "square.and.arrow.down")
                             }
@@ -54,7 +54,7 @@ struct TranscribeView: View {
                         }
                     }
                     // Why a recording stopped stays beside a transcription that failed after it.
-                    ForEach([transcribe.issue, transcribe.runner?.issue].compactMap(\.self), id: \.self) { issue in
+                    ForEach([transcribe.issue, transcribe.runner?.issue, deletionIssue].compactMap(\.self), id: \.self) { issue in
                         Text(issue)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
@@ -89,6 +89,11 @@ struct TranscribeView: View {
             }
             .task { await transcribe.reload() }
         }
+    }
+
+    /// Still here after its page was left before the deletion failed.
+    private var deletionIssue: String? {
+        transcribe.failedDeletion.map { FailureText.sentences(String(localized: "The transcript could not be deleted."), $0.reason) }
     }
 }
 
@@ -150,19 +155,17 @@ private struct TranscribeOptions: View {
 private struct DocumentRow: View {
     let document: TranscriptDocument
     let stage: TranscriptDocument.Stage
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(document.title)
                     .font(.body.weight(.semibold))
-                    .lineLimit(1)
-                HStack(spacing: 0) {
-                    Text(ClockTime.dayTime(document.createdAt))
-                    Text(verbatim: " · \(stage.title)")
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                    .lineLimit(textSize.isAccessibilitySize ? 3 : 1)
+                Text(verbatim: "\(ClockTime.dayTime(document.createdAt)) · \(stage.title)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                 if let preview = document.turns.first?.text {
                     Text(preview)
                         .font(.footnote)
@@ -186,11 +189,12 @@ struct TranscriptDetailView: View {
     let documentID: String
 
     @Environment(TranscribeController.self) private var transcribe
+    @Environment(RecordingPlayer.self) private var player
     @Environment(\.dismiss) private var dismiss
     @State private var copied = false
     @State private var confirmsDelete = false
-    @State private var deletionIssue: String?
-    @State private var recordingNote: String?
+    @State private var isDeleting = false
+    @State private var recording: TranscriptRecording?
 
     private var document: TranscriptDocument? {
         transcribe.documents.first { $0.id == documentID }
@@ -204,14 +208,14 @@ struct TranscriptDetailView: View {
                     Text(stage.title)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    if let recordingNote {
-                        Text(recordingNote)
+                    if let note = recording?.note {
+                        Text(note)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if !document.turns.isEmpty || document.hasGaps {
-                        HStack(spacing: 12) {
+                        SoftButtonPair {
                             Button {
                                 UIPasteboard.general.string = plainText(document)
                                 copied = true
@@ -230,6 +234,9 @@ struct TranscriptDetailView: View {
                             .buttonStyle(.softProminent)
                             .disabled(transcribe.runner?.isBusy == true)
                     }
+                }
+                if let recording, let url = recording.url {
+                    RecordingSection(recording: recording, url: url, title: document.title)
                 }
                 if !document.turns.isEmpty {
                     SoftSection(title: "Transcript") {
@@ -252,26 +259,116 @@ struct TranscriptDetailView: View {
                         }
                     }
                 }
-                Button("Delete Transcript", role: .destructive) { confirmsDelete = true }
+                Button(isDeleting ? "Deleting…" : "Delete Transcript", role: .destructive) { confirmsDelete = true }
                     .buttonStyle(.soft)
+                    .disabled(isDeleting)
             }
         }
-        .task {
-            if let document { recordingNote = await transcribe.recordingNote(for: document) }
+        .task(id: document?.recordingID) {
+            if let document { recording = await transcribe.recording(of: document) }
+            #if DEBUG
+            confirmsDelete = DebugLaunch.confirms
+            if DebugLaunch.screen == "transcript-playing", let recording, let url = recording.url { player.toggle(id: recording.id, url: url) }
+            #endif
         }
-        .failureAlert("The transcript could not be deleted.", reason: $deletionIssue)
+        .onDisappear { player.stop() }
+        .failureAlert("The transcript could not be deleted.", reason: Binding(
+            get: { transcribe.failedDeletion.flatMap { $0.documentID == documentID ? $0.reason : nil } },
+            set: { if $0 == nil { transcribe.failedDeletion = nil } }))
         .navigationTitle(Text(verbatim: document?.title ?? ""))
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Delete this transcript?", isPresented: $confirmsDelete,
                             titleVisibility: .visible) {
-            Button("Delete", role: .destructive) {
-                if let document { deletionIssue = transcribe.delete(document) }
-                if deletionIssue == nil { dismiss() }
+            Button(deletesRecording ? "Delete Transcript and Recording" : "Delete", role: .destructive) {
+                guard let document else { return }
+                isDeleting = true
+                Task {
+                    if await transcribe.delete(document) { dismiss() }
+                    isDeleting = false
+                }
             }
+        } message: {
+            DeletionMessage(deletesRecording: deletesRecording, keepsRecording: recording?.url != nil)
         }
+    }
+
+    /// Until the recording is loaded, the question says that it goes too.
+    private var deletesRecording: Bool {
+        recording.map { $0.url != nil && !$0.isShared } ?? (document?.recordingID != nil)
     }
 
     private func plainText(_ document: TranscriptDocument) -> String {
         (try? TranscriptExport.data(document, format: .txt)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+    }
+}
+
+/// Listens to the recording behind a transcript, and shares its file.
+private struct RecordingSection: View {
+    let recording: TranscriptRecording
+    let url: URL
+    let title: String
+    @Environment(RecordingPlayer.self) private var player
+
+    var body: some View {
+        let isActive = player.playback.recordingID == recording.id
+        let isPlaying = isActive && player.playback.isPlaying
+        SoftSection(title: "Recording") {
+            HStack(spacing: 12) {
+                Button { player.toggle(id: recording.id, url: url) } label: {
+                    Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                        // The two symbols differ in width; the slider beside them stays in place.
+                        .frame(minWidth: 20)
+                }
+                .buttonStyle(.softCompact)
+                .accessibilityLabel(isPlaying ? "Pause Recording" : "Play Recording")
+                PlaybackPosition(playback: player.playback, isActive: isActive, duration: recording.duration)
+            }
+            // Time runs left to right in every language.
+            .environment(\.layoutDirection, .leftToRight)
+            if let issue = player.issue {
+                Text(issue)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            ShareLink(item: RecordingFile(url: url, title: title), preview: SharePreview(title)) {
+                Label("Share Recording", systemImage: "square.and.arrow.up")
+            }
+            .buttonStyle(.soft)
+        }
+    }
+}
+
+/// Only this follows the player's clock, so a long transcript below it is not laid out five times a second.
+private struct PlaybackPosition: View {
+    let playback: RecordingPlayback
+    let isActive: Bool
+    let duration: Double
+
+    var body: some View {
+        let position = isActive ? playback.currentTime : 0
+        VStack(spacing: 2) {
+            Slider(value: Binding(get: { position }, set: { playback.seek(to: $0) }), in: 0...max(0.01, duration))
+                .disabled(!isActive)
+                .accessibilityLabel(Text("Playback position"))
+                .accessibilityValue(Text("\(Self.spoken(position)) of \(Self.spoken(duration))"))
+            HStack {
+                Text(clock(position))
+                Spacer()
+                Text(clock(duration))
+            }
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
+            // The slider's value already says both.
+            .accessibilityHidden(true)
+        }
+    }
+
+    private func clock(_ seconds: Double) -> String {
+        Duration.seconds(seconds.rounded(.down)).formatted(.time(pattern: duration >= 3_600 ? .hourMinuteSecond : .minuteSecond))
+    }
+
+    private static func spoken(_ seconds: Double) -> String {
+        Duration.seconds(seconds.rounded(.down)).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
     }
 }

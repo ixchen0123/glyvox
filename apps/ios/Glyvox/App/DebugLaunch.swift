@@ -3,8 +3,9 @@ import GlyvoxCore
 import Foundation
 
 /// Debug-only launch arguments for simulator screenshots, which cannot tap:
-/// `-GlyvoxScreen <home|session|history|history-detail|transcribe|settings|speech|refinement|keyboard-setup|onboarding|keyboard>`
-/// opens that screen (`session` is Home with a keyboard session shown as on) and
+/// `-GlyvoxScreen <home|session|history|history-detail|transcribe|transcript|transcript-playing|settings|speech|refinement|keyboard-setup|onboarding|keyboard>`
+/// opens that screen (`session` is Home with a keyboard session shown as on), `-GlyvoxConfirm`
+/// opens the question before its deletion, and
 /// `-GlyvoxSampleData` fills History, the last result and Transcribe with samples. Release builds contain none of this.
 enum DebugLaunch {
     static var screen: String? {
@@ -14,6 +15,18 @@ enum DebugLaunch {
     }
 
     static var sampleData: Bool { ProcessInfo.processInfo.arguments.contains("-GlyvoxSampleData") }
+
+    static var confirms: Bool { ProcessInfo.processInfo.arguments.contains("-GlyvoxConfirm") }
+
+    /// Sample recordings play without a sound, always 0:23 in.
+    final class SilentTransport: RecordingPlaybackTransport {
+        let duration: TimeInterval = 65
+        var currentTime: TimeInterval = 23
+        private(set) var isPlaying = false
+        func play() -> Bool { isPlaying = true; return true }
+        func pause() { isPlaying = false }
+        func stop() { isPlaying = false }
+    }
 
     @MainActor
     static func loadSampleData(into container: MobileContainer) {
@@ -30,11 +43,18 @@ enum DebugLaunch {
         }
         if (try? history.documents(limit: 1))?.isEmpty == true,
            // Silence stands in for the recording; nothing is captured or played.
-           let asset = try? history.saveRecording(samples: [Float](repeating: 0, count: 16_000)),
+           let asset = try? history.saveRecording(samples: [Float](repeating: 0, count: 65 * 16_000), source: .meeting),
            var document = try? history.createDocument(asset: asset, title: "Design review",
                                                       configuration: container.transcribe.configuration) {
             document.stage = .completed
+            document.words = [
+                .init(start: 0, end: 4, text: "Let's move the design review to Thursday afternoon.", speaker: "1"),
+                .init(start: 6, end: 9, text: "Good. I'll invite the iOS team.", speaker: "2"),
+            ]
+            document.rebuildTurns()
             _ = try? history.updateDocument(document)
+            // Left by transcripts deleted before AD-320.
+            for _ in 0..<3 { _ = try? history.saveRecording(samples: [Float](repeating: 0, count: 60 * 16_000), source: .meeting) }
             Task { await container.transcribe.reload() }
         }
     }

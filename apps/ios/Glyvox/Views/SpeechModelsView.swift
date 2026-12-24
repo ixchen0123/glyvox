@@ -166,7 +166,7 @@ private struct LocalModelRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 12) {
+            AdaptiveRow {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(choice.title)
                         .font(.body.weight(.semibold))
@@ -174,7 +174,7 @@ private struct LocalModelRow: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
-                Spacer(minLength: 8)
+            } trailing: {
                 action
             }
             if let progress = job?.progress {
@@ -297,7 +297,7 @@ private struct CloudSpeechRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 12) {
+            AdaptiveRow {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(preset.name)
                         .font(.body.weight(.semibold))
@@ -305,7 +305,7 @@ private struct CloudSpeechRow: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
-                Spacer(minLength: 8)
+            } trailing: {
                 if models.count > 1 { modelMenu }
                 if selected != nil {
                     Image(systemName: "checkmark.circle.fill")
@@ -348,7 +348,7 @@ struct APIKeyField: View {
                     .padding(.horizontal, 12)
                     .frame(minHeight: MobileTheme.touchTarget)
                     .background { NeumorphicSurface(shape: MobileTheme.controlShape, inset: true, depth: 1.5) }
-                HStack(spacing: 12) {
+                SoftButtonPair {
                     Button("Save") {
                         let value = draft.trimmingCharacters(in: .whitespacesAndNewlines)
                         if !value.isEmpty, Keychain.set(value, for: account) { presence = .saved }
@@ -363,14 +363,16 @@ struct APIKeyField: View {
                     .buttonStyle(.soft)
                 }
             } else {
-                HStack(spacing: 8) {
-                    Image(systemName: presence == .saved ? "key.fill" : "key")
-                        .foregroundStyle(presence == .saved ? Color.accentColor : .secondary)
-                        .accessibilityHidden(true)
-                    Text(presence == .saved ? "Key saved" : "No key")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Spacer(minLength: 8)
+                AdaptiveRow {
+                    HStack(spacing: 8) {
+                        Image(systemName: presence == .saved ? "key.fill" : "key")
+                            .foregroundStyle(presence == .saved ? Color.accentColor : .secondary)
+                            .accessibilityHidden(true)
+                        Text(presence == .saved ? "Key saved" : "No key")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                } trailing: {
                     if presence == .saved {
                         Button("Remove", role: .destructive) {
                             if Keychain.delete(account) { presence = .missing }

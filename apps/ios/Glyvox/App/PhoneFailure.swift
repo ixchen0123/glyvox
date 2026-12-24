@@ -71,6 +71,26 @@ enum PhoneFailure {
         String(localized: "An interrupted recording can’t be read, so Glyvox can’t recover it.")
     }
 
+    static func nothingDeleted(_ error: any Error) -> String {
+        FailureText.because(String(localized: "The transcript and its recording are still on this iPhone."), error)
+    }
+
+    static func audioCleanup(_ error: any Error) -> String {
+        FailureText.because(String(localized: "Older recordings could not be deleted. Glyvox tries again the next time you open it."), error)
+    }
+
+    static var playbackWaits: String {
+        String(localized: "The microphone is in use. End the recording, dictation or keyboard session, then play this.")
+    }
+
+    static func playback(_ error: any Error) -> String {
+        // The recording opened, but iOS did not let it play.
+        if case CocoaError.fileReadCorruptFile = error {
+            return String(localized: "The recording can’t play now. End any call, then try again.")
+        }
+        return FailureText.because(String(localized: "The recording could not be played."), error)
+    }
+
     static func speakerModel(_ error: any Error) -> String {
         FailureText.because(String(localized: "The speaker model could not be downloaded."), error)
     }

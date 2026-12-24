@@ -37,12 +37,13 @@ struct KeyboardSetupView: View {
 private struct Step: View {
     let number: Int
     let text: LocalizedStringKey
+    @ScaledMetric(relativeTo: .headline) private var side = 28
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(number, format: .number)
                 .font(.headline.monospacedDigit())
-                .frame(width: 28, height: 28)
+                .frame(width: side, height: side)
                 .background { NeumorphicSurface(shape: Circle(), inset: true, depth: 1.5) }
                 .accessibilityHidden(true)
             Text(text)

@@ -35,6 +35,9 @@ shared (they live in files that use AppKit). Change them together:
   area around a 36-point face.
 - Text uses Dynamic Type text styles, never fixed sizes; copy wraps at large
   sizes. The Mac's own Text size setting does not exist here.
+- In the accessibility text sizes a row's value or control goes below its text
+  (`AdaptiveRow`), a pair of buttons stacks when its labels do not fit
+  (`SoftButtonPair`), and button labels wrap instead of being cut.
 - The one accent, the system blue, marks the primary action, selection and
   recording. Warnings may use the system orange symbol.
 - `RecordKey` is the only large control: a raised key with the microphone in a
@@ -48,7 +51,9 @@ shared (they live in files that use AppKit). Change them together:
 
 The keyboard reuses `SurfaceShadows` for raised keys that sink while pressed.
 One wide microphone key over space, delete and return; the globe key appears
-when iOS asks for it. Status text sits above the keys in footnote size.
+when iOS asks for it. Status text sits above the keys in footnote size, up to
+four lines. Text grows no further than the first accessibility size: a taller
+keyboard would cover the text being written, as the system's own avoids.
 
 ## App icon
 

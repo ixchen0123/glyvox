@@ -11,6 +11,8 @@ struct HistoryView: View {
     @State private var query = ""
     @State private var loadError: String?
     @State private var deletionIssue: String?
+    /// A dictation with saved audio, which a swipe alone does not delete.
+    @State private var doomed: DictationRecord?
 
     var body: some View {
         NavigationStack {
@@ -54,8 +56,14 @@ struct HistoryView: View {
                             HistoryRow(record: record)
                         }
                         .listRowBackground(Color.clear)
+                        .swipeActions {
+                            // Without the role, the row stays in place while the question is open.
+                            Button("Delete", role: record.recordingID == nil ? .destructive : nil) {
+                                if record.recordingID == nil { deletionIssue = delete([record]) } else { doomed = record }
+                            }
+                            .tint(.red)
+                        }
                     }
-                    .onDelete { offsets in deletionIssue = delete(offsets.map { group.records[$0] }) }
                 } header: {
                     Text(group.day, format: .dateTime.weekday(.abbreviated).month().day())
                 }
@@ -64,6 +72,12 @@ struct HistoryView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .failureAlert("The dictation could not be deleted.", reason: $deletionIssue)
+        .confirmationDialog("Delete this dictation?", isPresented: Binding(get: { doomed != nil }, set: { if !$0 { doomed = nil } }),
+                            titleVisibility: .visible, presenting: doomed) { record in
+            Button("Delete", role: .destructive) { deletionIssue = delete([record]) }
+        } message: { _ in
+            DeletionMessage(deletesRecording: true)
+        }
         .navigationDestination(for: DictationRecord.self) { record in
             HistoryDetailView(record: record) {
                 delete([record])
@@ -153,7 +167,7 @@ struct HistoryDetailView: View {
                 Text(record.finalText)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: 12) {
+                SoftButtonPair {
                     Button {
                         UIPasteboard.general.string = record.finalText
                         copied = true
@@ -204,6 +218,8 @@ struct HistoryDetailView: View {
                 deletionIssue = onDelete()
                 if deletionIssue == nil { dismiss() }
             }
+        } message: {
+            DeletionMessage(deletesRecording: record.recordingID != nil)
         }
         .failureAlert("The dictation could not be deleted.", reason: $deletionIssue)
     }
@@ -217,17 +233,34 @@ struct HistoryDetailView: View {
     }
 }
 
+/// What else a deletion takes with it.
+struct DeletionMessage: View {
+    let deletesRecording: Bool
+    var keepsRecording = false
+
+    var body: some View {
+        if deletesRecording {
+            Text("The recording is deleted too. You can’t undo this.")
+        } else if keepsRecording {
+            Text("The recording stays because something else in Glyvox uses it. You can’t undo this.")
+        } else {
+            Text("This can’t be undone.")
+        }
+    }
+}
+
 private struct DetailRow: View {
     let title: LocalizedStringKey
     let value: String
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        AdaptiveRow(alignment: .firstTextBaseline) {
             Text(title)
-            Spacer(minLength: 12)
+        } trailing: {
             Text(value)
                 .foregroundStyle(.secondary)
-                .multilineTextAlignment(.trailing)
+                .multilineTextAlignment(textSize.isAccessibilitySize ? .leading : .trailing)
         }
         .font(.subheadline)
         .accessibilityElement(children: .combine)

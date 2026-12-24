@@ -148,14 +148,18 @@ struct SoftButtonStyle: ButtonStyle {
         let prominent: Bool
         let compact: Bool
         @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.dynamicTypeSize) private var textSize
 
         var body: some View {
             configuration.label
                 .font(compact ? .subheadline.weight(.semibold) : .body.weight(.semibold))
                 .foregroundStyle(prominent ? Color.white : Color.primary)
-                .lineLimit(1)
+                // The largest text sizes wrap; a label cut short would not say what the button does.
+                .lineLimit(textSize.isAccessibilitySize ? nil : 1)
                 .minimumScaleFactor(0.8)
+                .multilineTextAlignment(.center)
                 .padding(.horizontal, compact ? 14 : 16)
+                .padding(.vertical, textSize.isAccessibilitySize ? 8 : 0)
                 .frame(minHeight: compact ? 36 : MobileTheme.touchTarget)
                 .frame(maxWidth: compact ? nil : .infinity)
                 .background {
@@ -176,6 +180,39 @@ extension ButtonStyle where Self == SoftButtonStyle {
     static var softProminent: SoftButtonStyle { SoftButtonStyle(prominent: true) }
     static var softCompact: SoftButtonStyle { SoftButtonStyle(compact: true) }
     static var softCompactProminent: SoftButtonStyle { SoftButtonStyle(prominent: true, compact: true) }
+}
+
+/// Two buttons beside each other, or one above the other when their labels do not fit.
+struct SoftButtonPair<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { content }
+            VStack(spacing: 12) { content }
+        }
+    }
+}
+
+/// A row's text with its value or control at the trailing edge. In the accessibility text sizes
+/// that would leave two narrow columns, so the second goes below the first.
+struct AdaptiveRow<Leading: View, Trailing: View>: View {
+    var alignment: VerticalAlignment = .center
+    @ViewBuilder var leading: Leading
+    @ViewBuilder var trailing: Trailing
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        let stacks = textSize.isAccessibilitySize
+        let layout = stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: alignment, spacing: 12))
+        layout {
+            leading
+            if !stacks { Spacer(minLength: 0) }
+            trailing
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 }
 
 /// Pages scroll over the island's mid-tone; the system bars float above it.

@@ -19,6 +19,9 @@ final class MobileContainer {
     let dictation: MobileDictation
     let controller: DictationController
     let transcribe: TranscribeController
+    let player: RecordingPlayer
+    /// Why dictation audio older than Keep recordings allows is still here.
+    private(set) var audioCleanupIssue: String?
 
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "container")
 
@@ -56,14 +59,38 @@ final class MobileContainer {
                                          mobile: mobile, factory: factory)
         transcribe = TranscribeController(history: history, factory: factory, directory: directory, speech: settings.asr,
                                           defaults: defaults)
+        #if DEBUG
+        player = DebugLaunch.sampleData ? RecordingPlayer { _ in DebugLaunch.SilentTransport() } : RecordingPlayer()
+        #else
+        player = RecordingPlayer()
+        #endif
         // One input at a time: dictation and its keyboard session, or a long recording.
         let controller = self.controller, transcribe = self.transcribe, dictation = self.dictation
         transcribe.dictationHoldsMicrophone = { [weak controller, weak dictation] in
             controller?.isSessionActive == true || (dictation.map { $0.phase != .idle } ?? false)
         }
         controller.otherCaptureActive = { [weak transcribe] in transcribe?.isRecording == true }
+        // Playing gives way to all of them.
+        let player = self.player
+        player.microphoneInUse = { [weak transcribe] in transcribe.map { $0.isRecording || $0.dictationHoldsMicrophone() } ?? false }
+        controller.stopPlayback = { [weak player] in player?.stop() }
+        transcribe.stopPlayback = { [weak player] in player?.stop() }
         Self.excludeModelsFromBackup()
         Task.detached(priority: .utility) { ModelDownloader.removeStalePartials() }
+    }
+
+    /// Deletes dictation audio older than Keep recordings allows; the text stays, and so do the
+    /// recordings of transcripts. Runs at launch, on return to the app and when the setting changes.
+    func applyAudioRetention() async {
+        guard let history else { return }
+        let cutoff = settings.audioRetention.cutoff()
+        do {
+            _ = try await Task.detached(priority: .utility) { try history.pruneAudio(olderThan: cutoff) }.value
+            audioCleanupIssue = nil
+        } catch {
+            audioCleanupIssue = PhoneFailure.audioCleanup(error)
+            Self.log.error("saved audio could not be removed: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     /// Downloaded models can be downloaded again; keep them out of iCloud backups.

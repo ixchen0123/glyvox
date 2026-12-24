@@ -19,6 +19,7 @@ struct GlyvoxMobileApp: App {
                 .environment(container.downloads)
                 .environment(container.dictation)
                 .environment(container.transcribe)
+                .environment(container.player)
                 #if DEBUG
                 .defaultScrollAnchor(DebugFailure.scrollAnchor)
                 #endif
@@ -32,7 +33,9 @@ struct GlyvoxMobileApp: App {
                     #endif
                 }
         }
-        .onChange(of: scenePhase) { _, phase in
+        .onChange(of: container.settings.audioRetention, initial: true) { Task { await container.applyAudioRetention() } }
+        .onChange(of: scenePhase) { previous, phase in
+            if previous == .background { Task { await container.applyAudioRetention() } }
             guard phase == .active else { return }
             container.controller.refresh()
             // Space may have been freed since the last try.

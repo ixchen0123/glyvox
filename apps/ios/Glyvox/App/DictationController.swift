@@ -30,6 +30,8 @@ final class DictationController {
     var isSessionActive: Bool { sessionEndsAt != nil }
     /// Set by the container: a long Transcribe recording holds the microphone.
     @ObservationIgnored var otherCaptureActive: () -> Bool = { false }
+    /// Set by the container: stops a recording that plays.
+    @ObservationIgnored var stopPlayback: () -> Void = {}
 
     @ObservationIgnored private let dictation: MobileDictation
     @ObservationIgnored private let recorder: AudioRecorder
@@ -92,6 +94,7 @@ final class DictationController {
             publish(message: notice)
             return
         }
+        stopPlayback()
         do {
             try dictation.start()
             self.origin = origin
@@ -152,6 +155,7 @@ final class DictationController {
             publish(message: issue)
             return
         }
+        stopPlayback()
         do {
             try recorder.startStandby()
         } catch {

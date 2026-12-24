@@ -7,6 +7,9 @@ struct RootView: View {
     enum Tab: Hashable { case home, history, transcribe, settings }
 
     @Environment(MobileSettings.self) private var mobile
+    #if DEBUG
+    @Environment(TranscribeController.self) private var transcribe
+    #endif
     @State private var tab: Tab = .home
     @State private var showsOnboarding = false
 
@@ -16,6 +19,8 @@ struct RootView: View {
             KeyboardPreviewScreen()
         } else if DebugLaunch.screen == "history-detail" {
             NavigationStack { HistoryDetailView(record: DebugLaunch.sampleRecords[1]) { nil } }
+        } else if DebugLaunch.screen?.hasPrefix("transcript") == true {
+            NavigationStack { TranscriptDetailView(documentID: transcribe.documents.first?.id ?? "") }
         } else {
             tabs
         }

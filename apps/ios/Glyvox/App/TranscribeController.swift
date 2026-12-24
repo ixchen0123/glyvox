@@ -11,6 +11,10 @@ import os
 @Observable
 final class TranscribeController {
     private(set) var documents: [TranscriptDocument] = []
+    /// Recordings without a transcript, measured when Settings opens (AD-320).
+    private(set) var unusedRecordings = UnusedRecordings()
+    /// Why a transcript could not be deleted. It shows even after its page was left.
+    var failedDeletion: FailedDeletion?
     private(set) var recordingStartedAt: Date?
     private(set) var issue: String?
     /// iOS asks for the microphone only once; after a no, only its Settings app can allow it.
@@ -27,6 +31,8 @@ final class TranscribeController {
     var isRecording: Bool { recordingStartedAt != nil }
     /// Set by the container: dictation and its keyboard session hold the microphone.
     @ObservationIgnored var dictationHoldsMicrophone: () -> Bool = { false }
+    /// Set by the container: stops a recording that plays.
+    @ObservationIgnored var stopPlayback: () -> Void = {}
 
     @ObservationIgnored private let history: HistoryStore?
     @ObservationIgnored private let draftsDirectory: URL
@@ -119,6 +125,7 @@ final class TranscribeController {
 
     func clearIssue() {
         issue = nil
+        failedDeletion = nil
         runner?.clearIssue()
     }
 
@@ -179,6 +186,7 @@ final class TranscribeController {
             issue = String(localized: "End the keyboard session or dictation before recording.")
             return
         }
+        stopPlayback()
         do {
             try FileManager.default.createDirectory(at: draftsDirectory, withIntermediateDirectories: true)
             let recording = try makeRecording(draftsDirectory) { [weak self] id, error in
@@ -334,22 +342,59 @@ final class TranscribeController {
         }
     }
 
-    /// What is missing from the recording behind a transcript, such as the end of an interrupted one.
-    func recordingNote(for document: TranscriptDocument) async -> String? {
+    /// The recording behind a transcript, or nil without one.
+    func recording(of document: TranscriptDocument) async -> TranscriptRecording? {
         guard let history, let id = document.recordingID else { return nil }
-        return await Task.detached { try? history.recording(id: id)?.captureIssue }.value
+        return await Task.detached {
+            guard let asset = try? history.recording(id: id) else { return nil }
+            return TranscriptRecording(id: id, url: history.audioURL(for: asset), duration: asset.duration, note: asset.captureIssue,
+                                       isShared: (try? history.sharesRecording(documentID: document.id)) == true)
+        }.value
     }
 
-    /// Returns why a transcript could not be deleted; it then stays in the list.
-    func delete(_ document: TranscriptDocument) -> String? {
-        guard let history else { return nil }
+    /// Deletes a transcript with its recording, and what an online service still holds of it.
+    /// Returns false when nothing was deleted; `failedDeletion` then says why and the transcript stays.
+    func delete(_ document: TranscriptDocument) async -> Bool {
+        guard let history, let runner else { return false }
+        failedDeletion = nil
         do {
-            try history.deleteDocument(id: document.id)
+            if isRunning(document) {
+                runner.cancel()
+                await runner.finished()
+                runner.clearIssue()
+            }
+            try await runner.cleanRemote(documentID: document.id)
+            stopPlayback()
+            try await Task.detached { try history.deleteDocumentAndRecording(id: document.id) }.value
             documents.removeAll { $0.id == document.id }
-            return nil
+            await reload()
+            return true
         } catch {
-            return FailureText.reason(explained(error))
+            failedDeletion = FailedDeletion(documentID: document.id, reason: PhoneFailure.nothingDeleted(explained(error)))
+            return false
         }
+    }
+
+    func measureUnusedRecordings() async {
+        guard let history else { return }
+        let waiting = Set(unlisted)
+        do {
+            unusedRecordings = try await Task.detached(priority: .userInitiated) { try history.unusedRecordings(excluding: waiting) }.value
+        } catch {
+            Self.log.error("recordings without a transcript could not be counted: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// Deletes the recordings the person was asked about, never one that arrived since.
+    /// Returns why some are still there.
+    func deleteUnusedRecordings(_ recordings: UnusedRecordings) async -> String? {
+        guard let history else { return nil }
+        let waiting = unlisted
+        let ids = recordings.ids.filter { !waiting.contains($0) }
+        var reason: String?
+        do { try await Task.detached { try history.deleteUnusedRecordings(ids) }.value } catch { reason = FailureText.reason(explained(error)) }
+        await measureUnusedRecordings()
+        return reason
     }
 
     func downloadSpeakerModel() {
@@ -367,4 +412,22 @@ final class TranscribeController {
             self?.speakerDownload = nil
         }
     }
+}
+
+/// A transcript that is still there, and why.
+struct FailedDeletion: Equatable {
+    let documentID: String
+    let reason: String
+}
+
+/// What a transcript's page needs to know about its recording.
+struct TranscriptRecording: Equatable, Sendable {
+    let id: String
+    /// Nil when the file is gone.
+    let url: URL?
+    let duration: Double
+    /// What is missing from it, such as the end of an interrupted one.
+    let note: String?
+    /// Something else in Glyvox uses it, so it outlives this transcript.
+    let isShared: Bool
 }

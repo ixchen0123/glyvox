@@ -46,6 +46,8 @@ struct KeyboardView: View {
                 .accessibilityLabel(Text("Return"))
             }
         }
+        // Like the system's own keyboard, it cannot grow without covering the text being written.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding(.horizontal, 8)
         .padding(.vertical, 10)
         .foregroundStyle(.primary)
@@ -98,7 +100,8 @@ struct KeyboardView: View {
         .font(.footnote)
         .foregroundStyle(.secondary)
         .multilineTextAlignment(.center)
-        .lineLimit(2)
+        // Why a recording stopped takes two lines; what else happened follows on its own.
+        .lineLimit(4)
     }
 }
 

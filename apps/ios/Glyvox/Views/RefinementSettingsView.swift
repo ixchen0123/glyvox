@@ -67,7 +67,7 @@ struct RefinementSettingsView: View {
                         .padding(.horizontal, 12)
                         .frame(minHeight: MobileTheme.touchTarget)
                         .background { NeumorphicSurface(shape: MobileTheme.controlShape, inset: true, depth: 1.5) }
-                    HStack(spacing: 12) {
+                    SoftButtonPair {
                         Button(loadingModels ? "Loading…" : "Load Models") { Task { await loadModels() } }
                             .buttonStyle(.soft)
                             .disabled(loadingModels)

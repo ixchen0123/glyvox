@@ -24,6 +24,8 @@ folder that cannot be written keeps the text in memory too.
 | `deleteHistoryKeepingAudio` | Remove all | Preserve assets and files |
 | `deleteRecording` | Preserve | Remove selected asset and clear its links |
 | `deleteAllAudio` | Preserve | Remove all assets, files and recognized orphan writes |
+| `deleteDocumentAndRecording` (iPhone) | Remove selected transcript | Remove its audio unless another transcript or a dictation references it |
+| `deleteUnusedRecordings` (iPhone) | Preserve | Remove the listed assets that nothing references |
 | `delete(id:)` | Remove selected dictation | Remove its audio unless another dictation references it |
 | `deleteAll` | Remove all | Remove all, including detached assets |
 
@@ -70,6 +72,13 @@ surviving asset filename, even after transcript deletion. Unknown files, directo
 and symlinks are not recursively deleted. A file removal failure leaves database
 metadata available for retry; bulk failures can have already removed some files,
 so the UI must refresh availability and report failure rather than claim rollback.
+
+The iPhone app lists no detached recordings, so both of its deletions remove the file last,
+inside the transaction: a file that stays undoes the rest and the transcript is still listed
+(AD-320). Settings counts the recordings nothing references (`unusedRecordings`) and deletes
+them only when asked. It applies the saved dictation retention at launch, on return to the app
+and after a change, with no hourly pass, and asks before a choice as the Mac app does
+(`MobileContainer.chooseRetention`).
 
 Recording queries filter in SQLite before paging. Their continuation offset counts
 scanned rows, including missing files. Prepare availability on a background task,

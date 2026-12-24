@@ -176,7 +176,7 @@ private struct ResultCard: View {
                     .font(.footnote)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: 12) {
+            SoftButtonPair {
                 Button {
                     UIPasteboard.general.string = result.final
                     copied = true
