@@ -1830,6 +1830,11 @@ it is that folder unless the test bundle or its checkout is on another volume, w
 is a per-process folder on that volume, removed at exit. Only three kinds of test
 use the system folder: Unix sockets (paths hold 103 bytes), installers (they refuse an
 app below `/Volumes`) and checks of what the app itself leaves there.
+Tests open settings only through `TestScratch.defaults(_:)` and Debug tools through
+`DebugScratch.defaults(_:)`, never `UserDefaults(suiteName:)`: a named suite leaves a file in
+`~/Library/Preferences` for good, since removing its domain only empties it (AD-302).
+`test-release.py` checks this. `scripts/clean-test-settings.py` lists what earlier runs left
+and deletes only with `--delete`.
 Both test bundles run in parallel test clones (`parallelizable` in `project.yml`,
 `-parallel-testing-enabled YES` in the scripts), so every test owns its fixtures:
 temporary directories, defaults suites, pasteboards and servers, never shared
