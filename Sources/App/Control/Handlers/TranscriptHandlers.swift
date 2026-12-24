@@ -237,7 +237,7 @@ enum TranscriptHandlers {
         // Everything is found and checked before anything goes.
         var entries: [MeetingLibraryEntry] = []
         for query in queries {
-            let entry = try await find(query, version: version, context).entry
+            let entry = try await find(query, version: version, context, keepsUnreadable: false).entry
             if !entries.contains(where: { $0.id == entry.id }) { entries.append(entry) }
         }
         for entry in entries { try checkIdle(entry, context) }
@@ -247,18 +247,29 @@ enum TranscriptHandlers {
             let asset = version == nil ? entry.asset : nil
             if audioOnly, asset == nil { continue }
             let documents = audioOnly ? [] : entry.documents.filter { version == nil || $0.id == version }
+            // One this app cannot read goes only when it is named or nothing else is left.
+            let isLast = entry.asset == nil && entry.documents.isEmpty
+            let unreadable = audioOnly ? [] : entry.unreadableDocumentIDs.filter { $0 == version || (version == nil && isLast) }
+            var remoteCopyMayRemain = false
             if !context.isDryRun {
                 for document in documents {
                     // A provider still holding the audio is told first; a failure keeps the transcript.
                     try await container.media?.cleanRemote(documentID: document.id)
                     try await context.offMain { try history.deleteDocument(id: document.id) }
                 }
+                for id in unreadable {
+                    if try await container.media?.deleteUnreadable(documentID: id) != true { remoteCopyMayRemain = true }
+                }
                 if let asset { try await context.offMain { try history.deleteRecording(id: asset.id) } }
             }
-            removed.append(["id": .string(version ?? entry.recordID), "title": .string(entry.title), "audio": .bool(asset != nil),
-                            "versions": .int(documents.count),
-                            "kept": ["versions": .int(entry.documents.count - documents.count),
-                                     "audio": .bool(entry.audioAvailable && asset == nil)]])
+            let deleted = documents.count + unreadable.count
+            var item: [String: JSONValue] = [
+                "id": .string(version ?? entry.recordID), "title": .string(entry.title), "audio": .bool(asset != nil), "versions": .int(deleted),
+                "kept": ["versions": .int(entry.documents.count + entry.unreadableDocumentIDs.count - deleted),
+                         "audio": .bool(entry.audioAvailable && asset == nil)],
+            ]
+            if remoteCopyMayRemain { item["providerCopyMayRemain"] = true }
+            removed.append(.object(item))
         }
         if !context.isDryRun, !removed.isEmpty { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
         return ControlResult(["removed": .array(removed)])
@@ -288,7 +299,7 @@ enum TranscriptHandlers {
 
     /// A recording ID, a version ID or a title. A version ID chooses that version;
     /// otherwise the newest finished one is used.
-    private static func find(_ query: String, version: String?, _ context: ControlContext) async throws -> Found {
+    private static func find(_ query: String, version: String?, _ context: ControlContext, keepsUnreadable: Bool = true) async throws -> Found {
         let history = try context.history
         var entry = try await context.offMain { try history.transcript(id: query) }
         if entry == nil {
@@ -299,6 +310,11 @@ enum TranscriptHandlers {
             entry = try await context.offMain { try history.transcript(id: reference.id) }
         }
         guard let entry else { throw ControlError.notFound("transcript", query, next: "glyvox transcripts list") }
+        // Deleting needs no text: a version named as such, or an entry with nothing else left.
+        let isLast = entry.asset == nil && entry.documents.isEmpty
+        if !keepsUnreadable, version.map(entry.unreadableDocumentIDs.contains) ?? isLast { return Found(entry: entry, document: nil) }
+        // Never another version in its place, nor an entry with nothing left to show.
+        if entry.unreadableDocumentIDs.contains(version ?? query) || isLast { throw unreadable }
         if let version {
             guard let document = entry.documents.first(where: { $0.id == version }) else {
                 throw ControlError.notFound("version", version, next: "glyvox transcripts show \(entry.recordID) --json")
@@ -309,8 +325,13 @@ enum TranscriptHandlers {
         return Found(entry: entry, document: named ?? entry.documents.first { $0.stage == .completed } ?? entry.documents.first)
     }
 
+    private static let unreadable = ControlError(
+        .unsupported, "This version of Glyvox cannot read that transcript. It is still saved, and a newer version may open it.",
+        next: "glyvox updates check")
+
     private static func transcribed(_ found: Found) throws -> TranscriptDocument {
         guard let document = found.document else {
+            guard found.entry.unreadableDocumentIDs.isEmpty else { throw unreadable }
             throw ControlError(.notFound, "“\(found.entry.title)” has not been transcribed yet.",
                                next: "glyvox transcripts transcribe \(found.entry.recordID)")
         }
@@ -344,10 +365,14 @@ enum TranscriptHandlers {
     // MARK: - Shape
 
     private static func summary(_ entry: MeetingLibraryEntry) -> [String: JSONValue] {
-        ["id": .string(entry.recordID), "title": .string(entry.title), "createdAt": .date(entry.createdAt),
-         "durationSeconds": .optional(entry.asset?.duration ?? entry.documents.first.map(duration)),
-         "state": .string(entry.documents.first.map(state) ?? "recorded"), "versions": .int(entry.documents.count),
-         "hasAudio": .bool(entry.audioAvailable)]
+        var value: [String: JSONValue] = [
+            "id": .string(entry.recordID), "title": .string(entry.title), "createdAt": .date(entry.createdAt),
+            "durationSeconds": .optional(entry.asset?.duration ?? entry.documents.first.map(duration)),
+            "state": .string(entry.documents.first.map(state) ?? (entry.unreadableDocumentIDs.isEmpty ? "recorded" : "unreadable")),
+            "versions": .int(entry.documents.count), "hasAudio": .bool(entry.audioAvailable),
+        ]
+        if !entry.unreadableDocumentIDs.isEmpty { value["unreadableVersions"] = .int(entry.unreadableDocumentIDs.count) }
+        return value
     }
 
     private static func detail(_ entry: MeetingLibraryEntry, _ document: TranscriptDocument?, original: Bool) -> [String: JSONValue] {

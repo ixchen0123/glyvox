@@ -57,6 +57,10 @@ struct DataCleanupSettings: View {
                     RowDivider()
                     Text("\(scope.title) completed.").supportingText()
                 }
+                if container.media?.remoteCopyMayRemain == true, container.cleanup.finishedScope != nil {
+                    RowDivider()
+                    RemoteCopyNotice()
+                }
             }
         }
         .id(Self.sectionID)
@@ -146,6 +150,22 @@ struct DataCleanupSettings: View {
     }
 }
 
+/// The provider may keep audio of a transcript whose IDs could not be read (AD-319). Soniox is
+/// the only provider Transcribe uploads files to.
+struct RemoteCopyNotice: View {
+    /// https://soniox.com/docs/stt/async/limits-and-quotas, checked 2026-12-24.
+    private static let daysKept = 30
+    private static let console = ASRProviderKind.soniox.preset?.consoleURL
+    static var message: String {
+        String(localized: "Soniox may still keep the audio of a transcript Glyvox could not read. It deletes stored files after \(daysKept) days. To delete them sooner, open your project at \(console?.host() ?? "soniox.com").")
+    }
+    var body: some View {
+        NoticeRow(Self.message) {
+            Button("Open Soniox") { if let url = Self.console { NSWorkspace.shared.open(url) } }
+        }
+    }
+}
+
 struct DataCleanupProgress: View {
     @Environment(AppContainer.self) private var container
     @State private var showsProviderRepair = false
@@ -201,6 +221,9 @@ struct DataCleanupProgress: View {
                         }
                     }
                 }
+            }
+            if container.dataAccessIssue == nil, !container.cleanup.isRunning, container.media?.remoteCopyMayRemain == true {
+                SettingsCard { RemoteCopyNotice() }
             }
             HStack {
                 if container.cleanup.pendingScope == .reset || container.cleanup.finishedScope == .reset {

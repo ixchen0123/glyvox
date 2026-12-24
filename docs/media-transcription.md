@@ -377,6 +377,20 @@ with every attached document version and transcript-only records,
 and `TranscriptExport` owns export formats. `AppContainer` makes media processing
 mutually exclusive with dictation and data maintenance.
 
+A saved transcript this version cannot read never hides the others (AD-319). Lists leave
+it out and `MeetingLibraryEntry.unreadableDocumentIDs` names it; Transcribe says how many
+there are, and its row stays as it is until it or history is removed. Deleting a
+recording keeps it like every other version, on a card of its own; that card's menu
+deletes it. Reading one by its ID still fails.
+
+Cleanup finds documents with provider files by their stored keys, not by decoding. For one
+it cannot read, `unreadableRemote` reads only the file and job IDs and the provider, deletes
+that copy and takes the IDs out. A refusal stops the cleanup and can be retried, as for any
+other transcript. When the IDs cannot be used or belong to a provider this version does not
+know, the cleanup goes on and `remoteCopyMayRemain` tells the person where to look. Soniox
+deletes stored files and transcriptions after 30 days
+([limits](https://soniox.com/docs/stt/async/limits-and-quotas), checked 2026-12-24).
+
 Tests use disposable roots, injected decoders, mocked HTTP and silent playback
 transports. They must never play sound or use daily data or credentials. Synthetic
 30-, 60- and 120-minute fixtures test window bounds, offsets and stage persistence;

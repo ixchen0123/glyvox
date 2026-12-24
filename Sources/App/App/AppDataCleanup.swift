@@ -101,7 +101,7 @@ extension AppContainer {
             // Repeat this idempotent preparation on resume: older journals did
             // not prepare remote resources. Retained IDs must be cleaned before
             // any remaining deletion. A closed reset store has no IDs to read.
-            if self.history != nil { try await self.media?.prepareCleanup() }
+            if self.history != nil { try await self.media?.prepareCleanup(resuming: self.cleanup.pendingScope != nil) }
             try self.pipeline.beginDataMaintenance()
             self.hotkeys.suspended = true
         }, steps: steps, finish: { succeeded in

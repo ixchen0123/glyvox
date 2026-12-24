@@ -128,7 +128,7 @@ extension AppContainer {
     func queueOwns(_ document: TranscriptDocument) -> Bool { mediaQueue?.owns(documentID: document.id) == true }
     func queueOwns(_ entry: MeetingLibraryEntry) -> Bool {
         guard let mediaQueue else { return false }
-        if entry.documents.contains(where: { mediaQueue.owns(documentID: $0.id) }) { return true }
+        if (entry.documents.map(\.id) + entry.unreadableDocumentIDs).contains(where: mediaQueue.owns(documentID:)) { return true }
         guard let id = entry.asset?.id else { return false }
         return mediaQueue.jobs.contains { $0.items.contains { $0.recordingID == id && !$0.state.isFinished } }
     }

@@ -1,5 +1,6 @@
 #if DEBUG
 import GlyvoxCore
+import SQLite3
 import Foundation
 
 @MainActor enum MediaPreview {
@@ -53,6 +54,19 @@ import Foundation
         _ = try history.updateDocument(saved)
         // Names only, as the editor's Recent menu offers them.
         try history.rememberSpeakerNames(["Morgan Lee", "林語晴", "Jamie", "Alex"])
+    }
+    /// `GLYVOX_RENDER_UNREADABLE=1`: two transcripts another version wrote, one without its audio.
+    static func seedUnreadable(_ history: HistoryStore, in directory: URL) throws {
+        for (title, keepsAudio) in [("Interview", true), ("Budget review", false)] {
+            let asset = try history.saveRecording(samples: Array(repeating: 0, count: 8 * 16_000), source: .meeting)
+            let document = try history.createDocument(asset: asset, title: title, configuration: .init())
+            var database: OpaquePointer?
+            defer { sqlite3_close(database) }
+            guard sqlite3_open(directory.appendingPathComponent("history.sqlite").path, &database) == SQLITE_OK,
+                  sqlite3_exec(database, "UPDATE mediaDocument SET payload = CAST('{}' AS BLOB) WHERE id = '\(document.id)'", nil, nil, nil) == SQLITE_OK
+            else { throw MediaError.unavailable }
+            if !keepsAudio { try history.deleteRecording(id: asset.id) }
+        }
     }
     static func seedMeetings(_ history: HistoryStore) throws {
         let now = Date()

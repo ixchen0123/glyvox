@@ -292,7 +292,10 @@ enum DebugRender {
             quietDocument = nil
         }
         if quietDocument == nil, env["GLYVOX_RENDER_MEDIA"] == "1", let history = container.history {
-            if pageName == "meetings" { try? MediaPreview.seedMeetings(history) }
+            if pageName == "meetings" {
+                try? MediaPreview.seedMeetings(history)
+                if RenderMode.value("UNREADABLE") == "1", container.isolatedData { try? MediaPreview.seedUnreadable(history, in: container.dataDirectory) }
+            }
             else { try? MediaPreview.seed(history) }
         }
         // `GLYVOX_RENDER_NOTICE=<message>` on Transcribe shows why a recording ended.

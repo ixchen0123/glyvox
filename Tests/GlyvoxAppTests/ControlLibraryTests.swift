@@ -1,6 +1,7 @@
 import Foundation
 import GlyvoxControl
 @testable import GlyvoxCore
+import SQLite3
 import Synchronization
 import XCTest
 
@@ -258,6 +259,41 @@ final class ControlLibraryTests: XCTestCase {
     }
 
     // MARK: Transcripts
+
+    /// AD-319: a version this app cannot read is counted, named and never replaced by another.
+    func testATranscriptThatCannotBeReadIsReportedAndKept() async throws {
+        let asset = try history.saveRecording(samples: Self.samples, source: .imported)
+        let readable = try history.createDocument(asset: asset, title: "Weekly", configuration: MediaConfiguration())
+        let damaged = try history.createDocument(asset: asset, title: "Weekly", configuration: MediaConfiguration(), createdAt: Date() + 1)
+        var database: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(container.dataDirectory.appendingPathComponent("history.sqlite").path, &database), SQLITE_OK)
+        defer { sqlite3_close(database) }
+        XCTAssertEqual(sqlite3_exec(database, "UPDATE mediaDocument SET payload = CAST('{}' AS BLOB) WHERE id = '\(damaged.id)'", nil, nil, nil), SQLITE_OK)
+        XCTAssertEqual(sqlite3_changes(database), 1)
+
+        let listed = try await run("transcripts list").data["transcripts"]?.arrayValue?.first?.objectValue
+        XCTAssertEqual(listed?["versions"], 1)
+        XCTAssertEqual(listed?["unreadableVersions"], 1)
+        for arguments: [String: JSONValue] in [["transcript": .string(damaged.id)], ["transcript": "Weekly", "version": .string(damaged.id)]] {
+            let refusal = await error("transcripts show", arguments)
+            XCTAssertEqual(refusal?.code, .unsupported)
+        }
+        let removal = try await run("transcripts delete", ["transcript": [.string(asset.id)], "version": .string(readable.id), "yes": true])
+        XCTAssertEqual(removal.data["removed"]?.arrayValue?.first?.objectValue?["kept"], ["versions": 1, "audio": true])
+        let shown = try await run("transcripts show", ["transcript": .string(asset.id)]).data["transcript"]?.objectValue
+        XCTAssertEqual(shown?["state"], "unreadable")
+        let export = await error("transcripts export", ["transcript": .string(asset.id)])
+        XCTAssertEqual(export?.code, .unsupported)
+        // Deleting the recording keeps it, on its own; then its ID deletes it.
+        let whole = try await run("transcripts delete", ["transcript": [.string(asset.id)], "yes": true])
+        XCTAssertEqual(whole.data["removed"]?.arrayValue?.first?.objectValue?["kept"], ["versions": 1, "audio": false])
+        XCTAssertEqual(try history.meetings().map(\.unreadableDocumentIDs), [[damaged.id]])
+        let last = try await run("transcripts delete", ["transcript": [.string(damaged.id)], "yes": true])
+        let removed = last.data["removed"]?.arrayValue?.first?.objectValue
+        XCTAssertEqual(removed?["versions"], 1)
+        XCTAssertNil(removed?["providerCopyMayRemain"])
+        XCTAssertEqual(try history.transcripts().total, 0)
+    }
 
     func testTranscriptsEditExportAndDelete() async throws {
         let asset = try history.saveRecording(samples: Self.samples, source: .imported)

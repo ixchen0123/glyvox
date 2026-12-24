@@ -64,6 +64,12 @@ struct MeetingsPage: View {
                         if container.history != nil { Button("Retry") { Task { await reload() } } }
                     }
                 }
+                if unreadableCount > 0 {
+                    InlineNotice("\(unreadableCount) transcripts could not be read. They are still saved, and a newer version of Glyvox may open them.") {
+                        Button("Check for Updates…") { container.updates.checkForUpdates() }
+                            .disabled(!container.updates.canCheckForUpdates)
+                    }
+                }
                 if entries.isEmpty, loading || loadIssue == nil {
                     Card {
                         if loading { ProgressView("Loading Recordings…").controlSize(.small) }
@@ -137,6 +143,7 @@ struct MeetingsPage: View {
         .onDisappear { playback.stop() }
     }
 
+    private var unreadableCount: Int { entries.reduce(0) { $0 + $1.unreadableDocumentIDs.count } }
     private var activeJob: MeetingJobStatus.Job? {
         #if DEBUG
         if let state = RenderMode.value("MEDIA_JOB") { return MeetingJobStatus.Job(preview: state) }
@@ -297,8 +304,11 @@ private struct MeetingLibraryCard: View {
     let report: (String) -> Void
     @State private var exporting = false
     @State private var confirmDelete = false
+    @State private var confirmDeleteUnreadable = false
 
     private var document: TranscriptDocument? { entry.documents.first }
+    /// All that is left of this entry, with no text to open and no audio to transcribe again.
+    private var unreadableID: String? { entry.asset == nil && entry.documents.isEmpty ? entry.unreadableDocumentIDs.first : nil }
     private var busy: Bool { container.pipeline.isBusy }
     private var playableAsset: RecordingAsset? { entry.audioAvailable ? entry.asset : nil }
     private var processing: Bool {
@@ -336,6 +346,17 @@ private struct MeetingLibraryCard: View {
                 }
             }
         } message: { Text("All transcript versions are kept. Deleting the audio cannot be undone.") }
+        .confirmationDialog("Delete this transcript?", isPresented: $confirmDeleteUnreadable, titleVisibility: .visible) {
+            Button("Delete Transcript", role: .destructive) {
+                guard !container.pipeline.isBusy, !queued, let id = unreadableID, let media = container.media else { return }
+                Task {
+                    do {
+                        if try await !media.deleteUnreadable(documentID: id) { report(RemoteCopyNotice.message) }
+                        NotificationCenter.default.post(name: .historyEntriesChanged, object: nil)
+                    } catch { report(FailureText.sentences(String(localized: "The transcript could not be deleted."), FailureText.reason(error))) }
+                }
+            }
+        } message: { Text("Glyvox could not read it, but a newer version may open it. This cannot be undone.") }
     }
 
     private var header: some View {
@@ -376,6 +397,7 @@ private struct MeetingLibraryCard: View {
         if let document {
             return document.stage == .completed ? (String(localized: "Transcribed"), .ok) : (String(localized: "Paused"), .attention)
         }
+        if !entry.unreadableDocumentIDs.isEmpty { return (String(localized: "Transcript unreadable"), .attention) }
         return entry.audioAvailable ? (String(localized: "Not transcribed"), .inactive) : (String(localized: "Audio unavailable"), .attention)
     }
 
@@ -461,6 +483,9 @@ private struct MeetingLibraryCard: View {
             if entry.asset != nil {
                 Divider()
                 Button("Delete Recording…", role: .destructive) { confirmDelete = true }.disabled(busy || queued)
+            } else if unreadableID != nil {
+                Button("Delete Transcript…", role: .destructive) { confirmDeleteUnreadable = true }.disabled(busy || queued)
+                    .accessibilityIdentifier("meeting.delete-unreadable.\(entry.recordID)")
             }
         } label: {
             Image(systemName: "ellipsis").frame(width: 14)

@@ -2629,6 +2629,64 @@
         }
       }
     },
+    "%lld transcripts could not be read. They are still saved, and a newer version of Glyvox may open them." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld transcript could not be read. It is still saved, and a newer version of Glyvox may open it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld transcripts could not be read. They are still saved, and a newer version of Glyvox may open them."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudo leer %lld transcripción. Sigue guardada y puede que una versión más reciente de Glyvox la abra."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudieron leer %lld transcripciones. Siguen guardadas y puede que una versión más reciente de Glyvox las abra."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件の文字起こしを読み込めませんでした。保存されたままなので、新しいバージョンの Glyvox で開ける可能性があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 %lld 份转录文本无法读取。它们仍然保存着，较新版本的 Glyvox 也许能打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 %lld 份逐字稿無法讀取。它們仍然保存著，較新版本的 Glyvox 也許能打開。"
+          }
+        }
+      }
+    },
     "%lld unfinished recordings could not be read. Check folder access. Other recordings can still be recovered. Remove Audio Files in Settings clears the unreadable ones, but it also deletes all your saved audio." : {
       "localizations" : {
         "en" : {
@@ -4970,6 +5028,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glyvox 聽得到你的聲音。"
+          }
+        }
+      }
+    },
+    "Glyvox could not read it, but a newer version may open it. This cannot be undone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox no pudo leerla, pero es posible que una versión más reciente la abra. Esta acción no se puede deshacer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox では読み込めませんでしたが、新しいバージョンで開ける可能性があります。この操作は取り消せません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 无法读取它，但较新版本或许可以打开。此操作无法撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 無法讀取它，但較新版本也許能打開。此動作無法復原。"
           }
         }
       }
@@ -15524,6 +15610,34 @@
         }
       }
     },
+    "Open Soniox" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Soniox"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soniox を開く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Soniox"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開 Soniox"
+          }
+        }
+      }
+    },
     "Opens Models" : {
       "localizations" : {
         "es" : {
@@ -16138,6 +16252,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "只限部分 App，這組快速鍵沒有反應。"
+          }
+        }
+      }
+    },
+    "Soniox may still keep the audio of a transcript Glyvox could not read. It deletes stored files after %lld days. To delete them sooner, open your project at %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que Soniox aún conserve el audio de una transcripción que Glyvox no pudo leer. Soniox elimina los archivos guardados después de %1$lld días. Para eliminarlos antes, abre tu proyecto en %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox が読み込めなかった文字起こしの音声が、Soniox に残っている可能性があります。保存されたファイルは %1$lld 日後に Soniox が削除します。それより前に削除するには、%2$@ でプロジェクトを開いてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soniox 可能仍保留着 Glyvox 无法读取的转录文本的音频。Soniox 会在 %1$lld 天后删除存储的文件。如需提前删除，请在 %2$@ 打开你的项目。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soniox 可能還留著 Glyvox 無法讀取的逐字稿的音訊。Soniox 會在 %1$lld 天後刪除儲存的檔案。想提早刪除，請到 %2$@ 開啟你的專案。"
           }
         }
       }
@@ -36180,6 +36322,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "逐字稿標題"
+          }
+        }
+      }
+    },
+    "Transcript unreadable" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcripción ilegible"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしを読み込めません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转录文本无法读取"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐字稿無法讀取"
           }
         }
       }

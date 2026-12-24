@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import AVFoundation
+import OSLog
 
 extension HistoryStore {
     public func createDocument(asset: RecordingAsset, title: String, configuration: MediaConfiguration, createdAt: Date = Date()) throws -> TranscriptDocument {
@@ -31,16 +32,83 @@ extension HistoryStore {
     public func document(recordingID: String) throws -> TranscriptDocument? {
         try dbQueue.read { db in try Row.fetchOne(db, sql: "SELECT payload, recordingID FROM mediaDocument WHERE recordingID = ? ORDER BY createdAt DESC LIMIT 1", arguments: [recordingID]).map(Self.decodeDocument) }
     }
+    /// Leaves out transcripts this version cannot read, so a page can be shorter than `limit`.
     public func documents(limit: Int = 200, offset: Int = 0, query: String = "") throws -> [TranscriptDocument] {
         try dbQueue.read { db in
             try Row.fetchAll(db, sql: "SELECT payload, recordingID FROM mediaDocument WHERE title LIKE ? OR text LIKE ? ORDER BY createdAt DESC, id DESC LIMIT ? OFFSET ?",
-                             arguments: ["%\(query)%", "%\(query)%", limit, offset]).map(Self.decodeDocument)
+                             arguments: ["%\(query)%", "%\(query)%", limit, offset]).compactMap(Self.readableDocument)
         }
     }
     static func decodeDocument(_ row: Row) throws -> TranscriptDocument {
         var document = try JSONDecoder().decode(TranscriptDocument.self, from: row["payload"] as Data)
         document.recordingID = row["recordingID"] // Foreign-key deletion is authoritative, not the JSON snapshot.
         return document
+    }
+    private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "documents")
+    /// Nil for a transcript this version cannot read. Its row stays as it is, and it never hides
+    /// the readable ones (AD-319).
+    static func readableDocument(_ row: Row) -> TranscriptDocument? {
+        do { return try decodeDocument(row) } catch {
+            log.error("a saved transcript could not be read: \(String(describing: type(of: error)), privacy: .public)")
+            return nil
+        }
+    }
+    /// Transcripts whose provider may still hold audio, found without decoding them, so one
+    /// this version cannot read is not passed over. An encoded nil leaves no key behind.
+    func remoteDocumentIDs() throws -> [String] {
+        try dbQueue.read { db in
+            try String.fetchAll(db, sql: """
+                SELECT id FROM mediaDocument
+                WHERE instr(payload, CAST('"remoteFileID"' AS BLOB)) > 0 OR instr(payload, CAST('"remoteJobID"' AS BLOB)) > 0
+                ORDER BY createdAt DESC, id DESC
+                """)
+        }
+    }
+    /// What a provider may still hold of a transcript this version cannot read.
+    struct UnreadableRemote: Sendable {
+        /// Carries the IDs and the provider, enough to delete its copy; nil when there are none.
+        var held: TranscriptDocument?
+        /// IDs are named that this version cannot use, so a copy may stay behind.
+        var mayRemain = false
+    }
+    /// Nil for a transcript that can be read or is gone. Reads the IDs alone, since a newer
+    /// version usually changes something else.
+    func unreadableRemote(documentID: String) throws -> UnreadableRemote? {
+        guard let payload = try payload(documentID: documentID),
+              (try? JSONDecoder().decode(TranscriptDocument.self, from: payload)) == nil else { return nil }
+        guard Self.remoteKeys.contains(where: { payload.range(of: Data("\"\($0.name)\"".utf8)) != nil }) else { return .init() }
+        guard case .object(let values)? = try? JSONDecoder().decode(RawJSON.self, from: payload),
+              Self.remoteKeys.contains(where: { values[$0.name] != nil }) else { return .init(mayRemain: true) }
+        // Asking the wrong provider would report the copy as gone.
+        if case .object(let configuration)? = values["configuration"], let engine = configuration["engine"],
+           engine != .string(MediaConfiguration.Engine.soniox.rawValue) { return .init(mayRemain: true) }
+        var held = TranscriptDocument(recordingID: "", title: "", configuration: .init(engine: .soniox)), remote = UnreadableRemote()
+        for key in Self.remoteKeys {
+            switch values[key.name] {
+            case nil, .null?: continue
+            case .string(let id)? where SonioxMediaTranscriber.isRemoteID(id):
+                held[keyPath: key.path] = id
+                remote.held = held
+            default: remote.mayRemain = true
+            }
+        }
+        return remote
+    }
+    /// Takes out the IDs of a deleted copy and leaves everything else as another version wrote it.
+    func clearRemoteIDs(_ held: TranscriptDocument, unreadableID: String) throws {
+        guard let payload = try payload(documentID: unreadableID),
+              case .object(var values)? = try? JSONDecoder().decode(RawJSON.self, from: payload) else { return }
+        for key in Self.remoteKeys where held[keyPath: key.path] != nil { values[key.name] = nil }
+        let cleared = try JSONEncoder().encode(RawJSON.object(values))
+        try dbQueue.write {
+            try $0.execute(sql: "UPDATE mediaDocument SET payload = ? WHERE id = ? AND payload = ?", arguments: [cleared, unreadableID, payload])
+        }
+    }
+    private func payload(documentID: String) throws -> Data? {
+        try dbQueue.read { try Data.fetchOne($0, sql: "SELECT payload FROM mediaDocument WHERE id = ?", arguments: [documentID]) }
+    }
+    private static var remoteKeys: [(name: String, path: WritableKeyPath<TranscriptDocument, String?>)] {
+        [("remoteFileID", \.remoteFileID), ("remoteJobID", \.remoteJobID)]
     }
     public func deleteDocument(id: String) throws {
         try dbQueue.write { db in try db.execute(sql: "DELETE FROM mediaDocument WHERE id = ?", arguments: [id]) }
@@ -102,7 +170,7 @@ extension HistoryStore {
             return try rows.map { row in
                 let id: String = row["itemID"]
                 let record = row["kind"] as String == "dictation" ? try DictationRecord.fetchOne(db, key: Int64(id)) : nil
-                let document = row["kind"] as String == "document" ? try Row.fetchOne(db, sql: "SELECT payload, recordingID FROM mediaDocument WHERE id = ?", arguments: [id]).map(Self.decodeDocument) : nil
+                let document = row["kind"] as String == "document" ? try Row.fetchOne(db, sql: "SELECT payload, recordingID FROM mediaDocument WHERE id = ?", arguments: [id]).flatMap(Self.readableDocument) : nil
                 let assetID = record?.recordingID ?? document?.recordingID
                 let asset = try assetID.flatMap { try RecordingAsset.fetchOne(db, key: $0) }
                 let available = try asset.flatMap { try existingAudioURL(named: $0.filename) == nil ? nil : $0 }

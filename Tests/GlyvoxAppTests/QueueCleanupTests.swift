@@ -1,5 +1,6 @@
 import Foundation
 @testable import GlyvoxCore
+import SQLite3
 import Synchronization
 import XCTest
 
@@ -135,6 +136,26 @@ final class QueueCleanupTests: XCTestCase {
         XCTAssertFalse(container.cleanup.blocksWork, "Nothing was deleted, so nothing is pending")
         engine.held.withLock { $0 = false }
         try await until("batch") { try states(job.id) == [.done, .done] }
+    }
+
+    /// AD-319: a transcript whose provider IDs nobody can read is removed with the rest, and the
+    /// person hears that the provider may keep its audio.
+    func testACleanupFinishesWithATranscriptThatCannotBeRead() async throws {
+        open(remoteCleanup: { _ in XCTFail("There is no ID to ask with") })
+        let history = try XCTUnwrap(container.history)
+        let asset = try history.saveRecording(samples: [0.1, -0.1], source: .imported)
+        _ = try history.createDocument(asset: asset, title: "Cloud", configuration: .init(engine: .soniox))
+        var database: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(container.dataDirectory.appendingPathComponent("history.sqlite").path, &database), SQLITE_OK)
+        defer { sqlite3_close(database) }
+        XCTAssertEqual(sqlite3_exec(database, "UPDATE mediaDocument SET payload = CAST('{\"remoteFileID\":7}' AS BLOB)", nil, nil, nil), SQLITE_OK)
+        await container.performCleanup(.history)
+        XCTAssertNil(container.cleanup.error)
+        XCTAssertEqual(container.cleanup.finishedScope, .history)
+        XCTAssertEqual(container.media?.remoteCopyMayRemain, true)
+        XCTAssertEqual(try history.transcripts().total, 1, "Only the recording is left")
+        await container.performCleanup(.historyAndAudio)
+        XCTAssertEqual(container.media?.remoteCopyMayRemain, false)
     }
 
     func testAFailedStepHoldsTheBatchUntilTheRetrySucceeds() async throws {

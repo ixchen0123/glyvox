@@ -747,7 +747,7 @@ public final class HistoryStore: Sendable {
                         scan += 1
                         guard try existingAudioURL(named: asset.filename) != nil else { continue }
                         let dictation = try DictationRecord.filter(Column("recordingID") == asset.id).fetchOne(db)
-                        let document = try Row.fetchOne(db, sql: "SELECT payload, recordingID FROM mediaDocument WHERE recordingID = ? ORDER BY createdAt DESC LIMIT 1", arguments: [asset.id]).map(Self.decodeDocument)
+                        let document = try Row.fetchOne(db, sql: "SELECT payload, recordingID FROM mediaDocument WHERE recordingID = ? ORDER BY createdAt DESC LIMIT 1", arguments: [asset.id]).flatMap(Self.readableDocument)
                         entries.append(.init(asset: asset, dictation: dictation, document: document))
                         if entries.count == pageSize { return RecordingPage(entries: entries, nextOffset: scan) }
                     }

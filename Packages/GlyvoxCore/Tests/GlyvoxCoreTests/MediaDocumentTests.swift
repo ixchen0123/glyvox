@@ -1,5 +1,6 @@
 import XCTest
 import AVFoundation
+import GRDB
 @testable import GlyvoxCore
 
 final class MediaDocumentTests: XCTestCase {
@@ -127,6 +128,129 @@ final class MediaDocumentTests: XCTestCase {
     }
     private func fixture(_ history: HistoryStore, duration: Double = 1) throws -> RecordingAsset {
         try history.saveRecording(samples: Array(repeating: 0, count: Int(duration * 16_000)), source: .imported)
+    }
+    /// AD-319: a transcript this version cannot read stays saved, is counted and hides no other.
+    @MainActor
+    func testATranscriptThatCannotBeReadStaysSavedAndHidesNoOther() async throws {
+        let root = try directory()
+        let history = try HistoryStore(directory: root)
+        func payload(_ id: String) throws -> Data? {
+            try history.dbQueue.read { try Data.fetchOne($0, sql: "SELECT payload FROM mediaDocument WHERE id = ?", arguments: [id]) }
+        }
+        func damage(_ id: String, _ text: String) throws {
+            try history.dbQueue.write {
+                try $0.execute(sql: "UPDATE mediaDocument SET payload = ? WHERE id = ?", arguments: [Data(text.utf8), id])
+            }
+        }
+        let asset = try fixture(history), other = try fixture(history)
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let older = try history.createDocument(asset: asset, title: "Readable", configuration: .init(), createdAt: start)
+        let newer = try history.createDocument(asset: asset, title: "Newer", configuration: .init(), createdAt: start + 1)
+        let alone = try history.createDocument(asset: other, title: "Alone", configuration: .init(), createdAt: start + 2)
+        try damage(newer.id, #"{"stage":"imagined"}"#)
+        try damage(alone.id, "{broken")
+
+        XCTAssertEqual(try history.documents().map(\.id), [older.id])
+        XCTAssertEqual(try history.recordings().entries.count, 2)
+        XCTAssertEqual(try history.recordings().entries.compactMap(\.document).count, 0, "Only the newest version is looked at")
+        let entries = try history.meetings()
+        let entry = try XCTUnwrap(entries.first { $0.recordID == asset.id })
+        XCTAssertEqual(entry.documents.map(\.id), [older.id])
+        XCTAssertEqual(entry.unreadableDocumentIDs, [newer.id])
+        XCTAssertEqual(entry.title, "Newer")
+        XCTAssertEqual(entries.first { $0.recordID == other.id }?.unreadableDocumentIDs, [alone.id])
+        XCTAssertEqual(try history.transcripts().entries.map(\.title).sorted(), try history.transcriptReferences().map(\.title).sorted())
+        // Without its audio it is still found, under its own ID and title.
+        try history.deleteRecording(id: other.id)
+        let orphan = try XCTUnwrap(history.transcript(id: alone.id))
+        XCTAssertEqual([orphan.recordID, orphan.title], [alone.id, "Alone"])
+        XCTAssertTrue(orphan.documents.isEmpty)
+        XCTAssertEqual(try payload(alone.id), Data("{broken".utf8), "Reading changes nothing")
+
+        try history.deleteAll()
+        XCTAssertEqual(try history.transcripts().total, 0, "Removing history removes them too")
+    }
+    /// AD-319: a transcript this version cannot read never blocks a cleanup for good. The
+    /// provider's copy goes when its IDs can be read, a refusal can be retried, and only IDs
+    /// nobody can read are left for the person to check.
+    @MainActor
+    func testCleanupDeletesProviderCopiesOfTranscriptsThatCannotBeRead() async throws {
+        struct Refused: Error {}
+        let root = try directory()
+        let history = try HistoryStore(directory: root)
+        let asset = try fixture(history)
+        func payload(_ id: String) throws -> String {
+            try history.dbQueue.read { String(decoding: try Data.fetchOne($0, sql: "SELECT payload FROM mediaDocument WHERE id = ?", arguments: [id]) ?? Data(), as: UTF8.self) }
+        }
+        func unreadable(_ text: String) throws -> String {
+            let id = try history.createDocument(asset: asset, title: "Unreadable", configuration: .init()).id
+            try history.dbQueue.write { try $0.execute(sql: "UPDATE mediaDocument SET payload = ? WHERE id = ?", arguments: [Data(text.utf8), id]) }
+            return id
+        }
+        let refuses = Locked(false), cleaned = Locked<[String?]>([])
+        let runner = MediaJobRunner(history: history, directory: root, factory: EngineFactory(status: EngineStatus()), remoteCleanup: { document in
+            if refuses.withLock({ $0 }) { throw Refused() }
+            cleaned.withLock { $0 += [document.remoteFileID, document.remoteJobID] }
+        })
+        func takeCleaned() -> [String?] { cleaned.withLock { let ids = $0; $0 = []; return ids } }
+
+        // Nothing at a provider, past a whole page of them, then one that can be read.
+        for _ in 0..<100 { _ = try unreadable("{}") }
+        _ = try unreadable(#"{"remoteFileID":null,"remoteJobID":null}"#)
+        var cloud = try history.createDocument(asset: asset, title: "Cloud", configuration: .init(engine: .soniox))
+        cloud.remoteFileID = "file-cloud"
+        cloud = try history.updateDocument(cloud)
+        try await runner.prepareCleanup()
+        XCTAssertEqual(takeCleaned(), ["file-cloud", nil])
+        XCTAssertNil(try history.document(id: cloud.id)?.remoteFileID)
+        XCTAssertFalse(runner.remoteCopyMayRemain)
+
+        // A newer version's document: a refusal changes nothing, the retry deletes its copy.
+        let file = UUID().uuidString, job = UUID().uuidString
+        let text = #"{"stage":"imagined","configuration":{"engine":"soniox","mode":9},"remoteFileID":"\#(file)","remoteJobID":"\#(job)","extra":[1,2.5]}"#
+        let newer = try unreadable(text)
+        refuses.withLock { $0 = true }
+        do { try await runner.prepareCleanup(); XCTFail("The provider still holds its audio") } catch {}
+        XCTAssertEqual(runner.cleanupKeyReferences, ["asr.soniox"])
+        XCTAssertEqual(try payload(newer), text)
+        refuses.withLock { $0 = false }
+        try await runner.prepareCleanup()
+        XCTAssertEqual(takeCleaned(), [file, job])
+        XCTAssertFalse(runner.remoteCopyMayRemain)
+        let kept = try payload(newer)
+        XCTAssertFalse(kept.contains("remote"), "A deleted copy is not asked for again")
+        for part in ["imagined", #""mode":9"#, "[1,2.5]"] { XCTAssertTrue(kept.contains(part), part) }
+
+        // IDs nobody can use, or another provider's: the cleanup goes on and says so.
+        for text in [#"{"remoteFileID":"file-lost"}"#, #"{"remoteFileID":"\#(file)""#, #"{"remote":{"remoteFileID":"\#(file)"}}"#,
+                     #"{"configuration":{"engine":"other"},"remoteFileID":"\#(file)"}"#] {
+            let id = try unreadable(text)
+            try await runner.prepareCleanup()
+            XCTAssertTrue(runner.remoteCopyMayRemain, text)
+            XCTAssertEqual(takeCleaned(), [], text)
+            XCTAssertEqual(try payload(id), text)
+            // A cleanup that goes on after removing it still says so; the next one does not.
+            try history.deleteDocument(id: id)
+            try await runner.prepareCleanup(resuming: true)
+            XCTAssertTrue(runner.remoteCopyMayRemain, text)
+            try await runner.prepareCleanup()
+            XCTAssertFalse(runner.remoteCopyMayRemain, text)
+        }
+
+        // Deleting one alone follows the same rules and never takes a readable transcript.
+        let one = try unreadable(#"{"remoteFileID":"\#(file)"}"#), lost = try unreadable(#"{"remoteFileID":"file-lost"}"#)
+        refuses.withLock { $0 = true }
+        do { _ = try await runner.deleteUnreadable(documentID: one); XCTFail("The provider still holds its audio") } catch {}
+        XCTAssertFalse(try payload(one).isEmpty)
+        refuses.withLock { $0 = false }
+        var isClean = try await runner.deleteUnreadable(documentID: one)
+        XCTAssertTrue(isClean)
+        XCTAssertEqual(takeCleaned(), [file, nil])
+        isClean = try await runner.deleteUnreadable(documentID: lost)
+        XCTAssertFalse(isClean)
+        for id in [one, lost] { XCTAssertTrue(try payload(id).isEmpty) }
+        do { _ = try await runner.deleteUnreadable(documentID: cloud.id); XCTFail("It can be read") } catch {}
+        XCTAssertNotNil(try history.document(id: cloud.id))
     }
     // Opt in with a disposable model root and a speech fixture. No downloads.
     @MainActor

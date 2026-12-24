@@ -13053,6 +13053,34 @@
         }
       }
     },
+    "Some queued files could not be read and will not be transcribed. They are kept for a newer version of Glyvox. To transcribe them now, add them again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos archivos en cola no se pudieron leer y no se transcribirán. Se conservan para una versión más reciente de Glyvox. Para transcribirlos ahora, vuelve a añadirlos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待機中のファイルの一部を読み込めなかったため、文字起こしは行われません。新しいバージョンの Glyvox のために残してあります。今すぐ文字起こしするには、もう一度追加してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分排队文件无法读取，不会被转录。它们会保留给较新版本的 Glyvox。如需现在转录，请重新添加。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分排隊檔案無法讀取，不會轉錄。它們會保留給較新版本的 Glyvox。如要現在轉錄，請重新加入。"
+          }
+        }
+      }
+    },
     "Something went wrong. Try again." : {
       "localizations" : {
         "es" : {

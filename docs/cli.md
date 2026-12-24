@@ -173,7 +173,11 @@ written to a temporary sibling and renamed; an existing file is refused unless
   rules in its preview. `prompts show --profile <name>` prints the whole prompt
   that profile sends.
 - `transcripts delete` removes a transcript, `--version` only one version and
-  `--audio-only` only the audio; the preview names what stays. `transcripts
+  `--audio-only` only the audio; the preview names what stays. A version this
+  app cannot read is counted in `unreadableVersions` and fails with `unsupported`
+  when it is asked for. It is deleted only when `--version` names it or nothing
+  else of the transcript is left; `providerCopyMayRemain` then says that Soniox
+  may keep its audio, because its file ID could not be read. `transcripts
   speakers` renames, adds and reassigns speakers; `transcripts speaker-names
   list|forget` covers the recent names. `transcripts summarize` takes every
   template and stops with Control-C.

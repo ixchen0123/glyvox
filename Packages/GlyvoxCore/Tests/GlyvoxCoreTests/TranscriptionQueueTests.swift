@@ -441,6 +441,7 @@ final class TranscriptionQueueTests: XCTestCase {
         let second = queue(f)
         second.start()
         XCTAssertEqual(second.jobs.map(\.id), [known.id])
+        XCTAssertNotNil(second.issue)
         f.clock.withLock { $0 += TranscriptionQueue.retention + 60 }
         second.purgeExpired()
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: second.inputsDirectory.path).count, 2,
@@ -449,7 +450,9 @@ final class TranscriptionQueueTests: XCTestCase {
         try second.remove(jobID: known.id)
         XCTAssertEqual(try saved(), [jobs[1] as NSDictionary], "Written back as it was")
         XCTAssertNil(second.job(newer.id))
+        XCTAssertNotNil(second.issue, "Saving the others does not hide it")
         try second.removeContent(history: true, audio: true)
+        XCTAssertNil(second.issue)
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
     }
 

@@ -598,7 +598,7 @@ List transcripts of files and recordings, newest first.
 - `--limit <integer>`: Most entries to return. 1 to 1000. Default: 50.
 - `--offset <integer>`: Entries to skip. 0 to 10000000. Default: 0.
 
-Returns `total, transcripts[]: id, title, createdAt, durationSeconds, state, versions, hasAudio`
+Returns `total, transcripts[]: id, title, createdAt, durationSeconds, state, versions, hasAudio, unreadableVersions when this app cannot read some`
 
 ### `glyvox transcripts show <transcript> [options]`
 
@@ -702,7 +702,7 @@ Delete transcripts. Needs `--yes`; `--dry-run` only reports.
 - `--audio-only`: Delete the saved audio and keep the text.
 - `--version <string>`: Delete only this version.
 
-Returns `removed[]: id, title, audio, versions, kept: versions, audio`
+Returns `removed[]: id, title, audio, versions, kept: versions, audio, providerCopyMayRemain when Soniox may still keep its audio`
 
 ### `glyvox transcripts audio <transcript> [options]`
 

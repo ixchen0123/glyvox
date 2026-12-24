@@ -9,10 +9,14 @@ public struct MeetingLibraryEntry: Identifiable, Sendable {
     public let asset: RecordingAsset?
     public let audioAvailable: Bool
     public let documents: [TranscriptDocument]
+    /// Versions this version of Glyvox cannot read. They stay saved.
+    public let unreadableDocumentIDs: [String]
     /// The recording's ID, or the transcript's once its audio is gone.
-    public var recordID: String { asset?.id ?? documents.first?.id ?? id }
+    public let recordID: String
+    /// The newest version's, readable or not.
+    let documentTitle: String?
     public var title: String {
-        if let title = documents.first?.title, !Self.isGeneratedTitle(title) { return title }
+        if let title = documentTitle, !Self.isGeneratedTitle(title) { return title }
         return asset?.title ?? Self.defaultTitle(for: asset?.source)
     }
     /// A new transcript starts with the library's name; the card shows its date separately.
@@ -61,13 +65,17 @@ extension HistoryStore {
         let id: String = row["id"]
         let orphan: Bool = row["orphan"]
         let asset = orphan ? nil : try RecordingAsset.fetchOne(db, key: id)
-        let documents = try Row.fetchAll(db, sql: orphan
-            ? "SELECT payload, recordingID FROM mediaDocument WHERE id = ?"
-            : "SELECT payload, recordingID FROM mediaDocument WHERE recordingID = ? ORDER BY createdAt DESC, id DESC",
-            arguments: [id]).map(Self.decodeDocument)
+        let versions = try Row.fetchAll(db, sql: orphan
+            ? "SELECT id, title, payload, recordingID FROM mediaDocument WHERE id = ?"
+            : "SELECT id, title, payload, recordingID FROM mediaDocument WHERE recordingID = ? ORDER BY createdAt DESC, id DESC",
+            arguments: [id])
+        var documents: [TranscriptDocument] = [], unreadable: [String] = []
+        for version in versions {
+            if let document = Self.readableDocument(version) { documents.append(document) } else { unreadable.append(version["id"]) }
+        }
         return MeetingLibraryEntry(id: (orphan ? "document:" : "recording:") + id, createdAt: row["createdAt"],
             asset: asset, audioAvailable: try asset.map { try existingAudioURL(named: $0.filename) != nil } ?? false,
-            documents: documents)
+            documents: documents, unreadableDocumentIDs: unreadable, recordID: id, documentTitle: versions.first.map { $0["title"] as String })
     }
 
     /// Every library entry with the title `MeetingLibraryEntry.title` shows, read

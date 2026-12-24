@@ -24,6 +24,9 @@ public final class MediaJobRunner {
     public private(set) var issue: String?
     /// References for explicit access repair after cleanup fails; never key values.
     public private(set) var cleanupKeyReferences: [String] = []
+    /// The last cleanup met a transcript whose provider or IDs it could not read, so the
+    /// provider may keep its audio. Stays set while that cleanup is retried (AD-319).
+    public private(set) var remoteCopyMayRemain = false
     public var onChange: (() -> Void)?
     public var onBusyChanged: ((Bool) -> Void)?
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -493,26 +496,43 @@ public final class MediaJobRunner {
         let result = try history.updateDocument(saved)
         if document?.id == result.id { document = result }
     }
-    public func prepareCleanup() async throws {
+    /// Deletes a transcript this version cannot read, and first its provider's copy.
+    /// False when that copy may remain, because its provider or IDs could not be read.
+    public func deleteUnreadable(documentID: String) async throws -> Bool {
+        guard let remote = try history.unreadableRemote(documentID: documentID) else { throw MediaError.conflict }
+        try await cleanRemote(remote, unreadableID: documentID)
+        try history.deleteDocument(id: documentID)
+        return !remote.mayRemain
+    }
+    private func cleanRemote(_ remote: HistoryStore.UnreadableRemote, unreadableID: String) async throws {
+        guard let held = remote.held else { return }
+        try await remoteCleanup(held)
+        try history.clearRemoteIDs(held, unreadableID: unreadableID)
+    }
+    /// A provider that refuses stops the cleanup, which can be retried. IDs nobody can read
+    /// never could be, so they only set `remoteCopyMayRemain`. `resuming` continues a cleanup
+    /// that may have removed such a transcript already.
+    public func prepareCleanup(resuming: Bool = false) async throws {
         guard !isBusy else { throw MediaError.busy }
         cleanupKeyReferences = []
+        if !resuming { remoteCopyMayRemain = false }
         begin(); defer { end() }
-        var offset = 0
-        while true {
-            let batch = try history.documents(limit: 100, offset: offset)
-            for saved in batch {
-                do { try await cleanRemote(documentID: saved.id) }
-                catch {
-                    if saved.remoteFileID != nil || saved.remoteJobID != nil {
-                        // Soniox is the only remote media provider. Its saved
-                        // configuration supplies the reference needed for repair.
-                        cleanupKeyReferences = [saved.configuration.asr.keyRef]
-                    }
-                    throw error
+        for id in try history.remoteDocumentIDs() {
+            let unreadable = try history.unreadableRemote(documentID: id)
+            let holder = try unreadable == nil ? history.document(id: id) : unreadable?.held
+            do {
+                if let unreadable {
+                    if unreadable.mayRemain { remoteCopyMayRemain = true }
+                    try await cleanRemote(unreadable, unreadableID: id)
+                } else { try await cleanRemote(documentID: id) }
+            } catch {
+                if let holder, holder.remoteFileID != nil || holder.remoteJobID != nil {
+                    // Soniox is the only remote media provider. Its saved
+                    // configuration supplies the reference needed for repair.
+                    cleanupKeyReferences = [holder.configuration.asr.keyRef]
                 }
+                throw error
             }
-            if batch.count < 100 { break }
-            offset += batch.count
         }
         document = nil
         let scratch = directory.appendingPathComponent("MediaStaging")

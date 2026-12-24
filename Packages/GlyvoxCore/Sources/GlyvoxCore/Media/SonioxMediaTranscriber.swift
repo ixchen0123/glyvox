@@ -13,8 +13,9 @@ public struct SonioxMediaTranscriber: Sendable {
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         return request
     }
+    static func isRemoteID(_ id: String) -> Bool { UUID(uuidString: id) != nil }
     private func checkedID(_ id: String) throws -> String {
-        guard UUID(uuidString: id) != nil else { throw TranscriberError.invalidResponse }
+        guard Self.isRemoteID(id) else { throw TranscriberError.invalidResponse }
         return id
     }
     public func transcribe(url: URL, stagingDirectory: URL, document: TranscriptDocument,

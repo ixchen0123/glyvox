@@ -186,7 +186,7 @@ public final class TranscriptionQueue {
         // Its text stays; the next launch finds the audio gone.
         guard !hasUnreadList else { return }
         // A repeated reset step leaves no new file in an emptied data folder.
-        if jobs.isEmpty, unknownJobs.isEmpty { try remove(file) } else { try save() }
+        if jobs.isEmpty, unknownJobs.isEmpty { try remove(file); issue = nil } else { try save() }
     }
 
     // MARK: - Jobs
@@ -518,6 +518,7 @@ public final class TranscriptionQueue {
             return
         }
         if !unknownJobs.isEmpty { Self.log.error("\(self.unknownJobs.count) saved jobs could not be read") }
+        issue = unknownJobsIssue
         // The previous process ended while this file ran: it continues.
         edit { if $0.state == .running { $0.state = $0.documentID == nil ? .queued : .paused } }
         for job in jobs where job.options.keep != .all {
@@ -534,7 +535,11 @@ public final class TranscriptionQueue {
             hasUnreadList = false
         }
         try write(JSONEncoder().encode(Saved(jobs: jobs, unknown: unknownJobs)), to: file)
-        issue = nil
+        issue = unknownJobsIssue
+    }
+    private var unknownJobsIssue: String? {
+        guard !unknownJobs.isEmpty else { return nil }
+        return String(localized: "Some queued files could not be read and will not be transcribed. They are kept for a newer version of Glyvox. To transcribe them now, add them again.", bundle: .module)
     }
     private func persist() {
         do { try save() } catch {
