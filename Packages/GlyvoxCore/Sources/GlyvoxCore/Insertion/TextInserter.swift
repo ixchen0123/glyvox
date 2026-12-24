@@ -39,8 +39,9 @@ public struct InsertionTarget {
 public final class TextInserter {
     /// The screen is locked or shows another user. The lock key is undocumented and only there
     /// while locked. Without it the checks of app, field and caret still decide a paste.
-    public static func sessionIsAway() -> Bool {
-        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return false }
+    /// Whatever cannot be read counts as present: shortcuts do nothing while someone is away (AD-339).
+    public static func sessionIsAway(_ session: [String: Any]? = CGSessionCopyCurrentDictionary() as? [String: Any]) -> Bool {
+        guard let session else { return false }
         return session[kCGSessionOnConsoleKey as String] as? Bool == false
             || session["CGSSessionScreenIsLocked"] as? Bool == true
     }

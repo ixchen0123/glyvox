@@ -1,3 +1,4 @@
+import AppKit
 import AVFoundation
 import Foundation
 @testable import GlyvoxCore
@@ -17,7 +18,7 @@ enum TranscribeStep: Equatable, CustomStringConvertible {
     enum Disk { case fine, low, full }
     enum Refusal: CaseIterable { case nothing, everything, newTranscripts, changes, names }
 
-    case record, recordSlowly, sound(Double), stopRecording, cancelStart, interrupt, reachLimit, recover(Pick)
+    case record, recordSlowly, sound(Double), stopRecording, cancelStart, interrupt, reachLimit, sleeps, switchesUser, recover(Pick)
     case importFile(Mode), transcribe(Pick, Mode), resume(Pick), resumeWithoutSpeakers(Pick), keepAsIs(Pick), cancelWork
     case submit(Int, Mode, TranscriptionJobOptions.Keep), submitRecording(Pick, Mode)
     case cancelJob(Pick), resumeJob(Pick), retryJob(Pick), retryWithoutSpeakers(Pick), removeJob(Pick), collect(Pick)
@@ -75,6 +76,8 @@ enum TranscribeStep: Equatable, CustomStringConvertible {
         case .cancelStart: ".cancelStart"
         case .interrupt: ".interrupt"
         case .reachLimit: ".reachLimit"
+        case .sleeps: ".sleeps"
+        case .switchesUser: ".switchesUser"
         case .cancelWork: ".cancelWork"
         case .dictate: ".dictate"
         case .cancelDictation: ".cancelDictation"
@@ -91,7 +94,7 @@ enum TranscribeStep: Equatable, CustomStringConvertible {
 extension TranscribeStep {
     /// What a batch of sequences has to do at least once.
     enum Kind: String, CaseIterable {
-        case record, recordSlowly, sound, stopRecording, cancelStart, interrupt, reachLimit, recover
+        case record, recordSlowly, sound, stopRecording, cancelStart, interrupt, reachLimit, sleeps, switchesUser, recover
         case importFile, transcribe, resume, resumeWithoutSpeakers, keepAsIs, cancelWork, submit, submitRecording
         case cancelJob, resumeJob, retryJob, retryWithoutSpeakers, removeJob, collect
         case edit, summarize, summarizeFirst, deleteTranscript, deleteRecording, dictate, cancelDictation, changeSetup
@@ -109,6 +112,8 @@ extension TranscribeStep {
         case .cancelStart: .cancelStart
         case .interrupt: .interrupt
         case .reachLimit: .reachLimit
+        case .sleeps: .sleeps
+        case .switchesUser: .switchesUser
         case .recover: .recover
         case .importFile: .importFile
         case .transcribe: .transcribe
@@ -402,6 +407,7 @@ final class TranscribeLaunch {
     let queueRunner: MediaJobRunner
     let queue: TranscriptionQueue
     let meeting: MeetingController
+    let workspace = NotificationCenter()
     let cleanup: DataCleanupCoordinator
     var told: [String] = []
     fileprivate var capture: TranscribeCapture?
@@ -472,7 +478,7 @@ final class TranscribeLaunch {
         queue = TranscriptionQueue(history: history, directory: directory, runner: queueRunner,
             resolve: { try await pipeline.mediaRequest(for: $0) }, allowed: { pipeline.allowsQueuedMedia },
             now: { clock.date }, sleep: { try await clock.sleep(Double($0.components.seconds)) })
-        meeting = MeetingController(directory: directory, history: history,
+        meeting = MeetingController(directory: directory, history: history, workspace: workspace,
             canStart: { !pipeline.isBusy && !pipeline.isSavingHistory && !pipeline.isFinishingDelivery })
         meeting.onBusyChanged = { pipeline.isCapturingMeeting = $0 }
         media.onBusyChanged = { pipeline.isProcessingMedia = $0 }
@@ -559,7 +565,7 @@ final class TranscribeLaunch {
 @MainActor
 final class TranscribeSequenceWorld {
     enum Situation: String, CaseIterable {
-        case recording, recordingInterrupted = "recording interrupted", recordingFailedToSave = "recording not saved", recovered
+        case recording, recordingInterrupted = "recording interrupted", recordingLeft = "left while recording", recordingFailedToSave = "recording not saved", recovered
         case windowJob = "window job", queueJob = "queue job", queueYielded = "queue yielded", jobFailed = "job failed", jobPaused = "job paused"
         case lateDecoder = "late decoder", resumed, edited, summarized, deleted, held = "result held", cloud
         case cleanupCut = "cleanup cut short", quitWhileWorking = "quit while working", crashedWhileWorking = "crashed while working"
@@ -667,7 +673,7 @@ final class TranscribeSequenceWorld {
     /// Whether `step` finds what it is about. `perform` notes the steps that must look for it.
     private func acts(_ step: TranscribeStep) -> Bool {
         switch step {
-        case .stopRecording, .interrupt: launch.meeting.state == .recording
+        case .stopRecording, .interrupt, .sleeps, .switchesUser: launch.meeting.state == .recording
         case .cancelStart: launch.meeting.state == .starting
         case .cancelWork: launch.media.isBusy
         case .cancelDictation: pipeline.state.isBusy
@@ -705,6 +711,12 @@ final class TranscribeSequenceWorld {
         case .interrupt:
             if launch.meeting.state == .recording { expectsNotice = launch.told.count; reached.insert(.recordingInterrupted) }
             launch.capture?.fail()
+        case .sleeps, .switchesUser:
+            let records = launch.meeting.state == .recording
+            if records { expectsNotice = launch.told.count; reached.insert(.recordingLeft) }
+            launch.workspace.post(name: step == .sleeps ? NSWorkspace.willSleepNotification : NSWorkspace.sessionDidResignActiveNotification, object: nil)
+            for _ in 0..<200 where launch.meeting.state == .recording { try await Task.sleep(for: .milliseconds(5)) }
+            if records, launch.meeting.state == .recording { throw fail(.workEnds, "Still recording after \(step)") }
         case .reachLimit:
             guard launch.meeting.state == .recording, let capture = launch.capture else { return skip() }
             expectsNotice = launch.told.count

@@ -106,6 +106,10 @@ enum RecordingHandlers {
     private static func startRecording(_ context: ControlContext) async throws -> ControlResult {
         let container = context.container
         let meeting = try meeting(context)
+        // One that runs goes on behind the lock, but nobody who is away starts one (AD-339).
+        guard !container.pipeline.hasPersonLeft() else {
+            throw ControlError(.userAway, "A recording cannot start while the Mac is locked, asleep or showing another user. Start it again when someone is back.")
+        }
         let usesMicrophone = context.arguments.bool("microphone") ?? true
         if usesMicrophone, container.permissions.microphone != .authorized { throw microphoneDenied }
         // Core Graphics answers this without asking; starting without it would ask.

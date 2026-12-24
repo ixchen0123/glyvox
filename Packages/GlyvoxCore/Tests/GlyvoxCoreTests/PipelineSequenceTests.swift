@@ -394,6 +394,27 @@ final class PipelineSequenceTests: XCTestCase {
         XCTAssertTrue(world.pipeline.isRecording)
     }
 
+    /// AD-339: no shortcut and no menu item opens the microphone either, and nothing is said: nobody is
+    /// there to read it. The next press after coming back works.
+    func testNoShortcutStartsADictationWhileAway() async throws {
+        for start in [SequenceStep.press, .toggle] {
+            let steps: [SequenceStep] = [.sleeps, start, .wait(2), .release, .wait(0.4), .wakes]
+            await assertHolds(steps)
+            await assertMessages(0, after: steps)
+            await assertWorld(after: steps, line: #line) { XCTAssertEqual($0.recorder.number, 0, "\(start)") }
+            await assertPastes(1, after: steps + [start, .wait(2), .release, .wait(0.4), .speech(.words)])
+        }
+        // The profile and Edit shortcuts make a request of their own.
+        let world = try PipelineSequenceWorld()
+        defer { world.close() }
+        try await world.run(.sleeps)
+        world.pipeline.startRecording(RecordingRequest(profileID: world.pipeline.profiles.activeProfile.id))
+        world.pipeline.toggle(RecordingRequest(intent: .editSelection))
+        XCTAssertFalse(world.pipeline.isBusy)
+        XCTAssertNil(world.pipeline.recordingRequest)
+        XCTAssertEqual(world.recorder.number, 0)
+    }
+
     /// The command learns that the person left while its dictation was starting. The words stay.
     func testACommandLearnsThatThePersonLeftWhileItStarted() async throws {
         let world = try PipelineSequenceWorld()
@@ -654,7 +675,11 @@ struct SequenceGenerator: RandomNumberGenerator {
             case 3: leaving += [.release, .wait(0.4)] + words + [.sleeps]
             default: leaving += [.sleeps]
             }
-            if next() % 3 == 0 { leaving.append(.command) }
+            switch next() % 6 {
+            case 0, 1: leaving.append(.command)
+            case 2, 3: leaving += words + [pick([(1, .press), (1, .toggle)])]
+            default: break
+            }
             let back: [SequenceStep] = [.wakes] + (next() % 2 == 0 ? [.arrive(place())] : [])
             return start + leaving + (next() % 2 == 0 ? words + back : back + words)
         case 8: // Esc while an app that cannot confirm a paste still reads the clipboard.

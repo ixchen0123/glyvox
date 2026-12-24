@@ -23,8 +23,9 @@ final class MeetingControllerTests: XCTestCase {
     }
 
     private func controller(canStart: Bool = true, failure: (any Error)? = nil, waits: Bool = false,
-                            silent: Bool = false, level: Float = 0.2, stopFailure: (any Error)? = nil) -> MeetingController {
-        let controller = MeetingController(directory: root, history: history, canStart: { canStart })
+                            silent: Bool = false, level: Float = 0.2, stopFailure: (any Error)? = nil,
+                            workspace: NotificationCenter = NotificationCenter()) -> MeetingController {
+        let controller = MeetingController(directory: root, history: history, workspace: workspace, canStart: { canStart })
         controller.captureFactory = { [weak self] directory, microphone, _, onFailure in
             self?.failCapture = onFailure
             return try SyntheticCapture(directory: directory, microphone: microphone, failure: failure, waits: waits,
@@ -100,7 +101,8 @@ final class MeetingControllerTests: XCTestCase {
     /// AD-295: an ending nobody asked for is told once, after saving, and stays for the menu until seen.
     func testRecordingThatEndsByItselfIsToldOnceWithWhereItIs() async throws {
         let saved = "What was recorded is saved in Transcribe."
-        let controller = controller()
+        let workspace = NotificationCenter()
+        let controller = controller(workspace: workspace)
         try await record(with: controller)
         XCTAssertNil(controller.unseenStop)
         failCapture?("Capture was interrupted.")
@@ -121,10 +123,21 @@ final class MeetingControllerTests: XCTestCase {
         XCTAssertEqual(told.last, reason)
 
         try await record(with: controller)
-        NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.willSleepNotification, object: nil)
+        workspace.post(name: NSWorkspace.willSleepNotification, object: nil)
         try await waitUntilIdle(controller)
         XCTAssertEqual(told.last, "Recording stopped when the Mac went to sleep. " + saved)
         XCTAssertEqual(told.count, 3)
+
+        // AD-339: nor is another user recorded. A dark display or a return ends nothing.
+        try await record(with: controller)
+        for name in [NSWorkspace.screensDidSleepNotification, NSWorkspace.sessionDidBecomeActiveNotification] { workspace.post(name: name, object: nil) }
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertEqual(controller.state, .recording)
+        workspace.post(name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        try await waitUntilIdle(controller)
+        XCTAssertNotNil(controller.saved)
+        XCTAssertEqual(told.last, "Recording stopped when the Mac switched to another user. " + saved)
+        XCTAssertEqual(told.count, 4)
     }
 
     func testOwnStopAndQuitSayNothing() async throws {

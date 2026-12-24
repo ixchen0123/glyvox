@@ -28824,6 +28824,34 @@
         }
       }
     },
+    "Recording stopped when the Mac switched to another user." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo cuando el Mac cambió a otro usuario."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac が別のユーザに切り替わったため録音を停止しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 切换到其他用户时录音已停止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 切換到其他使用者時錄音已停止。"
+          }
+        }
+      }
+    },
     "Recording stopped when the Mac went to sleep." : {
       "localizations" : {
         "es" : {

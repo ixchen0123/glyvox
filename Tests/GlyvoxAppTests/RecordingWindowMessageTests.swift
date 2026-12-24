@@ -76,6 +76,57 @@ final class RecordingWindowMessageTests: XCTestCase {
         XCTAssertEqual(left, 3)
     }
 
+    /// AD-339: shortcuts do nothing while someone is away, so a wake nobody reported must not leave them dead.
+    func testSleepThatNeverReportedItsEndIsOverAfterAMinute() {
+        let workspace = NotificationCenter()
+        var uptime = 1_000.0, isDark = true
+        let presence = ScreenPresence(workspace: workspace, session: NotificationCenter(), settle: {}, sessionIsAway: { false },
+                                      uptime: { uptime }, displayIsAsleep: { isDark })
+        workspace.post(name: NSWorkspace.willSleepNotification, object: nil)
+        XCTAssertTrue(presence.hasLeft)
+        uptime += 600
+        XCTAssertTrue(presence.hasLeft, "A Mac that wakes for a moment in the night keeps its displays off")
+        isDark = false
+        XCTAssertFalse(presence.hasLeft)
+        workspace.post(name: NSWorkspace.willSleepNotification, object: nil)
+        uptime += 59
+        XCTAssertTrue(presence.hasLeft, "The display can still be on just before it sleeps")
+        workspace.post(name: NSWorkspace.didWakeNotification, object: nil)
+        XCTAssertFalse(presence.hasLeft, "A reported wake counts at once")
+    }
+
+    /// AD-339: whatever the Mac leaves unsaid about a wake, the shortcuts work again.
+    func testShortcutsReturnAfterAWakeNobodyReported() {
+        let unlock = Notification.Name("com.apple.screenIsUnlocked")
+        for sign in [NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification, unlock, nil] {
+            let isolated = IsolatedContainer(transcriber: { _ in LeavingSpeech() }, recorder: LeavingRecorder())
+            defer { isolated.tearDown() }
+            let pipeline = isolated.container.pipeline
+            let workspace = NotificationCenter(), session = NotificationCenter()
+            var uptime = 1_000.0
+            isolated.container.watchPresence(ScreenPresence(workspace: workspace, session: session, settle: {}, sessionIsAway: { false },
+                                                            uptime: { uptime }, displayIsAsleep: { false }))
+            workspace.post(name: NSWorkspace.willSleepNotification, object: nil)
+            pipeline.startRecording()
+            XCTAssertFalse(pipeline.isBusy)
+            // Another sign of someone being back, or none at all.
+            if let sign { (sign == unlock ? session : workspace).post(name: sign, object: nil) } else { uptime += 60 }
+            pipeline.startRecording()
+            XCTAssertTrue(pipeline.isBusy, sign?.rawValue ?? "no sign")
+            pipeline.cancel()
+        }
+    }
+
+    /// AD-339: a state that cannot be read must not turn the shortcuts off.
+    func testAnUnreadableSessionCountsAsPresent() {
+        let console = kCGSessionOnConsoleKey as String, lock = "CGSSessionScreenIsLocked"
+        let present: [[String: Any]?] = [nil, [:], [console: true], [console: "0", lock: "1"], [console: true, lock: false]]
+        for session in present { XCTAssertFalse(TextInserter.sessionIsAway(session), "\(String(describing: session))") }
+        for session: [String: Any] in [[console: false], [console: true, lock: true], [lock: true]] {
+            XCTAssertTrue(TextInserter.sessionIsAway(session), "\(session)")
+        }
+    }
+
     /// AD-330: a recording that nobody's held key keeps going ends through the app's own wiring.
     func testLeavingTheMacEndsARecordingStartedByACommand() async throws {
         let lock = Notification.Name("com.apple.screenIsLocked")
@@ -113,7 +164,16 @@ final class RecordingWindowMessageTests: XCTestCase {
                 try await container.pipeline.startFromAutomation()
                 XCTFail("Started while away: \(name.rawValue)")
             } catch let error as RecordingPrerequisiteError { XCTAssertEqual(error.kind, .away) }
+            // What the shortcuts and the menu call.
+            container.pipeline.startRecording()
+            container.pipeline.toggle()
+            XCTAssertFalse(container.pipeline.isBusy)
             XCTAssertFalse(recorder.isRecording)
+            isAway = false
+            workspace.post(name: NSWorkspace.didWakeNotification, object: nil)
+            container.pipeline.startRecording()
+            XCTAssertTrue(container.pipeline.isBusy, "Works again at once: \(name.rawValue)")
+            container.pipeline.cancel()
         }
     }
 }

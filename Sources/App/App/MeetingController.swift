@@ -78,12 +78,16 @@ final class MeetingController {
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private var activity: NSObjectProtocol?
-    @ObservationIgnored private var sleepObserver: NSObjectProtocol?
-    init(directory: URL, history: HistoryStore, canStart: @escaping () -> Bool) {
+    @ObservationIgnored private var leavingObservers: [NSObjectProtocol] = []
+    init(directory: URL, history: HistoryStore, workspace: NotificationCenter = NSWorkspace.shared.notificationCenter, canStart: @escaping () -> Bool) {
         self.directory = directory; self.history = history; self.canStart = canStart
         refreshDrafts()
-        sleepObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in await self?.interrupt(.unexpected(String(localized: "Recording stopped when the Mac went to sleep."))) }
+        // The lock alone ends nothing: a call goes on behind it. Another user must not be recorded (AD-339).
+        for (name, reason) in [(NSWorkspace.willSleepNotification, String(localized: "Recording stopped when the Mac went to sleep.")),
+                               (NSWorkspace.sessionDidResignActiveNotification, String(localized: "Recording stopped when the Mac switched to another user."))] {
+            leavingObservers.append(workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in await self?.interrupt(.unexpected(reason)) }
+            })
         }
     }
     func noteStopSeen() { stopNotice = nil; draftsSeen = true }

@@ -117,14 +117,16 @@ failed save the audio waits in Transcribe. The system's own text goes last, and
 Dismiss clears such a message. When the list cannot be read, Transcribe says so
 with Retry instead of showing an empty list.
 
-A recording that ends without the user stopping it (sleep, a capture failure,
-fifteen seconds without buffers or the two-hour limit) is told once in the
+A recording that ends without the user stopping it (sleep, a switch to another
+user, a capture failure, fifteen seconds without buffers or the two-hour limit) is told once in the
 recording window, for five seconds and by VoiceOver: why it stopped, and that
 what was recorded is in Transcribe. The message shows in Classic when the
 recording window is None. `ScreenPresence` holds it while the Mac or its displays
 sleep or the session is locked. A save that fails is told the same way, also after
 the user's own stop; a normal stop and Quit say nothing. The menu keeps Recording
-Stopped… until Transcribe is the page in an active window. Drafts found at launch
+Stopped… until Transcribe is the page in an active window. The lock alone ends nothing, so a
+call goes on behind it; `glyvox record start` is refused while the Mac is locked,
+asleep or shows another user (`user_away`). Drafts found at launch
 use the same menu item without a message; it promises audio to recover only when one
 of them holds some.
 

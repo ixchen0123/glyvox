@@ -34,6 +34,7 @@ struct MicrophonePreviewLifecycle: ViewModifier {
             .onChange(of: windowActive) { _, _ in synchronize() }
             .onChange(of: enabled) { _, _ in synchronize() }
             .onChange(of: container.pipeline.isBusy) { _, _ in synchronize() }
+            .onChange(of: container.timesReturned) { _, _ in synchronize() }
             .onChange(of: container.permissions.microphone) { _, _ in synchronize() }
             .onChange(of: container.settings.microphone) { _, _ in synchronize() }
             .onChange(of: container.microphones.devices) { _, _ in synchronize() }
@@ -47,11 +48,12 @@ struct MicrophonePreviewLifecycle: ViewModifier {
 
     static func update(_ previews: MicrophoneLevelPreviews, in container: AppContainer, selectedOnly: Bool,
                        visible: Bool, scene: ScenePhase, windowActive: Bool) {
-        guard visible, scene == .active, windowActive, !container.pipeline.isBusy,
+        guard visible, scene == .active, windowActive, !container.pipeline.isBusy, !container.pipeline.hasPersonLeft(),
               container.permissions.microphone == .authorized else {
             previews.stop()
             return
         }
+        container.openLevelPreviews = previews
         let selection = container.settings.microphone
         let devices = container.microphones.devices
         let defaultID = container.microphones.systemDefaultID

@@ -14,7 +14,13 @@ extension DictationPipeline {
         else if isRecording { stopAndProcess() } else { startRecording(request) }
     }
 
+    /// Every way of starting a dictation comes through here: the shortcuts, the menu, setup and commands.
     public func startRecording(_ request: RecordingRequest = RecordingRequest()) {
+        // Behind the lock screen or another user nobody means to dictate or could read why not (AD-339).
+        guard !hasPersonLeft() else {
+            Self.log.notice("Dictation not started: the Mac is locked, asleep or shows another user")
+            return
+        }
         // Recording, startup and processing are already visible in the HUD.
         guard !state.isBusy, recordingRequest == nil else {
             noteIgnoredPressIfProcessing()

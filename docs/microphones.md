@@ -9,7 +9,8 @@ Opening the sidebar picker starts level meters for ordinary inputs. Continuity
 microphones connect only when selected. This includes System Default when it
 resolves to that microphone. An unselected iPhone stays in the list with an idle
 meter; switching away stops its preview. Closing the picker or starting dictation
-stops all previews, and System Default shares its device's capture.
+stops all previews, and System Default shares its device's capture. The lock, sleep
+and a switch to another user close them at once; they open again when someone is back.
 
 Core Audio reports separate [wired](https://developer.apple.com/documentation/coreaudio/kaudiodevicetransporttypecontinuitycapturewired)
 and [wireless](https://developer.apple.com/documentation/coreaudio/kaudiodevicetransporttypecontinuitycapturewireless)

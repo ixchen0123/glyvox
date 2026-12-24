@@ -483,7 +483,7 @@ final class PipelineSequenceWorld {
         case keptForRetry, keptThree, retried, reviewed, savedAfterRemoval
         case unsaved, savedLater, recordedWhileSaving, waitedForClipboard
         case cancelledStarting, cancelledRecording, cancelledRecognizing, cancelledRefining, cancelledWaiting, cancelledSend
-        case leftStarting, leftRecording, leftProcessing, leftSending, copiedAway
+        case leftStarting, leftRecording, leftProcessing, leftSending, copiedAway, pressedAway
         case quitIdle, quitStarting, quitRecording, quitRecognizing, quitRefining, quitDelivering
     }
     private(set) var reached: Set<Situation> = []
@@ -659,7 +659,12 @@ final class PipelineSequenceWorld {
         if wasRecording, let before, !Self.mayEndRecording(step), !(pipeline.isRecording && active == before) {
             throw SequenceViolation(rule: .recordingContinues, detail: "Recording \(before) ended during \(step)")
         }
-        if !wasBusy, step == .press || step == .toggle, recorder.number == recordingsBefore, !pipeline.isBusy, messages.count == messagesBefore {
+        if !wasBusy, step == .press || step == .toggle, desktop.isAway {
+            reached.insert(.pressedAway)
+            guard recorder.number == recordingsBefore, !pipeline.isBusy else {
+                throw SequenceViolation(rule: .nothingWhileAway, detail: "\(step) started a dictation behind the lock screen")
+            }
+        } else if !wasBusy, step == .press || step == .toggle, recorder.number == recordingsBefore, !pipeline.isBusy, messages.count == messagesBefore {
             throw SequenceViolation(rule: .failureIsExplained, detail: "\(step) started nothing and said nothing")
         }
     }

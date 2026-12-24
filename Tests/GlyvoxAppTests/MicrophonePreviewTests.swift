@@ -1,3 +1,4 @@
+import AppKit
 import GlyvoxCore
 import SwiftUI
 import XCTest
@@ -53,6 +54,39 @@ final class MicrophonePreviewTests: XCTestCase {
         update(.active, visible: false)
         XCTAssertEqual(monitors.count, 3)
         XCTAssertEqual(monitors.last?.cancellations, 1)
+    }
+
+    /// AD-339: the meters close with the lock, sleep and another user, and open again afterwards.
+    func testMetersCloseWhenThePersonLeaves() async throws {
+        let isolated = IsolatedContainer()
+        defer { isolated.tearDown() }
+        let app = isolated.container
+        let workspace = NotificationCenter()
+        var isAway = false
+        app.watchPresence(ScreenPresence(workspace: workspace, session: NotificationCenter(), settle: {}, sessionIsAway: { isAway }))
+        var monitors: [Monitor] = []
+        let previews = MicrophoneLevelPreviews {
+            let monitor = Monitor()
+            monitors.append(monitor)
+            return monitor
+        }
+        func update() {
+            MicrophonePreviewLifecycle.update(previews, in: app, selectedOnly: false, visible: true, scene: .active, windowActive: true)
+        }
+        update()
+        XCTAssertEqual(monitors.count, 1)
+        isAway = true
+        workspace.post(name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        XCTAssertEqual(monitors.first?.cancellations, 1, "Without waiting for the window to notice")
+        update()
+        XCTAssertEqual(monitors.count, 1)
+        isAway = false
+        workspace.post(name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
+        let deadline = Date().addingTimeInterval(10)
+        while app.timesReturned == 0, Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(app.timesReturned, 1)
+        update()
+        XCTAssertEqual(monitors.count, 2)
     }
 
     func testSetupMonitorsOnlyTheSelectedInputAndPickerHonorsPermission() {

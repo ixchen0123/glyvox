@@ -77,6 +77,14 @@ final class TranscribeSequenceTests: XCTestCase {
         }
     }
 
+    /// AD-339: a recording ends when the Mac sleeps or shows another user, is saved and says why.
+    func testLeavingEndsARecordingAndKeepsIt() async {
+        for leaving in [TranscribeStep.sleeps, .switchesUser] {
+            await assertHolds([.record, .sound(3), leaving, .transcribe(.newest, .text), .finishWork, .record, .sound(1), .stopRecording])
+            await assertHolds([.recordSlowly, leaving, .answer(.works), .record, .sound(1), .stopRecording])
+        }
+    }
+
     /// Whisper tells speakers apart after the words are written. Whatever stops that step, the words can
     /// be kept, or the step tried again or left out.
     func testWordsWithoutSpeakersCanBeKept() async throws {
@@ -301,7 +309,7 @@ struct TranscribeSequenceGenerator: RandomNumberGenerator {
             if steps[0] == .recordSlowly { steps.append(pick([(3, answer()), (1, .cancelStart)])) }
             steps.append(.sound(pick([(3, 3), (1, 1), (1, 5)])))
             if next() % 4 == 0 { steps.append(.sound(2)) }
-            steps.append(pick([(6, .stopRecording), (2, .interrupt), (1, .reachLimit), (1, .crash), (1, .quit)]))
+            steps.append(pick([(6, .stopRecording), (2, .interrupt), (1, .reachLimit), (1, .sleeps), (2, .switchesUser), (1, .crash), (1, .quit)]))
             if next() % 2 == 0 { steps.append(.recover(which())) }
             return steps
         case 1: return [.importFile(mode())] + ending()

@@ -126,6 +126,10 @@ final class AppContainer {
     @ObservationIgnored private var appIconController: AppIconController?
     private var indicator: IndicatorPanelController?
     @ObservationIgnored private var screenPresence: ScreenPresence?
+    /// The level meters whose microphones are open. They close at once when the person leaves (AD-339).
+    @ObservationIgnored weak var openLevelPreviews: MicrophoneLevelPreviews?
+    /// Changes when someone is back, so that visible meters open again.
+    private(set) var timesReturned = 0
     private var audioCleanupTask: Task<Void, Never>?
     /// AD-293: counts older dictations once for the time saved; Home waits for it.
     private(set) var typedCharactersTask: Task<Void, Never>?
@@ -400,7 +404,11 @@ final class AppContainer {
     /// Whoever leaves the Mac ends a recording, also one no held key keeps going (AD-330, AD-335).
     func watchPresence(_ presence: ScreenPresence) {
         screenPresence = presence
-        presence.onLeave = { [weak self] in self?.pipeline.personLeft() }
+        presence.onLeave = { [weak self] in
+            self?.openLevelPreviews?.stop()
+            self?.pipeline.personLeft()
+        }
+        presence.onReturn = { [weak self] in self?.timesReturned += 1 }
         pipeline.hasPersonLeft = { [weak presence] in presence?.hasLeft == true }
         observeChanges({ [weak self] in _ = self?.pipeline.isRecording }) { [weak self] in
             guard let self else { return }
