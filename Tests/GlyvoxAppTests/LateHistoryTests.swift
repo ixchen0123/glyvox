@@ -49,6 +49,7 @@ final class LateHistoryTests: ControlTestCase {
             let asset = try history.saveRecording(samples: [0.1, -0.1], source: .imported)
             var document = try history.createDocument(asset: asset, title: "Cloud", configuration: .init(engine: .soniox))
             document.words = [.init(start: 0, end: 0.4, text: "Hello", speaker: "1")]
+            document.rebuildTurns()
             document.stage = .completed
             document.remoteJobID = "fixture-job"
             _ = try history.updateDocument(document)

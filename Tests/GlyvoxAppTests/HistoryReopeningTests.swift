@@ -8,6 +8,11 @@ import XCTest
 @MainActor
 final class HistoryReopeningTests: ControlTestCase {
     private struct Refusal: Error {}
+    private struct Speech: Transcriber {
+        let id: String
+        func prepare() async throws {}
+        func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript { throw Refusal() }
+    }
 
     private func use(_ next: IsolatedContainer) {
         fixture.tearDown()
@@ -75,7 +80,7 @@ final class HistoryReopeningTests: ControlTestCase {
                 try FileManager.default.createDirectory(at: data.appendingPathComponent("history.sqlite"), withIntermediateDirectories: true)
                 try Data(#"{"version":1,"scope":"\#(scope.rawValue)","completed":["pending"]}"#.utf8)
                     .write(to: data.appendingPathComponent("cleanup.json"))
-            }))
+            }, transcriber: { Speech(id: $0.engineID) })) // Once the cleanup is given up, the model loads as at launch.
             XCTAssertEqual(container.cleanup.pendingScope, scope)
             try FileManager.default.removeItem(at: container.dataDirectory.appendingPathComponent("history.sqlite"))
             try await assertNothingOpensHistory("\(scope) was interrupted")
