@@ -913,7 +913,11 @@ and Local releases below.
   Drive spatial motion from those same recent microphone
   levels, with bounded fast attack and slower release; never open another audio
   input or call it a frequency spectrum. Keep motion in the visualization well and
-  freeze its phase and energy during delivery fade. Reduce Motion stops rotation and travelling
+  freeze its phase and energy during delivery fade.
+  Build each frame once (AD-309): advance `SpatialHUDAnimation` before reading it and never
+  make it observable, and keep the Classic bars one drawing, not a view per bar. After a
+  drawing change run `scripts/measure-hud.py` and its `--compare <commit>`; compare
+  instructions, not processor percentage. Reduce Motion stops rotation and travelling
   waves while retaining a static level response. Settings previews use
   synthetic input for every visible style, including the Classic waveform, and
   pause in renders, inactive scenes and Reduce Motion. Decide
