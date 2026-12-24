@@ -67,8 +67,9 @@ public struct TranscriptionItem: Codable, Identifiable, Sendable, Equatable {
     public let output: String?
     /// A file in the private staging folder, until the item is done.
     public internal(set) var input: String?
-    /// Set when the item transcribes a recording Transcribe already owns.
-    public let recordingID: String?
+    /// Set when the item transcribes a recording Transcribe already owns, or once the person used
+    /// the one it left in another transcript. The queue never deletes such a recording.
+    public internal(set) var recordingID: String?
     /// The recording made from `input`. A file that starts over uses it again instead of adding a second one.
     var importedID: String?
     public internal(set) var state: State = .queued

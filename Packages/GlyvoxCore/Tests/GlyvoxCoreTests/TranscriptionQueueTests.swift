@@ -329,6 +329,42 @@ final class TranscriptionQueueTests: XCTestCase {
         XCTAssertEqual(try f.history.documents().count, 1)
     }
 
+    /// While the list cannot be saved, a finished file's recording is still in Transcribe. Once the
+    /// person transcribes it again it is theirs, also after that transcript is gone (AD-327).
+    func testARecordingThePersonUsedAgainIsNeverDeleted() async throws {
+        for keep in [TranscriptionJobOptions.Keep.text, .none] {
+            let f = try fixture()
+            let list = f.root.appendingPathComponent("transcription-queue.json").path
+            let first = queue(f, decode: { _, offset, _ in
+                _ = chflags(list, UInt32(UF_IMMUTABLE))
+                return [.init(start: offset, end: offset + 1, text: "Words")]
+            })
+            defer { _ = chflags(list, 0) }
+            first.start()
+            var options = options
+            options.keep = keep
+            _ = try first.submit([stage(first, "Call.wav")], options: options)
+            try await until("the file") { first.remainingCount == 0 && first.activity == nil }
+            let asset = try XCTUnwrap(f.history.recordings(source: .imported).entries.first?.asset)
+            let again = try f.history.createDocument(asset: asset, title: "Again", configuration: MediaConfiguration(identifySpeakers: false))
+            _ = chflags(list, 0)
+            // The list is saved now, and once more with what that decided.
+            for name in ["Next.wav", "Last.wav"] {
+                options.keep = .all
+                _ = chflags(list, 0)
+                _ = try first.submit([stage(first, name)], options: options)
+                try await until(name) { first.remainingCount == 0 && first.activity == nil }
+                _ = chflags(list, 0)
+            }
+            XCTAssertNotNil(try f.history.recording(id: asset.id), "\(keep)")
+
+            try f.history.deleteDocument(id: again.id)
+            let second = queue(f)
+            second.start()
+            XCTAssertNotNil(try f.history.recording(id: asset.id), "\(keep) after a restart")
+        }
+    }
+
     func testInputsAreOnlyStagedFilesAndDamagedOrForgottenOnesAreHandled() throws {
         let f = try fixture()
         f.gate.open = false

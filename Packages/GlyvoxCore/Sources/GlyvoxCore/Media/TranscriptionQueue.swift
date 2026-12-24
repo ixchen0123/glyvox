@@ -457,11 +457,19 @@ public final class TranscriptionQueue {
     private func applyKeep(_ job: TranscriptionJob, _ item: TranscriptionItem, _ document: TranscriptDocument) {
         guard item.recordingID == nil, job.options.keep != .all else { return }
         do {
+            // While the list could not be saved, the person may have transcribed this recording again (AD-327).
+            let recording = document.recordingID
+            let isUsedAgain = try recording.map { recording in
+                try jobs.contains { $0.items.contains { $0.recordingID == recording && $0.state != .done } }
+                    || history.sharesRecording(documentID: document.id)
+            } ?? false
             if job.options.keep == .none {
                 try history.deleteDocument(id: document.id)
                 edit(job.id, item.id) { $0.documentID = nil }
             }
-            if let recording = document.recordingID { try history.deleteRecording(id: recording) }
+            if isUsedAgain {
+                edit(job.id, item.id) { if $0.state == .done { $0.recordingID = recording } }
+            } else if let recording { try history.deleteRecording(id: recording) }
         } catch {
             issue = FailureText.sentences(String(localized: "A finished file’s saved copy could not be removed. You can delete it in Transcribe.", bundle: .module), FailureText.reason(error))
         }
