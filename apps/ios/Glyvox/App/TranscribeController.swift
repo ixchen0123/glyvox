@@ -11,6 +11,8 @@ import os
 @Observable
 final class TranscribeController {
     private(set) var documents: [TranscriptDocument] = []
+    /// Saved transcripts this version cannot read. They stay as they are, and the list says so (AD-321).
+    private(set) var unreadableTranscripts = 0
     /// Recordings without a transcript, measured when Settings opens (AD-320).
     private(set) var unusedRecordings = UnusedRecordings()
     /// Transcripts being deleted, which can take as long as an online service needs to answer.
@@ -116,7 +118,9 @@ final class TranscribeController {
     func reload() async {
         guard let history else { return }
         do {
-            documents = try await Task.detached(priority: .userInitiated) { try history.documents(limit: 200) }.value
+            let page = try await Task.detached(priority: .userInitiated) { try history.documentPage(limit: 200) }.value
+            documents = page.documents
+            unreadableTranscripts = page.unreadable
         } catch {
             issue = PhoneFailure.transcripts(error)
         }

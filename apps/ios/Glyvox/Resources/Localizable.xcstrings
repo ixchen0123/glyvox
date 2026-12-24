@@ -57,6 +57,64 @@
         }
       }
     },
+    "%lld transcripts could not be read. They are still saved, and a newer version of Glyvox may open them." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld transcript could not be read. It is still saved, and a newer version of Glyvox may open it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld transcripts could not be read. They are still saved, and a newer version of Glyvox may open them."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudo leer %lld transcripción. Sigue guardada y puede que una versión más reciente de Glyvox la abra."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudieron leer %lld transcripciones. Siguen guardadas y puede que una versión más reciente de Glyvox las abra."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件の文字起こしを読み込めませんでした。保存されたままなので、新しいバージョンの Glyvox で開ける可能性があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 %lld 份转录无法读取。它们仍然保存着，较新版本的 Glyvox 也许能打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 %lld 份轉錄無法讀取。它們仍然保存著，較新版本的 Glyvox 也許能打開。"
+          }
+        }
+      }
+    },
     "A server you run, such as LM Studio on your network." : {
       "localizations" : {
         "es" : {

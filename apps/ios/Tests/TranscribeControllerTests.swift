@@ -359,6 +359,28 @@ final class TranscribeControllerTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: broken.path))
     }
 
+    /// The list says how many it leaves out instead of getting shorter without a word (AD-321).
+    func testTranscriptsThisVersionCannotReadAreCountedAndStay() async throws {
+        let launch = try Launch(folder()), history = launch.history, controller = launch.controller
+        for title in ["Read", "Newer", "Newest"] {
+            let asset = try history.saveRecording(samples: Array(repeating: 0.5, count: 1_600), source: .meeting)
+            _ = try history.createDocument(asset: asset, title: title, configuration: .init())
+        }
+        let newer = Data("newer".utf8)
+        try await history.dbQueue.write { try $0.execute(sql: "UPDATE mediaDocument SET payload = ? WHERE title != 'Read'", arguments: [newer]) }
+        await controller.reload()
+        XCTAssertEqual(controller.documents.map(\.title), ["Read"])
+        XCTAssertEqual(controller.unreadableTranscripts, 2)
+        XCTAssertNil(controller.issue, "It is no failure of the list")
+        let deleted = await controller.delete(controller.documents[0])
+        XCTAssertTrue(deleted)
+        await controller.reload()
+        XCTAssertEqual(controller.documents, [])
+        XCTAssertEqual(controller.unreadableTranscripts, 2)
+        let kept = try await history.dbQueue.read { try Data.fetchAll($0, sql: "SELECT payload FROM mediaDocument") }
+        XCTAssertEqual(kept, [newer, newer])
+    }
+
     func testAnInterruptedTranscriptionCanGoOn() async throws {
         let folder = try folder(), launch = try Launch(folder)
         let asset = try launch.history.saveRecording(samples: Array(repeating: 0.5, count: 16_000))

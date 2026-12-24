@@ -400,10 +400,11 @@ and `TranscriptExport` owns export formats. `AppContainer` makes media processin
 mutually exclusive with dictation and data maintenance.
 
 A saved transcript this version cannot read never hides the others (AD-319). Lists leave
-it out and `MeetingLibraryEntry.unreadableDocumentIDs` names it; Transcribe says how many
-there are, and its row stays as it is until it or history is removed. Deleting a
-recording keeps it like every other version, on a card of its own; that card's menu
-deletes it. Reading one by its ID still fails.
+it out and `MeetingLibraryEntry.unreadableDocumentIDs` names it (on iPhone,
+`HistoryStore.documentPage` counts it); Transcribe says how many there are, and its row
+stays as it is until it or history is removed. Deleting a recording keeps it like every
+other version, on a card of its own; that card's menu deletes it. Reading one by its ID
+still fails.
 
 Cleanup finds documents with provider files by their stored keys, not by decoding. For one
 it cannot read, `unreadableRemote` reads only the file and job IDs and the provider, deletes

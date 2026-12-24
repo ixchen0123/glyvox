@@ -125,6 +125,7 @@ final class TranscriptRecordingsTests: XCTestCase {
         // A transcript this version cannot read is not listed, but it still uses its recording (AD-319).
         try history.dbQueue.write { try $0.execute(sql: "UPDATE mediaDocument SET payload = ?", arguments: [Data("newer".utf8)]) }
         XCTAssertEqual(try history.documents(), [])
+        XCTAssertGreaterThan(try history.documentPage().unreadable, 0)
         XCTAssertEqual(Set(try history.unusedRecordings(excluding: [waiting.id]).ids), Set(left.map(\.id)))
         try history.deleteUnusedRecordings([used.id])
         XCTAssertNotNil(history.audioURL(for: used))

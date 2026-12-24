@@ -68,8 +68,15 @@ struct TranscribeView: View {
                     }
                 }
                 TranscribeOptions()
-                if !transcribe.documents.isEmpty {
+                if !transcribe.documents.isEmpty || transcribe.unreadableTranscripts > 0 {
                     SoftSection(title: "Transcripts") {
+                        if transcribe.unreadableTranscripts > 0 {
+                            Text("\(transcribe.unreadableTranscripts) transcripts could not be read. They are still saved, and a newer version of Glyvox may open them.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if !transcribe.documents.isEmpty { RowDivider() }
+                        }
                         ForEach(Array(transcribe.documents.enumerated()), id: \.element.id) { index, document in
                             if index > 0 { RowDivider() }
                             NavigationLink(value: document.id) {

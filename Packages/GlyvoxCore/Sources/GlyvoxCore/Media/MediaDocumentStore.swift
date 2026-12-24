@@ -34,9 +34,15 @@ extension HistoryStore {
     }
     /// Leaves out transcripts this version cannot read, so a page can be shorter than `limit`.
     public func documents(limit: Int = 200, offset: Int = 0, query: String = "") throws -> [TranscriptDocument] {
+        try documentPage(limit: limit, offset: offset, query: query).documents
+    }
+    /// The same page with the number of transcripts it leaves out because this version cannot read them.
+    public func documentPage(limit: Int = 200, offset: Int = 0, query: String = "") throws -> (documents: [TranscriptDocument], unreadable: Int) {
         try dbQueue.read { db in
-            try Row.fetchAll(db, sql: "SELECT payload, recordingID FROM mediaDocument WHERE title LIKE ? OR text LIKE ? ORDER BY createdAt DESC, id DESC LIMIT ? OFFSET ?",
-                             arguments: ["%\(query)%", "%\(query)%", limit, offset]).compactMap(Self.readableDocument)
+            let rows = try Row.fetchAll(db, sql: "SELECT payload, recordingID FROM mediaDocument WHERE title LIKE ? OR text LIKE ? ORDER BY createdAt DESC, id DESC LIMIT ? OFFSET ?",
+                             arguments: ["%\(query)%", "%\(query)%", limit, offset])
+            let documents = rows.compactMap(Self.readableDocument)
+            return (documents, rows.count - documents.count)
         }
     }
     static func decodeDocument(_ row: Row) throws -> TranscriptDocument {
