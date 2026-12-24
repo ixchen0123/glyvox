@@ -77,8 +77,35 @@ final class TranscriptRecordingsTests: XCTestCase {
         XCTAssertNotNil(try history.document(id: document.id))
         XCTAssertEqual(try files(folder), [asset.filename])
         try history.dbQueue.write { try $0.execute(sql: "DROP TRIGGER refuse") }
+        // It refuses only when everything is about to be saved, after the file was moved aside.
+        try history.dbQueue.write {
+            try $0.execute(sql: "CREATE TABLE holder (id TEXT REFERENCES recordingAsset(id) DEFERRABLE INITIALLY DEFERRED)")
+            try $0.execute(sql: "INSERT INTO holder VALUES (?)", arguments: [asset.id])
+        }
+        let bytes = try Data(contentsOf: folder.appendingPathComponent(asset.filename))
+        XCTAssertThrowsError(try history.deleteDocumentAndRecording(id: document.id)) { XCTAssertTrue($0 is DatabaseError, "\($0)") }
+        XCTAssertNotNil(try history.document(id: document.id))
+        XCTAssertEqual(try files(folder), [asset.filename])
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(history.audioURL(for: asset))), bytes)
+        try history.dbQueue.write { try $0.execute(sql: "DROP TABLE holder") }
         try history.deleteDocumentAndRecording(id: document.id)
         XCTAssertEqual(try files(folder), [])
+    }
+
+    func testADraftLeftBehindGoesWithItsRecording() throws {
+        let (history, folder) = try store()
+        let drafts = folder.deletingLastPathComponent().appendingPathComponent("Drafts", isDirectory: true)
+        try FileManager.default.createDirectory(at: drafts, withIntermediateDirectories: true)
+        let writer = try MeetingAudioWriter(directory: drafts, microphone: true)
+        try writer.append(Array(repeating: 0.5, count: 16_000), track: .microphone, at: 0)
+        let other = try MeetingAudioWriter(directory: drafts, microphone: true)
+        try MeetingAudioStore.removeDraft(id: writer.id, in: drafts)
+        XCTAssertEqual(try MeetingAudioStore.drafts(in: drafts).map(\.id), [other.id])
+        // Nothing left, and names that are not a recording's, are no error.
+        try MeetingAudioStore.removeDraft(id: writer.id, in: drafts)
+        try MeetingAudioStore.removeDraft(id: "../Recordings", in: drafts)
+        XCTAssertNoThrow(try recording(in: history))
+        XCTAssertEqual(try files(folder).count, 1)
     }
 
     func testRecordingsWithoutATranscriptAreCountedAndDeletedOnlyWhenAsked() throws {

@@ -49,7 +49,10 @@ final class RecordingPlayerTests: XCTestCase {
         notifications.post(name: AVAudioSession.routeChangeNotification, object: nil,
                            userInfo: [AVAudioSessionRouteChangeReasonKey: AVAudioSession.RouteChangeReason.newDeviceAvailable.rawValue])
         XCTAssertTrue(transport.isPlaying)
-        player.stop()
+        // Deleting another transcript changes nothing here.
+        player.stop("two")
+        XCTAssertTrue(transport.isPlaying)
+        player.stop("one")
         XCTAssertNil(player.playback.recordingID)
         XCTAssertFalse(transport.isPlaying)
     }

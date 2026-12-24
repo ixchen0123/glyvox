@@ -34,14 +34,12 @@ extension HistoryStore {
     }
 
     /// Deletes a transcript and its recording, unless something else uses the recording.
-    /// Both go or both stay: the file goes last, and one that cannot be removed undoes the rest.
+    /// When either cannot be deleted, both stay.
     public func deleteDocumentAndRecording(id: String) throws {
-        try audioLock.withLock {
-            try dbQueue.write { db in
-                let recording = try String.fetchOne(db, sql: "SELECT recordingID FROM mediaDocument WHERE id = ?", arguments: [id])
-                try db.execute(sql: "DELETE FROM mediaDocument WHERE id = ?", arguments: [id])
-                if let recording { try deleteIfUnused(recording, in: db) }
-            }
+        try deleteRecordingIfUnused { db in
+            let recording = try String.fetchOne(db, sql: "SELECT recordingID FROM mediaDocument WHERE id = ?", arguments: [id])
+            try db.execute(sql: "DELETE FROM mediaDocument WHERE id = ?", arguments: [id])
+            return recording
         }
     }
 
@@ -65,21 +63,49 @@ extension HistoryStore {
     public func deleteUnusedRecordings(_ ids: [String]) throws {
         var failure: (any Error)?
         for id in ids {
-            do {
-                try audioLock.withLock { try dbQueue.write { db in try deleteIfUnused(id, in: db) } }
-            } catch { failure = failure ?? error }
+            do { try deleteRecordingIfUnused { _ in id } } catch { failure = failure ?? error }
         }
         if let failure { throw failure }
     }
 
-    private func deleteIfUnused(_ id: String, in db: Database) throws {
-        guard let asset = try RecordingAsset.fetchOne(db, sql: "SELECT a.* FROM recordingAsset a WHERE a.id = ? AND NOT \(Self.isUsed)",
-                                                      arguments: [id]) else { return }
-        _ = try RecordingAsset.deleteOne(db, key: id)
-        // Only names this store writes, so nothing outside its folder can be meant.
-        guard UUID(uuidString: id) != nil, asset.filename == id + ".wav", let directory = try checkedAudioDirectory() else { return }
-        guard unlink(directory.appendingPathComponent(asset.filename).path) == 0 || errno == ENOENT else {
-            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    /// `change` runs in the same transaction and names the recording. Its file is renamed first, which
+    /// can be undone, and removed once the database has saved the deletion. `pruneAudio` removes a
+    /// `.pending` file that is left, as it does after an interrupted save.
+    private func deleteRecordingIfUnused(_ change: (Database) throws -> String?) throws {
+        try audioLock.withLock {
+            var moved: (from: String, to: String)?
+            do {
+                try dbQueue.write { db in
+                    guard let id = try change(db),
+                          let asset = try RecordingAsset.fetchOne(db, sql: "SELECT a.* FROM recordingAsset a WHERE a.id = ? AND NOT \(Self.isUsed)",
+                                                                  arguments: [id]) else { return }
+                    _ = try RecordingAsset.deleteOne(db, key: id)
+                    // Only names this store writes, so nothing outside its folder can be meant.
+                    guard UUID(uuidString: id) != nil, asset.filename == id + ".wav", let directory = try checkedAudioDirectory() else { return }
+                    let file = directory.appendingPathComponent(asset.filename).path
+                    let aside = directory.appendingPathComponent(id + ".pending").path
+                    if rename(file, aside) == 0 { moved = (file, aside) } else if errno != ENOENT {
+                        throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+                    }
+                }
+            } catch {
+                if let moved { rename(moved.to, moved.from) }
+                throw error
+            }
+            if let moved { unlink(moved.to) }
         }
+    }
+}
+
+extension MeetingAudioStore {
+    /// Removes what is left of a recording's draft. The app saves a draft that it finds at launch, so
+    /// one that outlived its saved recording would bring a deleted recording back.
+    public static func removeDraft(id: String, in directory: URL) throws {
+        guard UUID(uuidString: id) != nil else { return }
+        let root = directory.appendingPathComponent("MeetingStaging"), folder = root.appendingPathComponent(id)
+        guard FileManager.default.fileExists(atPath: folder.path) else { return }
+        try ensureDirectory(root)
+        try ensureDirectory(folder)
+        try FileManager.default.removeItem(at: folder)
     }
 }

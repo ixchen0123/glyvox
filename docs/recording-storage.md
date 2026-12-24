@@ -73,9 +73,12 @@ and symlinks are not recursively deleted. A file removal failure leaves database
 metadata available for retry; bulk failures can have already removed some files,
 so the UI must refresh availability and report failure rather than claim rollback.
 
-The iPhone app lists no detached recordings, so both of its deletions remove the file last,
-inside the transaction: a file that stays undoes the rest and the transcript is still listed
-(AD-320). Settings counts the recordings nothing references (`unusedRecordings`) and deletes
+The iPhone app lists no detached recordings, so when either the file or the rows cannot be
+deleted, both stay and the transcript is still listed (AD-320). The file is renamed to
+`<UUID>.pending` inside the transaction, renamed back if the database does not save it, and
+removed afterwards; orphan cleanup takes one a crash leaves. A draft that outlived its saved
+recording goes first (`MeetingAudioStore.removeDraft`), since recovery would bring the recording
+back. Settings counts the recordings nothing references (`unusedRecordings`) and deletes
 them only when asked. It applies the saved dictation retention at launch, on return to the app
 and after a change, with no hourly pass, and asks before a choice as the Mac app does
 (`MobileContainer.chooseRetention`).

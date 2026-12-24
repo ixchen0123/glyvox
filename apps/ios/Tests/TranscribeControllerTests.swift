@@ -30,6 +30,24 @@ final class TranscribeControllerTests: XCTestCase {
         func set(_ value: Double) { seconds.withLock { $0 = value } }
     }
 
+    /// Soniox without a connection: it answers when the test says so, and counts who asks for the key,
+    /// which every upload needs first.
+    private actor Service {
+        private(set) var cleanups = 0
+        private(set) var keyReads = 0
+        private var waiting: CheckedContinuation<Void, any Error>?
+        func readKey() -> String? { keyReads += 1; return nil }
+        func cleanUp() async throws {
+            cleanups += 1
+            try await withCheckedThrowingContinuation { waiting = $0 }
+        }
+        func answer(_ result: Result<Void, any Error>) async throws {
+            for _ in 0..<500 where waiting == nil { try await Task.sleep(for: .milliseconds(10)) }
+            try XCTUnwrap(waiting).resume(with: result)
+            waiting = nil
+        }
+    }
+
     /// One app launch over the same folder, history and settings as the one before it.
     @MainActor
     private final class Launch {
@@ -40,14 +58,19 @@ final class TranscribeControllerTests: XCTestCase {
         var allowsMicrophone = true
         let clock = Clock()
 
-        init(_ folder: URL, history: HistoryStore? = nil) throws {
-            self.history = try history ?? HistoryStore(directory: folder)
+        init(_ folder: URL, history: HistoryStore? = nil, service: Service? = nil) throws {
+            let history = try history ?? HistoryStore(directory: folder)
+            self.history = history
             let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
             weak var launch: Launch?
-            let clock = clock
+            let clock = clock, factory = EngineFactory(status: EngineStatus())
+            let runner = service.map { service in
+                MediaJobRunner(history: history, directory: folder, factory: factory, credentialReader: { _ in await service.readKey() },
+                               remoteCleanup: { _ in try await service.cleanUp() })
+            }
             controller = TranscribeController(
-                history: self.history, factory: EngineFactory(status: EngineStatus()), directory: folder, speech: ASRConfig(),
-                defaults: defaults, recorder: recorder, requestMicrophone: { launch?.allowsMicrophone == true },
+                history: history, factory: factory, directory: folder, speech: ASRConfig(),
+                defaults: defaults, runner: runner, recorder: recorder, requestMicrophone: { launch?.allowsMicrophone == true },
                 makeRecording: { directory, onFailure in
                     let recording = try MicrophoneRecording(directory: directory, disk: RecordingDisk(), now: { clock.seconds.withLock { $0 } }, onFailure: onFailure)
                     launch?.fail = { onFailure(recording.id, $0) }
@@ -179,8 +202,8 @@ final class TranscribeControllerTests: XCTestCase {
 
     func testATranscriptGoesWithItsRecordingOrStaysWithIt() async throws {
         let folder = try folder(), launch = try Launch(folder), history = launch.history, controller = launch.controller
-        var stops = 0
-        controller.stopPlayback = { stops += 1 }
+        var stops: [String?] = []
+        controller.stopPlayback = { stops.append($0) }
         let asset = try history.saveRecording(samples: Array(repeating: 0.5, count: 16_000), source: .meeting)
         var document = try history.createDocument(asset: asset, title: "Talk", configuration: MediaConfiguration(engine: .soniox))
         document.remoteFileID = "file"
@@ -196,8 +219,11 @@ final class TranscribeControllerTests: XCTestCase {
             "The transcript and its recording are still on this iPhone. Add your Soniox API key in Glyvox Settings → Speech model."))
         XCTAssertEqual(controller.documents.count, 1)
         XCTAssertNotNil(history.audioURL(for: asset))
-        XCTAssertEqual(stops, 0)
+        XCTAssertEqual(stops, [asset.id])
 
+        // A draft that outlived its recording would bring it back at the next launch.
+        let drafts = folder.appendingPathComponent("MeetingDrafts/MeetingStaging/\(asset.id)")
+        try FileManager.default.createDirectory(at: drafts, withIntermediateDirectories: true)
         document.remoteFileID = nil
         document = try history.updateDocument(document)
         let deleted = await controller.delete(document)
@@ -205,7 +231,8 @@ final class TranscribeControllerTests: XCTestCase {
         XCTAssertNil(controller.failedDeletion)
         XCTAssertTrue(controller.documents.isEmpty)
         XCTAssertNil(history.audioURL(for: asset))
-        XCTAssertEqual(stops, 1)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: drafts.path))
+        XCTAssertEqual(stops, [asset.id, asset.id], "Another recording goes on playing")
 
         // Left by earlier deletions: counted, and deleted only when asked. One still to be listed is not among them.
         let left = try history.saveRecording(samples: Array(repeating: 0.5, count: 16_000), source: .meeting)
@@ -222,9 +249,100 @@ final class TranscribeControllerTests: XCTestCase {
         // Recording comes before listening.
         await controller.startRecording()
         XCTAssertTrue(controller.isRecording)
-        XCTAssertEqual(stops, 2)
+        XCTAssertEqual(stops.count, 3)
+        XCTAssertEqual(stops.last, .some(nil), "Whatever plays")
         controller.stopRecording()
         try await launch.settle()
+    }
+
+    /// Resume while Soniox is still asked to delete its copy would upload the recording again.
+    func testNothingStartsWhileATranscriptIsBeingDeleted() async throws {
+        let service = Service(), launch = try Launch(folder(), service: service), history = launch.history, controller = launch.controller
+        let asset = try history.saveRecording(samples: Array(repeating: 0.5, count: 16_000), source: .meeting)
+        var document = try history.createDocument(asset: asset, title: "Talk", configuration: MediaConfiguration(engine: .soniox))
+        document.stage = .failed
+        document.remoteFileID = "file"
+        document = try history.updateDocument(document)
+        await controller.reload()
+        let saved = try XCTUnwrap(controller.documents.first)
+
+        func deleteWhileResuming() async throws -> Task<Bool, Never> {
+            let deletion = Task { await controller.delete(saved) }
+            for _ in 0..<500 where !controller.isDeleting(saved) { try await Task.sleep(for: .milliseconds(10)) }
+            XCTAssertEqual(controller.status(of: saved), "Deleting…")
+            controller.transcribe(saved)
+            XCTAssertEqual(controller.runner?.isBusy, false)
+            let again = await controller.delete(saved)
+            XCTAssertFalse(again, "It is deleted once")
+            XCTAssertNil(controller.failedDeletion)
+            return deletion
+        }
+
+        // Soniox cannot be reached: everything is as it was, with the reason, and Resume works again.
+        var deletion = try await deleteWhileResuming()
+        try await service.answer(.failure(URLError(.notConnectedToInternet)))
+        var deleted = await deletion.value
+        XCTAssertFalse(deleted)
+        XCTAssertFalse(controller.isDeleting(saved))
+        XCTAssertEqual(controller.status(of: saved), TranscriptDocument.Stage.failed.title)
+        XCTAssertEqual(controller.failedDeletion?.documentID, saved.id)
+        XCTAssertEqual(controller.failedDeletion?.reason.hasPrefix("The transcript and its recording are still on this iPhone."), true)
+        XCTAssertEqual(try history.document(id: saved.id), saved)
+        XCTAssertNotNil(history.audioURL(for: asset))
+        var keyReads = await service.keyReads
+        XCTAssertEqual(keyReads, 0)
+        controller.transcribe(saved)
+        XCTAssertEqual(controller.runner?.isBusy, true)
+        await controller.runner?.finished()
+        keyReads = await service.keyReads
+        XCTAssertEqual(keyReads, 1)
+        await controller.reload()
+        document = try XCTUnwrap(history.document(id: saved.id))
+
+        // Soniox answers: nothing is left, there or here.
+        let current = document
+        deletion = Task { await controller.delete(current) }
+        for _ in 0..<500 where !controller.isDeleting(current) { try await Task.sleep(for: .milliseconds(10)) }
+        controller.transcribe(current)
+        try await service.answer(.success(()))
+        deleted = await deletion.value
+        XCTAssertTrue(deleted)
+        await controller.runner?.finished()
+        keyReads = await service.keyReads
+        let cleanups = await service.cleanups
+        XCTAssertEqual(keyReads, 1, "No new upload")
+        XCTAssertEqual(cleanups, 2)
+        XCTAssertNil(try history.document(id: saved.id))
+        XCTAssertNil(try history.recording(id: asset.id))
+        XCTAssertNil(history.audioURL(for: asset))
+        XCTAssertTrue(controller.documents.isEmpty)
+    }
+
+    /// Before the upload there is nothing to clean online, so only the files' lock holds a deletion up.
+    func testNothingStartsWhileOnlyTheFilesWait() async throws {
+        let service = Service(), launch = try Launch(folder(), service: service), history = launch.history, controller = launch.controller
+        let asset = try history.saveRecording(samples: Array(repeating: 0.5, count: 16_000), source: .meeting)
+        let document = try history.createDocument(asset: asset, title: "Talk", configuration: MediaConfiguration(engine: .soniox))
+        await controller.reload()
+        let held = DispatchSemaphore(value: 0), release = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            history.audioLock.withLock {
+                held.signal()
+                release.wait()
+            }
+        }
+        await withCheckedContinuation { ready in DispatchQueue.global().async { held.wait(); ready.resume() } }
+        let deletion = Task { await controller.delete(document) }
+        for _ in 0..<500 where !controller.isDeleting(document) { try await Task.sleep(for: .milliseconds(10)) }
+        controller.transcribe(document)
+        XCTAssertEqual(controller.runner?.isBusy, false)
+        release.signal()
+        let deleted = await deletion.value
+        XCTAssertTrue(deleted)
+        let keyReads = await service.keyReads, cleanups = await service.cleanups
+        XCTAssertEqual(keyReads, 0)
+        XCTAssertEqual(cleanups, 0)
+        XCTAssertNil(history.audioURL(for: asset))
     }
 
     func testAnUnreadableRecordingIsMentionedOnceAndNeverDeleted() async throws {

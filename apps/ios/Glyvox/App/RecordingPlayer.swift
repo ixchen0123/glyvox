@@ -61,7 +61,9 @@ final class RecordingPlayer {
         try? playback.toggle(id: id, url: file)
     }
 
-    func stop() {
+    /// With an ID, only while that recording plays or is paused; another one goes on.
+    func stop(_ recordingID: String? = nil) {
+        guard recordingID == nil || recordingID == playback.recordingID else { return }
         issue = nil
         file = nil
         playback.stop()

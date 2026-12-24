@@ -73,7 +73,7 @@ struct TranscribeView: View {
                         ForEach(Array(transcribe.documents.enumerated()), id: \.element.id) { index, document in
                             if index > 0 { RowDivider() }
                             NavigationLink(value: document.id) {
-                                DocumentRow(document: document, stage: transcribe.stage(of: document))
+                                DocumentRow(document: document, status: transcribe.status(of: document))
                             }
                             .buttonStyle(.plain)
                         }
@@ -154,7 +154,7 @@ private struct TranscribeOptions: View {
 
 private struct DocumentRow: View {
     let document: TranscriptDocument
-    let stage: TranscriptDocument.Stage
+    let status: String
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
@@ -163,7 +163,7 @@ private struct DocumentRow: View {
                 Text(document.title)
                     .font(.body.weight(.semibold))
                     .lineLimit(textSize.isAccessibilitySize ? 3 : 1)
-                Text(verbatim: "\(ClockTime.dayTime(document.createdAt)) · \(stage.title)")
+                Text(verbatim: "\(ClockTime.dayTime(document.createdAt)) · \(status)")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 if let preview = document.turns.first?.text {
@@ -193,7 +193,6 @@ struct TranscriptDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var copied = false
     @State private var confirmsDelete = false
-    @State private var isDeleting = false
     @State private var recording: TranscriptRecording?
 
     private var document: TranscriptDocument? {
@@ -203,9 +202,9 @@ struct TranscriptDetailView: View {
     var body: some View {
         SoftPage {
             if let document {
-                let stage = transcribe.stage(of: document)
+                let stage = transcribe.stage(of: document), isDeleting = transcribe.isDeleting(document)
                 SoftCard {
-                    Text(stage.title)
+                    Text(transcribe.status(of: document))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     if let note = recording?.note {
@@ -232,11 +231,12 @@ struct TranscriptDetailView: View {
                     if [.ready, .paused, .failed].contains(stage) {
                         Button(stage == .ready ? "Transcribe" : "Resume") { transcribe.transcribe(document) }
                             .buttonStyle(.softProminent)
-                            .disabled(transcribe.runner?.isBusy == true)
+                            .disabled(transcribe.runner?.isBusy == true || isDeleting)
                     }
                 }
                 if let recording, let url = recording.url {
                     RecordingSection(recording: recording, url: url, title: document.title)
+                        .disabled(isDeleting)
                 }
                 if !document.turns.isEmpty {
                     SoftSection(title: "Transcript") {
@@ -272,6 +272,8 @@ struct TranscriptDetailView: View {
             #endif
         }
         .onDisappear { player.stop() }
+        // Deleted, perhaps after this page was left and opened again.
+        .onChange(of: document == nil) { _, isGone in if isGone { dismiss() } }
         .failureAlert("The transcript could not be deleted.", reason: Binding(
             get: { transcribe.failedDeletion.flatMap { $0.documentID == documentID ? $0.reason : nil } },
             set: { if $0 == nil { transcribe.failedDeletion = nil } }))
@@ -281,11 +283,7 @@ struct TranscriptDetailView: View {
                             titleVisibility: .visible) {
             Button(deletesRecording ? "Delete Transcript and Recording" : "Delete", role: .destructive) {
                 guard let document else { return }
-                isDeleting = true
-                Task {
-                    if await transcribe.delete(document) { dismiss() }
-                    isDeleting = false
-                }
+                Task { await transcribe.delete(document) }
             }
         } message: {
             DeletionMessage(deletesRecording: deletesRecording, keepsRecording: recording?.url != nil)

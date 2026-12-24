@@ -51,7 +51,9 @@ the transcript editor show the same line.
   transcript keeps its recording; deleting audio clears the document's recording
   reference while retaining its text. External originals and exported copies stay.
   On iPhone, which lists no recordings of their own, deleting a transcript deletes
-  its recording too (`deleteDocumentAndRecording`, AD-320).
+  its recording too (`deleteDocumentAndRecording`, AD-320). While it is being deleted,
+  which can wait for an online service, it cannot be resumed or played; a deletion
+  that fails gives everything back with the reason.
 - The `mediaDocument` table stores indexed title/text plus a versioned document
   payload. Updates require the current revision, so a stale editor or callback
   cannot overwrite a newer document or recreate a deleted one.

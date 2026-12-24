@@ -13,6 +13,9 @@ final class TranscribeController {
     private(set) var documents: [TranscriptDocument] = []
     /// Recordings without a transcript, measured when Settings opens (AD-320).
     private(set) var unusedRecordings = UnusedRecordings()
+    /// Transcripts being deleted, which can take as long as an online service needs to answer.
+    /// Nothing may start or play them until then.
+    private var deleting: Set<String> = []
     /// Why a transcript could not be deleted. It shows even after its page was left.
     var failedDeletion: FailedDeletion?
     private(set) var recordingStartedAt: Date?
@@ -31,8 +34,8 @@ final class TranscribeController {
     var isRecording: Bool { recordingStartedAt != nil }
     /// Set by the container: dictation and its keyboard session hold the microphone.
     @ObservationIgnored var dictationHoldsMicrophone: () -> Bool = { false }
-    /// Set by the container: stops a recording that plays.
-    @ObservationIgnored var stopPlayback: () -> Void = {}
+    /// Set by the container: stops the given recording if it plays, or without one whatever plays.
+    @ObservationIgnored var stopPlayback: (_ recordingID: String?) -> Void = { _ in }
 
     @ObservationIgnored private let history: HistoryStore?
     @ObservationIgnored private let draftsDirectory: URL
@@ -54,9 +57,10 @@ final class TranscribeController {
 
     typealias RecordingFactory = (URL, @escaping @Sendable (String, any Error) -> Void) throws -> MicrophoneRecording
 
-    /// Tests pass a recorder that plays samples and a disk that fails; nothing opens a microphone then.
+    /// Tests pass a recorder that plays samples, a disk that fails and an online service that answers
+    /// when told to; nothing opens a microphone or a connection then.
     init(history: HistoryStore?, factory: EngineFactory, directory: URL, speech: ASRConfig,
-         defaults: UserDefaults = .standard, recorder: any AudioRecording = TranscribeController.microphone(),
+         defaults: UserDefaults = .standard, runner: MediaJobRunner? = nil, recorder: any AudioRecording = TranscribeController.microphone(),
          requestMicrophone: @escaping () async -> Bool = { await AudioRecorder.requestMicrophoneAccess() },
          makeRecording: @escaping RecordingFactory = { try MicrophoneRecording(directory: $0, onFailure: $1) }) {
         self.history = history
@@ -67,14 +71,14 @@ final class TranscribeController {
         MediaJobRunner.removeLeftovers(in: directory)
         try? FileManager.default.removeItem(at: Self.imports)
         draftsDirectory = directory.appendingPathComponent("MeetingDrafts", isDirectory: true)
-        runner = history.map { MediaJobRunner(history: $0, directory: directory, factory: factory) }
+        self.runner = runner ?? history.map { MediaJobRunner(history: $0, directory: directory, factory: factory) }
         if let data = defaults.data(forKey: Self.configurationKey),
            let saved = try? JSONDecoder().decode(MediaConfiguration.self, from: data) {
             configuration = saved
         } else {
             configuration = Self.configuration(matching: speech)
         }
-        runner?.onChange = { [weak self] in Task { await self?.reload() } }
+        self.runner?.onChange = { [weak self] in Task { await self?.reload() } }
         recorder.interruptionHandler = { [weak self] error in
             Task { @MainActor in self?.endRecording(because: error) }
         }
@@ -186,7 +190,7 @@ final class TranscribeController {
             issue = String(localized: "End the keyboard session or dictation before recording.")
             return
         }
-        stopPlayback()
+        stopPlayback(nil)
         do {
             try FileManager.default.createDirectory(at: draftsDirectory, withIntermediateDirectories: true)
             let recording = try makeRecording(draftsDirectory) { [weak self] id, error in
@@ -265,7 +269,7 @@ final class TranscribeController {
     /// Saves recordings Glyvox could not finish: iOS closed the app, it crashed, or the iPhone was full.
     /// They wait in the list instead of starting by themselves, since a transcription may be what ended the app.
     func recoverInterrupted() {
-        guard let history, let runner, !isRecording, !isPreparing, recovery == nil else { return }
+        guard let history, let runner, !isRecording, !isPreparing, recovery == nil, deleting.isEmpty else { return }
         let directory = draftsDirectory
         // Listed before another recording can start, so its draft is never among them.
         guard let found = try? MeetingAudioStore.scanDrafts(in: directory) else {
@@ -312,6 +316,8 @@ final class TranscribeController {
 
     // MARK: - Documents
 
+    func isDeleting(_ document: TranscriptDocument) -> Bool { deleting.contains(document.id) }
+
     func isRunning(_ document: TranscriptDocument) -> Bool {
         runner?.isBusy == true && runner?.document?.id == document.id
     }
@@ -324,10 +330,15 @@ final class TranscribeController {
         }
     }
 
+    /// What the list and the transcript's page say it is doing.
+    func status(of document: TranscriptDocument) -> String {
+        isDeleting(document) ? String(localized: "Deleting…") : stage(of: document).title
+    }
+
     /// Starts a recording that waits in the list, or continues one from its last checkpoint. Before the
     /// first checkpoint it takes the options chosen now, so a model that cannot run is no dead end.
     func transcribe(_ document: TranscriptDocument) {
-        guard let history, let runner, !runner.isBusy else { return }
+        guard let history, let runner, !runner.isBusy, !isDeleting(document) else { return }
         clearIssue()
         do {
             var document = document
@@ -354,18 +365,26 @@ final class TranscribeController {
 
     /// Deletes a transcript with its recording, and what an online service still holds of it.
     /// Returns false when nothing was deleted; `failedDeletion` then says why and the transcript stays.
+    @discardableResult
     func delete(_ document: TranscriptDocument) async -> Bool {
-        guard let history, let runner else { return false }
+        guard let history, let runner, deleting.insert(document.id).inserted else { return false }
+        defer { deleting.remove(document.id) }
         failedDeletion = nil
+        if let recording = document.recordingID { stopPlayback(recording) }
         do {
+            // It may be removing a draft of this recording, and it does not start again meanwhile.
+            await recovery?.value
             if isRunning(document) {
                 runner.cancel()
                 await runner.finished()
                 runner.clearIssue()
             }
             try await runner.cleanRemote(documentID: document.id)
-            stopPlayback()
-            try await Task.detached { try history.deleteDocumentAndRecording(id: document.id) }.value
+            let drafts = draftsDirectory
+            try await Task.detached {
+                if let recording = document.recordingID { try MeetingAudioStore.removeDraft(id: recording, in: drafts) }
+                try history.deleteDocumentAndRecording(id: document.id)
+            }.value
             documents.removeAll { $0.id == document.id }
             await reload()
             return true
