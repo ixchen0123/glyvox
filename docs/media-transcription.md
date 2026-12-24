@@ -192,7 +192,7 @@ batch, excludes subsequent manual assignments and expires on successful
 save. It does not update a previously generated summary.
 When different speaker IDs in the chosen version share a name, copy, TXT,
 SRT, VTT and summary input distinguish them by ID. JSON retains the IDs
-and unmodified name map.
+and the names people gave.
 An empty speech plan cannot count as completed speaker detection. Resume
 also re-runs detection for an old empty or entirely unassigned checkpoint.
 If word recognition finished before speaker detection failed, retry keeps
@@ -307,8 +307,13 @@ renaming, reassignment, adding a speaker and Unknown Speaker. Edited/Original
 selects the displayed text and the version used by Copy and Export. Speaker
 display names are shared between versions. Turns store a speaker ID, so one name
 renames every passage of that speaker without editing the original words or
-`originalSpeaker`; a cleared name shows the default label. The editor shows 100 turns per page;
-timestamp buttons play the retained recording from that point when available.
+`originalSpeaker`; a cleared name shows the default label. `SpeakerLabel` owns that label
+(AD-321): the interface, Copy, TXT, SRT and VTT show it in the interface language, while
+summary requests and the command's JSON always say Speaker 1 and Unknown speaker. Add Speaker
+saves an empty name, never the label. A label saved as a name by an earlier version, in any
+interface language, counts as no name when it is shown; the transcript is not rewritten.
+The editor shows 100 turns per page; timestamp buttons play the retained recording from
+that point when available.
 
 ### Remembered speaker names
 
@@ -317,8 +322,8 @@ most recent first, omitting names another speaker in this document already
 uses. Choosing one only fills that speaker's name; it is saved with Save Changes
 like a typed name. After a successful save, typed single-line names of at most
 60 characters are remembered; default labels such as Speaker 2 and Unknown
-speaker are not. `SpeakerNameLibrary` keeps them in the `speakerName` table of
-`history.sqlite`: name, case/width/diacritic-insensitive key and last use only,
+speaker are not, in any interface language. `SpeakerNameLibrary` keeps them in the
+`speakerName` table of `history.sqlite`: name, case/width/diacritic-insensitive key and last use only,
 bounded to 100 names. It stores no transcript text, document, recording or
 speaker IDs and no voice data. SpeakerKit exposes per-speaker centroid
 embeddings, but they are deliberately not persisted: they identify other

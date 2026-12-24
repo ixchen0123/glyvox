@@ -139,8 +139,7 @@ enum TranscriptHandlers {
         for (who, name) in renames { document.setSpeakerName(try speakerName(name), for: try speaker(who, in: document)) }
         for name in additions {
             guard let id = SpeakerRoster(document).nextID else { throw ControlError(.unsupported, "The transcript has no room for another speaker.") }
-            let name = try speakerName(name)
-            document.setSpeakerName(name.isEmpty ? TranscriptDocument.defaultSpeakerName(id) : name, for: id)
+            document.setSpeakerName(try speakerName(name), for: id)
         }
         for (from, to) in merges {
             let (source, target) = (try speaker(from, in: document), try speaker(to, in: document))
@@ -338,11 +337,16 @@ enum TranscriptHandlers {
         return document
     }
 
+    /// JSON never follows the interface language, so a speaker without a name is "Speaker 1" everywhere.
+    private static func jsonName(_ speaker: String?, in document: TranscriptDocument) -> String {
+        document.speakerName(speaker, labels: .english)
+    }
+
     private static func speaker(_ query: String, in document: TranscriptDocument) throws -> String {
         let ids = document.editableSpeakerIDs
         return try ControlMatch.one(query, in: ids, kind: "speaker", next: "glyvox transcripts speakers \(document.id)", id: \.self,
-                                    names: { [document.speakerName($0), "Speaker \($0)", TranscriptDocument.defaultSpeakerName($0)] },
-                                    describe: { ["id": .string($0), "name": .string(document.speakerName($0))] })
+                                    names: { [jsonName($0, in: document), "Speaker \($0)", TranscriptDocument.defaultSpeakerName($0)] },
+                                    describe: { ["id": .string($0), "name": .string(jsonName($0, in: document))] })
     }
 
     private static func checkIdle(_ entry: MeetingLibraryEntry, _ context: ControlContext) throws {
@@ -404,7 +408,7 @@ enum TranscriptHandlers {
         value["start"] = .number(turn.start)
         value["end"] = .number(turn.end)
         if document.configuration.identifySpeakers {
-            value["speaker"] = .string(document.speakerName(original ? turn.originalSpeaker : turn.speaker))
+            value["speaker"] = .string(jsonName(original ? turn.originalSpeaker : turn.speaker, in: document))
         }
         return value
     }
@@ -414,7 +418,7 @@ enum TranscriptHandlers {
         let seconds = Dictionary(grouping: document.turns, by: { $0.speaker ?? "" })
             .mapValues { $0.reduce(0) { $0 + max(0, $1.end - $1.start) } }
         return .array(document.editableSpeakerIDs.map { id in
-            ["id": .string(id), "name": .string(document.speakerName(id)), "seconds": .number(seconds[id] ?? 0),
+            ["id": .string(id), "name": .string(jsonName(id, in: document)), "seconds": .number(seconds[id] ?? 0),
              "passages": .int(document.turns.count { $0.speaker == id })]
         })
     }

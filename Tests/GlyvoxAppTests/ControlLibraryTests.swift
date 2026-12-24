@@ -310,6 +310,9 @@ final class ControlLibraryTests: XCTestCase {
         let shown = try await run("transcripts show", ["transcript": .string(asset.id)]).data["transcript"]?.objectValue
         let passage = try XCTUnwrap(shown?["passages"]?.arrayValue?.first?.objectValue)
         XCTAssertEqual(passage["speaker"], "Ana")
+        // A speaker without a name has its English label in JSON, and answers to the interface's too.
+        let listed = try await run("transcripts speakers", ["transcript": "Weekly"]).data["speakers"]?.arrayValue
+        XCTAssertEqual(listed?.compactMap { $0.objectValue?["name"] }, ["Ana", "Speaker 2"])
         // A refused change saves none of them.
         var speakerRefusal = await error("transcripts speakers", ["transcript": "Weekly", "add": ["Bo"], "assign": ["99=Ana"]])
         XCTAssertEqual(speakerRefusal?.code, .notFound)

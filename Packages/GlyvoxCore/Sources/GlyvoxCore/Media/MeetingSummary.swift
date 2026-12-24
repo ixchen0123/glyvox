@@ -60,12 +60,12 @@ public enum MeetingSummaryPrompt {
     /// Only for a transcript with gaps, so that others keep their request.
     static let gapRule = "A line such as [not transcribed: 3:12–3:16] stands for speech missing from the transcript. Never guess what was said there, and never repeat the line."
 
-    /// Speaker-labelled lines, never splitting a request beyond the limit;
+    /// Speaker-labelled lines with the labels in English like the rest of the request, never splitting a request beyond the limit;
     /// a single long edited turn is split on character boundaries.
     public static func sections(for document: TranscriptDocument, limit: Int = sectionCharacterLimit) -> [String] {
         // `String.count` walks the string, so the length is tracked alongside it.
         var chunks: [String] = []; var current = ""; var length = 0
-        let labels = document.configuration.dictation == nil ? TranscriptDocument.OutputSpeakerLabels(document) : nil
+        let labels = document.configuration.dictation == nil ? TranscriptDocument.OutputSpeakerLabels(document, labels: .english) : nil
         for passage in document.passages {
             let line = switch passage {
             case .turn(let index): (labels.map { $0[document.turns[index].speaker] + ": " } ?? "") + document.turns[index].text + "\n"

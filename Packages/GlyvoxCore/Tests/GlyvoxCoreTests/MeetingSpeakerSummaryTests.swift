@@ -190,7 +190,7 @@ final class MeetingSpeakerSummaryTests: XCTestCase {
             func reference(_ document: TranscriptDocument, limit: Int) -> [String] {
                 var chunks: [String] = []; var current = ""
                 for turn in document.turns {
-                    let line = document.speakerName(turn.speaker) + ": " + turn.text + "\n"
+                    let line = document.speakerName(turn.speaker, labels: .english) + ": " + turn.text + "\n"
                     if current.count + line.count > limit, !current.isEmpty { chunks.append(current); current = "" }
                     for character in line {
                         current.append(character)
@@ -217,8 +217,54 @@ final class MeetingSpeakerSummaryTests: XCTestCase {
             let started = ContinuousClock.now
             let sections = MeetingSummaryPrompt.sections(for: long)
             XCTAssertLessThan(started.duration(to: .now), .seconds(1), "About 150,000 characters must split quickly")
-            XCTAssertEqual(sections.joined().count, long.turns.map { long.speakerName($0.speaker).count + 2 + $0.text.count + 1 }.reduce(0, +))
+            XCTAssertEqual(sections.joined().count, long.turns.map { long.speakerName($0.speaker, labels: .english).count + 2 + $0.text.count + 1 }.reduce(0, +))
         }
+    }
+
+    /// `xcodebuild -testLanguage <code>` checks what people copy and export in the other languages (AD-321).
+    func testSpeakerLabelsFollowTheInterfaceLanguageAndRequestsStayInEnglish() throws {
+        let labels = ["en": ("Speaker 2", "Speaker 007", "Unknown speaker"), "es": ("Hablante 2", "Hablante 007", "Hablante desconocido"),
+                      "ja": ("話者 2", "話者 007", "不明な話者"), "zh-Hans": ("发言人 2", "发言人 007", "未知发言人"),
+                      "zh-Hant": ("講者 2", "講者 007", "未知講者")]
+        var document = TranscriptDocument(recordingID: "fixture", title: "Sync", configuration: .init())
+        document.words = [.init(start: 0, end: 1, text: "Hello.", speaker: "2"), .init(start: 3, end: 4, text: "Hi.", speaker: "007"),
+                          .init(start: 6, end: 7, text: "Bye.")]
+        document.rebuildTurns()
+        for (language, expected) in labels {
+            let localized = try XCTUnwrap(SpeakerLabel(language: language), language)
+            XCTAssertEqual(document.speakerName("2", labels: localized), expected.0)
+            XCTAssertEqual(document.speakerName("007", labels: localized), expected.1, "IDs that only look alike stay apart")
+            XCTAssertEqual(document.speakerName(nil, labels: localized), expected.2)
+            let output = TranscriptDocument.OutputSpeakerLabels(document, labels: localized)
+            XCTAssertEqual(["2", "007", nil].map { output.prefix($0) }, [expected.0, expected.1, expected.2].map { $0 + ": " })
+            // Add Speaker used to save the label as the name, in the language of that day.
+            var saved = document
+            saved.speakerNames = ["2": expected.0]
+            XCTAssertNil(saved.givenSpeakerName("2"), language)
+            XCTAssertEqual(saved.speakerName("2", labels: .english), "Speaker 2")
+            XCTAssertTrue(SpeakerNameLibrary.isPlaceholder(expected.0) && SpeakerNameLibrary.isPlaceholder(expected.2), language)
+            XCTAssertEqual(saved.rememberableSpeakerNames, [])
+            XCTAssertEqual(saved.speakerNames, ["2": expected.0], "The saved transcript is not rewritten")
+        }
+        // What people copy and export follows the language this process runs in; -testLanguage runs the others.
+        let current = try XCTUnwrap(labels[XCTUnwrap(Bundle.module.preferredLocalizations.first)])
+        let text = "\(current.0): Hello.\n\n\(current.1): Hi.\n\n\(current.2): Bye."
+        XCTAssertEqual(document.textForCopy(original: false), text)
+        for format in [TranscriptExport.Format.txt, .srt, .vtt] {
+            let exported = String(decoding: try TranscriptExport.data(document, format: format), as: UTF8.self)
+            for line in text.components(separatedBy: "\n\n") { XCTAssertTrue(exported.contains(line), exported) }
+        }
+        // A model reads the same request everywhere, also where two speakers share a name.
+        XCTAssertEqual(MeetingSummaryPrompt.sections(for: document), ["Speaker 2: Hello.\nSpeaker 007: Hi.\nUnknown speaker: Bye.\n"])
+        document.speakerNames = ["2": "Alex", "007": "Alex", "9": " "]
+        XCTAssertEqual(MeetingSummaryPrompt.sections(for: document),
+                       ["Speaker 2 · Alex: Hello.\nSpeaker 007 · Alex: Hi.\nUnknown speaker: Bye.\n"])
+        struct Saved: Decodable { let speakers: [String: String] }
+        let json = try JSONDecoder().decode(Saved.self, from: TranscriptExport.data(document, format: .json))
+        XCTAssertEqual(json.speakers, ["2": "Alex", "007": "Alex"], "Only names a person gave")
+        // A name that only starts or ends like a label is a name.
+        document.speakerNames = ["2": "Speaker 3", "007": "Agent 007"]
+        XCTAssertEqual(["2", "007"].map { document.speakerName($0) }, ["Speaker 3", "Agent 007"])
     }
 
     // MARK: Runner

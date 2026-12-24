@@ -26,7 +26,7 @@ public enum TranscriptExport {
             let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             encoder.dateEncodingStrategy = .iso8601
             return try encoder.encode(Export(title: document.title, createdAt: document.createdAt,
-                originalWords: document.words, turns: document.turns, speakers: document.speakerNames, summary: document.summary,
+                originalWords: document.words, turns: document.turns, speakers: document.givenSpeakerNames, summary: document.summary,
                 gaps: document.hasGaps ? document.gaps : nil))
         }
         if document.configuration.dictation != nil {

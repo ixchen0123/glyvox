@@ -92,6 +92,19 @@ final class SpeakerReassignmentTests: XCTestCase {
         XCTAssertEqual(document.turns, before.turns)
     }
 
+    func testAnAddedSpeakerIsListedByItsLabelAndASavedLabelIsNotAName() {
+        var document = sample()
+        let label = TranscriptDocument.defaultSpeakerName
+        document.setSpeakerName("", for: "5")
+        // Saved by Add Speaker while the interface was in Japanese.
+        document.setSpeakerName("話者 6", for: "6")
+        let roster = SpeakerRoster(document)
+        XCTAssertTrue(Set(["5", "6"]).isSubset(of: roster.ids))
+        XCTAssertEqual(roster.label("5"), label("5"))
+        XCTAssertEqual(roster.label("6"), label("6"))
+        XCTAssertEqual(roster.nextID, "7")
+    }
+
     func testNewIDFindsAHoleAtTheIntegerLimitAndReservesOverlapOnlySpeakers() {
         var document = sample()
         document.speakerNames[String(Int.max)] = "Last"

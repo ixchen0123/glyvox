@@ -116,6 +116,9 @@ written to a temporary sibling and renamed; an existing file is refused unless
   `{"schema":1,"command":…,"error":{…}}` with the same exit code. Field names are
   English, stable and never localized; additions are allowed inside schema 1,
   removals and renames are not.
+- In JSON a speaker without a name is `Speaker 1` or `Unknown speaker` in every interface
+  language. Transcript text and exported files show the label in the app's language, and
+  `transcripts speakers` accepts both.
 - CLI text is English. Dates are ISO 8601 UTC, durations seconds.
 - Exit codes: 0 success; 1 failure; 2 usage; 3 command-line control is off;
   4 not found; 5 setup needed (model, key, permission); 6 busy; 7 some items

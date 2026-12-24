@@ -1474,13 +1474,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下载说话人模型"
+            "value" : "下载发言人模型"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下載說話者模型"
+            "value" : "下載講者模型"
           }
         }
       }
@@ -1922,13 +1922,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "识别说话人"
+            "value" : "识别发言人"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "辨識說話者"
+            "value" : "辨識講者"
           }
         }
       }
@@ -5171,13 +5171,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法下载说话人模型。"
+            "value" : "无法下载发言人模型。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法下載說話者模型。"
+            "value" : "無法下載講者模型。"
           }
         }
       }

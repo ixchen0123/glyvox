@@ -65,12 +65,19 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
         return words.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines)
     }
     public var text: String { turns.isEmpty ? originalText : turns.map(\.text).joined(separator: "\n") }
-    public func speakerName(_ id: String?) -> String {
-        guard let id else { return Self.unknownSpeakerName }
-        // A cleared name falls back to the label instead of an empty speaker.
-        if let name = speakerNames[id], !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return name }
-        return "Speaker \(id)"
+    /// The name a person gave this speaker, else the label.
+    public func speakerName(_ id: String?, labels: SpeakerLabel = .localized) -> String {
+        guard let id else { return labels.unknown }
+        return givenSpeakerName(id) ?? labels.speaker(id)
     }
+    /// Nil while the speaker only has a label. Add Speaker used to save the label itself, in the
+    /// language of that day, so a saved label counts as no name in any language (AD-321).
+    public func givenSpeakerName(_ id: String) -> String? {
+        guard let name = speakerNames[id] else { return nil }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty || SpeakerLabel.isLabel(trimmed, for: id) ? nil : name
+    }
+    var givenSpeakerNames: [String: String] { speakerNames.filter { givenSpeakerName($0.key) != nil } }
     /// Resolve names once for the turns in this version, excluding unused roster entries.
     /// Keep the actual speaker ID stable across pages, subtitle cues and summary requests.
     struct OutputSpeakerLabels {
@@ -78,24 +85,21 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
         private let hasSpeakers: Bool
         let hasDuplicates: Bool
 
-        init(_ document: TranscriptDocument, original: Bool = false) {
+        private let labels: SpeakerLabel
+
+        init(_ document: TranscriptDocument, original: Bool = false, labels: SpeakerLabel = .localized) {
+            self.labels = labels
             let ids = Set(document.turns.lazy.map { original ? $0.originalSpeaker : $0.speaker })
             hasSpeakers = ids.contains { $0 != nil }
             let groups = Dictionary(grouping: ids) { id in
-                let name = document.speakerName(id).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                let name = document.speakerName(id, labels: labels).split(whereSeparator: \.isWhitespace).joined(separator: " ")
                 return SpeakerNameLibrary.key(name)
             }
             var resolved: [String: String] = [:]
             for group in groups.values {
                 for case let id? in group {
-                    let name = document.speakerName(id)
-                    guard group.count > 1 else {
-                        resolved[id] = name
-                        continue
-                    }
-                    // Preserve opaque IDs (including leading zeros) from external engines.
-                    let label = String(localized: "Speaker \(id)", bundle: .module)
-                    resolved[id] = "\(label) · \(name)"
+                    let name = document.speakerName(id, labels: labels)
+                    resolved[id] = group.count > 1 ? "\(labels.speaker(id)) · \(name)" : name
                 }
             }
             names = resolved
@@ -103,7 +107,7 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
         }
 
         subscript(_ id: String?) -> String {
-            id.flatMap { names[$0] } ?? TranscriptDocument.unknownSpeakerName
+            id.flatMap { names[$0] } ?? labels.unknown
         }
 
         /// Empty when nobody was told apart, where every line would read "Unknown speaker".
@@ -126,13 +130,9 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
         }.joined(separator: "\n\n")
     }
 
-    public static var unknownSpeakerName: String { String(localized: "Unknown speaker", bundle: .module) }
-    /// The label offered for a new speaker in the editor.
-    /// A numeric ID formats as a number, in the interface's digits ("المتحدث ٢").
-    public static func defaultSpeakerName(_ id: String) -> String {
-        if let number = Int(id) { return String(localized: "Speaker \(number)", bundle: .module) }
-        return String(localized: "Speaker \(id)", bundle: .module)
-    }
+    public static var unknownSpeakerName: String { SpeakerLabel.localized.unknown }
+    /// What the interface calls a speaker nobody named.
+    public static func defaultSpeakerName(_ id: String) -> String { SpeakerLabel.localized.speaker(id) }
     /// One name per speaker ID: every passage assigned to that ID shows it, in
     /// both transcript versions, because turns store the ID rather than the name.
     public mutating func setSpeakerName(_ name: String, for id: String) {

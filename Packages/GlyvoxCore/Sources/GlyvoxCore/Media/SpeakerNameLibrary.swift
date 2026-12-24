@@ -23,12 +23,11 @@ public enum SpeakerNameLibrary {
         return name
     }
 
-    /// Default labels in English and in the current interface language.
+    /// A label in any interface language, since a transcript may have been edited in another one.
     public static func isPlaceholder(_ name: String) -> Bool {
-        if name == TranscriptDocument.unknownSpeakerName { return true }
+        if SpeakerLabel.isUnknown(name) { return true }
         let digits = String(name.reversed().prefix { $0.isASCII && $0.isNumber }.reversed())
-        guard !digits.isEmpty else { return false }
-        return name == "Speaker \(digits)" || name == TranscriptDocument.defaultSpeakerName(digits)
+        return !digits.isEmpty && SpeakerLabel.isLabel(name, for: digits)
     }
 
     /// One entry per name regardless of case, width or diacritics.

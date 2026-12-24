@@ -162,8 +162,8 @@ struct SpeakerRoster {
         ids = all.sorted()
         labels = Dictionary(uniqueKeysWithValues: ids.map { id in
             let label = TranscriptDocument.defaultSpeakerName(id)
-            let name = document.speakerNames[id]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return (id, name.isEmpty || name == label ? label : "\(label) · \(name)")
+            let name = document.givenSpeakerName(id)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            return (id, name.map { "\(label) · \($0)" } ?? label)
         })
     }
 
@@ -393,7 +393,8 @@ struct MediaDocumentEditor: View {
         return PageSection("Speakers") {
             Button("Add Speaker") {
                 guard canAssign, let id = roster.nextID else { return }
-                document.setSpeakerName(TranscriptDocument.defaultSpeakerName(id), for: id); otherChanges = true
+                // An empty name lists the speaker and leaves its label to the interface language.
+                document.setSpeakerName("", for: id); otherChanges = true
             }.buttonStyle(SoftButtonStyle()).disabled(!canAssign)
         } content: {
             if !speakerIDs.isEmpty {
