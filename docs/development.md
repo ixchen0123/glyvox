@@ -68,6 +68,12 @@ then delivery (cursor, clipboard, file or script), and finally history.
   `GLYVOX_SEQUENCE_SEEDS=<first>-<last>` for others, with the prefix `TEST_RUNNER_`
   when you start the tests with `xcodebuild`. A new step or outcome in the pipeline
   belongs in `PipelineSequenceWorld`.
+  `TranscribeSequenceTests` does the same for recording, importing, the transcription
+  queue, summaries, cleanup and restarts: recorded audio is never lost without a word,
+  what was deleted stays deleted, no late result replaces an edit, one transcript never
+  runs twice, every failure says why, unfinished work can be finished after a crash, and
+  no provider keeps audio that no transcript names. Its normal run uses 30 seeds and the
+  long one 1,000; a new step or outcome belongs in `TranscribeSequenceWorld`.
 - **Insertion pastes once and verifies.** Both insertion settings paste exactly
   once into the captured field and confirm by reading the text back; never retry
   a posted paste or probe an editor with an Accessibility text write. A receiver

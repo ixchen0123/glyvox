@@ -1,0 +1,303 @@
+import Foundation
+@testable import GlyvoxCore
+import XCTest
+
+/// Random orders of what people, services and the Mac do to Transcribe, run through the production
+/// recording, transcription, queue and cleanup code (AD-322). Set `GLYVOX_SEQUENCE_SEEDS=<first>-<last>`
+/// to choose the seeds; a failure prints its seed and the shortest steps that repeat it.
+@MainActor
+final class TranscribeSequenceTests: XCTestCase {
+    private typealias World = TranscribeSequenceWorld
+    private struct Failure { let seed: UInt64; let steps: [TranscribeStep]; let violation: TranscribeViolation }
+    private static var reached: [World.Situation: Int] = [:]
+    private static let isLong = ProcessInfo.processInfo.environment["GLYVOX_LONG_TESTS"] == "1"
+
+    private static var seeds: ClosedRange<UInt64> {
+        if let range = ProcessInfo.processInfo.environment["GLYVOX_SEQUENCE_SEEDS"]?.split(separator: "-").compactMap({ UInt64($0) }),
+           let first = range.first, let last = range.last, first <= last { return first...last }
+        return 1...(isLong ? 1_000 : 30)
+    }
+
+    func testRandomSequencesKeepTheirPromises() async throws {
+        Self.reached = [:]
+        let seeds = Self.seeds
+        let failures = await Self.failures(seeds: Array(seeds))
+        let counts = World.Situation.allCases.map { "\($0.rawValue): \(Self.reached[$0] ?? 0)" }.joined(separator: ", ")
+        XCTContext.runActivity(named: "Seeds \(seeds.lowerBound)-\(seeds.upperBound) reached \(counts)") { _ in }
+        if seeds.count >= 1_000 {
+            for situation in World.Situation.allCases where Self.reached[situation] == nil { XCTFail("No sequence reached: \(situation.rawValue)") }
+        }
+        for (rule, group) in Dictionary(grouping: failures, by: \.violation.rule).sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+            var shortest: Failure?
+            for failure in group.sorted(by: { $0.steps.count < $1.steps.count }).prefix(4) {
+                let found = await Self.shorten(failure)
+                if found.steps.count < shortest?.steps.count ?? .max { shortest = found }
+            }
+            guard let shortest else { continue }
+            XCTFail("\(rule.rawValue). \(group.count) of \(seeds.count) seeds.\n Seed \(shortest.seed): \(shortest.steps)\n \(shortest.violation.detail)")
+        }
+    }
+
+    // MARK: - Running and shortening
+
+    private static func failures(seeds: [UInt64]) async -> [Failure] {
+        let workers = 8
+        let work = (0..<workers).map { worker in
+            Task { @MainActor in
+                var found: [Failure] = []
+                for index in stride(from: worker, to: seeds.count, by: workers) {
+                    let steps = TranscribeSequenceGenerator.steps(seed: seeds[index])
+                    if let (violation, count) = await violation(in: steps) {
+                        found.append(Failure(seed: seeds[index], steps: Array(steps.prefix(count)), violation: violation))
+                    }
+                }
+                return found
+            }
+        }
+        var found: [Failure] = []
+        for task in work { found += await task.value }
+        return found
+    }
+
+    /// The first broken rule and how many steps it took.
+    private static func violation(in steps: [TranscribeStep]) async -> (TranscribeViolation, Int)? {
+        var count = 0
+        do {
+            let world = try World()
+            defer {
+                for situation in world.reached { reached[situation, default: 0] += 1 }
+                world.close()
+            }
+            do {
+                for step in steps { count += 1; try await world.run(step) }
+                try await world.finish()
+                return nil
+            } catch let violation as TranscribeViolation { return (violation, count) } catch {
+                return (TranscribeViolation(rule: .workEnds, detail: "The test itself failed: \(error)\n  \(world.state)"), count)
+            }
+        } catch { return (TranscribeViolation(rule: .workEnds, detail: "The test itself failed: \(error)"), count) }
+    }
+
+    /// Leaves out steps for as long as the same rule still breaks.
+    private static func shorten(_ failure: Failure) async -> Failure {
+        var best = failure
+        var size = max(1, best.steps.count / 2)
+        while true {
+            var start = 0, removed = false
+            while start < best.steps.count {
+                var steps = best.steps
+                steps.removeSubrange(start..<min(start + size, steps.count))
+                if let (violation, count) = await violation(in: steps), violation.rule == best.violation.rule {
+                    best = Failure(seed: best.seed, steps: Array(steps.prefix(count)), violation: violation)
+                    removed = true
+                } else { start += size }
+            }
+            if size == 1, !removed { return best }
+            size = max(1, size / 2)
+        }
+    }
+
+    private func assertHolds(_ steps: [TranscribeStep], file: StaticString = #filePath, line: UInt = #line) async {
+        if let (violation, count) = await Self.violation(in: steps) {
+            XCTFail("\(violation.rule.rawValue) after step \(count) of \(steps)\n \(violation.detail)", file: file, line: line)
+        }
+    }
+
+    /// The rules themselves see an ordinary day without complaint.
+    func testAnOrdinaryDayBreaksNoRule() async {
+        await assertHolds([.record, .sound(3), .stopRecording, .transcribe(.newest, .text), .finishWork, .edit(.newest),
+                           .summarize(.newest), .finishWork, .submit(2, .words, .all), .finishWork, .deleteRecording(.oldest), .quit])
+    }
+
+    // MARK: - Found by random sequences
+
+    func testACrashDuringAnImportLeavesNoWorkingCopy() async {
+        await assertHolds([.importFile(.text), .crash])
+        await assertHolds([.submit(1, .speakers, .text), .crash])
+    }
+
+    func testAFinishedFileKeepsItsAudioUntilTheListIsSaved() async {
+        await assertHolds([.list(works: false), .submit(2, .words, .none), .crash, .finishWork, .crash])
+    }
+
+    func testTheListIsSavedAgainBeforeQuitting() async {
+        await assertHolds([.list(works: false), .submit(2, .text, .none), .finishWork])
+        await assertHolds([.list(works: false), .submit(2, .text, .all), .finishWork])
+    }
+
+    func testRemovingHistoryInTheMiddleOfAFileImportsItOnce() async {
+        await assertHolds([.submit(2, .cloud, .text), .cleanUp(.history, stopsBefore: 0)])
+        await assertHolds([.submit(1, .words, .none), .cleanUp(.history, stopsBefore: nil)])
+    }
+
+    func testAFileWhoseRecordingIsGoneStartsAgainFromItsCopy() async {
+        await assertHolds([.history(refuses: .changes), .submit(2, .words, .none), .deleteRecording(.newest)])
+    }
+
+    func testAFinishedFileIsDeletedAtTheProviderBeforeItsTranscriptGoes() async {
+        await assertHolds([.submit(3, .cloud, .none), .answer(.works), .answer(.works), .history(refuses: .everything), .record])
+        for answers in 1...3 {
+            for keep in [TranscriptionJobOptions.Keep.none, .text] {
+                await assertHolds([.submit(1, .cloud, keep)] + Array(repeating: .answer(.works), count: answers) + [.crash, .finishWork])
+            }
+        }
+    }
+
+    func testRetryingARecordingWhoseAudioIsMissingMakesNoSecondTranscript() async {
+        let recorded: [TranscribeStep] = [.record, .sound(3), .stopRecording]
+        for mode in [TranscribeStep.Mode.text, .words, .cloud] {
+            await assertHolds(recorded + [.submitRecording(.newest, mode), .answer(.fails), .hideAudio(.newest),
+                                          .retryJob(.newest), .retryJob(.newest), .returnAudio, .retryJob(.newest), .finishWork])
+        }
+        // The setup changed too: what there is stays until it can start over.
+        await assertHolds(recorded + [.submitRecording(.newest, .text), .answer(.fails), .hideAudio(.newest), .changeSetup,
+                                      .retryJob(.newest), .retryJob(.newest)])
+        // Missing before the first try.
+        await assertHolds(recorded + [.dictate, .submitRecording(.newest, .text), .hideAudio(.newest), .answer(.works), .wait(4),
+                                      .retryJob(.newest), .retryJob(.newest)])
+    }
+
+    func testAFinishedFileLeavesNothingBehindWhenItsJobGoesBeforeTheListIsSaved() async {
+        for keep in [TranscriptionJobOptions.Keep.text, .none] {
+            for removal in [TranscribeStep.cleanUp(.history, stopsBefore: nil), .removeJob(.newest)] {
+                // With another job the list is written again, without one its file goes.
+                for others in [[], [TranscribeStep.submit(1, .text, .all), .cancelJob(.newest)]] {
+                    await assertHolds(others + [.submit(1, .words, keep), .list(works: false), .finishWork, .list(works: true), removal])
+                }
+            }
+        }
+    }
+
+    func testTryingAgainWhileTheListCannotBeSavedChangesNothing() async {
+        await assertHolds([.submit(2, .words, .all), .answer(.fails), .answer(.fails), .list(works: false), .retryJob(.newest)])
+        await assertHolds([.submit(1, .speakers, .all), .answer(.works), .answer(.fails), .list(works: false), .retryWithoutSpeakers(.newest)])
+        await assertHolds([.submit(2, .words, .all), .cancelJob(.newest), .list(works: false), .resumeJob(.newest)])
+    }
+
+    // MARK: - Suspected while reading
+
+    func testARecordingThatLowDiskSpaceEndsIsNotCalledUnsaved() async {
+        await assertHolds([.record, .sound(3), .disk(.low), .sound(3)])
+        await assertHolds([.record, .sound(3), .disk(.full), .sound(3), .disk(.fine), .recover(.newest)])
+    }
+
+    func testASavedRecordingThatCannotBeNamedIsNotCalledUnsaved() async {
+        await assertHolds([.submit(1, .text, .all), .finishWork, .history(refuses: .names), .record, .sound(3), .stopRecording])
+    }
+
+    func testResumingATranscriptThatIsBeingDeleted() async {
+        for answers in [[TranscribeStep.answer(.works)], [.answer(.works), .answer(.works)], [.answer(.works), .answer(.works), .answer(.works)]] {
+            await assertHolds([.importFile(.cloud), .answer(.works), .cancelWork, .deleteTranscript(.newest), .resume(.newest)] + answers + [.finishWork])
+        }
+    }
+}
+
+/// SplitMix64: the same seed gives the same steps on every Mac.
+struct TranscribeSequenceGenerator: RandomNumberGenerator {
+    private var state: UInt64
+    private init(seed: UInt64) { state = seed &* 0x9E37_79B9_7F4A_7C15 }
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var value = state
+        value = (value ^ (value >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
+        return value ^ (value >> 31)
+    }
+
+    static func steps(seed: UInt64) -> [TranscribeStep] {
+        var random = Self(seed: seed)
+        var steps: [TranscribeStep] = []
+        /// How often something else happens between two steps of a scene, in percent.
+        let disturbance = random.pick([(1, 0), (3, 20), (2, 45)])
+        for _ in 0..<random.pick([(1, 2), (2, 3), (2, 4), (1, 6)]) {
+            for step in random.scene() {
+                if Int.random(in: 0..<100, using: &random) < disturbance { steps.append(random.disturbance()) }
+                steps.append(step)
+            }
+        }
+        if random.next() % 5 == 0 { steps.append(.quit) }
+        return steps
+    }
+
+    private mutating func pick<T>(_ choices: [(Int, T)]) -> T {
+        var left = Int.random(in: 0..<choices.reduce(0) { $0 + $1.0 }, using: &self)
+        for (weight, value) in choices {
+            if left < weight { return value }
+            left -= weight
+        }
+        return choices[0].1
+    }
+    private mutating func which() -> TranscribeStep.Pick { pick([(3, .newest), (1, .oldest)]) }
+    private mutating func mode() -> TranscribeStep.Mode { pick([(3, .text), (2, .words), (1, .segments), (2, .speakers), (3, .cloud)]) }
+    private mutating func answer() -> TranscribeStep { .answer(pick([(5, .works), (2, .fails), (1, .nothing)])) }
+
+    /// How work that has begun goes on.
+    private mutating func ending() -> [TranscribeStep] {
+        switch pick([(5, 0), (2, 1), (2, 2), (1, 3), (1, 4)]) {
+        case 0: [.finishWork]
+        case 1: [answer(), .finishWork]
+        case 2: [answer(), .cancelWork, .resume(which()), .finishWork]
+        case 3: [answer(), pick([(1, .quit), (1, .crash)]), .resume(which()), .finishWork]
+        default: [.answer(.fails), .resume(which()), .finishWork]
+        }
+    }
+
+    /// A few steps that belong together.
+    private mutating func scene() -> [TranscribeStep] {
+        switch pick([(4, 0), (3, 1), (3, 2), (5, 3), (2, 4), (2, 5), (3, 6), (2, 7), (2, 8), (1, 9), (2, 10)]) {
+        case 0: // Record.
+            var steps: [TranscribeStep] = [pick([(4, .record), (1, .recordSlowly)])]
+            if steps[0] == .recordSlowly { steps.append(pick([(3, answer()), (1, .cancelStart)])) }
+            steps.append(.sound(pick([(3, 3), (1, 1), (1, 5)])))
+            if next() % 4 == 0 { steps.append(.sound(2)) }
+            steps.append(pick([(6, .stopRecording), (2, .interrupt), (1, .reachLimit), (1, .crash), (1, .quit)]))
+            if next() % 2 == 0 { steps.append(.recover(which())) }
+            return steps
+        case 1: return [.importFile(mode())] + ending()
+        case 2: return [.transcribe(which(), mode())] + ending()
+        case 3: // The queue.
+            var steps: [TranscribeStep] = [.submit(pick([(2, 1), (3, 2), (1, 3)]), mode(), pick([(3, .all), (1, .text), (1, .none)]))]
+            if next() % 2 == 0 { steps.append(answer()) }
+            steps.append(pick([(4, .finishWork), (2, .cancelJob(which())), (1, .dictate), (1, .quit), (1, .crash)]))
+            steps.append(pick([(2, .wait(4)), (2, .resumeJob(which())), (2, .retryJob(which())), (1, .retryWithoutSpeakers(which())), (1, .removeJob(which()))]))
+            if next() % 2 == 0 { steps.append(.finishWork) }
+            if next() % 3 == 0 { steps.append(.collect(which())) }
+            return steps
+        case 4: return [.submitRecording(which(), mode()), answer(), .finishWork]
+        case 5: return [.edit(which()), pick([(2, .summarize(which())), (1, .summarizeFirst(which()))]), answer()]
+        case 6: // Trouble that ends again.
+            let trouble: (TranscribeStep, TranscribeStep) = pick([(2, (.disk(.full), .disk(.fine))),
+                (1, (.history(refuses: .everything), .history(refuses: .nothing))), (1, (.history(refuses: .newTranscripts), .history(refuses: .nothing))),
+                (1, (.history(refuses: .changes), .history(refuses: .nothing))), (1, (.history(refuses: .names), .history(refuses: .nothing))), (2, (.list(works: false), .list(works: true))),
+                (2, (.hideAudio(which()), .returnAudio))])
+            return [trouble.0] + shortScene() + [trouble.1]
+        case 7: return [pick([(2, .deleteTranscript(which())), (2, .deleteRecording(which()))]), answer()]
+        case 8: // Cleanup, sometimes cut short.
+            let scope: DataCleanupScope = pick([(2, .history), (2, .audio), (1, .historyAndAudio)])
+            let cut: Int? = pick([(3, nil), (1, 0), (1, 1), (1, 2), (1, 3)])
+            return [.cleanUp(scope, stopsBefore: cut), .finishWork] + (cut == nil ? [] : [pick([(1, .cleanUpAgain), (1, .crash)]), .cleanUpAgain, .finishWork])
+        case 10: // The disk fills up while recording.
+            return [.record, .sound(3), .disk(pick([(1, .low), (1, .full)])), .sound(3), .stopRecording, .disk(.fine), .recover(which())]
+        default: return [.slowToStop(true), .importFile(mode()), .cancelWork, .answerLate, .slowToStop(false)]
+        }
+    }
+    private mutating func shortScene() -> [TranscribeStep] {
+        switch pick([(3, 0), (2, 1), (3, 2), (1, 3), (1, 4), (2, 5)]) {
+        case 0: [.record, .sound(3), .stopRecording]
+        case 1: [.importFile(mode()), .finishWork]
+        case 2: [.submit(2, mode(), pick([(2, .all), (1, .none)])), .finishWork]
+        case 3: [.edit(which())]
+        case 5: [.submitRecording(which(), mode()), answer(), .retryJob(.newest), .retryJob(.newest)]
+        default: [.resume(which()), .finishWork]
+        }
+    }
+    /// Something that comes in between.
+    private mutating func disturbance() -> TranscribeStep {
+        pick([(4, answer()), (3, .cancelWork), (3, .dictate), (1, .cancelDictation), (3, .cancelJob(which())), (2, .resumeJob(which())),
+              (2, .retryJob(which())), (1, .removeJob(which())), (2, .edit(which())), (2, .summarizeFirst(which())), (2, .deleteTranscript(which())),
+              (2, .deleteRecording(which())), (2, .resume(which())), (1, .resumeWithoutSpeakers(which())), (1, .keepAsIs(which())),
+              (1, .changeSetup), (2, .interrupt), (1, .stopRecording), (1, .recover(which())), (3, .wait(4)), (1, .wait(90_000)),
+              (2, .quit), (2, .crash), (1, .slowToStop(true)), (1, .answerLate), (1, .hideAudio(which())), (1, .returnAudio), (2, .submit(1, mode(), .all)), (1, .cleanUp(.audio, stopsBefore: nil))])
+    }
+}

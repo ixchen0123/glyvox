@@ -54,6 +54,35 @@ final class SonioxMediaTests: XCTestCase {
         let saved = await checkpoint.ids
         XCTAssertEqual(saved.0, fileID); XCTAssertEqual(saved.1, jobID)
     }
+    /// Nothing could delete a copy later whose ID was not saved, also after cancelling (AD-322).
+    func testAnUploadOrJobWhoseIDCannotBeSavedIsDeletedAtOnce() async throws {
+        struct Refused: Error {}
+        let staging = TestScratch.directory.appendingPathComponent("soniox-\(UUID().uuidString)")
+        let audio = TestScratch.directory.appendingPathComponent("soniox-\(UUID().uuidString).wav")
+        try Data([1, 2, 3]).write(to: audio)
+        defer { try? FileManager.default.removeItem(at: staging); try? FileManager.default.removeItem(at: audio) }
+        let ids = (file: fileID, job: jobID)
+        for uploaded in [false, true] {
+            var document = TranscriptDocument(recordingID: "asset", title: "Test", configuration: .init(engine: .soniox))
+            if uploaded { document.remoteFileID = fileID }
+            let deleted = Locked<[String]>([])
+            let session = session { request in
+                let path = request.url!.path
+                if request.httpMethod == "DELETE" { deleted.withLock { $0.append(path) }; return (200, "{}") }
+                return (200, path.hasSuffix("/files") ? "{\"id\":\"\(ids.file)\"}" : "{\"id\":\"\(ids.job)\",\"status\":\"queued\"}")
+            }
+            let work = Task { [document] in
+                try await SonioxMediaTranscriber(key: "fixture", session: session)
+                    .transcribe(url: audio, stagingDirectory: staging, document: document) { _, _ in
+                        withUnsafeCurrentTask { $0?.cancel() }
+                        throw Refused()
+                    }
+            }
+            do { _ = try await work.value; XCTFail("The refusal was suppressed") } catch is Refused {}
+            // The document still names a file that was uploaded before.
+            XCTAssertEqual(deleted.withLock { $0 }, [uploaded ? "/v1/transcriptions/\(jobID)" : "/v1/files/\(fileID)"])
+        }
+    }
     func testCleanupOnlyKnownIDsIsIdempotentAndReportsFailure() async throws {
         let session = session { request in
             XCTAssertEqual(request.httpMethod, "DELETE")
