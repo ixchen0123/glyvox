@@ -11,20 +11,17 @@ final class MediaAudioDecoderThreadTests: XCTestCase {
 
     /// AVFoundation decodes on the threads Swift tasks share. Waiting for it on one of them left it none:
     /// as many imports as the Mac has cores stopped for good, and every later one with them (AD-332).
+    @MainActor
     func testDecodingWaitsOnNoSharedThread() async throws {
         let folder = try directory()
         let source = folder.appendingPathComponent("source.wav")
         try WAVEncoder.encode(samples: Array(repeating: 0.25, count: 3 * 16_000)).write(to: source)
-        let durations = try await FewThreads.leave(1, atMost: 20) {
-            try await withThrowingTaskGroup(of: Double.self) { group in
-                for index in 0..<8 {
-                    group.addTask { try await MediaAudioDecoder.normalize(source, to: folder.appendingPathComponent("\(index).wav")) }
-                }
-                return try await group.reduce(into: []) { $0.append($1) }
-            }
+        // One file is enough to stop, and few enough to go on once the limit gives the threads back:
+        // more files than a small Mac has cores would never end.
+        let duration = try await FewThreads.leave(1, atMost: 20) {
+            try await MediaAudioDecoder.normalize(source, to: folder.appendingPathComponent("target.wav"))
         }
-        XCTAssertEqual(durations.count, 8)
-        for duration in durations { XCTAssertEqual(duration, 3, accuracy: 0.01) }
+        XCTAssertEqual(duration, 3, accuracy: 0.01)
     }
 
     /// Leaving the shared threads keeps the caller's cancellation and errors.
@@ -45,6 +42,7 @@ final class MediaAudioDecoderThreadTests: XCTestCase {
     }
 
     /// Work that stops for good must fail its test and leave the threads to the next one.
+    @MainActor
     func testStoppedWorkEndsAtItsLimit() async {
         XCTExpectFailure("Nothing runs until the limit")
         await FewThreads.leave(0, atMost: 0.5) { await Task.detached(priority: .userInitiated) {}.value }

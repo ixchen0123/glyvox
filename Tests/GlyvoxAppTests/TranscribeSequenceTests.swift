@@ -43,9 +43,10 @@ final class TranscribeSequenceTests: XCTestCase {
     }
 
     /// The same promises with one shared thread left. A Mac with many cores hides work that waits on such
-    /// a thread for another one; on GitHub's small machines every import stopped (AD-332).
+    /// a thread for another one; on GitHub's small machines every import stopped (AD-332). One order at a
+    /// time, so that a stopped one can go on when the limit gives the threads back, however small the Mac.
     func testSequencesEndWithFewSharedThreads() async {
-        let failures = await FewThreads.leave(1, atMost: 60) { await Self.failures(seeds: Array(1...16)) }
+        let failures = await FewThreads.leave(1, atMost: 60) { await Self.failures(seeds: Array(1...16), workers: 1) }
         for failure in failures {
             XCTFail("\(failure.violation.rule.rawValue). Seed \(failure.seed): \(failure.steps)\n \(failure.violation.detail)")
         }
@@ -88,8 +89,7 @@ final class TranscribeSequenceTests: XCTestCase {
 
     // MARK: - Running and shortening
 
-    private static func failures(seeds: [UInt64]) async -> [Failure] {
-        let workers = 8
+    private static func failures(seeds: [UInt64], workers: Int = 8) async -> [Failure] {
         let work = (0..<workers).map { worker in
             Task { @MainActor in
                 var found: [Failure] = []

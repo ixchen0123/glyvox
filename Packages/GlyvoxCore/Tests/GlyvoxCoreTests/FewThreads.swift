@@ -9,14 +9,15 @@ import XCTest
 enum FewThreads {
     /// Runs `work` with `free` shared threads. Past `seconds` it gives the others back, so that whatever
     /// waits can end, and the test fails. Without a shared thread `Task.sleep` never wakes, so a limit
-    /// inside `work` cannot do this. The threads are always back before the next test.
-    static func leave<T>(_ free: Int, atMost seconds: TimeInterval, isolation: isolated (any Actor)? = #isolation,
-                         file: StaticString = #filePath, line: UInt = #line, _ work: () async throws -> T) async rethrows -> T {
+    /// inside `work` cannot do this. The threads are always back before the next test. It starts on the
+    /// main actor: a test on a shared thread would keep one of those it waits for.
+    @MainActor static func leave<T>(_ free: Int, atMost seconds: TimeInterval, file: StaticString = #filePath, line: UInt = #line,
+                                    _ work: @MainActor () async throws -> T) async rethrows -> T {
         let threads = HeldThreads(max(0, ProcessInfo.processInfo.activeProcessorCount - free), atMost: seconds)
         if !threads.areHeld { XCTFail("Other work kept the shared threads, so this proves nothing", file: file, line: line) }
         defer {
             if !threads.giveBack() {
-                XCTFail("Stopped for \(Int(seconds)) seconds, until the shared threads were free again: something waits on one of them for another", file: file, line: line)
+                XCTFail("Stopped until the limit of \(seconds) seconds gave the shared threads back: something waits on one of them for another", file: file, line: line)
             }
         }
         return try await work()
