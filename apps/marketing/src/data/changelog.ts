@@ -49,7 +49,7 @@ export const changelog: ChangelogEntry[] = [
   {
     id: "0-38-0",
     version: "0.38.0",
-    date: "2026-12-25",
+    date: "2026-12-24",
     title: "New online speech models you can choose now",
     changes: [
       {
@@ -115,7 +115,7 @@ export const changelog: ChangelogEntry[] = [
     ],
     source: {
       label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.38.0-build.1355",
     },
   },
   {
