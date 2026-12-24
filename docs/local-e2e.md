@@ -18,6 +18,11 @@ python3 -B scripts/test-swiftpm-lock.py -v
 python3 -B scripts/test-prompt-gate.py -v
 ```
 
+CI also runs `test-local-e2e.py --provider-keys` after the first command: the provider
+tests whose keys are made up and whose replies come from the test itself. It reuses the
+products already built and fails when a selected test does not run. Suites that read
+saved keys, run Claude Code or Codex, or need an installed model stay out of both.
+
 The Xcode runner writes its exact command, log and xcresult to a fresh output
 directory. It uses the normal DerivedData tree and runs in parallel test clones.
 `pnpm test:local` runs the same allowlist through Moon's serialized Xcode task.

@@ -8,6 +8,10 @@ GlyvoxControlTests (the command line's protocol, parser
 and installers) and GlyvoxAppTests run whole: its logic tests use
 injected boundaries and disposable data, never credentials, the microphone or
 the user's preferences. Live app actions are documented in docs/local-e2e.md.
+
+--provider-keys runs the provider tests instead, from the products this script or
+CI already built. Their keys are made up and their transport answers in process, so
+they need no Keychain, account or network.
 """
 import argparse
 import json
@@ -71,6 +75,7 @@ UNSIGNED_SETTINGS = ("CODE_SIGNING_ALLOWED=NO", "CODE_SIGNING_REQUIRED=NO")
 # These suites exercise credentials or provider API-key contracts, even when
 # their transport is mocked. Keep the same boundary in local and release runs.
 # Releases with the full test scope run all of them.
+# --provider-keys runs those with the first reason, and nothing else here.
 PROVIDER_KEYS = "Sends a provider's API key, with a stand-in key and transport"
 SAVED_KEYS = "Saves, reads or removes keys"
 EXCLUDED_SUITES = {name: reason for reason, names in {
@@ -153,6 +158,33 @@ def credential_free_selection(suites=None, cases=None):
         f"-only-testing:{CONTROL_TEST_TARGET}", f"-only-testing:{APP_TEST_TARGET}"]
 
 
+def provider_key_names():
+    """The suites and single tests whose keys and transport are both stand-ins."""
+    return [name for name, reason in {**EXCLUDED_SUITES, **EXCLUDED_CASES}.items() if reason == PROVIDER_KEYS]
+
+
+def verify_provider_tests(tree, names=None):
+    """Require that every selected provider test ran and passed: a selector that matches nothing is no failure to Xcode."""
+    names = provider_key_names() if names is None else names
+    results = {}
+
+    def walk(node):
+        if node.get('nodeType') == 'Test Case':
+            results[(node.get('nodeIdentifier') or node.get('name')).removesuffix('()')] = node.get('result')
+        for child in node.get('children', []):
+            walk(child)
+
+    for node in tree.get('testNodes', []):
+        walk(node)
+    missing = [name for name in names if not any(test == name or test.startswith(name + '/') for test in results)]
+    if missing:
+        raise RuntimeError(f"Provider tests did not run: {', '.join(missing)}")
+    unsuccessful = sorted(name for name, result in results.items() if result != 'Passed')
+    if unsuccessful:
+        raise RuntimeError(f"Provider tests did not pass: {', '.join(unsuccessful)}")
+    return len(results)
+
+
 # Match the executed XCTest identifiers, not source files or build success.
 EXPERIMENT_TESTS = ("testLocalOptIn", "testSpeakerImport", "testSpeakerResume")
 
@@ -191,10 +223,13 @@ def verify_app_tests(tree):
     return {'target': APP_TEST_TARGET, 'passed': len(results), 'controlPassed': len(control), 'experiments': sorted(required)}
 
 
+def test_tree(result):
+    return json.loads(subprocess.run(['xcrun', 'xcresulttool', 'get', 'test-results', 'tests', '--path', str(result)],
+                                     check=True, text=True, capture_output=True).stdout)
+
+
 def verify_app_result(result, output):
-    tree = subprocess.run(['xcrun', 'xcresulttool', 'get', 'test-results', 'tests', '--path', str(result)],
-                          check=True, text=True, capture_output=True).stdout
-    report = verify_app_tests(json.loads(tree))
+    report = verify_app_tests(test_tree(result))
     (output / 'app-tests.json').write_text(json.dumps(report, indent=2) + "\n")
     print(f"PASS: {report['passed']} {APP_TEST_TARGET} and {report['controlPassed']} {CONTROL_TEST_TARGET} "
           "cases executed and passed", flush=True)
@@ -207,6 +242,8 @@ def main():
                         help="Overall Xcode deadline in seconds (default: 1800)")
     parser.add_argument("--unsigned", action="store_true",
                         help="CI only: build test products without code signing (never for releases)")
+    parser.add_argument("--provider-keys", action="store_true",
+                        help="Run only the provider tests with stand-in keys, without building")
     parser.add_argument("--parakeet-model", type=Path,
                         help="Existing downloaded INT8 folder; enables native reload/long-audio test")
     args = parser.parse_args()
@@ -228,15 +265,16 @@ def main():
     command = ["xcodebuild", "-project", "glyvox.xcodeproj", "-scheme", "glyvox",
                "-configuration", "Debug", "-skipPackagePluginValidation", "-skipMacroValidation",
                "-packageAuthorizationProvider", "netrc", "-onlyUsePackageVersionsFromResolvedFile",
-               "test", "-parallel-testing-enabled", "YES", "-resultBundlePath", str(result)]
+               "test-without-building" if args.provider_keys else "test", "-parallel-testing-enabled", "YES", "-resultBundlePath", str(result)]
     if args.unsigned:
         command += UNSIGNED_SETTINGS
     else:
         # A failing run otherwise archives the whole system log, about 0.6 GB.
         command += ["-collect-test-diagnostics", "never"]
-    command += credential_free_selection()
+    command += ([f"-only-testing:GlyvoxCoreTests/{name}" for name in provider_key_names()] if args.provider_keys
+                else credential_free_selection())
     (output / "command.json").write_text(json.dumps(command, indent=2) + "\n")
-    print(f"Credential-free regression results: {output}", flush=True)
+    print(f"{'Provider' if args.provider_keys else 'Credential-free regression'} results: {output}", flush=True)
     with (output / "tests.log").open("w") as log:
         process = subprocess.Popen(command, cwd=root, env=env, stdout=log,
                                    stderr=subprocess.STDOUT, start_new_session=True)
@@ -252,6 +290,14 @@ def main():
                 process.wait(timeout=5)
             code = 124
     print(f"xcodebuild exit: {code}; see {output / 'tests.log'}", flush=True)
+    if args.provider_keys:
+        if code == 0:
+            try:
+                print(f"PASS: {verify_provider_tests(test_tree(result))} provider cases with stand-in keys", flush=True)
+            except RuntimeError as error:
+                print(f"Provider test gate failed: {error}", file=sys.stderr)
+                return 1
+        return code
     if code == 0:
         verify(root)
         code = subprocess.run([sys.executable, str(root / 'scripts/verify-insertion-regressions.py'),

@@ -79,9 +79,10 @@ python3 scripts/test-local-e2e.py      # or: pnpm test:local
 
 It must finish with no failures, including the mandatory insertion regressions
 it checks in the test results and the `GlyvoxAppTests` logic tests for App
-code. It never uses API keys or cloud services. The
+code. It never uses API keys or cloud services. After a change to a provider, add
+`python3 scripts/test-local-e2e.py --provider-keys`: made-up keys, no network. The
 complete `GlyvoxCoreTests` suite (`xcodebuild ... test`) also contains
-credential and cloud-provider tests. Put core tests in
+credential tests. Put core tests in
 `Packages/GlyvoxCore/Tests`, tests of App-only code in `Tests/GlyvoxAppTests` and
 command-line tests in `Packages/GlyvoxControl/Tests`. CI runs only the core test
 classes named in `scripts/test-local-e2e.py`, so add a new one there. A class that
@@ -179,7 +180,8 @@ are not accepted. Local statistics stay on the Mac.
 - When you change behavior described in `docs/PRODUCT.md`, `docs/*.md`,
   `CLAUDE.md` or `AGENTS.md`, update them in the same pull request. `CLAUDE.md` and
   `AGENTS.md` must stay byte-for-byte identical (`cmp CLAUDE.md AGENTS.md`).
-- CI builds an ad-hoc signed app and runs the credential-free suite and script tests
+- CI builds an ad-hoc signed app and runs the credential-free suite, the provider tests
+  with made-up keys and the script tests
   on macOS with Xcode 27. A pull request is ready when CI passes.
 
 ## The `glyvox` command

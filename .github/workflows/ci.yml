@@ -157,9 +157,16 @@ jobs:
 
       - name: Run the credential-free Core suite
         # Same allowlist as pnpm test:local; API-key, cloud-provider and Keychain
-        # suites stay excluded. Also checks the SwiftPM pins and the mandatory
+        # suites stay out of it (the next step runs some). Also checks the SwiftPM pins and the mandatory
         # insertion regressions in the executed xcresult.
         run: python3 scripts/test-local-e2e.py --unsigned --timeout 3600 --output "$RUNNER_TEMP/local-e2e"
+
+      - name: Run the provider tests with stand-in keys
+        # Requests, replies and failures of every cloud provider, from the products
+        # the step above built. Keys are made up and every reply comes from the test
+        # itself: nothing here reads a secret, the Keychain or the network.
+        timeout-minutes: 15
+        run: python3 scripts/test-local-e2e.py --provider-keys --unsigned --timeout 780 --output "$RUNNER_TEMP/provider-keys"
 
       - name: Verify the release and vault script contracts
         run: |
@@ -187,6 +194,8 @@ jobs:
             ${{ runner.temp }}/local-e2e/tests.log
             ${{ runner.temp }}/local-e2e/command.json
             ${{ runner.temp }}/local-e2e/insertion-regressions.json
+            ${{ runner.temp }}/provider-keys/tests.log
+            ${{ runner.temp }}/provider-keys/command.json
 
       - name: Upload test results
         if: failure()
@@ -195,4 +204,6 @@ jobs:
           name: macos-ci-xcresult
           retention-days: 7
           if-no-files-found: ignore
-          path: ${{ runner.temp }}/local-e2e/tests.xcresult
+          path: |
+            ${{ runner.temp }}/local-e2e/tests.xcresult
+            ${{ runner.temp }}/provider-keys/tests.xcresult

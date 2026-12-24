@@ -268,6 +268,28 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(problems(found, ['ATests', 'BTests', 'OldTests'], ['ATests/testGone']),
                          ['OldTests is listed but no longer exists', 'ATests/testGone is listed but no longer exists'])
 
+    def test_provider_tests_run_alone_and_must_all_run(self):
+        runner = runpy.run_path(str(Path(__file__).with_name('test-local-e2e.py')))
+        names = runner['provider_key_names']()
+        self.assertIn('TranscriberWireTests', names)
+        self.assertIn('WordConfidenceTests/testCloudRepliesReportWordConfidence', names)
+        # Nothing that reads saved keys, runs a person's own tools or needs an installed model.
+        for name in ('KeychainAccessTests', 'CredentialEditorTests', 'CredentialRemovalTests', 'RecordingPrerequisitesTests',
+                     'CLIRefinerLiveLeakTests', 'QueueYieldLatencyTests', 'WordConfidenceTests/testDumpCuesForEvaluation'):
+            self.assertNotIn(name, names)
+
+        def tree(**results):
+            return {'testNodes': [{'nodeType': 'Test Plan', 'children': [
+                {'nodeType': 'Test Case', 'nodeIdentifier': name.replace('_', '/') + '()', 'result': result}
+                for name, result in results.items()]}]}
+        verify = runner['verify_provider_tests']
+        self.assertEqual(verify(tree(A_testOne='Passed', B_testOne='Passed'), ['A', 'B/testOne']), 2)
+        with self.assertRaisesRegex(RuntimeError, 'did not run: B/testTwo'):
+            verify(tree(A_testOne='Passed', B_testOne='Passed'), ['A', 'B/testTwo'])
+        for result in ('Failed', 'Skipped'):
+            with self.assertRaisesRegex(RuntimeError, 'did not pass: A/testOne'):
+                verify(tree(A_testOne=result), ['A'])
+
     def test_core_tests_are_found_in_extensions_and_not_in_other_types(self):
         runner = runpy.run_path(str(Path(__file__).with_name('test-local-e2e.py')))
         with tempfile.TemporaryDirectory() as scratch:
