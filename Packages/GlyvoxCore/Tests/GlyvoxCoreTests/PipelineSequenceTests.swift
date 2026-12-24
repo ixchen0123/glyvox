@@ -76,6 +76,12 @@ final class PipelineSequenceTests: XCTestCase {
         let left: [SequenceStep] = [.leave, .toggle, .wait(1), .sleeps, .interrupt, .wakes, .arrive(1), .wait(0.4), .speech(.words)]
         await assertHolds(left)
         await assertPastes(1, after: left, into: 1)
+        // Let go, and then the lock and the microphone in either order.
+        for both: [SequenceStep] in [[.sleeps, .interrupt], [.interrupt, .sleeps]] {
+            let steps: [SequenceStep] = [.leave, .press, .wait(1), .release] + both + [.wakes, .arrive(1), .wait(0.4), .speech(.words)]
+            await assertHolds(steps)
+            await assertPastes(1, after: steps, into: 1)
+        }
     }
 
     /// Released while the destination is still being found: only what was heard after the
