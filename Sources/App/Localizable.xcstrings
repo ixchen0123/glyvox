@@ -2140,7 +2140,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 字/分钟"
+            "value" : "%lld 字/分"
           }
         },
         "zh-Hant" : {
@@ -2710,7 +2710,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 字，%2$lld 字/分钟，%3$@"
+            "value" : "%1$lld 字，%2$lld 字/分，%3$@"
           }
         },
         "zh-Hant" : {
@@ -13165,6 +13165,34 @@
         }
       }
     },
+    "Empty uses the default" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vacío: el predeterminado"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空欄ならデフォルト"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "留空则使用默认值"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "留空則使用預設值"
+          }
+        }
+      }
+    },
     "Enable Disco" : {
       "localizations" : {
         "es" : {
@@ -15184,34 +15212,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可能聽錯"
-          }
-        }
-      }
-    },
-    "Model ID, or empty for its default" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ID del modelo; vacío usa el predeterminado"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "モデル ID（空欄ならツールのデフォルト）"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "模型 ID，留空则使用工具默认值"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "模型 ID，留空則使用工具預設值"
           }
         }
       }
@@ -37811,7 +37811,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "字/分钟"
+            "value" : "字/分"
           }
         },
         "zh-Hant" : {

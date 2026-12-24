@@ -326,7 +326,7 @@ private struct MeetingLibraryCard: View {
         HStack(alignment: .top, spacing: Theme.controlSpacing) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(entry.title).appFont(.body, weight: .semibold).lineLimit(1)
-                Text(metadata).supportingText().lineLimit(1)
+                Text(metadata).supportingText().accessibilityLabel(metadata.spoken)
             }
             Spacer(minLength: 0)
             HStack(spacing: 6) {
@@ -347,7 +347,8 @@ private struct MeetingLibraryCard: View {
         if let selection = document?.configuration.dictation { parts.append(selection.model) }
         else if let document { parts.append(document.configuration.engine == .local ? String(localized: "On This Mac") : "Soniox") }
         if entry.documents.count > 1 { parts.append(String(localized: "\(entry.documents.count) transcripts")) }
-        return parts.joined(separator: " · ")
+        // A wrapped line ends with its separator and keeps the last part whole.
+        return parts.dropLast().map { $0 + "\u{00A0}· " }.joined() + (parts.last?.unbroken ?? "")
     }
 
     private var status: (text: String, tone: StatusDot.Tone) {

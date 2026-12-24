@@ -436,6 +436,17 @@ struct SettingRow<Trailing: View>: View {
     }
 }
 
+/// A text field gives up some of its width as the text beside it grows; its own text scrolls.
+private struct FieldWidth: ViewModifier {
+    let width: CGFloat
+    let yielding: CGFloat
+    @Environment(\.textScale) private var textScale
+
+    func body(content: Content) -> some View {
+        content.frame(width: (width - yielding * (textScale - 1) / 0.24).rounded())
+    }
+}
+
 /// Quiet text that a fixed opacity would leave too faint under Increase Contrast.
 private struct MutedForeground: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
@@ -450,6 +461,11 @@ extension View {
     /// Primary text at a reduced opacity, raised to near full strength with Increase Contrast.
     func mutedForeground(_ opacity: Double) -> some View {
         modifier(MutedForeground(opacity: opacity))
+    }
+
+    /// A text field's width at the Default text size, and the points it yields at Larger.
+    func fieldWidth(_ width: CGFloat = Theme.fieldWidth, yielding: CGFloat = 38) -> some View {
+        modifier(FieldWidth(width: width, yielding: yielding))
     }
 
     /// Descriptions stay smaller and quieter than the setting they explain.
@@ -677,7 +693,7 @@ struct PageFilter<Selection: Hashable>: View {
     let options: [(Selection, String)]
 
     var body: some View {
-        Menu {
+        SoftMenuButton(title: title) {
             ForEach(options.indices, id: \.self) { index in
                 let option = options[index]
                 Button {
@@ -698,15 +714,10 @@ struct PageFilter<Selection: Hashable>: View {
                     .renderingMode(.template)
                     .foregroundStyle(.secondary)
             }
-            .appFont(.control)
-            .foregroundStyle(.primary)
         }
+        // On the menu itself: AppKit otherwise names the native button after its choice.
         .accessibilityLabel(Text(title))
         .accessibilityValue(current)
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .softControlSurface()
     }
 
     private var current: String { options.first { $0.0 == selection }?.1 ?? String(localized: title) }
@@ -1096,6 +1107,17 @@ extension LocalizedStringResource {
     static let verbatimTable = "GlyvoxVerbatim"
 }
 
+extension String {
+    /// A number and its unit stay on one line.
+    var nonbreaking: String { replacingOccurrences(of: " ", with: "\u{00A0}") }
+
+    /// The same words as one piece: a line may break before them, never inside, in any script.
+    var unbroken: String { nonbreaking.map(String.init).joined(separator: "\u{2060}") }
+
+    /// Joined words are for the eye; VoiceOver reads the plain text.
+    var spoken: String { replacingOccurrences(of: "\u{2060}", with: "") }
+}
+
 /// One duration convention for Home and History: seconds, with one decimal below ten
 /// ("1.3 s", "12 s"), so processing times and audio lengths read alike.
 enum DurationLabel {
@@ -1104,7 +1126,7 @@ enum DurationLabel {
         let number = value < 9.95
             ? value.formatted(.number.precision(.fractionLength(1)))
             : value.formatted(.number.precision(.fractionLength(0)))
-        return String(localized: "\(number) s", comment: "Audio duration in seconds")
+        return String(localized: "\(number) s", comment: "Audio duration in seconds").nonbreaking
     }
 
     static func milliseconds(_ milliseconds: Int) -> String {

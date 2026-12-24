@@ -48,7 +48,7 @@ struct OpenRouterProviderSettings: View {
         Group {
             SettingRow(title: "Inference provider", subtitle: "Saved per model") {
                 HStack(spacing: Theme.sectionTitleSpacing) {
-                    SoftPicker("Inference provider", selection: $settings.llm.openRouterRouting.providerID, width: 240) {
+                    SoftPicker("Inference provider", selection: $settings.llm.openRouterRouting.providerID, width: 220) {
                         Text("Automatic").tag("")
                         ForEach(listedEndpoints) { endpoint in
                             Text(providerTitle(endpoint)).tag(endpoint.id)

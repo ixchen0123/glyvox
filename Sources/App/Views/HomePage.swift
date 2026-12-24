@@ -483,6 +483,7 @@ struct AppShareRow: View {
             Text("\(share.words.formatted()) words")
                 .appFont(.detail).monospacedDigit()
                 .foregroundStyle(.secondary)
+                .lineLimit(1).minimumScaleFactor(0.8)
                 .frame(width: 88 * scale, alignment: .trailing)
         }
         .accessibilityElement(children: .ignore)
@@ -500,6 +501,8 @@ struct SummaryFact: View {
                 .appFont(.statistic, weight: .semibold, design: .rounded)
                 .monospacedDigit()
                 .contentTransition(.numericText())
+                // A number and its unit stay on one line in every language.
+                .lineLimit(1).minimumScaleFactor(0.7)
             Text(label).appFont(.annotation).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -19,7 +19,7 @@ struct SpeechPreviewSettings: View {
                 SettingRow(title: "Apple Speech language", subtitle: "Preview only") {
                     let locales = SpeechLanguage.appleLocales(supported: appleLocales, including: settings.livePreviewLocale)
                     SoftPicker("Preview language", selection: $settings.livePreviewLocale,
-                               width: SoftPickerWidth.fitting(locales.map(SpeechLanguage.name), minimum: 200, maximum: 320)) {
+                               width: SoftPickerWidth.fitting([SpeechLanguage.name(settings.livePreviewLocale)], minimum: 200, maximum: 320)) {
                         ForEach(locales, id: \.self) {
                             Text(SpeechLanguage.name($0)).tag($0)
                         }

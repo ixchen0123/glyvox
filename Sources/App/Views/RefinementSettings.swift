@@ -269,7 +269,7 @@ struct APIKeyField: View {
         VStack(alignment: .trailing, spacing: Theme.controlSpacing) {
             HStack(spacing: 8) {
                 SecureField("Enter API key", text: $editor.value)
-                    .softField().frame(width: Theme.fieldWidth).disabled(editor.isBusy)
+                    .softField().fieldWidth().disabled(editor.isBusy)
                     .accessibilityLabel("API key")
                 Button("Save") {
                     guard !RenderMode.excludesCredentials else { return }
@@ -372,9 +372,9 @@ struct RefinementModelRow: View {
             SettingRow(title: "Model", detail: modelDetail) {
                 HStack(spacing: 6) {
                     if models.isEmpty || customModel {
-                        TextField(tool == nil ? String(localized: "Model ID or alias") : String(localized: "Model ID, or empty for its default"),
+                        TextField(tool == nil ? String(localized: "Model ID or alias") : String(localized: "Empty uses the default"),
                                   text: $settings.llm.model)
-                            .softField().frame(width: Theme.fieldWidth)
+                            .softField().fieldWidth()
                             .accessibilityLabel("Model ID or alias")
                     } else {
                         SoftPicker("Model", selection: $settings.llm.model, width: Theme.fieldWidth) {

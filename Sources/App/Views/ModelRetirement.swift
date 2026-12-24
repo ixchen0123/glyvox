@@ -73,8 +73,7 @@ struct ModelRetirementTag: View {
     /// The label with a date that never breaks inside: the narrow column wraps before it.
     private var text: String {
         let date = retirement.dateText(.abbreviated)
-        let whole = date.map { $0 == " " ? "\u{00A0}" : String($0) }.joined(separator: "\u{2060}")
-        return Self.label(retirement).replacingOccurrences(of: date, with: whole)
+        return Self.label(retirement).replacingOccurrences(of: date, with: date.unbroken)
     }
 
     var body: some View {

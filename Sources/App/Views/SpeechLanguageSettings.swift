@@ -38,7 +38,7 @@ struct SpeechLanguageSettings: View {
                         settings.asr.appleLocale = locale
                         settings.asr.language = locale
                     }
-                ), width: SoftPickerWidth.fitting(appleLocaleChoices.map(SpeechLanguage.name), minimum: 200, maximum: 320)) {
+                ), width: SoftPickerWidth.fitting([SpeechLanguage.name(config.effectiveAppleLocale)], minimum: 200, maximum: 320)) {
                     ForEach(appleLocaleChoices, id: \.self) { locale in
                         Text(SpeechLanguage.name(locale)).tag(locale)
                     }

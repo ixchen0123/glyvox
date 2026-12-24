@@ -33,7 +33,7 @@ struct VocabularyPage: View {
                 TextField("Replace with…", text: $replacement)
                     .accessibilityLabel("Replace with")
                     .softField()
-                    .frame(width: 220)
+                    .fieldWidth(220, yielding: 44)
                     .onSubmit(add)
                 Button("Add", action: add)
                     .buttonStyle(SoftButtonStyle())

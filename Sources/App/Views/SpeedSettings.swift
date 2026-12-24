@@ -234,7 +234,7 @@ struct ProfileOutputSettings: View {
                             ))
                             .softField()
                             .labelsHidden()
-                            .frame(width: 220)
+                            .fieldWidth(220)
                             .accessibilityLabel("File path")
                             Button("Choose…", action: chooseFile).buttonStyle(SoftButtonStyle())
                                 .accessibilityLabel("Choose file")

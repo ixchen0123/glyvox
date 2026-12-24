@@ -21,6 +21,7 @@ struct HomeHero: View {
 
     @Environment(\.usesFlatSurfaces) private var flatSurfaces
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.textScale) private var textScale
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutDirection) private var layoutDirection
@@ -51,7 +52,7 @@ struct HomeHero: View {
                     HeroMetric(value: stats.words.formatted(), label: "Words")
                     HeroMetric(value: stats.apps.formatted(), label: "Apps used")
                     // Keeps its column while older dictations are counted, then appears in place.
-                    HeroMetric(value: saved?.value ?? "", unit: saved?.unit, label: "Saved \(periodPhrase)", note: "Estimate")
+                    HeroMetric(value: saved?.value ?? "", unit: saved?.unit, label: "Saved \(periodPhrase.unbroken)", note: "Estimate")
                         .help("Estimate, based on typing \(HistoryStore.Stats.typedWordsPerMinute) words, \(HistoryStore.Stats.typedChineseCharactersPerMinute) Chinese characters or \(HistoryStore.Stats.typedJapaneseCharactersPerMinute) Japanese characters a minute")
                         .opacity(saved == nil ? 0 : 1)
                         .accessibilityHidden(true, isEnabled: saved == nil)
@@ -127,10 +128,9 @@ struct HomeHero: View {
             Text("Your speed, words and time saved appear here after you dictate.")
                 .appFont(.detail)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, minHeight: Self.metricsHeight, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: Self.metricsHeight * textScale, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("home.first-run")
@@ -146,10 +146,9 @@ struct HomeHero: View {
             Text("Your speed, words and time saved return when History can be read.")
                 .appFont(.detail)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, minHeight: Self.metricsHeight, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: Self.metricsHeight * textScale, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("home.history-unavailable")
@@ -558,9 +557,11 @@ struct HeroMetric: View {
                     Text(unit)
                         .appFont(.body, weight: .semibold, design: .rounded)
                         .foregroundStyle(.secondary)
+                        .fixedSize()
                 }
             }
             Text(label)
+                .accessibilityLabel(String(localized: label).spoken)
                 .appFont(.detail)
                 .foregroundStyle(.secondary)
                 // Wraps rather than truncates at larger text sizes (已節省（全部時間）).

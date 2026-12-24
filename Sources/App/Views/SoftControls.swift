@@ -191,22 +191,8 @@ extension View {
 /// AppKit draws the native picker's title at 13 points whatever SwiftUI's font, so at a
 /// larger Text size the picker stays in place for VoiceOver and the keyboard but is drawn
 /// transparent, and the selected choice's own label is drawn at the scaled body size
-/// instead. Its width grows with the scale like the row titles beside it.
-/// Widths for menu pickers whose choices are a short, known list.
-enum SoftPickerWidth {
-    /// The design width, or wider when a localized choice needs more: the native
-    /// title's 13-point text plus the control's insets and chevron. `SoftPicker`
-    /// scales the result with the text size, as it scales the label.
-    /// `maximum` keeps a long list (system locale names) within its settings row;
-    /// a longer choice then truncates its tail, with the full name in the menu.
-    @MainActor static func fitting(_ titles: [String], minimum: CGFloat, maximum: CGFloat = .infinity) -> CGFloat {
-        let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
-        let widest = titles.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-        // 11-point insets on both sides, 14 for the chevron, the native title's own margins.
-        return min(maximum, max(minimum, (widest + 22 + 14 + 12).rounded(.up)))
-    }
-}
-
+/// instead. The picker then widens only as far as that choice needs, at most with the
+/// scale, so the row's title keeps the rest.
 struct SoftPicker<Value: Hashable, Content: View>: View {
     let title: String
     @Binding var selection: Value
@@ -231,34 +217,35 @@ struct SoftPicker<Value: Hashable, Content: View>: View {
     }
 
     var body: some View {
-        ZStack(alignment: .leading) {
-            currentChoice
-                .allowsHitTesting(false)
-                .padding(.trailing, 14)
-            Menu {
-                Picker(title, selection: $selection) { content }
-                    .pickerStyle(.inline)
-                    .labelsHidden()
-            } label: {
-                Color.clear
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .contentShape(Rectangle())
-            }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .menuIndicator(.hidden)
-            .focusable(false)
-            .accessibilityHidden(true)
-        }
-        .overlay(alignment: .trailing) {
-            Image(systemName: "chevron.up.chevron.down")
-                .font(.system(size: 9, weight: .medium))
-                .foregroundStyle(.secondary)
-                .allowsHitTesting(false)
+        ChoiceWidthLayout(minimum: width, maximum: TextStyle.scaled(width, by: textScale)) {
+            ZStack(alignment: .leading) {
+                currentChoice
+                    .allowsHitTesting(false)
+                    .padding(.trailing, 14)
+                Menu {
+                    Picker(title, selection: $selection) { content }
+                        .pickerStyle(.inline)
+                        .labelsHidden()
+                } label: {
+                    Color.clear
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+                .focusable(false)
                 .accessibilityHidden(true)
+            }
+            .overlay(alignment: .trailing) {
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 11)
         }
-        .padding(.horizontal, 11)
-        .frame(width: TextStyle.scaled(width, by: textScale), height: SoftControl.height)
         .background { SoftRaisedSurface(shape: SoftControl.shape) }
         .contentShape(SoftControl.shape)
     }
@@ -278,19 +265,18 @@ struct SoftPicker<Value: Hashable, Content: View>: View {
         } else {
             Group(subviews: content) { choices in
                 if let choice = choices.first(where: { $0.containerValues.hasTag(selection) }) {
-                    ZStack(alignment: .leading) {
-                        // Not zero: SwiftUI drops fully transparent views from the
-                        // accessibility tree, and the native picker must stay there.
-                        nativePicker.opacity(0.001)
-                        choice
-                            .appFont(.body)
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .padding(.leading, 3)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityHidden(true)
-                    }
+                    choice
+                        .appFont(.body)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .padding(.leading, 3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityHidden(true)
+                        // Behind the label, so only the chosen title sets the width. Not zero:
+                        // SwiftUI drops fully transparent views from the accessibility tree,
+                        // and the native picker must stay there.
+                        .background(alignment: .leading) { nativePicker.opacity(0.001) }
                 } else {
                     // A choice tagged in another type cannot be matched; keep AppKit's title.
                     nativePicker
@@ -300,18 +286,47 @@ struct SoftPicker<Value: Hashable, Content: View>: View {
     }
 }
 
+/// A picker's width at the current text size: the design width, or more when the
+/// chosen title needs it, up to the maximum.
+private struct ChoiceWidthLayout: Layout {
+    let minimum: CGFloat
+    let maximum: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let needed = minimum < maximum ? subviews.first?.sizeThatFits(.unspecified).width.rounded(.up) ?? 0 : 0
+        return CGSize(width: min(maximum, max(minimum, needed)), height: SoftControl.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
+/// Widths for menu pickers whose choices are a short, known list.
+enum SoftPickerWidth {
+    /// The design width, or wider when a localized choice needs more: the native
+    /// title's 13-point text plus the control's insets and chevron. `SoftPicker`
+    /// widens the result when the scaled label needs it.
+    /// `maximum` keeps a long list (system locale names) within its settings row;
+    /// a longer choice then truncates its tail, with the full name in the menu.
+    @MainActor static func fitting(_ titles: [String], minimum: CGFloat, maximum: CGFloat = .infinity) -> CGFloat {
+        let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        let widest = titles.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        // 11-point insets on both sides, 14 for the chevron, the native title's own margins.
+        return min(maximum, max(minimum, (widest + 22 + 14 + 12).rounded(.up)))
+    }
+}
+
 /// Raised segments on a recessed track; the selected segment slides between choices.
 struct SoftSegmentedPicker<Value: Hashable>: View {
     let title: String
     @Binding var selection: Value
     let options: [(Value, String)]
+    /// A minimum: segments widen together when a translated or larger label needs more room.
     var width: CGFloat? = nil
     var small = false
 
     @Namespace private var thumb
-    /// The design width grows with the text size; it is a minimum, and segments widen
-    /// together when a translated label needs more room.
-    @Environment(\.textScale) private var textScale
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -325,7 +340,7 @@ struct SoftSegmentedPicker<Value: Hashable>: View {
     }
 
     var body: some View {
-        EqualSegmentsLayout(minimumWidth: width.map { $0 * textScale - 4 }, equal: width != nil) {
+        EqualSegmentsLayout(minimumWidth: width.map { $0 - 4 }, equal: width != nil) {
             ForEach(options.indices, id: \.self) { index in
                 let option = options[index]
                 let selected = option.0 == selection

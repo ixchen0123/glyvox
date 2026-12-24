@@ -61,10 +61,12 @@ struct MicrophonePreviewLifecycle: ViewModifier {
 }
 
 struct MicrophoneSelectionOverlay: View {
-    /// Wide enough for common device names (up to about 175 pt) beside the ten-cell meter.
+    /// Wide enough for common device names (up to about 175 pt) beside the ten-cell meter;
+    /// it grows with the text size.
     static let width: CGFloat = 336
 
     @Environment(AppContainer.self) private var container
+    @Environment(\.textScale) private var textScale
     @State private var previews: MicrophoneLevelPreviews
     private let usesFixture: Bool
     let onClose: () -> Void
@@ -109,7 +111,7 @@ struct MicrophoneSelectionOverlay: View {
     }
 
     var body: some View {
-        OverlayPanel(title: "Microphone", width: Self.width, onClose: onClose) {
+        OverlayPanel(title: "Microphone", width: TextStyle.scaled(Self.width, by: textScale), onClose: onClose) {
             ScrollView {
                 VStack(spacing: Self.rowSpacing) {
                     choice(title: String(localized: "System Default"), device: systemDefault, selected: preference.uid == nil) {
