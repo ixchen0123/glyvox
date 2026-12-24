@@ -64,10 +64,11 @@ final class TranscribeControllerTests: XCTestCase {
             let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
             weak var launch: Launch?
             let clock = clock, factory = EngineFactory(status: EngineStatus())
-            let runner = service.map { service in
-                MediaJobRunner(history: history, directory: folder, factory: factory, credentialReader: { _ in await service.readKey() },
-                               remoteCleanup: { _ in try await service.cleanUp() })
-            }
+            var cleanup: MediaJobRunner.RemoteCleanup?
+            if let service { cleanup = { _ in try await service.cleanUp() } }
+            // Never the simulator's Keychain, which refuses an unsigned build such as the one CI tests.
+            let runner = MediaJobRunner(history: history, directory: folder, factory: factory,
+                                        credentialReader: { _ in await service?.readKey() }, remoteCleanup: cleanup)
             controller = TranscribeController(
                 history: history, factory: factory, directory: folder, speech: ASRConfig(),
                 defaults: defaults, runner: runner, recorder: recorder, requestMicrophone: { launch?.allowsMicrophone == true },
