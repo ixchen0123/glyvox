@@ -901,34 +901,6 @@
         }
       }
     },
-    "%@ per audio minute. Replaces the older GPT-4o transcription preset." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ por minuto de audio. Sustituye al preajuste anterior de transcripción GPT-4o."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声 1 分あたり %@。以前の GPT-4o 文字起こしのプリセットを置き換えます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每分钟音频 %@。替代旧的 GPT-4o 转录预设。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每分鐘音訊 %@。取代舊的 GPT-4o 轉錄預設組合。"
-          }
-        }
-      }
-    },
     "%@ received" : {
       "localizations" : {
         "es" : {
@@ -1324,34 +1296,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 天"
-          }
-        }
-      }
-    },
-    "10-second minimum billed per request. Inference speed does not include upload or network time." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mínimo de 10 segundos facturado por solicitud. La velocidad de inferencia no incluye el tiempo de subida ni de red."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 リクエストにつき最低 10 秒分が課金されます。推論速度にアップロードやネットワークの時間は含まれません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每次请求最少按 10 秒计费。推理速度不含上传或网络时间。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每次請求最少以 10 秒計費。推論速度不含上傳或網路時間。"
           }
         }
       }
@@ -4679,34 +4623,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自動辨識語音；選擇語言不會有作用。"
-          }
-        }
-      }
-    },
-    "Base API rate. Paid keyterm prompting and audio-event tags are off; your dictionary still applies after refinement." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tarifa básica de la API. Las sugerencias de términos clave de pago y las etiquetas de eventos de audio están desactivadas; tu vocabulario sigue aplicándose después del refinamiento."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API の基本料金です。有料のキーワードヒントと音声イベントのタグはオフです。語彙は整形の後も引き続き適用されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "基础 API 费率。付费的关键词提示和音频事件标签已关闭；你的词汇在润色后仍会应用。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "基本 API 費率。付費的關鍵字提示與音訊事件標籤已關閉；你的詞彙在潤稿後仍會套用。"
           }
         }
       }
@@ -8116,30 +8032,30 @@
         }
       }
     },
-    "Job deletion is attempted after use. Uploads without a job follow provider retention." : {
+    "Glyvox deletes the job after use, and tries again later if that fails. Uploads without a job follow provider retention." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se intenta eliminar la tarea después de usarla. Las subidas sin tarea siguen la retención del proveedor."
+            "value" : "Glyvox elimina la tarea después de usarla y, si falla, lo vuelve a intentar más tarde. Las subidas sin tarea siguen la retención del proveedor."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用後にジョブの削除を試みます。ジョブのないアップロードはプロバイダの保存方針に従います。"
+            "value" : "使用後にジョブを削除し、失敗した場合は後でもう一度試みます。ジョブのないアップロードはプロバイダの保存方針に従います。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用后会尝试删除任务。没有任务的上传文件按提供商的保留政策处理。"
+            "value" : "Glyvox 使用后会删除任务，如果失败，稍后会再试。没有任务的上传文件按提供商的保留政策处理。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用後會嘗試刪除工作。沒有工作的上傳檔案依供應商的保留政策處理。"
+            "value" : "Glyvox 使用後會刪除工作，失敗時稍後會再試。沒有工作的上傳檔案依供應商的保留政策處理。"
           }
         }
       }
@@ -9440,34 +9356,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "多語混合"
-          }
-        }
-      }
-    },
-    "Models have different billing units. Check the selected model's OpenRouter page before use." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los modelos tienen distintas unidades de facturación. Revisa la página del modelo seleccionado en OpenRouter antes de usarlo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "モデルによって課金単位が異なります。使用する前に、選択したモデルの OpenRouter のページを確認してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "各模型的计费单位不同。使用前请查看所选模型的 OpenRouter 页面。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "各模型的計費單位不同。使用前請查看所選模型的 OpenRouter 頁面。"
           }
         }
       }
@@ -10831,34 +10719,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "彈出"
-          }
-        }
-      }
-    },
-    "Pre-recorded monolingual rate. Auto-detect chooses one language; use Soniox for code-switching. Paid keyterm prompting is off." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tarifa monolingüe para audio pregrabado. La detección automática elige un idioma; usa Soniox para mezclar idiomas. Las sugerencias de términos clave de pago están desactivadas."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "録音済み音声の単一言語料金です。自動検出では言語が 1 つ選ばれます。複数言語を混ぜる場合は Soniox を使用してください。有料のキーワードヒントはオフです。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "预录单语费率。自动检测会选择一种语言；多语言混说请使用 Soniox。付费的关键词提示已关闭。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "預錄單語費率。自動偵測會選擇一種語言；語言夾雜請使用 Soniox。付費的關鍵字提示已關閉。"
           }
         }
       }
@@ -17692,58 +17552,30 @@
         }
       }
     },
-    "Token-based estimate. Dictionary context can add cost. Audio and jobs are deleted after use when the API is reachable." : {
+    "Token-based estimate. Dictionary context can add cost. Glyvox deletes the audio and job after use, and tries again later if that fails." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Estimación por tokens. Enviar tu vocabulario puede añadir coste. El audio y las tareas se eliminan después de usarse si la API está accesible."
+            "value" : "Estimación por tokens. Enviar tu vocabulario puede añadir coste. Glyvox elimina el audio y la tarea después de usarlos y, si falla, lo vuelve a intentar más tarde."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "トークンに基づく推定です。語彙の送信で料金が増えることがあります。API に接続できる場合、使用後に音声とジョブは削除されます。"
+            "value" : "トークンに基づく推定です。語彙の送信で料金が増えることがあります。使用後に音声とジョブを削除し、失敗した場合は後でもう一度試みます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按 token 估算。加入词汇可能增加费用。API 可访问时，使用后会删除音频和任务。"
+            "value" : "按 token 估算。加入词汇可能增加费用。Glyvox 使用后会删除音频和任务，如果失败，稍后会再试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "依 token 估算。加入詞彙可能增加費用。API 可連線時，使用後會刪除音訊與工作。"
-          }
-        }
-      }
-    },
-    "Token-based estimate. Dictionary context can add cost. Uploaded audio and jobs are deleted after use when the API is reachable." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estimación por tokens. Enviar tu vocabulario puede añadir coste. El audio subido y las tareas se eliminan después de usarse si la API está accesible."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "トークンに基づく推定です。語彙の送信で料金が増えることがあります。API に接続できる場合、使用後にアップロードした音声とジョブは削除されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按 token 估算。加入词汇可能增加费用。API 可访问时，使用后会删除上传的音频和任务。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "依 token 估算。加入詞彙可能增加費用。API 可連線時，使用後會刪除上傳的音訊與工作。"
+            "value" : "依 token 估算。加入詞彙可能增加費用。Glyvox 使用後會刪除音訊與工作，失敗時稍後會再試。"
           }
         }
       }
@@ -18206,58 +18038,58 @@
         }
       }
     },
-    "Uses a separate speech key. Interaction storage is off; uploaded-file deletion is attempted after use." : {
+    "Uses a separate speech key. Interaction storage is off. Glyvox deletes the uploaded file after use, and tries again later if that fails." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa una clave de voz aparte. El almacenamiento de interacciones está desactivado; se intenta eliminar los archivos subidos después de usarlos."
+            "value" : "Usa una clave de voz aparte. El almacenamiento de interacciones está desactivado. Glyvox elimina el archivo subido después de usarlo y, si falla, lo vuelve a intentar más tarde."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声認識用の別のキーを使用します。インタラクションの保存はオフで、使用後にアップロードしたファイルの削除を試みます。"
+            "value" : "音声認識用の別のキーを使用します。インタラクションの保存はオフです。使用後にアップロードしたファイルを削除し、失敗した場合は後でもう一度試みます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用单独的语音密钥。交互存储已关闭；使用后会尝试删除上传的文件。"
+            "value" : "使用单独的语音密钥。交互存储已关闭。Glyvox 使用后会删除上传的文件，如果失败，稍后会再试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用獨立的語音金鑰。互動儲存已關閉；使用後會嘗試刪除上傳的檔案。"
+            "value" : "使用獨立的語音金鑰。互動儲存已關閉。Glyvox 使用後會刪除上傳的檔案，失敗時稍後會再試。"
           }
         }
       }
     },
-    "Uses the EU batch endpoint. Job and audio deletion are attempted after use. Automatic detection works best with at least 60 seconds of speech." : {
+    "Uses the EU batch endpoint. Glyvox deletes the audio and job after use, and tries again later if that fails. Automatic detection works best with at least 60 seconds of speech." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa el endpoint por lotes de la UE. Se intenta eliminar la tarea y el audio después de usarlos. La detección automática funciona mejor con al menos 60 segundos de voz."
+            "value" : "Usa el endpoint por lotes de la UE. Glyvox elimina el audio y la tarea después de usarlos y, si falla, lo vuelve a intentar más tarde. La detección automática funciona mejor con al menos 60 segundos de voz."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "EU のバッチエンドポイントを使用します。使用後にジョブと音声の削除を試みます。自動検出は 60 秒以上の発話があると最も正確です。"
+            "value" : "EU のバッチエンドポイントを使用します。使用後に音声とジョブを削除し、失敗した場合は後でもう一度試みます。自動検出は 60 秒以上の発話があると最も正確です。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用欧盟批量端点。使用后会尝试删除任务和音频。语音至少 60 秒时，自动检测效果最佳。"
+            "value" : "使用欧盟批量端点。Glyvox 使用后会删除音频和任务，如果失败，稍后会再试。语音至少 60 秒时，自动检测效果最佳。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用歐盟批次端點。使用後會嘗試刪除工作與音訊。語音至少 60 秒時，自動偵測效果最佳。"
+            "value" : "使用歐盟批次端點。Glyvox 使用後會刪除音訊與工作，失敗時稍後會再試。語音至少 60 秒時，自動偵測效果最佳。"
           }
         }
       }

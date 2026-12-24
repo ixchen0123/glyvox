@@ -23,6 +23,9 @@ final class SpeechPresetTests: XCTestCase {
                 XCTAssertEqual(config.needsModel, models.count > 1, preset.name)
                 XCTAssertTrue(LocalModels.isInstalled(config))
                 XCTAssertNil(LocalModels.folder(for: config))
+                for model in SpeechModelInfo.models(for: preset.kind) {
+                    XCTAssertFalse(model.billing.contains("://"), "\(model.title): Models shows this as a sentence")
+                }
             }
             XCTAssertEqual(ModelCatalog.transcriptionModels(for: .openAI), ["gpt-transcribe", "gpt-4o-mini-transcribe", "gpt-4o-transcribe"])
             XCTAssertEqual(ModelCatalog.transcriptionModels(for: .elevenLabs), ["scribe_v2", "scribe_v2_medical"])

@@ -120,43 +120,43 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
             ]
         case .soniox:
             return [.init(id: "stt-async-v5", title: "Soniox v5", price: NumberText.dollarsPerHour(0.10, estimated: true),
-                          billing: String(localized: "Token-based estimate. Dictionary context can add cost. Audio and jobs are deleted after use when the API is reachable.", bundle: .module),
+                          billing: String(localized: "Token-based estimate. Dictionary context can add cost. Glyvox deletes the audio and job after use, and tries again later if that fails.", bundle: .module),
                           quality: String(localized: "Mixed languages", bundle: .module), qualityDetail: String(localized: "Recognizes language switches within speech.", bundle: .module),
                           speed: String(localized: "Not published", bundle: .module), speedDetail: String(localized: "Asynchronous processing adds job scheduling and polling.", bundle: .module) + " " + unpublished,
                           documentationURL: URL(string: "https://soniox.com/docs/stt/models")!)]
         case .assemblyAI:
             return [.init(id: "universal-3-5-pro", title: "Universal-3.5 Pro", price: String(localized: "See pricing", bundle: .module),
-                          billing: "https://www.assemblyai.com/dashboard", quality: String(localized: "18 languages", bundle: .module),
+                          billing: String(localized: "Glyvox deletes the job after use, and tries again later if that fails. Uploads without a job follow provider retention.", bundle: .module), quality: String(localized: "18 languages", bundle: .module),
                           qualityDetail: String(localized: "Includes Mandarin and English code-switching; uses dictionary keyterms.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                           documentationURL: URL(string: "https://www.assemblyai.com/docs/pre-recorded-audio/select-the-speech-model")!),
                     .init(id: "universal-3-6-pro-preview", title: "Universal-3.6 Pro (Preview)", price: String(localized: "See pricing", bundle: .module),
-                          billing: "https://www.assemblyai.com/dashboard", quality: String(localized: "Batch preview", bundle: .module),
+                          billing: String(localized: "Glyvox deletes the job after use, and tries again later if that fails. Uploads without a job follow provider retention.", bundle: .module), quality: String(localized: "Batch preview", bundle: .module),
                           qualityDetail: String(localized: "Pre-recorded preview. Language coverage and accuracy have not been verified.", bundle: .module),
                           speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                           documentationURL: URL(string: "https://www.assemblyai.com/roadmap")!)]
         case .cartesia:
             return [.init(id: "ink-whisper", title: "Ink-Whisper", price: String(localized: "See pricing", bundle: .module),
-                          billing: "https://play.cartesia.ai/keys", quality: String(localized: "Broad language coverage", bundle: .module),
+                          billing: String(localized: "Ink-Whisper is the file model. Automatic detection and streaming Ink-2 are unavailable here.", bundle: .module), quality: String(localized: "Broad language coverage", bundle: .module),
                           qualityDetail: String(localized: "File recognition with an explicit language. Streaming-only models are separate.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                           documentationURL: URL(string: "https://docs.cartesia.ai/api-reference/stt/transcribe")!)]
         case .speechmatics:
             return [.init(id: "enhanced", title: "Enhanced", price: String(localized: "See pricing", bundle: .module),
-                          billing: "https://portal.speechmatics.com", quality: String(localized: "Custom vocabulary", bundle: .module),
+                          billing: String(localized: "Uses the EU batch endpoint. Glyvox deletes the audio and job after use, and tries again later if that fails. Automatic detection works best with at least 60 seconds of speech.", bundle: .module), quality: String(localized: "Custom vocabulary", bundle: .module),
                           qualityDetail: String(localized: "Batch recognition with dictionary terms. Automatic detection selects the predominant language.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                           documentationURL: URL(string: "https://docs.speechmatics.com/speech-to-text/batch/quickstart")!)]
         case .xAI:
             return [.init(id: "grok-voice-transcribe-2.0", title: "Grok Voice Transcribe 2.0", price: String(localized: "See pricing", bundle: .module),
-                          billing: "https://console.x.ai", quality: String(localized: "Multilingual", bundle: .module),
+                          billing: String(localized: "Audio is sent to xAI. Check current model pricing and account limits before use.", bundle: .module), quality: String(localized: "Multilingual", bundle: .module),
                           qualityDetail: String(localized: "Automatic language detection and native keyterm hints.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                           documentationURL: URL(string: "https://docs.x.ai/developers/model-capabilities/audio/speech-to-text")!)]
         case .mistral:
             return [.init(id: "voxtral-mini-latest", title: "Voxtral Mini Transcribe", price: String(localized: "See pricing", bundle: .module),
-                          billing: "https://console.mistral.ai/api-keys", quality: String(localized: "13 languages", bundle: .module),
+                          billing: String(localized: "Uses Voxtral Mini Latest. Dictionary substitutions still apply after transcription.", bundle: .module), quality: String(localized: "13 languages", bundle: .module),
                           qualityDetail: String(localized: "Voxtral Mini transcription with an optional language hint.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                           documentationURL: URL(string: "https://docs.mistral.ai/studio/audio/speech_to_text/offline_transcription")!)]
         case .gemini:
             return [.init(id: "gemini-3.5-transcribe", title: "Gemini 3.5 Transcribe", price: String(localized: "See pricing", bundle: .module),
-                          billing: "https://aistudio.google.com/api-keys", quality: String(localized: "Verbatim & multilingual", bundle: .module),
+                          billing: String(localized: "Uses a separate speech key. Interaction storage is off. Glyvox deletes the uploaded file after use, and tries again later if that fails.", bundle: .module), quality: String(localized: "Verbatim & multilingual", bundle: .module),
                           qualityDetail: String(localized: "Preserves fillers and repetitions; supports native custom vocabulary. Refinement remains independent.", bundle: .module), speed: String(localized: "Not published", bundle: .module), speedDetail: unpublished,
                           documentationURL: URL(string: "https://ai.google.dev/gemini-api/docs/transcribe")!)]
         default: return []
