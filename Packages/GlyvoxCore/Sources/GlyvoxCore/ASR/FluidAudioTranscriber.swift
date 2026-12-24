@@ -34,8 +34,8 @@ public actor FluidAudioTranscriber: Transcriber {
         let manager = try await loadedManager()
         let started = Date()
         var cues: [Transcript.Cue] = []
-        // Parakeet follows the audio frame by frame and never repeated speech without a repeat (AD-271).
-        let recovery = LocalASRRecovery(skipsSilence: true, marksGaps: hints.marksGaps, checksRepeats: false)
+        // Parakeet follows the audio frame by frame (AD-271).
+        let recovery = LocalASRRecovery(skipsSilence: true, marksGaps: hints.marksGaps, repeats: .cutImpossible)
         let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: 15) { window in
             try await recovery.decodeAsync(window, using: { part in
                 var state = try TdtDecoderState(decoderLayers: await manager.decoderLayerCount)

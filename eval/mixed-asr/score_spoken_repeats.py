@@ -9,7 +9,8 @@ A long repeat is `invented` when the speaker did not repeat anything, or when it
 than 1.5 times as often as it was said. WhisperKit samples at random when a decode looks poor, so
 two runs of one clip differ and are not compared text by text. Its repeated runs are in
 <work>/control: off-<n>.jsonl without the second hearing, on-<n>.jsonl with it, and on-<n>.jsonl.log
-with the asr-recovery log lines of that run. The tokens and thresholds copy TranscriptRepetition.
+with the asr-recovery log lines of that run. --followup scores <work>/new alone: what the speed check
+cut, how fast real repeats were, and how often each count came back. The tokens and thresholds copy TranscriptRepetition.
 """
 import argparse, json, pathlib, re, statistics
 
@@ -49,8 +50,8 @@ def copies(item, text, rule=False):
     found = loop(tokens, rule)
     if not found:
         return 1
-    size = len(units(item.get("unit") or ""))
-    return found[0] / size if size and found[1] != size and len(set(found[3])) == 1 else found[2]
+    unit = units(item.get("unit") or "")
+    return found[0] / len(unit) if len(unit) > 1 and len(set(unit)) == 1 and found[1] == 1 else found[2]
 
 
 def spoken(item, found):
@@ -144,11 +145,44 @@ def control(folder):
     return report
 
 
+def followup(work):
+    items = {item["id"]: item for name in ("items.json", "fast.json") if (work / name).exists() for item in json.loads((work / name).read_text())}
+    report = {}
+    for path in sorted((work / "new").glob("*.jsonl")):
+        result = report[path.stem] = {"clips": 0, "failed": 0, "cut": 0, "cutClips": [], "fastestRepeatUnitsPerSecond": 0.0, "saidToWritten": {}}
+        for row in rows(path):
+            item = items[row["id"]]
+            result["clips"] += 1
+            if row.get("error"):
+                result["failed"] += 1
+                continue
+            if row["cut"]:
+                result["cut"] += 1
+                result["cutClips"].append(row["id"])
+            found = loop(units(row["text"]))
+            if found:
+                result["fastestRepeatUnitsPerSecond"] = max(result["fastestRepeatUnitsPerSecond"], round(found[0] / item["seconds"], 1))
+            if item["group"] == "repeat" and item["said"] <= 12:
+                written = result["saidToWritten"].setdefault(item["said"], {})
+                count = round(copies(item, row["text"]))
+                written[count] = written.get(count, 0) + 1
+        result["saidToWritten"] = {said: dict(sorted(written.items())) for said, written in sorted(result["saidToWritten"].items())}
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--work", required=True, type=pathlib.Path)
     parser.add_argument("--out", type=pathlib.Path)
+    parser.add_argument("--followup", action="store_true")
     args = parser.parse_args()
+    if args.followup:
+        report = followup(args.work)
+        for engine, result in report.items():
+            print(engine, result)
+        if args.out:
+            args.out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n")
+        return
     report = {}
     for name, listing, raw, new in (("clips", "items.json", "raw", "new"), ("stress", "stress.json", "stress-raw", "stress-new")):
         if not (args.work / listing).exists():

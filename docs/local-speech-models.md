@@ -115,13 +115,17 @@ enough (one character or word 8 times, two 6 times, longer blocks 4 times), it i
 quiet point and both halves are decoded once more with the same model and language, only to
 count the repeats. The first text stays exactly as it is when at least half of the repeats are
 heard again and a person could say them in that time (13 characters or words a second).
-Otherwise it keeps as many copies as were heard, and at least one. If the second hearing fails
-or runs out of the extra decoding time above, only a repeat faster than that is cut to one copy.
+Otherwise it keeps as many copies as were heard, and at least one. Listening again counts
+toward the 30 seconds of extra decoding above and uses at most half of them, so a later window
+that stops early can still be recovered. A ten-minute recording that repeats in every window
+took at most 16 seconds longer on the measured Mac. Cancelling stops before the next decode. If the second hearing fails or its time is up, only a
+repeat faster than a person can speak is cut to one copy. A cut is recorded on the transcript
+(`repetitionTrimmed`) and logged without text.
 
 | Engine | Long repeats |
 | --- | --- |
 | Qwen3-ASR, Cohere Transcribe, GGUF, FireRedASR2, Whisper in dictation | Heard again as above |
-| SenseVoice, Parakeet, Orukeet, Haas-ja, Apple Speech | Kept as written. They follow the audio frame by frame |
+| SenseVoice, Parakeet, Orukeet, Haas-ja, Apple Speech | Kept as written, since they follow the audio frame by frame. Only a repeat above 20 characters or words a second, which nobody can say, is cut to one copy, without a second hearing |
 | Whisper in Transcribe | Kept as written, because each word keeps its own time |
 
 Speech without a long repeat costs nothing extra. With one, recognition takes about two to

@@ -14,6 +14,9 @@ renders straight to files. Two groups:
           the voices that made Qwen3-ASR 0.6B loop (tw08), the English control sentences,
           Russian, Hindi and Arabic ones, noisy copies, and noise alone.
 
+--fast writes only <work>/fast.json: every word and phrase said 8, 12 and 20 times without
+pauses, as fast as the voices go. It looks for real repeats that the speed check would cut.
+
 Synthetic voices are not people: they repeat a word with almost the same sound every time.
 """
 import argparse, concurrent.futures, functools, json, pathlib, re, subprocess, tempfile, wave
@@ -58,8 +61,9 @@ def render(job):
     path, voice, text = job
     if path.exists():
         return
+    rate = re.search(r"-rate(\d+)$", path.stem)
     unfinished = path.with_suffix(".part.wav")
-    command = ["/usr/bin/say", "-v", voices()[voice], "--file-format=WAVE", "--data-format=LEI16@16000", "-o", str(unfinished), text]
+    command = ["/usr/bin/say", "-v", voices()[voice], *(["-r", rate[1]] if rate else []), "--file-format=WAVE", "--data-format=LEI16@16000", "-o", str(unfinished), text]
     for _ in range(3):  # `say` sometimes hangs with several running
         try:
             subprocess.run(command, check=True, timeout=60)
@@ -108,6 +112,7 @@ def main():
     parser.add_argument("--work", required=True, type=pathlib.Path)
     parser.add_argument("--samples", type=pathlib.Path, action="append", default=[], help="folder of <language>.wav recordings")
     parser.add_argument("--stress", action="store_true", help="only the noisy sentences, in every combination")
+    parser.add_argument("--fast", action="store_true", help="only words repeated as fast as the voices go")
     args = parser.parse_args()
     audio, parts = args.work / "audio", args.work / "parts"
     audio.mkdir(parents=True, exist_ok=True)
@@ -120,7 +125,7 @@ def main():
     items = build(args, audio, parts)
     if args.stress:
         items = [item for item in items if item["style"] == "noisy"]
-    (args.work / ("stress.json" if args.stress else "items.json")).write_text(json.dumps(items, ensure_ascii=False, indent=1))
+    (args.work / ("stress.json" if args.stress else "fast.json" if args.fast else "items.json")).write_text(json.dumps(items, ensure_ascii=False, indent=1))
     styles = {}
     for item in items:
         entry = styles.setdefault((item["group"], item["style"]), [0, 0.0])
@@ -141,6 +146,16 @@ def build(args, audio, parts):
             f.setnchannels(1); f.setsampwidth(2); f.setframerate(RATE)
             f.writeframes((x * 32767).astype("<i2").tobytes())
         items.append({"id": name, "seconds": round(len(x) / RATE, 2), **fields})
+
+    if args.fast:
+        for language, units in UNITS.items():
+            for index, unit in enumerate(units):
+                for count in (8, 12, 20):
+                    for rate in (300, 450, 600):
+                        stem = f"fast-{language}{index}-{count:02}-rate{rate}"
+                        x = trim(say(parts / f"{stem}.wav", VOICES[language][index % 2], ("" if language != "en" else " ").join([unit] * count)))
+                        put(stem, x, group="repeat", style="fast", language=language, unit=unit, said=count, voice=VOICES[language][index % 2])
+        return items
 
     for language, units in UNITS.items():
         comma, bare = ("，" if language == "zh" else "、", "") if language != "en" else (", ", " ")

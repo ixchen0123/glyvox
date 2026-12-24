@@ -107,25 +107,29 @@ public actor AppleSpeechTranscriber: Transcriber {
         let buffer = try Self.convert(sourceBuffer, to: targetFormat)
 
         let duration = Double(samples.count) / 16_000
-        let collector = Task<(String, [WordConfidence.Token]), Error> {
+        let collector = Task<(String, [WordConfidence.Token], Bool), Error> { [id] in
             var text = ""
+            var isCut = false
             var tokens: [WordConfidence.Token] = []
             DecodeProgress.report?(0)
             for try await result in transcriber.results {
-                text += String(result.text.characters)
+                let passage = String(result.text.characters)
+                let cut = LocalASRRecovery.withoutImpossibleRepeat(passage, seconds: Self.seconds(of: result), engine: id)
+                text += cut ?? passage
+                isCut = isCut || cut != nil
                 tokens += Self.tokens(of: result.text)
                 // The analyzer takes the whole recording at once and finishes it passage by passage.
                 if result.range.end.isNumeric, !Task.isCancelled {
                     DecodeProgress.report?(min(1, max(0, result.range.end.seconds / duration)))
                 }
             }
-            return (text, tokens)
+            return (text, tokens, isCut)
         }
         let (stream, continuation) = AsyncStream<AnalyzerInput>.makeStream()
         continuation.yield(AnalyzerInput(buffer: buffer))
         continuation.finish()
         defer { collector.cancel() }
-        let (text, tokens) = try await withTaskCancellationHandler {
+        let (text, tokens, isCut) = try await withTaskCancellationHandler {
             do {
                 try Task.checkCancellation()
                 _ = try await analyzer.analyzeSequence(stream)
@@ -134,9 +138,9 @@ public actor AppleSpeechTranscriber: Transcriber {
                 try Task.checkCancellation()
                 try await analyzer.finalizeAndFinishThroughEndOfInput()
                 try Task.checkCancellation()
-                let (result, tokens) = try await collector.value
+                let (result, tokens, isCut) = try await collector.value
                 try Task.checkCancellation()
-                return (result.trimmingCharacters(in: .whitespacesAndNewlines), tokens)
+                return (result.trimmingCharacters(in: .whitespacesAndNewlines), tokens, isCut)
             } catch {
                 collector.cancel()
                 await analyzer.cancelAndFinishNow()
@@ -148,9 +152,16 @@ public actor AppleSpeechTranscriber: Transcriber {
             Task { await analyzer.cancelAndFinishNow() }
         }
         let ms = Int(Date().timeIntervalSince(started) * 1000)
-        var transcript = Transcript(text: text, language: locale.identifier, engine: id, latencyMs: ms)
+        var transcript = Transcript(text: text, language: locale.identifier, engine: id, latencyMs: ms,
+                                    adjustments: isCut ? [.repetitionTrimmed] : [])
         transcript.cues = WordConfidence.marked(WordConfidence.words(tokens), engine: id)
         return transcript
+    }
+
+    /// The audio a result covers, or zero when it does not say.
+    @available(macOS 26, *)
+    static func seconds(of result: SpeechTranscriber.Result) -> Double {
+        result.range.duration.isNumeric ? result.range.duration.seconds : 0
     }
 
     /// One token per attributed run: SpeechTranscriber gives each recognized

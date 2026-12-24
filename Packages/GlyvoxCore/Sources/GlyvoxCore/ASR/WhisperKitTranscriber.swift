@@ -148,7 +148,7 @@ public actor WhisperKitTranscriber: Transcriber {
         var words: [TranscriptWord] = []
         var segments: [TranscriptionSegment] = []
         // The words below keep their own times, so a cut in the text could not reach them.
-        let recovery = LocalASRRecovery(marksGaps: true, checksRepeats: false)
+        let recovery = LocalASRRecovery(marksGaps: true, repeats: .keep)
         _ = try await recovery.decodeAsync(samples, using: { part in
             let results = try await pipe.transcribe(audioArray: part, decodeOptions: options)
             segments = results.flatMap(\.segments)

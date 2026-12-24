@@ -243,8 +243,13 @@ enum TranscriptRepetition {
     /// measurement reached 12 (kana); decoder loops went up to 84.
     static let speakableUnitsPerSecond = 13.0
 
-    static func isSpeakable(_ loop: (remove: Range<Int>, period: Int, repeats: Int), seconds: Double) -> Bool {
-        Double(loop.remove.count + loop.period) <= speakableUnitsPerSecond * seconds
+    /// The limit where nothing is heard again, so a wrong cut could not be noticed. Voices pushed
+    /// far beyond natural speech reached 17 with the engines that follow the audio frame by frame.
+    static let impossibleUnitsPerSecond = 20.0
+
+    static func isSpeakable(_ loop: (remove: Range<Int>, period: Int, repeats: Int), seconds: Double,
+                            limit: Double = speakableUnitsPerSecond) -> Bool {
+        Double(loop.remove.count + loop.period) <= limit * seconds
     }
 
     /// `text` with its longest repeat cut to `copies` occurrences.

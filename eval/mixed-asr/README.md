@@ -509,3 +509,53 @@ python3 eval/mixed-asr/spoken_repeats.py --work "$W" --samples <folder of <langu
 <binary> qwen3:aufklarer/Qwen3-ASR-1.7B-MLX-5bit auto "$W/items.json" "$W/audio" "$W/raw/qwen17-auto.jsonl"
 python3 eval/mixed-asr/score_spoken_repeats.py --work "$W" --out eval/mixed-asr/results/spoken-repeats-ad271.json
 ```
+
+### Follow-up: speed check, waiting time and counts
+
+Measured later on 2026-12-24 with newly rendered clips (`results/spoken-repeats-ad271-followup.json`).
+
+**Engines that follow the audio frame by frame** now lose a repeat only when it is too fast for
+anyone to say, without a second hearing. `--fast` adds the words of the repeat group said 8, 12
+and 20 times at 300 to 600 words a minute, far beyond natural speech. The number of clips
+the check cut, at both limits tried:
+
+| Model | Clips | Fast clips | Fastest repeat: clips / fast clips | Cut at 13 a second | Cut at 20 a second |
+|---|---|---|---|---|---|
+| SenseVoice, Auto | 1062 | 198 | 10.0 / 14.0 | 1 (我知道了 said 8 times in 1.9 s) | 0 |
+| Parakeet v3 (sherpa-onnx), English | 252 | 63 | 5.6 / 11.2 | 0 | 0 |
+| Parakeet v2 (Core ML), English | 252 | 63 | 6.9 / 18.3 | 1 ("no" said 8 times in 0.8 s, written 15 times) | 0 |
+| Parakeet v3 (Core ML), English | 252 | 63 | 5.6 / 11.5 | 0 | 0 |
+| Apple Speech, English | 252 | 63 | 5.6 / 11.9 | 0 | 0 |
+
+Their limit is therefore 20. None of them invented a repeat that fast, so the check is a
+precaution, also for Orukeet and Haas-ja, which were not installed.
+
+**Waiting time.** Listening again may use 15 of the 30 extra seconds, plus the decode it is in.
+Two ten-minute recordings that repeat a phrase twelve times in nearly every window:
+
+| Model | Extra time: Mandarin / English | Whole recognition |
+|---|---|---|
+| Cohere Transcribe 2 Nano (GGUF) | 4.3 s / 5.0 s | 8.9 s / 10.4 s |
+| Fun-ASR Nano (GGUF) | 10.7 s / 15.1 s | 20.6 s / 30.9 s |
+| Cohere Transcribe 2B | 15.3 s / 15.4 s | 45.5 s / 46.9 s |
+| Qwen3-ASR 1.7B | 15.6 s / 15.2 s | 61.4 s / 74.5 s |
+| Qwen3-ASR 0.6B | 16.3 s / 15.2 s | 62.2 s / 107.5 s |
+
+A build ran on the Mac at the same time, so the times are upper estimates. Whisper was not run.
+
+**How often Cohere Transcribe 2 Nano writes a word** said 3 to 12 times (665 clips; one more
+failed):
+
+| Said | None | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 and more |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 3 | 1 | | | 98 | 1 | | | | | | | | | | |
+| 4 | 2 | | | 4 | 116 | | | | | | | | | | |
+| 6 | 2 | | | | | 5 | 84 | 9 | | | | | | | |
+| 8 | 1 | | 1 | 8 | | | | 10 | 79 | 19 | 2 | 1 | 1 | | |
+| 10 | 2 | | | | 5 | | 1 | | 1 | 11 | 47 | 22 | 8 | 2 | 1 |
+| 12 | 2 | | 1 | | 5 | 4 | | 2 | | | 1 | 13 | 29 | 36 | 28 |
+
+Of 121 clips said 12 times, 107 came back with 10 or more copies and 12 with 6 or fewer. In
+9 of those 12 the second hearing cut copies, 4 of them written as other words ("Santo", "how").
+The other 3 were short or empty from the first decode. This table counts うん said 12 times as
+12; the first measurement counted some of those as half, so its exact counts are slightly low.

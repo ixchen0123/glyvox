@@ -247,12 +247,90 @@ final class LocalASRRecoveryTests: XCTestCase {
     }
 
     /// Engines that read every frame write what was said; hearing it again could only lose words.
+    /// Only a repeat nobody could say that fast is cut, and the transcript says so.
     func testFrameByFrameEnginesAreNotHeardAgain() throws {
-        let recovery = LocalASRRecovery(checksRepeats: false)
+        for (copies, seconds, expected) in [(12, 6, 12), (20, 2, 20), (21, 2, 1), (90, 6, 1)] {
+            let recovery = LocalASRRecovery(marksGaps: true, repeats: .cutImpossible)
+            let heard = try hear(seconds, writing: "まず" + String(repeating: "はい", count: copies), isSpoken: false, recovery: recovery)
+            XCTAssertEqual(heard.text, "まず" + String(repeating: "はい", count: expected))
+            XCTAssertEqual(heard.decodes, 1)
+            XCTAssertEqual(recovery.runs.map(\.text), [heard.text])
+            var transcript = Transcript(text: heard.text, engine: "test", latencyMs: 0)
+            recovery.report(in: &transcript)
+            XCTAssertEqual(transcript.adjustments, copies == expected ? [] : [.repetitionTrimmed])
+        }
+        // Transcribe's Whisper keeps its words and their times whatever they say.
+        let impossible = String(repeating: "はい", count: 90)
+        XCTAssertEqual(try hear(2, writing: impossible, isSpoken: false, recovery: LocalASRRecovery(repeats: .keep)).text, impossible)
+
+        // Apple Speech decodes by itself: each finished passage is checked, in both of its paths.
+        func passage(_ text: String, _ seconds: Double) -> String? {
+            LocalASRRecovery.withoutImpossibleRepeat(text, seconds: seconds, engine: "test")
+        }
+        let words = " " + Array(repeating: "no", count: 40).joined(separator: " ")
+        XCTAssertNil(passage(words, 2), "Twenty words a second")
+        XCTAssertEqual(passage(words, 1.9), " no", "The space before a passage joins it to the last one")
+        XCTAssertNil(passage(words, 0), "Without a time there is no speed")
+        XCTAssertNil(passage(" An ordinary sentence.", 0.1))
+    }
+
+    /// Live text decodes one window at a time and becomes the transcript, so it must read the same.
+    func testWindowsCheckedOneByOneReadLikeTheWholeRecording() throws {
+        func text(_ samples: [Float]) -> Decode {
+            Decode(text: String(repeating: "はい", count: samples.count > 20 * 16_000 ? 12 : 300))
+        }
+        let samples = speech(0..<60)
+        let shared = LocalASRRecovery(repeats: .cutImpossible)
+        let whole = try AudioChunker.transcribe(samples, maxSeconds: 25) { try shared.decode($0, using: text) }
+        let windows = AudioChunker.split(samples, maxSeconds: 25)
+        let oneByOne = try windows.map { window in
+            try AudioChunker.transcribe(Array(window.samples), maxSeconds: 25) { try LocalASRRecovery(repeats: .cutImpossible).decode($0, using: text) }
+        }
+        XCTAssertGreaterThan(windows.count, 1)
+        XCTAssertGreaterThan(shared.repeatsCut, 0)
+        XCTAssertEqual(AudioChunker.join(oneByOne), whole)
+    }
+
+    func testCancellingWhileListeningAgainStopsBeforeTheNextDecode() async {
+        let decodes = Locked(0), samples = speech(0..<20)
+        let task = Task {
+            try await LocalASRRecovery().decodeAsync(samples, using: { _ in
+                decodes.withLock { $0 += 1 }
+                if decodes.withLock({ $0 }) == 2 { withUnsafeCurrentTask { $0?.cancel() } }
+                return Decode(text: String(repeating: "はい", count: 12))
+            })
+        }
+        do {
+            _ = try await task.value
+            XCTFail("A cancelled transcription returned text")
+        } catch { XCTAssertTrue(error is CancellationError) }
+        XCTAssertEqual(decodes.withLock { $0 }, 2)
+    }
+
+    /// Ten minutes in which every window repeats: listening again stops at half of the shared
+    /// limit, so a later window that stops early can still be recovered.
+    func testListeningAgainLeavesTimeForWindowsThatStopEarly() throws {
         let said = String(repeating: "はい", count: 12)
-        let heard = try hear(6, writing: said, isSpoken: false, recovery: recovery)
-        XCTAssertEqual(heard.text, said)
-        XCTAssertEqual(heard.decodes, 1)
+        for decodeSeconds in [0.5, 2.0, 7.0] {
+            var clock = 0.0
+            let recovery = LocalASRRecovery(now: { clock })
+            for _ in 0..<24 {
+                var decodes = 0
+                XCTAssertEqual(try recovery.decode(speech(0..<25), using: { _ in
+                    decodes += 1
+                    clock += decodeSeconds
+                    return Decode(text: decodes == 1 ? said : String(repeating: "はい", count: 6))
+                }), said, "Checked or not, a possible repeat stays")
+            }
+            XCTAssertGreaterThanOrEqual(recovery.spentSeconds, min(24, LocalASRRecovery.checkSeconds))
+            XCTAssertLessThan(recovery.spentSeconds, LocalASRRecovery.checkSeconds + decodeSeconds, "At most one decode past the limit")
+            // Then the last window stops early and still comes back whole.
+            let text = try recovery.decode(speech(0..<20), using: { part in
+                clock += 1
+                return self.words(part).count > 14 ? Decode(text: "cut", end: .truncated) : Decode(text: self.words(part).joined(separator: " "))
+            })
+            XCTAssertEqual(text, (0..<20).map { "w\($0)" }.joined(separator: " "))
+        }
     }
 
     /// The check stays with its own part: the window around it and the next one are untouched.

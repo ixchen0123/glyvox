@@ -26,6 +26,7 @@ final class AppleLiveTranscriptSession: LiveTranscriptSession, Sendable {
         var finalized = ""
         var volatile = ""
         var published = ""
+        var isCut = false
     }
     private let locale: String
     private let audio = SpeechPreviewAudioQueue(maximumSamples: Int(SpeechInputLimits.recordingSecondsRange.upperBound + 5) * 16_000)
@@ -166,7 +167,12 @@ final class AppleLiveTranscriptSession: LiveTranscriptSession, Sendable {
             let input = AsyncThrowingStream<AnalyzerInput, Error>(unfolding: { try await converter.nextInput(from: audio) })
             let collector = Task<Void, Error> {
                 for try await result in transcriber.results {
-                    self.publish(String(result.text.characters), isFinal: result.isFinal)
+                    let passage = String(result.text.characters)
+                    // The same check final transcription makes, passage by passage (AD-271).
+                    let cut = result.isFinal ? LocalASRRecovery.withoutImpossibleRepeat(
+                        passage, seconds: AppleSpeechTranscriber.seconds(of: result), engine: "apple-speech:\(self.locale)") : nil
+                    if cut != nil { self.state.withLock { $0.isCut = true } }
+                    self.publish(cut ?? passage, isFinal: result.isFinal)
                 }
             }
             defer { collector.cancel() }
@@ -181,8 +187,9 @@ final class AppleLiveTranscriptSession: LiveTranscriptSession, Sendable {
                 await analyzer.cancelAndFinishNow()
                 throw error
             }
-            let text = state.withLock { $0.finalized }.trimmingCharacters(in: .whitespacesAndNewlines)
-            return Transcript(text: text, language: supported.identifier, engine: "apple-speech:\(locale)", latencyMs: 0)
+            let (finalized, isCut) = state.withLock { ($0.finalized, $0.isCut) }
+            return Transcript(text: finalized.trimmingCharacters(in: .whitespacesAndNewlines), language: supported.identifier,
+                              engine: "apple-speech:\(locale)", latencyMs: 0, adjustments: isCut ? [.repetitionTrimmed] : [])
         } catch {
             if !Task.isCancelled, !(error is CancellationError) {
                 fail(String(localized: "Live preview stopped: \(error.localizedDescription) Start another recording to retry.", bundle: .module))
