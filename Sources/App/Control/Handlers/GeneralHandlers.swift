@@ -56,7 +56,7 @@ enum GeneralHandlers {
         }
         await ReadinessChecks.refresh(context.container)
         let readiness = ReadinessChecks(container: context.container)
-        let checks = readiness.all + readiness.retirements
+        let checks = readiness.all + readiness.retirements()
         return ControlResult(["ok": .bool(!checks.contains { $0.state == .problem }), "checks": .array(checks.map(\.json))])
     }
 

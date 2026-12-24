@@ -859,6 +859,34 @@
         }
       }
     },
+    "%@ may have been retired on %@. If so, dictation uses raw text without refinement. Choose another refinement model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que %1$@ se haya retirado el %2$@. En ese caso, el dictado usa el texto sin procesar, sin refinamiento. Elige otro modelo de refinamiento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ は %2$@に提供を終了した可能性があります。その場合、音声入力では整形していない元のテキストが使われます。別の整形モデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 可能已于 %2$@停用。停用后，听写会使用未经润色的原始文本。请选择其他润色模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 可能已於 %2$@停用。停用後，聽寫會使用未經潤稿的原始文字。請選擇其他潤稿模型。"
+          }
+        }
+      }
+    },
     "%@ may stop working on %@. Choose another model." : {
       "localizations" : {
         "es" : {
@@ -1089,6 +1117,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ 將於 %2$@停用。請選擇其他模型。"
+          }
+        }
+      }
+    },
+    "%@ stops working on %@. Dictation will then use raw text without refinement. Choose another refinement model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ dejará de funcionar el %2$@. A partir de entonces, el dictado usará el texto sin procesar, sin refinamiento. Elige otro modelo de refinamiento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ は %2$@に提供を終了します。それ以降、音声入力では整形していない元のテキストが使われます。別の整形モデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 将于 %2$@停用。之后听写会使用未经润色的原始文本。请选择其他润色模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 將於 %2$@停用。之後聽寫會使用未經潤稿的原始文字。請選擇其他潤稿模型。"
           }
         }
       }
@@ -4972,6 +5028,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "代理程式讀到的文字可能會送到它自己的 AI 服務"
+          }
+        }
+      }
+    },
+    "From %@, %@ answers instead. You don’t need to do anything." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A partir del %1$@ responde %2$@ en su lugar. No tienes que hacer nada."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@以降は代わりに %2$@ が使われます。操作は必要ありません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@起自动改用 %2$@，你无需操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@起自動改用 %2$@，你不必做任何事。"
           }
         }
       }
@@ -15386,6 +15470,34 @@
         }
       }
     },
+    "May have been retired on %@. If refinement fails, choose another model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que se haya retirado el %@. Si el refinamiento falla, elige otro modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に提供を終了した可能性があります。整形に失敗する場合は、別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能已于 %@停用。如果润色失败，请选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能已於 %@停用。如果潤稿失敗，請選擇其他模型。"
+          }
+        }
+      }
+    },
     "Model downloads will stop. What is already downloaded is kept, and you can continue later." : {
       "localizations" : {
         "es" : {
@@ -16504,6 +16616,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Soniox 可能還留著 Glyvox 無法讀取的逐字稿的音訊。Soniox 會在 %1$lld 天後刪除儲存的檔案。想提早刪除，請到 %2$@ 開啟你的專案。"
+          }
+        }
+      }
+    },
+    "Stops working on %@. Dictation will then use raw text." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejará de funcionar el %@. A partir de entonces, el dictado usará el texto sin procesar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に提供を終了します。それ以降、音声入力では元のテキストが使われます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将于 %@停用，之后听写会使用原始文本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將於 %@停用，之後聽寫會使用原始文字。"
           }
         }
       }

@@ -108,6 +108,52 @@ Documentation checked December 24, 2026:
 - [OpenAI reasoning](https://developers.openai.com/api/docs/guides/reasoning) and [pricing](https://developers.openai.com/api/docs/pricing)
 - [Gemini thinking](https://aistudio.google.com/docs/thinking?generate-content=true), [priority inference](https://aistudio.google.com/docs/priority-inference?generate-content=true) and [deprecations](https://aistudio.google.com/docs/deprecations)
 
+## Retiring models (AD-342)
+
+Checked December 24, 2026. `RefinementModelRetirement.all` is the only copy of these
+dates in the app; check them against their sources before each release.
+
+| Provider | Models | Day | Source |
+|---|---|---|---|
+| OpenAI | `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini` | January 14, 2027 | [Deprecations](https://developers.openai.com/api/docs/deprecations) |
+| OpenAI | `gpt-5.5-cyber-preview` | February 1, 2027 | same page |
+| OpenAI | `gpt-5.1`, `gpt-5.4-nano` | April 1, 2027 | same page |
+| OpenAI | `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `o3` | December 11, 2026 | same page |
+| OpenAI | `gpt-4.1-nano`, `gpt-4o-2024-05-13`, `gpt-4-turbo`, `gpt-4`, `gpt-4-1106-preview`, `gpt-3.5-turbo`, `o1`, `o3-mini`, `o4-mini` | October 23, 2026 | same page |
+| OpenAI | `gpt-5.4-cyber` | October 1, 2026 | same page |
+| OpenAI | `gpt-3.5-turbo-1106` | September 28, 2026 | same page |
+| Anthropic | `claude-opus-4-5` | January 22, 2027 | [Model deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations) |
+| Anthropic | `claude-sonnet-4-5` | November 30, 2026 | same page |
+| Gemini | `gemini-2.5-pro`, `gemini-2.5-flash` | December 1, 2026, answered by a newer model | [Deprecations](https://aistudio.google.com/docs/deprecations?generate-content=true) |
+| Gemini | `gemini-4-argon` | December 15, 2026, answered by a newer model | same page |
+| Gemini | `gemini-3.5-flash`, `gemini-3.7-flash` | October 8, 2026, answered by a newer model | [Release notes](https://aistudio.google.com/docs/changelog?generate-content=true) |
+
+Each row covers the dated IDs its source lists beside the alias. OpenAI retires a
+fine-tuned model with the model it was made from, so `ft:gpt-4o-mini-…` follows
+`gpt-4o-mini`. Days already past stay listed because a saved choice may still name the
+model.
+
+Home reminds anyone whose dictation refines with one of these, through the chosen
+profile or an app rule. With refinement off, or in a profile that skips it, Home says
+nothing. Models shows the day under the model, and `glyvox doctor` returns a
+`refinement-retirement` warning. None of this blocks dictation, counts as a setup
+problem, suggests a particular model or changes the choice. Models Google answers with
+a newer one appear only in Models and in `glyvox doctor`, as `ok`.
+
+Requests still go out after the day. When the reply then says the model is missing, the
+raw transcript is delivered as after any other failure, and the reason reads "… may have
+been retired. Choose another refinement model in Models." Before the day, the same reply
+says the provider does not offer the model.
+
+Not listed, because no page states a day:
+
+- Groq and Cerebras have announced nothing since Glyvox added them.
+- OpenRouter's model pages show none, and other hosts often keep a model after its maker
+  stops. Its model list has an `expiration_date` field that Glyvox does not read.
+- Google gives only the earliest day it might retire `gemini-3.1-flash-lite`.
+- Anthropic has not set the day for `claude-mythos-preview`.
+- Claude Code and Codex manage their own models.
+
 ## Cerebras and Groq
 
 Select either provider in Models → Refinement, save its API key, then choose

@@ -183,8 +183,24 @@ struct ReadinessChecks {
             : []
     }
 
-    /// Retiring models still work, so `doctor` warns about them and `ready` ignores them (AD-269).
-    var retirements: [Check] {
+    /// Retiring models still work, so `doctor` warns about them and `ready` ignores them (AD-269, AD-342).
+    func retirements(at now: Date = .now) -> [Check] { speechRetirements + refinementRetirement(at: now) }
+
+    private func refinementRetirement(at now: Date) -> [Check] {
+        guard let retirement = RefinementModelRetirement.inUse(profiles: container.profiles, settings: container.settings) else { return [] }
+        let model = retirement.title, date = retirement.date.formatted(.iso8601.year().month().day())
+        if let replacement = retirement.replacementTitle {
+            return [Check(id: "refinement-retirement", state: .ok,
+                          message: "The provider answers for \(model), used for refinement, with \(replacement) from \(date). Nothing needs to change.",
+                          next: nil)]
+        }
+        let message = retirement.hasPassed(at: now)
+            ? "\(model), used for refinement, may have been retired on \(date). If so, dictation uses the raw text."
+            : "\(model), used for refinement, is due to stop working on \(date). Dictation then uses the raw text."
+        return [Check(id: "refinement-retirement", state: .warning, message: message, next: RefinementRun.listModels(container.settings.llm))]
+    }
+
+    private var speechRetirements: [Check] {
         SpeechModelRetirementNotice.current(profiles: container.profiles, settings: container.settings).map { notice in
             let retirement = notice.retirement
             let users = switch notice.use {

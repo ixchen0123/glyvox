@@ -195,6 +195,8 @@ written to a temporary sibling and renamed; an existing file is refused unless
 - `doctor` lists a cloud speech model its provider is retiring as a
   `speech-retirement` warning. The model still works, so `ok` and `ready` do not
   change. When the provider replaces the model by itself, the same check has state `ok`.
+  `refinement-retirement` says the same of the refinement model, while the chosen
+  profile or an app rule refines.
 - `status` reports anything that could not be saved and `doctor --retry` tries
   again. `doctor` also names a profiles or vocabulary file that could not be read
   and was kept under another name. After Reset App every other command answers

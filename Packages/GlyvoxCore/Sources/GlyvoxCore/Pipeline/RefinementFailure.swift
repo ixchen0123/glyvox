@@ -16,6 +16,8 @@ enum RefinementFailure: Equatable, CaseIterable {
     case key
     /// The provider does not serve the chosen model, or none is chosen.
     case model
+    /// The provider was due to retire the chosen model by now (AD-342).
+    case retired
     /// Codex did not report its default model, so nothing was sent.
     case codexDefault
     /// It answered, but not with text that can stand for the speech.
@@ -31,6 +33,7 @@ enum RefinementFailure: Equatable, CaseIterable {
         case RefinerError.http(let status, _) where status == 401 || status == 403: self = .key
         case let error as RecordingPrerequisiteError where error.kind == .credential: self = .key
         case RefinerError.modelUnavailable, RefinerError.modelNotChosen: self = .model
+        case RefinerError.modelRetired: self = .retired
         case RefinerError.codexDefaultUnknown: self = .codexDefault
         case RefinerError.invalidResponse, RefinerError.incompleteOutput, RefinerError.emptyOutput: self = .unusable
         case let error as URLError:
@@ -54,6 +57,7 @@ enum RefinementFailure: Equatable, CaseIterable {
         case .limit: String(localized: "The refinement service reached its usage limit", bundle: .module)
         case .key: String(localized: "Check your refinement key or sign-in in Models", bundle: .module)
         case .model: String(localized: "Refinement model unavailable", bundle: .module)
+        case .retired: String(localized: "The refinement model may have been retired. Choose another in Models", bundle: .module)
         case .codexDefault: String(localized: "Can’t read Codex’s default model. Choose a model in Models", bundle: .module)
         case .unusable, .other: String(localized: "Refinement unavailable", bundle: .module)
         }

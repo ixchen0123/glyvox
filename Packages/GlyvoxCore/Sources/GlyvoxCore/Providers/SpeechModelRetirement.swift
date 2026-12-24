@@ -7,11 +7,10 @@ import Foundation
 /// `all` is the only place with these dates. Check them against `source` before
 /// each release. A retiring model stays in `SpeechModelInfo` while it works:
 /// removing it would only mark it as not in the list for whoever chose it (AD-289).
-public struct SpeechModelRetirement: Sendable, Equatable {
+public struct SpeechModelRetirement: ModelRetirement, Equatable {
     public let kind: ASRProviderKind
     public let model: String
     public let title: String
-    /// Midnight UTC of the day the model is due to stop working.
     public let date: Date
     /// The model's maker, when only it announced the date and the service in use did not.
     public let announcedByMaker: String?
@@ -20,7 +19,6 @@ public struct SpeechModelRetirement: Sendable, Equatable {
     /// nobody has to choose again, so only Models and `glyvox doctor` mention these.
     public let replacement: Replacement?
     public let source: URL
-    /// The day `source` was last read.
     public let checkedOn: Date
 
     public struct Replacement: Sendable, Equatable {
@@ -60,19 +58,12 @@ public struct SpeechModelRetirement: Sendable, Equatable {
         all.first { $0.kind == kind && $0.model == model }
     }
 
-    /// From the retirement day on.
-    public func hasPassed(at now: Date) -> Bool { now >= date }
-
     /// Whether a reply made by `used` is the announced switch, not another model answering.
     /// From the day on any successor counts: the replacement may have been replaced as well.
     func accepts(_ used: String, at now: Date) -> Bool {
         guard let replacement else { return false }
         return used == replacement.model || hasPassed(at: now)
     }
-
-    /// The provider's calendar day, the same in every time zone.
-    public func dateText(_ style: Date.FormatStyle.DateStyle, locale: Locale = .current) -> String { Self.text(date, style, locale) }
-    public func checkedText(_ style: Date.FormatStyle.DateStyle, locale: Locale = .current) -> String { Self.text(checkedOn, style, locale) }
 
     /// Whether a failed request says this model is gone. Only from the date on:
     /// earlier, a missing model usually means the key has no access to it.
@@ -84,16 +75,6 @@ public struct SpeechModelRetirement: Sendable, Equatable {
         case 400, 403, 422: return body.contains(model) || body.contains("model_not_found") || body.contains("invalid_model")
         default: return false
         }
-    }
-
-    static func text(_ date: Date, _ style: Date.FormatStyle.DateStyle, _ locale: Locale) -> String {
-        date.formatted(Date.FormatStyle(date: style, time: .omitted, locale: locale, timeZone: .gmt))
-    }
-
-    static func day(_ year: Int, _ month: Int, _ day: Int) -> Date {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        return calendar.date(from: DateComponents(year: year, month: month, day: day))!
     }
 }
 

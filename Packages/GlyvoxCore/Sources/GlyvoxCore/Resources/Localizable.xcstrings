@@ -744,6 +744,100 @@
         }
       }
     },
+    "%@ may have been retired. Choose another refinement model in Models." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ may have been retired. Choose another refinement model in Glyvox Settings → Refinement."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ may have been retired. Choose another refinement model in Models."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Es posible que %@ se haya retirado. Elige otro modelo de refinamiento en Ajustes de Glyvox → Refinamiento."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Es posible que %@ se haya retirado. Elige otro modelo de refinamiento en Modelos."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ は提供を終了した可能性があります。Glyvox の「設定」→「整形」で別の整形モデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ は提供を終了した可能性があります。「モデル」で別の整形モデルを選択してください。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ 可能已停用。请在 Glyvox 的“设置”→“润色”中选择其他润色模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ 可能已停用。请在“模型”中选择其他润色模型。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ 可能已停用。請在 Glyvox 的「設定」→「潤稿」選擇其他潤稿模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ 可能已停用。請在「模型」選擇其他潤稿模型。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%@ needs an explicit speech language. Choose a supported language on Models or select a model that detects the language automatically." : {
       "localizations" : {
         "en" : {
@@ -12584,6 +12678,34 @@
         }
       }
     },
+    "Selected text unchanged. The refinement model may have been retired. Choose another in Models." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto seleccionado no ha cambiado. Es posible que el modelo de refinamiento se haya retirado. Elige otro en Modelos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したテキストは変更していません。整形モデルは提供を終了した可能性があるため、「モデル」で別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中的文本没有修改，因为润色模型可能已停用。请在“模型”中选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選取的文字沒有修改，因為潤稿模型可能已停用。請在「模型」選擇其他模型。"
+          }
+        }
+      }
+    },
     "Selected text unchanged. The refinement service reached its usage limit." : {
       "localizations" : {
         "es" : {
@@ -15271,6 +15393,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "錄音或文件已無法使用。"
+          }
+        }
+      }
+    },
+    "The refinement model may have been retired. Choose another in Models" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que el modelo de refinamiento se haya retirado. Elige otro en Modelos"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整形モデルは提供を終了した可能性があります。「モデル」で別のモデルを選択してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "润色模型可能已停用，请在“模型”中选择其他模型"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "潤稿模型可能已停用，請在「模型」選擇其他模型"
           }
         }
       }

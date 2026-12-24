@@ -275,6 +275,7 @@ extension DictationPipeline {
         case .limit: String(localized: "Selected text unchanged. The refinement service reached its usage limit.", bundle: .module)
         case .key: String(localized: "Selected text unchanged. Check your refinement key or sign-in in Models.", bundle: .module)
         case .model: String(localized: "Selected text unchanged. Choose another refinement model in Models.", bundle: .module)
+        case .retired: String(localized: "Selected text unchanged. The refinement model may have been retired. Choose another in Models.", bundle: .module)
         case .codexDefault: String(localized: "Selected text unchanged. Can’t read Codex’s default model. Choose a model in Models.", bundle: .module)
         case .unusable: String(localized: "Selected text unchanged. The refined text wasn’t usable.", bundle: .module)
         case .other: String(localized: "Selected text unchanged. Refinement failed. See History for the reason.", bundle: .module)

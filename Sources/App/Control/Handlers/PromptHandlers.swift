@@ -190,7 +190,7 @@ enum RefinementRun {
     }
 
     /// Names the server where the provider alone would list another one's models.
-    private static func listModels(_ config: LLMConfig) -> String {
+    static func listModels(_ config: LLMConfig) -> String {
         let server = config.kind == .openAICompatible ? RefinementServer.all.first { $0.baseURL == config.baseURL }?.id : nil
         return "glyvox refinement models \(server ?? config.kind.rawValue)"
     }
@@ -217,6 +217,8 @@ enum RefinementRun {
         case RefinerError.modelUnavailable(let model):
             return ControlError(.setupRequired, "\(name) does not offer the model \(model). Choose another one.",
                                 next: listModels(config))
+        case RefinerError.modelRetired(let model):
+            return ControlError(.setupRequired, "\(model) may have been retired. Choose another one.", next: listModels(config))
         case RefinerError.timeout: return problem("\(name) did not answer in time.")
         case RefinerError.offline: return problem("This Mac is offline. Connect to the internet, then try again.")
         case RefinerError.incompleteOutput: return problem("\(name)'s answer was incomplete.")

@@ -11,6 +11,8 @@ public struct GeminiRefiner: Refiner {
     public let temperature: Double
     private let session: URLSession
     var compatibility = RefinerCompatibility.shared
+    /// Compared with the day a provider retires the model (`RefinementModelRetirement`).
+    var now: @Sendable () -> Date = { Date() }
     public let timeout: TimeInterval
     public let effort: ThinkingEffort
     /// Adds top-level `service_tier: "priority"` where the model takes it (`FastMode`).
@@ -86,7 +88,7 @@ public struct GeminiRefiner: Refiner {
                 if http.statusCode == 400 { (data, http) = try await send(makeRequest(full)) }
             }
             guard (200..<300).contains(http.statusCode) else {
-                throw RefinerError.refused(status: http.statusCode, body: String(decoding: data, as: UTF8.self), model: model)
+                throw RefinerError.refused(status: http.statusCode, body: String(decoding: data, as: UTF8.self), model: model, kind: .gemini, now: now())
             }
             struct Reply: Decodable {
                 struct Candidate: Decodable {

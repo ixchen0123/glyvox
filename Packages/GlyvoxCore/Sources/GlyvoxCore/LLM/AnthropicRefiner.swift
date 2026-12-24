@@ -14,6 +14,8 @@ public struct AnthropicRefiner: Refiner {
     public let fastMode: Bool
     private let session: URLSession
     var compatibility = RefinerCompatibility.shared
+    /// Compared with the day a provider retires the model (`RefinementModelRetirement`).
+    var now: @Sendable () -> Date = { Date() }
     public let timeout: TimeInterval
 
     public init(baseURL: URL, model: String, apiKey: String?, effort: ThinkingEffort = .off, timeout: TimeInterval = 20, fastMode: Bool = false, session: URLSession? = nil) {
@@ -93,7 +95,7 @@ public struct AnthropicRefiner: Refiner {
                 if http.statusCode == 400 { (data, http) = try await send(makeRequest(full)) }
             }
             guard (200..<300).contains(http.statusCode) else {
-                throw RefinerError.refused(status: http.statusCode, body: String(decoding: data, as: UTF8.self), model: model)
+                throw RefinerError.refused(status: http.statusCode, body: String(decoding: data, as: UTF8.self), model: model, kind: .anthropic, now: now())
             }
             struct Reply: Decodable {
                 struct Block: Decodable { let type: String; let text: String? }

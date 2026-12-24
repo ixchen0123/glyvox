@@ -16,6 +16,8 @@ public struct OpenAICompatibleRefiner: Refiner {
     public let fastMode: Bool
     private let session: URLSession
     var compatibility = RefinerCompatibility.shared
+    /// Compared with the day a provider retires the model (`RefinementModelRetirement`).
+    var now: @Sendable () -> Date = { Date() }
 
     public init(
         baseURL: URL,
@@ -92,7 +94,7 @@ public struct OpenAICompatibleRefiner: Refiner {
                 if http.statusCode == 400 { (data, http) = try await post(full) }
             }
             guard (200..<300).contains(http.statusCode) else {
-                throw RefinerError.refused(status: http.statusCode, body: String(decoding: data, as: UTF8.self), model: model)
+                throw RefinerError.refused(status: http.statusCode, body: String(decoding: data, as: UTF8.self), model: model, kind: provider, now: now())
             }
 
             struct Reply: Decodable {

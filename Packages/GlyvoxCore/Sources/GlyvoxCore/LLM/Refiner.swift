@@ -100,10 +100,17 @@ public enum RefinerError: Error, LocalizedError {
     case codexDefaultUnknown
     /// The provider answered that it does not serve this model.
     case modelUnavailable(String)
+    /// The same answer from the day the provider retires the model on (AD-342).
+    case modelRetired(String)
 
     /// A refused request: one whose model the provider does not serve gets its own case.
-    static func refused(status: Int, body: String, model: String) -> RefinerError {
-        MissingModelReply.matches(status: status, body: body, model: model) ? .modelUnavailable(model) : .http(status: status, body: body)
+    /// `kind` is the cloud provider whose retirements can explain it.
+    static func refused(status: Int, body: String, model: String, kind: LLMProviderKind? = nil, now: Date = Date()) -> RefinerError {
+        if let retirement = kind.flatMap({ RefinementModelRetirement.of($0, model: model) }),
+           retirement.explains(status: status, body: body, model: model, at: now) {
+            return .modelRetired(retirement.title)
+        }
+        return MissingModelReply.matches(status: status, body: body, model: model) ? .modelUnavailable(model) : .http(status: status, body: body)
     }
 
     public var errorDescription: String? {
@@ -121,6 +128,8 @@ public enum RefinerError: Error, LocalizedError {
         case .codexDefaultUnknown: return String(localized: "Can’t read Codex’s default model. Choose a model in Models.", bundle: .module)
         case .modelUnavailable(let model):
             return String(localized: "The provider doesn’t offer the model \(model). Choose another refinement model in Models.", bundle: .module)
+        case .modelRetired(let model):
+            return String(localized: "\(model) may have been retired. Choose another refinement model in Models.", bundle: .module)
         }
     }
 

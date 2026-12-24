@@ -3,8 +3,8 @@ import GlyvoxControl
 import GlyvoxCore
 import XCTest
 
-/// AD-269: what Home, Models and `glyvox doctor` say about a cloud speech model
-/// its provider retires. Dates are compared with an injected time.
+/// AD-269, AD-342: what Home, Models and `glyvox doctor` say about a cloud speech or
+/// refinement model its provider retires. Dates are compared with an injected time.
 @MainActor
 final class ModelRetirementTests: ControlTestCase {
     private func retirement(_ kind: ASRProviderKind, _ model: String) throws -> SpeechModelRetirement {
@@ -82,5 +82,67 @@ final class ModelRetirementTests: ControlTestCase {
         XCTAssertEqual(replaced.first?["state"], "ok")
         XCTAssertNil(replaced.first?["next"]?.stringValue)
         XCTAssertTrue(replaced.first?["message"]?.stringValue?.contains("AssemblyAI-STT-3.7 on 2027-03-01") == true)
+    }
+
+    /// The model, the day and what becomes of a dictation afterwards.
+    func testRefinementMessagesSayThatDictationGoesOnWithRawText() throws {
+        let opus = try XCTUnwrap(RefinementModelRetirement.of(.anthropic, model: "claude-opus-4-5"))
+        let date = opus.dateText(.long), before = opus.date.addingTimeInterval(-1)
+        XCTAssertEqual(opus.message(at: before),
+                       "Claude Opus 4.5 stops working on \(date). Dictation will then use raw text without refinement. Choose another refinement model.")
+        XCTAssertEqual(opus.detail(at: before), "Stops working on \(date). Dictation will then use raw text.")
+        for now in [opus.date, opus.date.addingTimeInterval(90 * 86_400)] {
+            XCTAssertEqual(opus.message(at: now),
+                           "Claude Opus 4.5 may have been retired on \(date). If so, dictation uses raw text without refinement. Choose another refinement model.")
+            XCTAssertEqual(opus.detail(at: now), "May have been retired on \(date). If refinement fails, choose another model.")
+        }
+        let gemini = try XCTUnwrap(RefinementModelRetirement.of(.gemini, model: "gemini-2.5-pro"))
+        for now in [gemini.date.addingTimeInterval(-1), gemini.date] {
+            XCTAssertEqual(gemini.detail(at: now),
+                           "From \(gemini.dateText(.long)), Gemini 3.8 Flash answers instead. You don’t need to do anything.")
+        }
+    }
+
+    func testARetiringRefinementModelWarnsWithoutCountingAsASetupProblem() async throws {
+        container.settings.llm.select(.openAI)
+        container.settings.llm.model = "gpt-6-luna"
+        let issues = container.readiness.issueCount
+        let ready = try await data("status")["ready"], ok = try await data("doctor")["ok"]
+        func checks(at now: Date) -> [ReadinessChecks.Check] {
+            ReadinessChecks(container: container).retirements(at: now).filter { $0.id == "refinement-retirement" }
+        }
+        let mini = try XCTUnwrap(RefinementModelRetirement.of(.openAI, model: "gpt-4.1-mini"))
+        XCTAssertTrue(checks(at: mini.date).isEmpty)
+
+        container.settings.llm.model = "gpt-4.1-mini"
+        XCTAssertEqual(container.readiness.issueCount, issues)
+        let readyNow = try await data("status")["ready"], doctor = try await data("doctor")
+        XCTAssertEqual(readyNow, ready)
+        XCTAssertEqual(doctor["ok"], ok)
+        let listed = (doctor["checks"]?.arrayValue ?? []).compactMap(\.objectValue).filter { $0["id"] == "refinement-retirement" }
+        XCTAssertEqual(listed.count, 1)
+        for (now, words) in [(mini.date.addingTimeInterval(-1), "is due to stop working on 2027-01-14"), (mini.date, "may have been retired on 2027-01-14")] {
+            let found = try XCTUnwrap(checks(at: now).first)
+            XCTAssertEqual(found.state, .warning)
+            XCTAssertEqual(found.next, "glyvox refinement models openAI")
+            XCTAssertTrue(found.message.contains("GPT-4.1 Mini") && found.message.contains(words) && found.message.contains("raw text"), found.message)
+        }
+
+        // Nothing is refined, so there is nothing to choose.
+        container.profiles.setActive(RefinementProfile.verbatimID)
+        XCTAssertTrue(checks(at: mini.date).isEmpty)
+        container.profiles.setActive(RefinementProfile.cleanID)
+        let kept = container.settings.llm.model
+        container.settings.llm.select(.none)
+        XCTAssertTrue(checks(at: mini.date).isEmpty)
+        XCTAssertEqual(kept, "gpt-4.1-mini", "Glyvox never replaces the choice")
+
+        // Google answers with another model by itself: worth knowing, nothing to act on.
+        container.settings.llm.select(.gemini)
+        container.settings.llm.model = "gemini-2.5-flash"
+        let answered = try XCTUnwrap(checks(at: mini.date).first)
+        XCTAssertEqual(answered.state, .ok)
+        XCTAssertNil(answered.next)
+        XCTAssertTrue(answered.message.contains("Gemini 3.5 Flash Lite from 2026-12-01"), answered.message)
     }
 }

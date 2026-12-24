@@ -26,7 +26,27 @@ extension SpeechModelRetirementNotice {
     }
 }
 
-/// Home's reminder that a speech model in use is being retired (AD-269). The model
+extension RefinementModelRetirement {
+    /// Home's sentence: the model, the day and what dictation does from then on.
+    func message(at now: Date) -> String {
+        let date = dateText(.long)
+        return hasPassed(at: now)
+            ? String(localized: "\(title) may have been retired on \(date). If so, dictation uses raw text without refinement. Choose another refinement model.")
+            : String(localized: "\(title) stops working on \(date). Dictation will then use raw text without refinement. Choose another refinement model.")
+    }
+
+    /// Below the model chosen in Models, which already names it.
+    func detail(at now: Date) -> String {
+        let date = dateText(.long)
+        // Reads right before and after the day.
+        if let replacementTitle { return String(localized: "From \(date), \(replacementTitle) answers instead. You don’t need to do anything.") }
+        return hasPassed(at: now)
+            ? String(localized: "May have been retired on \(date). If refinement fails, choose another model.")
+            : String(localized: "Stops working on \(date). Dictation will then use raw text.")
+    }
+}
+
+/// Home's reminder that a model in use is being retired (AD-269, AD-342). The model
 /// still works, so it is not a setup step and never holds dictation back.
 struct ModelRetirementNotices: View {
     @Environment(AppContainer.self) private var container
@@ -44,6 +64,14 @@ struct ModelRetirementNotices: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("home.model-retirement")
+        }
+        if let refinement = RefinementModelRetirement.inUse(profiles: container.profiles, settings: container.settings),
+           refinement.replacement == nil {
+            InlineNotice(refinement.message(at: .now)) {
+                Button("Open Models") { container.navigation.page = .models }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("home.refinement-retirement")
         }
     }
 }

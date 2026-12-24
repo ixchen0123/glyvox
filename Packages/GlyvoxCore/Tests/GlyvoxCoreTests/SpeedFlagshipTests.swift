@@ -1304,6 +1304,7 @@ final class SpeedPipelineTests: XCTestCase {
         ("server error", ScriptedEditRefiner(failure: RefinerError.http(status: 500, body: "internal-detail")), .other),
         ("offline", ScriptedEditRefiner(failure: URLError(.notConnectedToInternet)), .offline),
         ("missing model", ScriptedEditRefiner(failure: RefinerError.modelUnavailable("retired")), .model),
+        ("retired model", ScriptedEditRefiner(failure: RefinerError.modelRetired("GPT-4o")), .retired),
         ("no Codex default", ScriptedEditRefiner(failure: RefinerError.codexDefaultUnknown), .codexDefault),
         ("rejected", ScriptedEditRefiner(answer: "<think>The user wants a formal tone."), .unusable),
     ]
