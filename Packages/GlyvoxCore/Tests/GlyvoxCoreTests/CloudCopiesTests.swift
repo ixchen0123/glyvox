@@ -2,7 +2,7 @@ import XCTest
 @testable import GlyvoxCore
 
 /// AD-324: a copy of a dictation that a provider still has is deleted later when the first try
-/// fails. Time, keys and providers are injected; nothing here waits, asks or connects.
+/// fails. AD-325: its text never waits for that. Time, keys and providers are injected.
 final class CloudCopiesTests: XCTestCase {
     private static let fileID = "11111111-1111-4111-8111-111111111111"
     private static let jobID = "22222222-2222-4222-8222-222222222222"
@@ -29,8 +29,10 @@ final class CloudCopiesTests: XCTestCase {
             let session = Self.session(provider, deletions: deletions, onPoll: {
                 listedWhileRunning.withLock { $0 = (try? String(contentsOf: file, encoding: .utf8)) ?? "" }
             }) { refuses.value ? 409 : 200 }
-            let text = try await Self.dictate(provider, session: session, copies: list(session, time))
+            let copies = list(session, time)
+            let text = try await Self.engine(provider, session, copies).transcribe(samples: Self.samples, hints: Self.hints).text
             XCTAssertEqual(text, "Hello", "\(provider): a refused deletion must not cost the text")
+            await copies.worker?.value
             let expected = Self.paths(provider)
             XCTAssertEqual(deletions.value, expected, "\(provider)")
 
@@ -63,12 +65,139 @@ final class CloudCopiesTests: XCTestCase {
                 let deletions = Locked<[String]>([])
                 let session = Self.session(provider, deletions: deletions) { status }
                 let copies = list(session, Time())
-                _ = try await Self.dictate(provider, session: session, copies: copies)
+                _ = try await Self.engine(provider, session, copies).transcribe(samples: Self.samples, hints: Self.hints)
+                await copies.worker?.value
                 await copies.deleteNow()
                 XCTAssertEqual(deletions.value, Self.paths(provider), "\(provider) \(status)")
                 XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "\(provider) \(status)")
                 session.invalidateAndCancel()
             }
+        }
+    }
+
+    // MARK: - In the background (AD-325)
+
+    /// No deletion is answered here, so waiting for one takes two seconds for each copy.
+    func testTextAndTheNextDictationNeverWaitForADeletion() async throws {
+        for provider in Self.providers {
+            let deletions = Locked<[String]>([]), isDone = Locked(false), polled = expectation(description: "\(provider) runs")
+            polled.assertForOverFulfill = false
+            let session = Self.session(provider, deletions: deletions, onPoll: { polled.fulfill() }, isDone: { isDone.value }) { nil }
+            let copies = list(session, Time())
+            let factory = EngineFactory(status: await EngineStatus(), credentialReader: { _ in nil }, transcriberBuilder: { _ in
+                Self.engine(provider, session, copies)
+            })
+            var config = ASRConfig(kind: provider)
+            config.model = "fixture"
+            let chosen = config
+
+            // Cancelled while the provider still works on it. The next dictation needs the same lease.
+            let first = Task { try await factory.transcribe(Self.samples, hints: Self.hints, config: chosen) }
+            await fulfillment(of: [polled], timeout: 10)
+            first.cancel()
+            isDone.withLock { $0 = true }
+            let second = try await factory.transcribe(Self.samples, hints: Self.hints, config: chosen)
+            XCTAssertEqual(second.text, "Hello", "\(provider)")
+            // Includes the wait for the lease, as History and Home show it.
+            XCTAssertLessThan(second.latencyMs, 1_900, "\(provider)")
+            do { _ = try await first.value; XCTFail("\(provider): not cancelled") } catch {}
+
+            // Still tried at once, and still listed until the provider answers.
+            try await until("\(provider) is asked") { CopiesURLProtocol.unanswered > 0 }
+            XCTAssertTrue(FileManager.default.fileExists(atPath: file.path), "\(provider)")
+            try await answerUntilEmpty()
+            session.invalidateAndCancel()
+        }
+    }
+
+    func testAFailedTranscriptionDoesNotWaitEither() async throws {
+        for provider in Self.providers {
+            let deletions = Locked<[String]>([])
+            let session = Self.session(provider, deletions: deletions, fails: true) { nil }
+            let copies = list(session, Time()), started = ContinuousClock.now
+            do {
+                _ = try await Self.engine(provider, session, copies).transcribe(samples: Self.samples, hints: Self.hints)
+                XCTFail("\(provider): the failure was suppressed")
+            } catch {}
+            XCTAssertLessThan(started.duration(to: .now), .seconds(1.9), "\(provider)")
+            try await answerUntilEmpty()
+            session.invalidateAndCancel()
+        }
+    }
+
+    /// After a crash nobody would know the ID, so these delete before the text is returned.
+    func testWithoutAListOnDiskTheDeletionComesFirst() async throws {
+        let folder = directory.appendingPathComponent("missing/cloud-copies.json")
+        for provider in Self.providers {
+            let deletions = Locked<[String]>([])
+            let session = Self.session(provider, deletions: deletions) { 200 }
+            let closed = list(session, Time())
+            _ = await closed.finishForReset()
+            let unsaved = CloudCopies(file: folder, credentialReader: { _ in "fixture-key" }, session: session, clock: Time().still)
+            let notOwner = CloudCopies(file: nil, credentialReader: { _ in "fixture-key" }, session: session, clock: Time().still)
+            for copies in [nil, notOwner, unsaved, closed] {
+                deletions.withLock { $0 = [] }
+                _ = try await Self.engine(provider, session, copies).transcribe(samples: Self.samples, hints: Self.hints)
+                XCTAssertEqual(deletions.value, Self.paths(provider), "\(provider)")
+            }
+            session.invalidateAndCancel()
+        }
+    }
+
+    func testQuittingDuringADeletionLeavesItToTheNextLaunch() async throws {
+        let time = Time(), copy = CloudCopy(.sonioxFile, Self.fileID), requests = Locked(0)
+        let first = list(Self.session { _ in nil }, time)
+        await first.add(copy)
+        let isTaken = await first.release([copy])
+        XCTAssertTrue(isTaken)
+        try await until("asked") { CopiesURLProtocol.unanswered == 1 }
+
+        // The process ends here; its request is never answered.
+        let relaunched = list(Self.session { _ in requests.withLock { $0 += 1 }; return 404 }, time)
+        await relaunched.start()
+        await relaunched.runDue()
+        XCTAssertEqual(requests.value, 1, "Due at once, not after a delay")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    func testManyDictationsShareOneDeletionAtATime() async throws {
+        let copies = list(Self.session { _ in nil }, Time())
+        CopiesURLProtocol.resetPeak()
+        for _ in 0..<30 {
+            let copy = CloudCopy(.assemblyAIJob, UUID().uuidString)
+            await copies.add(copy)
+            let isTaken = await copies.release([copy])
+            XCTAssertTrue(isTaken)
+        }
+        try await until("asked") { CopiesURLProtocol.unanswered == 1 }
+        try await answerUntilEmpty()
+        XCTAssertEqual(CopiesURLProtocol.peak, 1)
+    }
+
+    /// The keys go right after, so Reset cannot leave a copy to a deletion still under way.
+    func testResetDeletesWhatADictationOrADeletionStillHolds() async throws {
+        for status in [200, 409] {
+            let time = Time(), asked = Locked<[String: Int]>([:])
+            let background = CloudCopy(.sonioxFile, Self.fileID), cancelled = CloudCopy(.speechmaticsJob, "fixture-job")
+            let copies = list(Self.session { request in
+                let count = asked.withLock { $0[request.url!.path, default: 0] += 1; return $0[request.url!.path]! }
+                // The background deletion gets no answer; the one Reset sends does.
+                return request.url!.host!.contains("soniox") && count == 1 ? nil : status
+            }, time)
+            await copies.add(cancelled)
+            await copies.add(background)
+            let isTaken = await copies.release([background])
+            XCTAssertTrue(isTaken)
+            try await until("asked") { CopiesURLProtocol.unanswered == 1 }
+            let left = await copies.finishForReset()
+            XCTAssertEqual(asked.value, ["/v1/files/\(Self.fileID)": 2, "/v2/jobs/fixture-job": 1])
+            XCTAssertEqual(left.map { $0.contains("Soniox") }, status == 200 ? [] : [true, false])
+
+            // The late answer writes nothing into the emptied folder.
+            try? FileManager.default.removeItem(at: file)
+            CopiesURLProtocol.answer(500)
+            await copies.worker?.value
+            XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
         }
     }
 
@@ -293,7 +422,23 @@ final class CloudCopiesTests: XCTestCase {
         CloudCopies(file: file, credentialReader: { _ in "fixture-key" }, session: session, clock: time.still)
     }
 
-    private static func session(_ answer: @escaping @Sendable (URLRequest) throws -> Int) -> URLSession {
+    private func until(_ what: String, _ isTrue: () -> Bool) async throws {
+        let end = ContinuousClock.now + .seconds(20)
+        while !isTrue() {
+            guard ContinuousClock.now < end else { XCTFail("Never: \(what)"); throw TranscriberError.timedOut }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+    }
+
+    private func answerUntilEmpty() async throws {
+        try await until("the list is empty") {
+            CopiesURLProtocol.answer(200)
+            return !FileManager.default.fileExists(atPath: file.path)
+        }
+    }
+
+    /// Nil leaves a request unanswered until `CopiesURLProtocol.answer`.
+    private static func session(_ answer: @escaping @Sendable (URLRequest) throws -> Int?) -> URLSession {
         CopiesURLProtocol.handler = { (try answer($0), [:], "{}") }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [CopiesURLProtocol.self]
@@ -302,12 +447,18 @@ final class CloudCopiesTests: XCTestCase {
 
     /// A provider that transcribes "Hello" and answers deletions with `status`.
     private static func session(_ provider: ASRProviderKind, deletions: Locked<[String]>, onPoll: @escaping @Sendable () -> Void = {},
-                                status: @escaping @Sendable () -> Int) -> URLSession {
+                                isDone: @escaping @Sendable () -> Bool = { true }, fails: Bool = false,
+                                status: @escaping @Sendable () -> Int?) -> URLSession {
         let session = session { _ in 200 }
         CopiesURLProtocol.handler = { request in
             let path = request.url!.path
             if request.httpMethod == "DELETE" { deletions.withLock { $0.append(path) }; return (status(), [:], "{}") }
-            if request.httpMethod == "GET" { onPoll() }
+            if request.httpMethod == "GET" || path == "/v1beta/interactions" {
+                onPoll()
+                if fails { return (400, [:], "{}") }
+            }
+            let isDone = isDone()
+            if !isDone, path == "/v1beta/interactions" { return (nil, [:], "") }
             let body = switch path {
             case "/v2/upload": #"{"upload_url":"https://cdn.assemblyai.com/upload/fixture"}"#
             case "/v1/files": #"{"id":"\#(fileID)"}"#
@@ -317,8 +468,8 @@ final class CloudCopiesTests: XCTestCase {
             case "/v1beta/interactions": #"{"status":"completed","steps":[{"type":"model_output","content":[{"type":"text","text":"Hello"}]}]}"#
             case _ where path.hasSuffix("/transcript") && request.httpMethod == "GET":
                 provider == .speechmatics ? "Hello" : #"{"text":"Hello"}"#
-            case _ where provider == .speechmatics: request.httpMethod == "POST" ? #"{"id":"fixture-job"}"# : #"{"job":{"id":"fixture-job","status":"done"}}"#
-            default: #"{"id":"\#(jobID)","status":"\#(request.httpMethod == "POST" ? "queued" : "completed")","text":"Hello"}"#
+            case _ where provider == .speechmatics: request.httpMethod == "POST" ? #"{"id":"fixture-job"}"# : #"{"job":{"id":"fixture-job","status":"\#(isDone ? "done" : "running")"}}"#
+            default: #"{"id":"\#(jobID)","status":"\#(request.httpMethod == "POST" || !isDone ? "queued" : "completed")","text":"Hello"}"#
             }
             return (200, ["X-Goog-Upload-URL": "https://generativelanguage.googleapis.com/upload/v1beta/files?upload_id=fixture"], body)
         }
@@ -334,14 +485,16 @@ final class CloudCopiesTests: XCTestCase {
         }
     }
 
-    private static func dictate(_ provider: ASRProviderKind, session: URLSession, copies: CloudCopies) async throws -> String {
-        let engine: any Transcriber = switch provider {
+    private static let samples: [Float] = [0, 0.2, -0.2]
+    private static let hints = TranscriptionHints(language: "en", vocabulary: ["Glossary"])
+
+    private static func engine(_ provider: ASRProviderKind, _ session: URLSession, _ copies: CloudCopies?) -> any Transcriber {
+        switch provider {
         case .soniox: SonioxTranscriber(apiKey: "fixture-key", session: session, pollInterval: 0.01, copies: copies)
         case .assemblyAI: AssemblyAITranscriber(apiKey: "fixture-key", session: session, pollInterval: 0.01, copies: copies)
         case .speechmatics: SpeechmaticsTranscriber(apiKey: "fixture-key", session: session, pollInterval: 0.01, copies: copies)
         default: GeminiTranscriber(apiKey: "fixture-key", session: session, pollInterval: 0.01, copies: copies)
         }
-        return try await engine.transcribe(samples: [0, 0.2, -0.2], hints: TranscriptionHints(language: "en", vocabulary: ["Glossary"])).text
     }
 
     private final class Time: Sendable {
@@ -357,23 +510,51 @@ final class CloudCopiesTests: XCTestCase {
 }
 
 private final class CopiesURLProtocol: URLProtocol {
-    typealias Handler = @Sendable (URLRequest) throws -> (Int, [String: String], String)
-    private static let callback = Locked<Handler?>(nil)
-    static var handler: Handler? {
-        get { callback.value }
-        set { callback.value = newValue }
+    typealias Handler = @Sendable (URLRequest) throws -> (Int?, [String: String], String)
+    private struct State: Sendable {
+        var handler: Handler?
+        var waiting: [ObjectIdentifier: Waiting] = [:]
+        var peak = 0
     }
+    /// URLSession lets a protocol object answer from any thread; the test answers it once.
+    private struct Waiting: @unchecked Sendable { let request: CopiesURLProtocol }
+    private static let state = Locked(State())
+    static var handler: Handler? {
+        get { state.withLock { $0.handler } }
+        set { state.withLock { $0.handler = newValue; $0.waiting = [:] } }
+    }
+    static var unanswered: Int { state.withLock { $0.waiting.count } }
+    /// The most requests that had no answer at the same time.
+    static var peak: Int { state.withLock { $0.peak } }
+    static func resetPeak() { state.withLock { $0.peak = 0 } }
+    static func answer(_ status: Int) {
+        let waiting = state.withLock { state in
+            defer { state.waiting = [:] }
+            return state.waiting
+        }
+        for item in waiting.values { item.request.reply(status, [:], "{}") }
+    }
+
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
         do {
             guard let handler = Self.handler else { throw URLError(.resourceUnavailable) }
             let (status, headers, body) = try handler(request)
-            client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: headers)!,
-                                cacheStoragePolicy: .notAllowed)
-            client?.urlProtocol(self, didLoad: Data(body.utf8))
-            client?.urlProtocolDidFinishLoading(self)
+            if let status { return reply(status, headers, body) }
+            let item = Waiting(request: self), id = ObjectIdentifier(self)
+            Self.state.withLock { $0.waiting[id] = item; $0.peak = max($0.peak, $0.waiting.count) }
         } catch { client?.urlProtocol(self, didFailWithError: error) }
     }
-    override func stopLoading() {}
+    override func stopLoading() {
+        let id = ObjectIdentifier(self)
+        Self.state.withLock { $0.waiting[id] = nil }
+    }
+
+    private func reply(_ status: Int, _ headers: [String: String], _ body: String) {
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: headers)!,
+                            cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
 }
