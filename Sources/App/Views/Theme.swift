@@ -354,7 +354,7 @@ struct SettingsNumberStepper: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            TextField(quiet: .verbatim(title), text: Binding(get: { draft.text }, set: { draft.type($0) }))
+            TextField(title, text: Binding(get: { draft.text }, set: { draft.type($0) }))
                 .multilineTextAlignment(.trailing)
                 .focused($isEditing)
                 .softField(focused: isEditing)
@@ -904,7 +904,7 @@ struct SearchField: View {
     var placeholder: LocalizedStringResource = "Search"
     var body: some View {
         SearchFieldFrame(width: 220, focused: focused) {
-            TextField(quiet: placeholder, text: $text).textFieldStyle(.plain).appFont(.body)
+            TextField(String(localized: placeholder), text: $text).textFieldStyle(.plain).appFont(.body)
                 .focused($focused)
                 .accessibilityLabel(Text(placeholder))
         }

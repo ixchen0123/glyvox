@@ -28,12 +28,12 @@ struct VocabularyPage: View {
             Card {
                 VStack(alignment: .leading, spacing: Theme.sectionTitleSpacing) {
                     HStack(spacing: 10) {
-                        TextField(quiet: "Word or misheard phrase", text: $drafts.word)
+                        TextField("Word or misheard phrase", text: $drafts.word)
                             .accessibilityLabel("Word or misheard phrase")
                             .focused($focusWord)
                             .softField(focused: focusWord)
                             .onSubmit(add)
-                        TextField(quiet: "Replace with…", text: $drafts.replacement)
+                        TextField("Replace with…", text: $drafts.replacement)
                             .accessibilityLabel("Replace with")
                             .softField()
                             .fieldWidth(220, yielding: 44)

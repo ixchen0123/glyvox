@@ -229,7 +229,7 @@ struct ProfileOutputSettings: View {
                                detail: FileAppendDelivery.unavailableReason(template: output?.filePath ?? "")
                                 ?? String(localized: "Each dictation is added as a new line. {date}, {time} and {app} are filled in.")) {
                         HStack(spacing: 8) {
-                            TextField(quiet: "File path", text: Binding(
+                            TextField("File path", text: Binding(
                                 get: { output?.filePath ?? "" },
                                 set: { output = ProfileOutput(kind: .file, filePath: $0) }
                             ))

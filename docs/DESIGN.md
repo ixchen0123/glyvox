@@ -801,8 +801,8 @@ saved refinement and output settings.
 
 ### Text fields and sheets
 
-An empty field's prompt is in the secondary color: create fields with
-`TextField(quiet:text:)` or `SecureField(quiet:text:)`.
+macOS already draws an empty field's prompt in the secondary color. Bitmap renders draw
+the text of a field twice, so prompts and typed text look darker there than on screen.
 
 Pointer clicks clear stale control focus before the new target handles the click.
 Clicks inside the active text editor preserve its selection and composition.

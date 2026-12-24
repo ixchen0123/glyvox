@@ -163,7 +163,7 @@ struct ProfileEditor: View {
     }
 
     @ViewBuilder private func nameEditor(_ draft: EditingDrafts.Name) -> some View {
-        TextField(quiet: "Profile name", text: Binding(get: { draft.text }, set: { drafts.typeName($0) }))
+        TextField("Profile name", text: Binding(get: { draft.text }, set: { drafts.typeName($0) }))
             .appFont(.statistic, weight: .semibold)
             .focused($nameFocused)
             .softField(focused: nameFocused)

@@ -20,7 +20,7 @@ struct ModelField: View {
         SettingRow(title: title, detail: status.isEmpty ? nil : status) {
             HStack(spacing: 6) {
                 if models.isEmpty {
-                    TextField(quiet: "Model ID", text: $model).softField().fieldWidth()
+                    TextField("Model ID", text: $model).softField().fieldWidth()
                         .accessibilityLabel(Text(title))
                 } else {
                     SoftPicker(title, selection: $model, width: Theme.fieldWidth) {

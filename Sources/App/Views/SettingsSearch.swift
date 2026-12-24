@@ -197,7 +197,7 @@ struct SettingsSearchField: View {
 
     var body: some View {
         SearchFieldFrame(width: 270, focused: focused) {
-            TextField(quiet: "Search settings", text: $search.query)
+            TextField("Search settings", text: $search.query)
                 .textFieldStyle(.plain)
                 .appFont(.body)
                 .focused($focused)
