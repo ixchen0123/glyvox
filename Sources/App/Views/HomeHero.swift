@@ -114,6 +114,9 @@ struct HomeHero: View {
 
     private var stats: HistoryStore.Stats { overview.stats }
 
+    /// The metric row with its labels and the estimate's note.
+    private static let metricsHeight: CGFloat = 60
+
     /// Same height as the metric row, so the hero keeps its shape after the first dictation.
     private var firstRunHeadline: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -127,7 +130,7 @@ struct HomeHero: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
         }
-        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: Self.metricsHeight, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("home.first-run")
@@ -146,7 +149,7 @@ struct HomeHero: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
         }
-        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: Self.metricsHeight, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("home.history-unavailable")
