@@ -2,16 +2,21 @@ import Foundation
 
 /// Fast mode (AD-168): the same model on the provider's faster, pricier tier. Each
 /// provider names it differently; requests and Settings both read this table, so
-/// the switch is offered exactly where a request carries the field.
+/// the switch is offered exactly where a request carries the field. The models are the
+/// ones each provider lists (checked 2026-12-24), never a guess from a version number:
+/// a newer model joins once its provider lists it.
 ///
-/// - Anthropic: top-level `speed: "fast"` on Claude Opus 5.5 and Fable/Mythos 5.2
-///   (Opus 5 needs a beta header and granted access; other models reject it).
-/// - OpenAI: `service_tier: "priority"` (the tier OpenAI now calls Fast) on GPT-4o,
-///   GPT-4.1 and GPT-5 or later, except nano and pro; o-series and fine-tunes have none.
+/// - Anthropic: top-level `speed: "fast"` on Claude Opus 5.5 and Fable/Mythos 5.2.
+///   Opus 5.6 has it only on Google Cloud, Opus 5 needs a beta header and granted
+///   access, and other models reject it
+///   (platform.claude.com/docs/en/build-with-claude/fast-mode, Availability).
+/// - OpenAI: `service_tier: "priority"`, the same as `fast`, on the models with a Fast
+///   price (developers.openai.com/api/docs/pricing). Fine-tuned models have none.
 /// - OpenRouter: `service_tier: "priority"` on every model: it routes to a fast
 ///   endpoint when the model has one and otherwise serves, and bills, a standard one.
-/// - Gemini: top-level `service_tier: "priority"` from Gemini 3 and on 2.5 Flash-Lite,
-///   for paid Tier 2 and 3 projects.
+/// - Gemini: top-level `service_tier: "priority"` on the models the priority guide for
+///   generateContent lists, for paid Tier 2 and 3 projects
+///   (aistudio.google.com/docs/priority-inference?generate-content=true).
 /// - Claude Code and Codex: the installed CLI's own catalogue says which models take
 ///   it (`CLIModelInfo.supportsFastMode`).
 /// - Groq (enterprise only), Cerebras (private preview), local servers and Apple
@@ -52,40 +57,48 @@ public enum FastMode {
         try RefinerCompatibility.Key(endpoint: endpoint, wire: wire + "+fast", model: model, options: [:], apiKey: apiKey)
     }
 
+    /// Family, major and minor version.
+    private static let anthropicModels: Set<String> = ["opus-5-5", "fable-5-2", "mythos-5-2"]
+
     static func anthropicSupports(_ model: String) -> Bool {
         let tokens = model.lowercased().split(whereSeparator: { $0 == "-" || $0 == "." || $0 == "@" || $0 == ":" }).map(String.init)
         guard let family = tokens.first(where: ["opus", "fable", "mythos"].contains) else { return false }
         let numbers = tokens.compactMap { $0.count <= 2 ? Int($0) : nil }
         guard let major = numbers.first else { return false }
-        let version = Double(major) + Double(numbers.dropFirst().first ?? 0) / 10
-        return version >= (family == "opus" ? 5.5 : 5.2)
+        return anthropicModels.contains("\(family)-\(major)-\(numbers.dropFirst().first ?? 0)")
     }
+
+    /// GPT-5.3-Codex has a Fast price too, but no Chat Completions, the endpoint Glyvox calls.
+    private static let openAIModels: Set<String> = [
+        "gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-astra", "gpt-6-sol", "gpt-6-luna",
+        "gpt-6.3-astra-healthcare", "gpt-6.2-astra-healthcare", "gpt-6.2-sol-healthcare", "gpt-6.1-sol-healthcare",
+        "gpt-6.1-terra-healthcare", "gpt-6-astra-healthcare", "gpt-6-luna-healthcare",
+        "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.5", "gpt-5.4", "gpt-5.4-mini", "gpt-5.2", "gpt-5.1",
+        "gpt-4.1", "gpt-4.1-mini", "gpt-4o", "gpt-4o-mini",
+    ]
 
     static func openAISupports(_ model: String) -> Bool {
         var id = model.lowercased()
         if id.hasPrefix("ft:") { return false }  // fine-tuned models have no fast tier
         if let slash = id.lastIndex(of: "/") { id = String(id[id.index(after: slash)...]) }
-        let tokens = id.split(separator: "-").map(String.init)
-        guard tokens.first == "gpt", tokens.count > 1 else { return false }
-        let excluded: Set<String> = ["nano", "pro", "oss", "chat", "search", "audio", "realtime", "image", "transcribe", "tts", "codex"]
-        guard excluded.isDisjoint(with: tokens) else { return false }
-        if tokens[1] == "4o" { return true }
-        guard let version = Double(tokens[1]) else { return false }
-        return version >= 4.1
+        // A dated snapshot, such as gpt-5.1-2025-11-13, is the same model.
+        if let date = id.range(of: #"-\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) { id.removeSubrange(date) }
+        return openAIModels.contains(id)
     }
 
+    /// The guide's list, then the aliases, which move between current models, then three
+    /// retired IDs Google answers with a listed model (`GeminiModelID.routed`). Of
+    /// Gemini 2.5 the guide lists only Flash-Lite, so the other two have no switch.
+    private static let geminiModels: Set<String> = [
+        "gemini-helium", "gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen",
+        "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite",
+        "gemini-3.1-pro-preview", "gemini-3-flash-preview", "gemini-2.5-flash-lite",
+        "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-pro-latest",
+        "gemini-3.5-flash", "gemini-3.7-flash", "gemini-4-argon",
+    ]
+
     static func geminiSupports(_ model: String) -> Bool {
-        var id = model.lowercased()
-        for prefix in ["models/", "google/"] where id.hasPrefix(prefix) { id.removeFirst(prefix.count) }
-        let tokens = id.split(separator: "-").map(String.init)
-        guard tokens.first == "gemini" else { return false }
-        if tokens.contains(where: { ["tts", "image", "audio", "live", "embedding"].contains($0) }) { return false }
-        // Aliases such as gemini-flash-latest follow current models, which all take it.
-        guard tokens.count > 1, let version = Double(tokens[1]) else { return true }
-        if version >= 3.1 { return true }
-        // Gemini 3 itself: Flash only. 2.5: Flash-Lite only (not Flash or Pro).
-        if version >= 3 { return tokens.contains("flash") }
-        return version >= 2.5 && tokens.contains("lite")
+        geminiModels.contains(GeminiModelID.bare(model))
     }
 }
 

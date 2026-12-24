@@ -30,7 +30,7 @@ public struct GeminiRefiner: Refiner {
 
     /// `minimal` leaves only the fields generateContent requires, so a model that
     /// rejects an optional one still answers. The thinking control follows the model
-    /// (`GeminiThinking`): a token budget on 2.5, a level from Gemini 3 on.
+    /// (`GeminiThinking`): a token budget on 2.5 Flash-Lite, a level from Gemini 3 on.
     func payload(for request: RefineRequest, minimal: Bool = false) -> [String: Any] {
         var payload: [String: Any] = [
             "systemInstruction": ["parts": [["text": PromptBuilder.systemPrompt(for: request)]]],

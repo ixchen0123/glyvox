@@ -52,7 +52,9 @@ final class RefinerWireTests: XCTestCase {
         let contents = try XCTUnwrap(body["contents"] as? [[String: Any]])
         XCTAssertEqual(contents[0]["role"] as? String, "user")
         let generation = try XCTUnwrap(body["generationConfig"] as? [String: Any])
-        XCTAssertEqual((generation["thinkingConfig"] as? [String: Any])?["thinkingBudget"] as? Int, 0)
+        // Google answers this retired ID with 3.5 Flash-Lite, which takes a level.
+        XCTAssertEqual(generation["thinkingConfig"] as? [String: String], ["thinkingLevel": "minimal"])
+        XCTAssertNil(generation["temperature"])
 
         // A 400 is retried with only the required fields.
         let retry = try refiner.makeRequest(refiner.payload(for: sampleRequest(), minimal: true))

@@ -12,23 +12,25 @@ final class FastModeTests: XCTestCase {
     func testEachProviderNamesItsFastTierOnlyForModelsThatTakeIt() {
         let speed = FastMode.Field(key: "speed", value: "fast")
         let priority = FastMode.Field(key: "service_tier", value: "priority")
-        for model in ["claude-opus-5-5", "claude-fable-5-2", "claude-mythos-5-2", "claude-opus-6"] {
+        for model in ["claude-opus-5-5", "claude-fable-5-2", "claude-mythos-5-2", "claude-opus-5-5-20260901"] {
             XCTAssertEqual(FastMode.field(for: .anthropic, model: model), speed, model)
         }
-        // Opus 5 needs a beta header and granted access; Opus 4.8 and 4.7 reject it.
-        for model in ["claude-opus-5", "claude-opus-4-8", "claude-opus-4-7", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-1"] {
+        // Opus 5.6 has it only on Google Cloud, Opus 5 needs a beta header and granted access,
+        // and a model Anthropic does not list yet never gets it from its number.
+        for model in ["claude-opus-5-6", "claude-opus-6", "claude-fable-5-3", "claude-opus-5", "claude-opus-4-8", "claude-opus-4-7", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-1"] {
             XCTAssertNil(FastMode.field(for: .anthropic, model: model), model)
         }
-        for model in ["gpt-6.1-terra", "gpt-5.6-sol", "gpt-5.5", "gpt-5.4-mini", "gpt-4.1", "gpt-4o", "gpt-4o-mini"] {
+        for model in ["gpt-6.3-astra", "gpt-6.2-astra-healthcare", "gpt-5.1-2025-11-13", "gpt-6.1-terra", "gpt-5.6-sol", "gpt-5.5", "gpt-5.4-mini", "gpt-4.1", "gpt-4o", "gpt-4o-mini"] {
             XCTAssertEqual(FastMode.field(for: .openAI, model: model), priority, model)
         }
-        for model in ["gpt-5.4-nano", "gpt-5.5-pro", "o4-mini", "gpt-oss-120b", "ft:gpt-4.1:acme::abc", "gpt-4", "gpt-3.5-turbo", "gpt-4o-mini-transcribe"] {
+        // OpenAI prices no Fast tier for these.
+        for model in ["gpt-6.2-cyber", "gpt-6-rosalind", "gpt-6.3-astra-law", "gpt-5.3-codex", "gpt-7", "gpt-5.4-nano", "gpt-5.5-pro", "o4-mini", "gpt-oss-120b", "ft:gpt-4.1:acme::abc", "gpt-4", "gpt-3.5-turbo", "gpt-4o-mini-transcribe"] {
             XCTAssertNil(FastMode.field(for: .openAI, model: model), model)
         }
-        for model in ["gemini-4-carbon", "gemini-3.6-flash", "gemini-3.1-pro-preview", "gemini-3-flash-preview", "gemini-2.5-flash-lite", "gemini-flash-latest"] {
+        for model in ["gemini-helium", "gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3.7-flash", "models/gemini-3.8-flash", "gemini-4-carbon", "gemini-3.6-flash", "gemini-3.1-pro-preview", "gemini-3-flash-preview", "gemini-2.5-flash-lite", "gemini-flash-latest"] {
             XCTAssertEqual(FastMode.field(for: .gemini, model: model), priority, model)
         }
-        for model in ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-3-pro-preview", "gemini-2.5-flash-preview-tts"] {
+        for model in ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-3-pro-preview", "gemini-2.5-flash-preview-tts", "gemini-robotics-er-1.6-preview", "gemini-5-carbon"] {
             XCTAssertNil(FastMode.field(for: .gemini, model: model), model)
         }
         // OpenRouter falls back to a standard endpoint itself, so every model may ask.

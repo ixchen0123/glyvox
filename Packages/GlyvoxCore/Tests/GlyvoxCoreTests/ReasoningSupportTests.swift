@@ -123,6 +123,11 @@ final class ReasoningSupportTests: XCTestCase {
         XCTAssertFalse(ReasoningSupport.efforts(for: .openAI, model: "gpt-6.1-sol").contains(.off))
         XCTAssertTrue(ReasoningSupport.efforts(for: .openAI, model: "gpt-6.1-terra").contains(.off))
         XCTAssertFalse(ReasoningSupport.efforts(for: .openAI, model: "gpt-7").contains(.off))
+        // GPT-6.3 Astra takes max only on the Responses API; a saved max becomes xhigh.
+        XCTAssertEqual(ReasoningSupport.efforts(for: .openAI, model: "gpt-6.3-astra"), [.low, .medium, .high, .xhigh])
+        XCTAssertEqual(chat(.openAI, "gpt-6.3-astra", .max)["reasoning_effort"] as? String, "xhigh")
+        XCTAssertEqual(chat(.openAI, "gpt-6.2-astra", .max)["reasoning_effort"] as? String, "max")
+        XCTAssertFalse(ReasoningSupport.efforts(for: .openAI, model: "gpt-7").contains(.max))
 
         // The o-series took low to high; fine-tunes follow their base model.
         XCTAssertEqual(chat(.openAI, "o4-mini", .xhigh)["reasoning_effort"] as? String, "high")
@@ -137,6 +142,11 @@ final class ReasoningSupportTests: XCTestCase {
         XCTAssertEqual((opus["reasoning"] as? [String: Any])?["effort"] as? String, "low")
         XCTAssertEqual(ReasoningSupport.efforts(for: .openRouter, model: "anthropic/claude-haiku-4.5"), [.off, .low, .medium, .high])
         XCTAssertNil(chat(.openRouter, "openai/gpt-4.1-mini", .high)["reasoning"])
+        // OpenRouter lists max for GPT-6.3 Astra, and Google's routing of retired IDs is not its own.
+        XCTAssertEqual((chat(.openRouter, "openai/gpt-6.3-astra", .max)["reasoning"] as? [String: Any])?["effort"] as? String, "max")
+        XCTAssertEqual(ReasoningSupport.efforts(for: .openRouter, model: "google/gemini-2.5-flash"), [.off, .low, .medium, .high])
+        XCTAssertEqual(ReasoningSupport.efforts(for: .openRouter, model: "google/gemini-3.7-flash"), [.low, .medium, .high])
+        XCTAssertEqual(ReasoningSupport.efforts(for: .openRouter, model: "google/gemini-helium"), [.minimal, .low, .medium, .high, .xhigh])
         XCTAssertEqual((chat(.openRouter, "openai/gpt-oss-120b", .off)["reasoning"] as? [String: Any])?["effort"] as? String, "low")
         let other = chat(.openRouter, "deepseek/deepseek-v4", .off)
         XCTAssertEqual((other["reasoning"] as? [String: Any])?["enabled"] as? Bool, false)
@@ -150,16 +160,19 @@ final class ReasoningSupportTests: XCTestCase {
                       apiKey: "k", effort: effort).payload(for: request)["generationConfig"] as? [String: Any]
     }
 
-    /// Gemini 2.5 takes a budget, Gemini 3 and 4 a level; never both, and no sampling
-    /// from Gemini 3 on.
+    /// Gemini 2.5 Flash-Lite takes a budget, Gemini 3 and 4 a level; never both, and no
+    /// sampling from Gemini 3 on.
     func testGeminiUsesABudgetOrALevelPerGeneration() {
-        XCTAssertEqual(ReasoningSupport.efforts(for: .gemini, model: "gemini-2.5-flash"), [.off, .low, .medium, .high])
-        XCTAssertEqual(gemini("gemini-2.5-flash", .off)?["thinkingConfig"] as? [String: Int], ["thinkingBudget": 0])
+        XCTAssertEqual(ReasoningSupport.efforts(for: .gemini, model: "gemini-2.5-flash-lite"), [.off, .low, .medium, .high])
+        XCTAssertEqual(gemini("gemini-2.5-flash-lite", .off)?["thinkingConfig"] as? [String: Int], ["thinkingBudget": 0])
         XCTAssertEqual(gemini("gemini-2.5-flash-lite", .medium)?["thinkingConfig"] as? [String: Int], ["thinkingBudget": 4096])
-        XCTAssertNotNil(gemini("gemini-2.5-flash", .off)?["temperature"])
-        // 2.5 Pro always thinks, so off becomes the smallest budget.
-        XCTAssertEqual(ReasoningSupport.efforts(for: .gemini, model: "gemini-2.5-pro"), [.low, .medium, .high])
-        XCTAssertEqual(gemini("gemini-2.5-pro", .off)?["thinkingConfig"] as? [String: Int], ["thinkingBudget": 1024])
+        XCTAssertNotNil(gemini("gemini-2.5-flash-lite", .off)?["temperature"])
+
+        // Helium goes from minimal to xhigh and always thinks.
+        XCTAssertEqual(ReasoningSupport.efforts(for: .gemini, model: "gemini-helium"), [.minimal, .low, .medium, .high, .xhigh])
+        XCTAssertEqual(gemini("gemini-helium", .off)?["thinkingConfig"] as? [String: String], ["thinkingLevel": "minimal"])
+        XCTAssertEqual(gemini("gemini-helium", .max)?["thinkingConfig"] as? [String: String], ["thinkingLevel": "xhigh"])
+        XCTAssertNil(gemini("gemini-helium", .low)?["temperature"])
 
         XCTAssertEqual(ReasoningSupport.efforts(for: .gemini, model: "gemini-3.6-flash"), [.minimal, .low, .medium, .high])
         let flash = gemini("gemini-3.6-flash", .off)
@@ -176,6 +189,30 @@ final class ReasoningSupportTests: XCTestCase {
         XCTAssertEqual(ReasoningSupport.efforts(for: .gemini, model: "gemma-3-27b-it"), [])
         XCTAssertNil(gemini("gemma-3-27b-it", .high)?["thinkingConfig"])
         XCTAssertEqual(ReasoningSupport.efforts(for: .openRouter, model: "google/gemini-3.6-flash"), [.minimal, .low, .medium, .high])
+    }
+
+    /// Google answers retired IDs with a newer model, so they take that model's level and
+    /// no sampling. The request still names the model the person chose.
+    func testRetiredGeminiIDsTakeTheControlsOfTheModelThatAnswers() throws {
+        let cases: [(model: String, levels: [ThinkingEffort], off: String)] = [
+            ("gemini-2.5-pro", [.low, .medium, .high], "low"),
+            ("gemini-2.5-flash", [.minimal, .low, .medium, .high], "minimal"),
+            ("models/gemini-2.5-flash", [.minimal, .low, .medium, .high], "minimal"),
+            ("gemini-3.5-flash", [.minimal, .low, .medium, .high], "minimal"),
+            ("gemini-3.7-flash", [.low, .medium, .high], "low"),
+            ("gemini-4-argon", [.low, .medium, .high], "low"),
+        ]
+        for (model, levels, off) in cases {
+            XCTAssertEqual(ReasoningSupport.efforts(for: .gemini, model: model), levels, model)
+            XCTAssertEqual(gemini(model, .off)?["thinkingConfig"] as? [String: String], ["thinkingLevel": off], model)
+            XCTAssertEqual(gemini(model, .medium)?["thinkingConfig"] as? [String: String], ["thinkingLevel": "medium"], model)
+            XCTAssertEqual(gemini(model, .max)?["thinkingConfig"] as? [String: String], ["thinkingLevel": "high"], model)
+            XCTAssertNil(gemini(model, .off)?["temperature"], model)
+        }
+        let refiner = GeminiRefiner(baseURL: URL(string: "https://generativelanguage.googleapis.com/v1beta")!,
+                                    model: "gemini-2.5-pro", apiKey: "k")
+        let sent = try refiner.makeRequest(refiner.payload(for: request))
+        XCTAssertEqual(sent.url?.lastPathComponent, "gemini-2.5-pro:generateContent")
     }
 
     /// Cerebras and Groq reject levels a model does not list, so each model offers its own.

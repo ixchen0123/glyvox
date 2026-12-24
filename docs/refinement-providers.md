@@ -78,6 +78,36 @@ Documentation checked September 24, 2026:
 - [Chat completion response metadata](https://openrouter.ai/docs/api/api-reference/chat/create-a-chat-completion)
 - [Reasoning settings](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens)
 
+## Thinking effort and fast mode by model
+
+Providers report neither setting in their model lists, so Glyvox keeps tables from
+their documentation. A saved effort maps to the nearest level the model takes, and
+neither the model nor the saved effort is ever rewritten.
+
+| Provider | Thinking effort | Fast mode |
+|---|---|---|
+| Anthropic | `AnthropicThinking` | `speed: "fast"` on Opus 5.5, Fable 5.2 and Mythos 5.2 |
+| OpenAI | `OpenAIReasoning`; GPT-6.3 Astra takes `max` only on the Responses API, so `xhigh` is its highest level here | `service_tier: "priority"` on the models with a Fast price |
+| Gemini | `GeminiThinking`; `thinkingBudget` on 2.5 Flash-Lite, `thinkingLevel` on every other current model | `service_tier: "priority"` on the models the priority guide lists |
+
+`FastMode` lists model IDs. A new model gets the switch once its provider lists it,
+never because of its version number.
+
+Google answers some retired IDs with a newer model: 2.5 Pro and 3.7 Flash with 3.8
+Flash, 2.5 Flash with 3.5 Flash-Lite, 3.5 Flash with 3.6 Flash, and 4 Argon with 4
+Carbon. `GeminiModelID.routed` holds that list, and those requests carry the thinking
+level of the model that answers. OpenRouter chooses its own hosts, so its models
+follow the ID itself.
+
+Google's pages describe the Interactions API by default. Add
+`?generate-content=true` to read them for `generateContent`, which Glyvox calls.
+
+Documentation checked December 24, 2026:
+
+- [Claude fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode)
+- [OpenAI reasoning](https://developers.openai.com/api/docs/guides/reasoning) and [pricing](https://developers.openai.com/api/docs/pricing)
+- [Gemini thinking](https://aistudio.google.com/docs/thinking?generate-content=true), [priority inference](https://aistudio.google.com/docs/priority-inference?generate-content=true) and [deprecations](https://aistudio.google.com/docs/deprecations)
+
 ## Cerebras and Groq
 
 Select either provider in Models → Refinement, save its API key, then choose
