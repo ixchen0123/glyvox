@@ -386,6 +386,19 @@ around native inference. Each writes `result.json`; nonempty text alone does not
 prove recognition accuracy. Compare content, silence behavior, history, delivery,
 cancellation and cleanup separately.
 
+## Idle cost
+
+`python3 scripts/measure-idle.py --app "<Glyvox Debug.app>"` measures processor time, wake-ups
+and memory in about five minutes: every idle state in both interface styles, then opening
+windows, changing pages and 120 dictations three rounds each. It starts the executable itself with
+`--e2e-local <dir> --e2e-quiet <pipe>` (`Sources/App/Debug/IdleResources.swift`): windows are
+transparent, click-through and never take the focus, recording and speech recognition are
+fakes, and nothing is pasted. Only the menu-bar icon shows while it runs.
+
+An idle state should stay near 0%. Motion is allowed only while its window is in front: decide
+that with `appearsActive`, because on macOS `scenePhase` stays active for every open window.
+A Debug build is slower than a release, and what macOS spends drawing the window is not included.
+
 ## Updater fixture
 
 ```sh

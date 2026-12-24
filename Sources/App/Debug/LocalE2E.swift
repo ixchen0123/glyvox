@@ -35,7 +35,8 @@ enum LocalE2E {
         // A reused test directory must not restore a cloud selection.
         if !settings.asr.kind.isLocal { settings.asr = ASRConfig(kind: .apple, appleLocale: "en-US") }
         if !allowsRefinement(settings.llm) { settings.llm.select(.none) }
-        return AppContainer(settings: settings, dataDirectory: directory)
+        return AppContainer(settings: settings, dataDirectory: directory,
+                            dictationBoundary: IdleResources.isActive ? IdleResources.boundary : nil)
     }
 
     private static func allowsRefinement(_ config: LLMConfig) -> Bool {
@@ -67,6 +68,7 @@ enum LocalE2E {
     /// Returns false for the interactive window and offscreen renders.
     static func runAction() -> Bool {
         guard let action = argument("--e2e-action") else {
+            if IdleResources.isActive { IdleResources.start() }
             if CommandLine.arguments.contains("--e2e-seed") { seed() }
             if CommandLine.arguments.contains("--e2e-meetings") {
                 let app = AppContainer.shared
