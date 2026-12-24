@@ -1,0 +1,1006 @@
+#if os(macOS)
+import AppKit
+import ApplicationServices
+import Synchronization
+@testable import GlyvoxCore
+
+/// One thing a person, their Mac or a service does while dictating. Prints as the Swift that
+/// makes it, so a failing sequence can be pasted into a test.
+enum SequenceStep: Equatable, CustomStringConvertible {
+    enum Load: Equatable { case ready, fails }
+    enum Speech: Equatable { case words, nothing, fails }
+    enum Refinement: Equatable { case words, fails, timesOut }
+    enum Output: Equatable, CaseIterable { case cursor, copy, script, file }
+    enum Which: Equatable { case oldest, newest }
+
+    // Shortcuts. `press` and `release` are Hold; `toggle` is one press in Toggle; `cancel` is Esc.
+    case press, release, toggle, cancel, shift
+    case wait(Double)
+    // The microphone.
+    case room(silent: Bool), cutsOut(Double), interrupt, microphone(works: Bool)
+    // Apps: 0 and 1 show their caret, 2 draws its own text, 3 has no text field.
+    case leave, arrive(Int), type, pastes(arrive: Bool), userCopies
+    // Services. `stubborn` engines ignore cancellation.
+    case unload, load(Load), speech(Speech), refinement(Refinement), stubborn(Bool)
+    // Settings.
+    case refines(Bool), output(Output), outputs(work: Bool), sendsWithShift(Bool)
+    // History and kept recordings.
+    case history(works: Bool), historySlow(Bool), saveAgain
+    case retry(Which), discard(Which), remove(DataCleanupScope), copyLast
+    case review, closeReview, quit
+
+    var description: String {
+        switch self {
+        case .press: ".press"
+        case .release: ".release"
+        case .toggle: ".toggle"
+        case .cancel: ".cancel"
+        case .shift: ".shift"
+        case .wait(let seconds): ".wait(\(seconds))"
+        case .room(let silent): ".room(silent: \(silent))"
+        case .cutsOut(let seconds): ".cutsOut(\(seconds))"
+        case .interrupt: ".interrupt"
+        case .microphone(let works): ".microphone(works: \(works))"
+        case .leave: ".leave"
+        case .arrive(let place): ".arrive(\(place))"
+        case .type: ".type"
+        case .pastes(let arrive): ".pastes(arrive: \(arrive))"
+        case .userCopies: ".userCopies"
+        case .unload: ".unload"
+        case .load(let answer): ".load(.\(answer))"
+        case .speech(let answer): ".speech(.\(answer))"
+        case .refinement(let answer): ".refinement(.\(answer))"
+        case .stubborn(let on): ".stubborn(\(on))"
+        case .refines(let on): ".refines(\(on))"
+        case .output(let output): ".output(.\(output))"
+        case .outputs(let work): ".outputs(work: \(work))"
+        case .sendsWithShift(let on): ".sendsWithShift(\(on))"
+        case .history(let works): ".history(works: \(works))"
+        case .historySlow(let slow): ".historySlow(\(slow))"
+        case .saveAgain: ".saveAgain"
+        case .retry(let which): ".retry(.\(which))"
+        case .discard(let which): ".discard(.\(which))"
+        case .remove(let scope): ".remove(.\(scope))"
+        case .quit: ".quit"
+        case .copyLast: ".copyLast"
+        case .review: ".review"
+        case .closeReview: ".closeReview"
+        }
+    }
+}
+
+/// A rule of `PipelineSequenceWorld` that a sequence broke.
+struct SequenceViolation: Error, Equatable {
+    enum Rule: String {
+        /// Words a person said are in History, waiting to be saved, or kept as audio.
+        case wordsSurvive
+        /// One recording reaches a destination at most once, and only the one it was made for.
+        case deliveredOnce, rightDestination
+        /// The microphone is open only while recording or finding the destination.
+        case microphoneCloses
+        /// Work ends: nothing stays busy, and an idle pipeline holds nothing of a session.
+        case workEnds, leavesNothingBehind
+        /// At most three kept dictations within the memory limit.
+        case keptAudioIsBounded
+        /// A recording that did not do what was asked says why.
+        case failureIsExplained
+        /// Only the person, the limit, the time or the microphone ends a recording.
+        case recordingContinues
+        /// History has one row per recording, and it tells the truth about the delivery.
+        case historyIsTrue
+        /// After Remove History a kept recording goes nowhere but History.
+        case removedStaysPrivate
+        /// Glyvox never loses what the person copied, or leaves delivered text on the clipboard.
+        case clipboardReturns
+        /// Return follows a paste at most once, and never a recording that misses words.
+        case sendsSafely
+    }
+    let rule: Rule
+    let detail: String
+}
+
+/// Holds asynchronous work until a test answers it.
+final class SequenceGate<Value: Sendable>: Sendable {
+    private struct State {
+        var waiting: [(id: UUID, continuation: CheckedContinuation<Value, any Error>)] = []
+        /// Answers at once while set. Read together with the list: a call must not decide to
+        /// wait after the last answer was given.
+        var always: Value?
+    }
+    private let state = Mutex(State())
+    var count: Int { state.withLock { $0.waiting.count } }
+
+    init(always: Value? = nil) { state.withLock { $0.always = always } }
+
+    func wait(ignoringCancellation: Bool = false) async throws -> Value {
+        let id = UUID()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                let answer = state.withLock { state in
+                    if state.always == nil { state.waiting.append((id, continuation)) }
+                    return state.always
+                }
+                if let answer { return continuation.resume(returning: answer) }
+                if Task.isCancelled, !ignoringCancellation { cancel(id) }
+            }
+        } onCancel: { if !ignoringCancellation { cancel(id) } }
+    }
+
+    private func cancel(_ id: UUID) {
+        let found = state.withLock { state in
+            state.waiting.firstIndex { $0.id == id }.map { state.waiting.remove(at: $0).continuation }
+        }
+        found?.resume(throwing: CancellationError())
+    }
+
+    /// Answers the call that has waited longest.
+    func answer(_ result: Result<Value, any Error>) {
+        state.withLock { $0.waiting.isEmpty ? nil : $0.waiting.removeFirst().continuation }?.resume(with: result)
+    }
+
+    /// Answers everyone from now on, or makes them wait again.
+    func answersAlways(_ value: Value?) {
+        let released = state.withLock { state in
+            state.always = value
+            guard value != nil else { return [] as [CheckedContinuation<Value, any Error>] }
+            defer { state.waiting = [] }
+            return state.waiting.map(\.continuation)
+        }
+        if let value { released.forEach { $0.resume(returning: value) } }
+    }
+}
+
+/// Time that moves only when a test says so.
+@MainActor
+final class SequenceClock {
+    private(set) var now: TimeInterval = 1_000
+    private let origin = ContinuousClock.now
+    private var sleepers: [(id: UUID, deadline: TimeInterval, continuation: CheckedContinuation<Void, Never>)] = []
+
+    var instant: ContinuousClock.Instant { origin.advanced(by: .seconds(now - 1_000)) }
+    var next: TimeInterval? { sleepers.map(\.deadline).min() }
+
+    func sleep(_ seconds: TimeInterval) async {
+        guard seconds > 0, !Task.isCancelled else { return }
+        let id = UUID()
+        let deadline = now + seconds
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                if Task.isCancelled { continuation.resume() } else { sleepers.append((id, deadline, continuation)) }
+            }
+        } onCancel: { Task { @MainActor in self.wake { $0 == id } } }
+    }
+
+    func sleep(until instant: ContinuousClock.Instant) async {
+        let left = self.instant.duration(to: instant).components
+        await sleep(Double(left.seconds) + Double(left.attoseconds) / 1e18)
+    }
+
+    func advance(to time: TimeInterval) { now = max(now, time) }
+
+    /// Wakes the earliest sleeper that is due; false when none is.
+    func wakeNext() -> Bool {
+        guard let first = sleepers.min(by: { $0.deadline < $1.deadline }), first.deadline <= now + 1e-6 else { return false }
+        wake { $0 == first.id }
+        return true
+    }
+
+    private func wake(_ matches: (UUID) -> Bool) {
+        let due = sleepers.filter { matches($0.id) }
+        sleepers.removeAll { matches($0.id) }
+        due.forEach { $0.continuation.resume() }
+    }
+}
+
+/// Each recording holds its own number, so an engine, a paste and a kept recording can all be
+/// traced back to what was said.
+enum SequenceWords {
+    static func samples(_ number: Int, seconds: Double, silent: Bool) -> [Float] {
+        [Float](repeating: silent ? Float(number) * 1e-6 : 0.1 + Float(number) * 1e-3, count: max(0, Int((seconds * 16_000).rounded())))
+    }
+    static func number(_ samples: [Float]) -> Int? {
+        samples.first.map { Int((($0 < 0.05 ? $0 * 1e6 : ($0 - 0.1) * 1e3)).rounded()) }
+    }
+    static func marker(_ number: Int) -> String { "number \(number) of" }
+    static func raw(_ number: Int) -> String { "please add \(marker(number)) the list to our notes" }
+    static func refined(_ number: Int) -> String { "Please add \(marker(number)) the list to our notes." }
+}
+
+/// Unchecked: used only by the main-actor pipeline under test.
+final class SequenceRecorder: AudioRecording, @unchecked Sendable {
+    var levelHandler: (@Sendable (Float) -> Void)?
+    var samplesHandler: (@Sendable ([Float]) -> Void)?
+    var interruptionHandler: (@Sendable (AudioRecorderError) -> Void)?
+    private(set) var isRecording = false
+    /// When the open input delivers nothing.
+    private var outages: [(from: TimeInterval, to: TimeInterval)] = []
+    var missedSeconds: TimeInterval { outages.reduce(0) { $0 + max(0, min(stoppedAt ?? time(), $1.to) - $1.from) } }
+    private var stoppedAt: TimeInterval?
+    private(set) var number = 0
+    private(set) var startedAt: TimeInterval = 0
+    /// Seconds of audio in each finished recording.
+    private(set) var captured: [Int: Double] = [:]
+    private(set) var missed: [Int: Double] = [:]
+    var works = true
+    var isSilent = false
+    private(set) var silent: Set<Int> = []
+    let time: () -> TimeInterval
+
+    init(time: @escaping () -> TimeInterval) { self.time = time }
+
+    func start(microphone: MicrophonePreference) throws {
+        guard !isRecording else { throw AudioRecorderError.alreadyRecording }
+        guard works else { throw AudioRecorderError.formatUnavailable }
+        isRecording = true
+        number += 1
+        startedAt = time()
+        outages = []
+        stoppedAt = nil
+        if isSilent { silent.insert(number) }
+    }
+
+    func miss(_ seconds: Double) { if isRecording { outages.append((time(), time() + seconds)) } }
+
+    func stop() -> [Float] {
+        guard isRecording else { return [] }
+        isRecording = false
+        stoppedAt = time()
+        let seconds = max(0, time() - startedAt - missedSeconds)
+        captured[number] = seconds
+        missed[number] = missedSeconds
+        return SequenceWords.samples(number, seconds: seconds, silent: silent.contains(number))
+    }
+
+    func cancel() { isRecording = false }
+}
+
+final class SequenceSpeech: Transcriber {
+    let id: String
+    let ready = Locked(true)
+    let stubborn = Locked(false)
+    let loads = SequenceGate<Void>()
+    let decodes = SequenceGate<SequenceStep.Speech>()
+    /// Seconds of audio in each request.
+    let heard = Locked<[Double]>([])
+
+    init(id: String) { self.id = id }
+    func isReady() async -> Bool { ready.value }
+    func prepare() async throws {
+        guard !ready.value else { return }
+        try await loads.wait(ignoringCancellation: stubborn.value)
+        ready.value = true
+    }
+    func unload() async { ready.value = false }
+    func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
+        guard let number = SequenceWords.number(samples) else { throw TranscriberError.emptyAudio }
+        heard.withLock { $0.append(Double(samples.count) / 16_000) }
+        switch try await decodes.wait(ignoringCancellation: stubborn.value) {
+        case .words: return Transcript(text: SequenceWords.raw(number), engine: id, latencyMs: 0)
+        case .nothing: return Transcript(text: "", engine: id, latencyMs: 0)
+        case .fails: throw TranscriberError.timedOut
+        }
+    }
+}
+
+struct SequenceRefiner: Refiner {
+    let id = "sequence-refiner"
+    let answers: SequenceGate<SequenceStep.Refinement>
+    func refine(_ request: RefineRequest) async throws -> RefineResult {
+        switch try await answers.wait() {
+        case .words:
+            let text = request.transcript
+            return RefineResult(text: text.prefix(1).uppercased() + text.dropFirst() + ".", engine: id, latencyMs: 0, promptVersion: "sequence")
+        case .fails: throw RefinerError.http(status: 500, body: "refused by the test")
+        case .timesOut: throw RefinerError.timeout
+        }
+    }
+}
+
+/// Four apps and one clipboard. `front` is nil while the person switches between them.
+@MainActor
+final class SequenceDesktop {
+    struct Place {
+        let processID: Int32
+        let bundleID: String
+        let showsCaret: Bool
+        var value = "Draft. "
+        var caret = 7
+        /// One field per app; its element is unique to the app.
+        let field: AXUIElement
+        init(_ processID: Int32, _ bundleID: String, showsCaret: Bool) {
+            (self.processID, self.bundleID, self.showsCaret) = (processID, bundleID, showsCaret)
+            field = AXUIElementCreateApplication(processID)
+        }
+    }
+    var places = [Place(601, "test.sequence.notes", showsCaret: true), Place(602, "test.sequence.editor", showsCaret: true),
+                  Place(603, "dev.zed.Zed", showsCaret: false), Place(604, "test.sequence.viewer", showsCaret: false)]
+    var front: Int? = 0
+    var pastesArrive = true
+    let clipboard = NSPasteboard.withUniqueName()
+    private(set) var userCopy = "Copied before 0"
+    private(set) var pasted: [(place: Int, text: String)] = []
+    /// ⌘V posted, whether or not the app took it.
+    private(set) var posted: [(place: Int, text: String)] = []
+    private(set) var returns: [Int] = []
+
+    init() { clipboard.setString(userCopy, forType: .string) }
+    func close() { clipboard.releaseGlobally() }
+
+    func copy() {
+        userCopy = "Copied \(UUID().uuidString)"
+        clipboard.clearContents()
+        clipboard.setString(userCopy, forType: .string)
+    }
+
+    func type() {
+        guard let front, places[front].showsCaret else { return }
+        places[front].value.insert(contentsOf: "x", at: places[front].value.startIndex)
+        places[front].caret += 1
+    }
+
+    private func index(_ processID: Int32) -> Int? { places.firstIndex { $0.processID == processID } }
+    private func index(_ field: AXUIElement) -> Int? { places.firstIndex { CFEqual($0.field, field) } }
+
+    func inserter(clock: SequenceClock) -> TextInserter {
+        let environment = TextInserter.Environment(frontmostApplication: {
+            self.front.map { .init(processID: self.places[$0].processID, bundleID: self.places[$0].bundleID) }
+        }, application: { id in
+            self.index(id).map { .init(processID: id, bundleID: self.places[$0].bundleID) }
+        }, activate: { id in
+            self.front = self.index(id)
+            return self.front != nil
+        }, isTrusted: { true }, applicationFocus: { id in self.index(id).map { self.places[$0].field } },
+        systemFocus: { self.front.map { self.places[$0].field } }, focusedWindow: { _ in nil },
+        processID: { field in self.index(field).map { self.places[$0].processID } }, readAttribute: { field, attribute in
+            guard let index = self.index(field), self.places[index].showsCaret else { return (.attributeUnsupported, nil) }
+            let place = self.places[index]
+            switch attribute as String {
+            case kAXSelectedTextRangeAttribute:
+                var range = CFRange(location: place.caret, length: 0)
+                return (.success, AXValueCreate(.cfRange, &range))
+            case kAXValueAttribute: return (.success, place.value as CFString)
+            case kAXRoleAttribute: return (.success, kAXTextAreaRole as CFString)
+            default: return (.attributeUnsupported, nil)
+            }
+        }, enableWebAccessibility: { _ in false }, postPaste: {
+            guard let front = self.front, let text = self.clipboard.string(forType: .string) else { return true }
+            self.posted.append((front, text))
+            guard self.pastesArrive else { return true }
+            self.pasted.append((front, text))
+            let caret = self.places[front].caret
+            self.places[front].value = (self.places[front].value as NSString).replacingCharacters(in: NSRange(location: caret, length: 0), with: text)
+            self.places[front].caret += (text as NSString).length
+            return true
+        }, pasteboard: clipboard, postReturn: {
+            if let front = self.front { self.returns.append(front) }
+            return true
+        })
+        let inserter = TextInserter(environment: environment)
+        inserter.confirmationTimeout = .milliseconds(20)
+        // Only the person ends a switch between apps here.
+        inserter.captureTimeout = .seconds(120)
+        inserter.clock = .init(now: { clock.instant }, sleep: { await clock.sleep(until: $0) })
+        return inserter
+    }
+}
+
+/// The production pipeline with a fake microphone, engines, apps, clipboard, History and clock.
+/// Runs one step at a time, waits until everything that can happen has happened, and checks
+/// what must always hold (`SequenceViolation.Rule`).
+@MainActor
+final class PipelineSequenceWorld {
+    /// Situations a batch of sequences must reach, or passing would prove nothing.
+    enum Situation: String, CaseIterable {
+        case pasted, pasteIgnored, pastedUnconfirmed, pastedWithoutField, copied, ranScript, wroteFile, outputFailed
+        case refined, refinementFailed, modelFailedToLoad, pressedReturn
+        case stoppedAtLimit, missedAudio, interrupted, releasedWhileStarting, noWords
+        case keptForRetry, keptThree, retried, reviewed, savedAfterRemoval
+        case quit, unsaved, savedLater, recordedWhileSaving, cancelledRefining, cancelledRecognizing, waitedForClipboard
+    }
+    private(set) var reached: Set<Situation> = []
+    /// What the test knows about one recording.
+    struct Recording {
+        /// The app it was made for, and whether its text field was known at the start.
+        var place: Int?
+        var knewField = false
+        var reachedRecording = false
+        var released = false
+        /// Released while its destination was being found: audio after this is dropped.
+        var keepsSeconds = Double.infinity
+        var stoppedAtLimit = false
+        var isReview = false
+        var isRetry = false
+        /// Why its words may be gone.
+        var givenUp: String?
+        /// Nothing more to say: the person ended it.
+        var endedByPerson = false
+        /// Remove History cleared where it was going.
+        var isRemoved = false
+        /// Copy Last Dictation was chosen for it: the one way its words may reach the clipboard then.
+        var isCopiedByPerson = false
+        var firstMessage = 0
+        var output = SequenceStep.Output.cursor
+        var sentWithReturn = false
+    }
+
+    static let limit = 30
+    static let budget = 60.0
+
+    let clock = SequenceClock()
+    let desktop = SequenceDesktop()
+    let recorder: SequenceRecorder
+    let speech: SequenceSpeech
+    let answers = SequenceGate<SequenceStep.Refinement>()
+    let saves = SequenceGate<Void>(always: ())
+    let historyWorks = Locked(true)
+    private var historyIsSlow = false
+    let scripts = Locked<[String]>([])
+    let files = Locked<[String]>([])
+    let outputsWork = Locked(true)
+    let settings: AppSettings
+    let profiles: ProfileStore
+    let history: HistoryStore
+    let pipeline: DictationPipeline
+    private(set) var recordings: [Int: Recording] = [:]
+    /// The recording being made or processed.
+    private(set) var active: Int?
+    /// Recordings whose work ended while History was still saving.
+    private var unexplained: [Int] = []
+    private(set) var messages: [String] = []
+    private(set) var messageTimes: [TimeInterval] = []
+    private var hasQuit = false
+    private var shiftIsDown = false
+    private var reviews = 0
+    private let suite = "glyvox.sequence.\(UUID().uuidString)"
+    private let directory: URL
+
+    init() throws {
+        directory = TestScratch.directory.appendingPathComponent(suite, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let script = directory.appendingPathComponent("deliver.sh")
+        try "#!/bin/sh\n".write(to: script, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: script.path)
+        settings = AppSettings(defaults: TestScratch.defaults(suite))
+        settings.asr = ASRConfig(kind: .parakeet)
+        settings.llm = LLMConfig(kind: .none)
+        settings.useAppContext = false
+        settings.livePreviewEnabled = false
+        settings.outputScriptPath = script.path
+        profiles = ProfileStore(directory: directory)
+        history = try HistoryStore(inMemory: true)
+        let clock = clock
+        recorder = SequenceRecorder(time: { MainActor.assumeIsolated { clock.now } })
+        speech = SequenceSpeech(id: settings.asr.engineID)
+        pipeline = DictationPipeline(settings: settings, dictionary: DictionaryStore(directory: directory), profiles: profiles, history: history,
+            factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in nil },
+                                   transcriberBuilder: { [speech] _ in speech },
+                                   refinerBuilder: { [answers] _ in SequenceRefiner(answers: answers) }),
+            recorder: recorder, inserter: desktop.inserter(clock: clock),
+            sendScript: { [scripts, outputsWork] text, _ in
+                scripts.withLock { $0.append(text) }
+                if !outputsWork.value { throw ScriptDelivery.Failure.execution("refused by the test") }
+            }, appendToFile: { [files, outputsWork] text, _, _ in
+                guard outputsWork.value else { throw FileAppendDelivery.Failure.write("refused by the test") }
+                files.withLock { $0.append(text) }
+            }, recordingPreflight: { _, _, _, _, _ in }, requestMicrophoneAccess: { true })
+        pipeline.clock = .init(uptime: { clock.now }, date: { Date(timeIntervalSinceReferenceDate: clock.now) }, sleep: { await clock.sleep($0) })
+        pipeline.recordingLimitSeconds = { _, _ in Self.limit }
+        pipeline.keptAudioBudgetSeconds = Self.budget
+        pipeline.accessibilityAccess = { .full }
+        pipeline.saveToHistory = { [saves, historyWorks] store, record, samples in
+            try await saves.wait()
+            guard historyWorks.value else { throw CocoaError(.fileWriteOutOfSpace) }
+            return try store.save(record, samples: samples)
+        }
+        pipeline.frontmostBundleID = { [desktop] in desktop.front.map { desktop.places[$0].bundleID } }
+        pipeline.applicationName = { $0 }
+        pipeline.modifierFlags = { [weak self] in self?.shiftIsDown == true ? Hotkey.maskShift : 0 }
+        pipeline.onStateChange = { [weak self] state in
+            switch state {
+            case .recording: self?.noteRecording()
+            case .failed(let text), .notice(let text, _):
+                self?.messages.append(text)
+                self?.messageTimes.append(clock.now)
+            default: break
+            }
+        }
+    }
+
+    func close() {
+        saves.answersAlways(())
+        for _ in 0..<8 {
+            speech.loads.answer(.success(()))
+            speech.decodes.answer(.success(.nothing)); answers.answer(.success(.words))
+        }
+        pipeline.cancel()
+        desktop.close()
+        try? FileManager.default.removeItem(at: directory)
+        TestScratch.removeDefaults(suite)
+    }
+
+    // MARK: - Steps
+
+    func run(_ step: SequenceStep) async throws {
+        guard !hasQuit else { return }
+        let before = active
+        let wasRecording = pipeline.isRecording
+        let messagesBefore = messages.count
+        let recordingsBefore = recorder.number
+        let wasBusy = pipeline.isBusy
+        try await perform(step)
+        try await settle()
+        do { try check() } catch {
+            // Give a slow machine one more chance before calling anything lost.
+            try await Task.sleep(for: .milliseconds(80))
+            try await settle()
+            try check()
+        }
+        if wasRecording, let before, !Self.mayEndRecording(step), !(pipeline.isRecording && active == before) {
+            throw SequenceViolation(rule: .recordingContinues, detail: "Recording \(before) ended during \(step)")
+        }
+        if !wasBusy, step == .press || step == .toggle, recorder.number == recordingsBefore, !pipeline.isBusy, messages.count == messagesBefore {
+            throw SequenceViolation(rule: .failureIsExplained, detail: "\(step) started nothing and said nothing")
+        }
+    }
+
+    private static func mayEndRecording(_ step: SequenceStep) -> Bool {
+        switch step {
+        case .release, .toggle, .cancel, .wait, .cutsOut, .interrupt, .quit: true
+        default: false
+        }
+    }
+
+    private func perform(_ step: SequenceStep) async throws {
+        switch step {
+        case .press: pipeline.startRecording()
+        case .release:
+            noteRelease()
+            pipeline.stopAndProcess()
+        case .toggle:
+            if pipeline.recordingRequest != nil, !pipeline.isRecording { giveUp("cancelled while starting") }
+            pipeline.toggle()
+        case .cancel:
+            if pipeline.isSendPending { pipeline.cancelPendingSend(); return }
+            // Only words nobody has recognized yet may go. A retry keeps its audio.
+            switch pipeline.state {
+            case .transcribing: reached.insert(.cancelledRecognizing)
+            case .refining: reached.insert(.cancelledRefining)
+            default: break
+            }
+            switch pipeline.state {
+            case .refining, .inserting: active.map { recordings[$0]?.endedByPerson = true }
+            default: giveUp("cancelled before its words were known")
+            }
+            let mayCancel = !(pipeline.state == .inserting && !pipeline.deliveryAwaitingClipboard)
+            pipeline.cancel()
+            if mayCancel, pipeline.isBusy { throw SequenceViolation(rule: .workEnds, detail: "Still busy right after Esc: \(pipeline.state)") }
+        case .shift:
+            shiftIsDown = true
+            try await advance(0.1)
+            shiftIsDown = false
+            try await advance(0.1)
+        case .wait(let seconds): try await advance(seconds)
+        case .room(let silent): recorder.isSilent = silent
+        case .cutsOut(let seconds):
+            guard pipeline.isRecording else { return }
+            recorder.miss(seconds)
+            try await advance(seconds)
+        case .interrupt:
+            guard recorder.isRecording else { return }
+            if !pipeline.isRecording { giveUp("the microphone stopped while starting", said: false) }
+            // The recorder keeps what it captured until it is stopped.
+            reached.insert(.interrupted)
+            recorder.interruptionHandler?(.inputChanged)
+        case .microphone(let works): recorder.works = works
+        case .leave: desktop.front = nil
+        case .arrive(let place): desktop.front = place
+        case .type: desktop.type()
+        case .pastes(let arrive): desktop.pastesArrive = arrive
+        case .userCopies: desktop.copy()
+        case .unload: if !pipeline.isBusy { speech.ready.value = false }
+        case .load(.ready): speech.loads.answer(.success(()))
+        case .load(.fails):
+            if speech.loads.count > 0 { reached.insert(.modelFailedToLoad) }
+            speech.loads.answer(.failure(TranscriberError.modelNotDownloaded))
+        case .speech(let answer):
+            if answer == .nothing, speech.decodes.count > 0 { reached.insert(.noWords) }
+            if answer == .words, let active, recordings[active]?.isRetry == true { reached.insert(.retried) }
+            if answer == .nothing, let active, speech.decodes.count == 1, seconds(active) < 3, !hasGap(active),
+               recordings[active]?.isRetry == false { recordings[active]?.givenUp = "a short recording without words" }
+            speech.decodes.answer(.success(answer))
+        case .refinement(let answer): answers.answer(.success(answer))
+        case .stubborn(let on): speech.stubborn.value = on
+        case .refines(let on): settings.llm = on ? LLMConfig(kind: .openAICompatible, model: "fixture-model", timeoutSeconds: 600) : LLMConfig(kind: .none)
+        case .output(let output):
+            settings.outputDestination = output == .script ? .script : .cursor
+            var profile = profiles.activeProfile
+            profile.output = switch output {
+            case .cursor, .script: nil
+            case .copy: .copy
+            case .file: ProfileOutput(kind: .file, filePath: directory.appendingPathComponent("notes.md").path)
+            }
+            profiles.update(profile)
+        case .outputs(let work): outputsWork.value = work
+        case .sendsWithShift(let on): settings.sendWithShift = on
+        case .history(let works): historyWorks.value = works
+        case .historySlow(let slow):
+            historyIsSlow = slow
+            saves.answersAlways(slow ? nil : ())
+        case .saveAgain:
+            // Home's button returns at once.
+            Task { await self.pipeline.retryHistorySave() }
+        case .retry(let which):
+            guard !pipeline.isBusy, let kept = kept(which) else { return }
+            pipeline.retryRecording(kept.info.id)
+            if pipeline.isBusy { begin(kept) }
+        case .discard(let which):
+            guard !pipeline.isBusy, let kept = kept(which) else { return }
+            SequenceWords.number(kept.samples).map { recordings[$0]?.givenUp = "discarded" }
+            pipeline.discardRecording(kept.info.id)
+        case .remove(let scope): try await remove(scope)
+        case .quit: try await quit()
+        case .copyLast:
+            guard let id = pipeline.copyableDictationID, let text = pipeline.lastOutcome?.final else { return }
+            for number in numbers(in: text) { recordings[number]?.isCopiedByPerson = true }
+            Task { await self.pipeline.copyLastDictation(id) }
+        case .review:
+            guard !pipeline.isBusy else { return }
+            reviews += 1
+            // Numbers of their own: a review is never delivered or saved.
+            let number = 200 + reviews
+            recordings[number] = Recording(isReview: true, givenUp: "a review", firstMessage: messages.count)
+            pipeline.retranscribe { SequenceWords.samples(number, seconds: 2, silent: false) }
+            active = number
+        case .closeReview:
+            if let active, recordings[active]?.isReview == true { recordings[active]?.endedByPerson = true }
+            pipeline.dismissReview()
+        }
+    }
+
+    /// Seconds of audio the pipeline processes.
+    private func seconds(_ number: Int) -> Double {
+        min(recorder.captured[number, default: 0], recordings[number]?.keepsSeconds ?? .infinity)
+    }
+    private func hasGap(_ number: Int) -> Bool { recorder.missed[number, default: 0] >= 1 }
+
+    /// The person ended a recording whose words nobody knows yet.
+    private func giveUp(_ reason: String, said: Bool = true) {
+        noteStart()
+        guard let active else { return }
+        if recordings[active]?.isRetry == false { recordings[active]?.givenUp = reason }
+        if said { recordings[active]?.endedByPerson = true }
+    }
+
+    private func noteRelease() {
+        noteStart()
+        guard let active, pipeline.recordingRequest != nil, !pipeline.isRecording, recordings[active]?.released == false || !recorder.isRecording else { return }
+        // Released while the microphone was opening, or a tap. Letting go again later ends nothing.
+        if !recorder.isRecording || clock.now - recorder.startedAt < 0.3 { giveUp("a tap") }
+        recordings[active]?.released = true
+        if recorder.isRecording { recordings[active]?.keepsSeconds = clock.now - recorder.startedAt + DictationPipeline.releaseGraceSeconds }
+    }
+
+    /// Notices a recording the microphone has started.
+    private func noteStart() {
+        guard recorder.number > 0, recordings[recorder.number] == nil else { return }
+        if let active { unexplained.append(active) }
+        let output: SequenceStep.Output = switch pipeline.selectedOutput(profile: profiles.activeProfile).target {
+        case .cursor: .cursor
+        case .copy: .copy
+        case .script: .script
+        case .file: .file
+        }
+        recordings[recorder.number] = Recording(firstMessage: messages.count, output: output)
+        active = recorder.number
+    }
+
+    /// Its destination is known. An early release ends this state at once, so waiting for a
+    /// quiet moment would miss it.
+    private func noteRecording() {
+        noteStart()
+        guard let active, recordings[active]?.reachedRecording == false else { return }
+        recordings[active]?.reachedRecording = true
+        let target = pipeline.insertionTargetAtStart
+        recordings[active]?.place = desktop.places.firstIndex { $0.processID == target?.processID }
+        recordings[active]?.knewField = target?.element != nil
+    }
+
+    private func begin(_ kept: DictationPipeline.Recovery) {
+        guard let number = SequenceWords.number(kept.samples) else { return }
+        recordings[number]?.isRetry = true
+        recordings[number]?.endedByPerson = false
+        recordings[number]?.firstMessage = messages.count
+        active = number
+    }
+
+    private func kept(_ which: SequenceStep.Which) -> DictationPipeline.Recovery? {
+        which == .oldest ? pipeline.recoveries.first : pipeline.recoveries.last
+    }
+
+    private func remove(_ scope: DataCleanupScope) async throws {
+        // Settings waits for a slow save before it removes anything.
+        guard !historyIsSlow, (try? pipeline.beginDataMaintenance()) != nil else { return }
+        try await bounded("Cleanup") { try await self.pipeline.prepareDataRemoval(scope) }
+        switch scope {
+        case .history: try history.deleteHistoryKeepingAudio()
+        case .audio: break
+        default: try history.deleteAll()
+        }
+        pipeline.endDataMaintenance()
+        let kept = Set(pipeline.recoveries.compactMap { SequenceWords.number($0.samples) })
+        let rows = try savedNumbers()
+        for number in recordings.keys {
+            if scope == .audio { if !kept.contains(number), rows[number] == nil { recordings[number]?.givenUp = "its audio was removed" } }
+            else if kept.contains(number) { recordings[number]?.isRemoved = true }
+            else { recordings[number]?.givenUp = "History was removed" }
+        }
+    }
+
+    /// Moves time in the order things are due, letting each finish.
+    func advance(_ seconds: Double) async throws {
+        let end = clock.now + seconds
+        while let next = clock.next, next <= end + 1e-6 {
+            // Monitors that look every few milliseconds need not run hundreds of times.
+            clock.advance(to: next - clock.now < 0.05 ? min(end, clock.now + 0.1) : next)
+            while clock.wakeNext() { try await settle() }
+        }
+        clock.advance(to: end)
+    }
+
+    // MARK: - Waiting
+
+    /// Everything that can happen has happened: the rest waits for a step.
+    private var isSettled: Bool {
+        if pipeline.recordingRequest != nil, !pipeline.isRecording {
+            if speech.loads.count > 0 { return true }
+            if !speech.ready.value, speech.decodes.count > 0 { return true }
+            return recorder.isRecording && desktop.front == nil
+        }
+        switch pipeline.state {
+        case .recording: return !pipeline.isSavingHistory || saves.count > 0
+        case .preparingModel, .transcribing: return speech.loads.count > 0 || speech.decodes.count > 0
+        case .refining: return answers.count > 0
+        case .inserting: return (pipeline.deliveryAwaitingClipboard || pipeline.isSendPending) && clock.next != nil
+        case .idle, .failed, .notice:
+            return !(pipeline.isFinishingDelivery || pipeline.isSavingHistory) || saves.count > 0
+        }
+    }
+
+    func settle() async throws {
+        let started = ContinuousClock.now
+        var quiet = 0
+        while quiet < 4 {
+            await Task.yield()
+            try await Task.sleep(for: .microseconds(300))
+            noteStart()
+            quiet = isSettled ? quiet + 1 : 0
+            if ContinuousClock.now - started > .seconds(20) {
+                throw SequenceViolation(rule: .workEnds, detail: "Still busy: \(pipeline.state), starting \(pipeline.recordingRequest != nil), saving \(pipeline.isSavingHistory)")
+            }
+        }
+        if let active, pipeline.limitStop != nil { recordings[active]?.stoppedAtLimit = true }
+    }
+
+    // MARK: - What must always hold
+
+    private func numbers(in text: String) -> [Int] {
+        recordings.keys.filter { text.contains(SequenceWords.marker($0)) }
+    }
+
+    private func savedNumbers() throws -> [Int: [DictationRecord]] {
+        var rows: [Int: [DictationRecord]] = [:]
+        for row in try history.recent(limit: 500) { for number in numbers(in: row.rawTranscript) { rows[number, default: []].append(row) } }
+        return rows
+    }
+
+    private func check() throws {
+        func require(_ condition: Bool, _ rule: SequenceViolation.Rule, _ detail: @autoclosure () -> String) throws {
+            if !condition { throw SequenceViolation(rule: rule, detail: detail()) }
+        }
+        let saved = try savedNumbers()
+        let unsaved = Set(pipeline.unsavedHistory.flatMap { numbers(in: $0.record.rawTranscript) })
+        let kept = pipeline.recoveries
+        let keptNumbers = Set(kept.compactMap { SequenceWords.number($0.samples) })
+        let clipboard = desktop.clipboard.string(forType: .string) ?? ""
+        noteSituations(saved: saved.values.flatMap { $0 }, unsaved: unsaved, clipboard: clipboard)
+
+        try require(recorder.isRecording == (pipeline.isRecording || pipeline.startingCapture != nil), .microphoneCloses,
+                    "Microphone open: \(recorder.isRecording), state \(pipeline.state)")
+
+        let dictations = kept.filter { !$0.info.isReview }
+        let keptSeconds = dictations.reduce(0) { $0 + $1.info.seconds }
+        try require(dictations.count <= DictationPipeline.maximumPendingRecordings && keptSeconds <= Self.budget + 0.01 && kept.count - dictations.count <= 1,
+                    .keptAudioIsBounded, "\(dictations.count) kept, \(keptSeconds) seconds")
+
+        // A session ended when nothing works on it any more.
+        if let ended = active, !pipeline.isBusy { unexplained.append(ended); active = nil }
+
+        for (number, recording) in recordings {
+            let pastes = desktop.posted.filter { $0.text.contains(SequenceWords.marker(number)) }
+            let arrived = desktop.pasted.filter { $0.text.contains(SequenceWords.marker(number)) }
+            let script = scripts.value.filter { $0.contains(SequenceWords.marker(number)) }
+            let file = files.value.filter { $0.contains(SequenceWords.marker(number)) }
+            try require(pastes.count + script.count + file.count <= 1, .deliveredOnce, "Recording \(number): \(pastes.count) pastes, \(script.count) scripts, \(file.count) files")
+            if let paste = pastes.first {
+                try require(paste.place == recording.place || (!recording.knewField && desktop.places[paste.place].showsCaret), .rightDestination,
+                            "Recording \(number) was made for app \(recording.place.map(String.init) ?? "none") and pasted into \(paste.place)")
+            }
+            try require(!recording.isReview || (pastes + arrived).isEmpty && script.isEmpty && file.isEmpty && saved[number] == nil && !clipboard.contains(SequenceWords.marker(number)),
+                        .deliveredOnce, "Review \(number) left History")
+            if recording.isRemoved {
+                let isCopied = clipboard.contains(SequenceWords.marker(number)) && !recording.isCopiedByPerson
+                try require(pastes.isEmpty && script.isEmpty && file.isEmpty && !isCopied, .removedStaysPrivate,
+                            "Recording \(number) was delivered after History was removed")
+            }
+            if let rows = saved[number] {
+                try require(rows.count == 1, .historyIsTrue, "Recording \(number) has \(rows.count) rows")
+                let row = rows[0]
+                let reached = !arrived.isEmpty || !file.isEmpty || (!script.isEmpty && row.outputSucceeded == true)
+                if row.outputDestination != DictationRecord.copyDestination {
+                    try require(row.outputSucceeded == true ? reached || pastes.first?.place == 2 : arrived.isEmpty || desktop.places[arrived[0].place].bundleID == "test.sequence.viewer",
+                                .historyIsTrue, "Recording \(number): History says delivered \(String(describing: row.outputSucceeded)), arrived \(reached)")
+                }
+            }
+            // The words are somewhere the person can get them back.
+            guard number != active, recording.givenUp == nil, !recorder.silent.contains(number) else { continue }
+            // One that never reached its recording state counts too, unless a message said so.
+            guard recording.reachedRecording || (recording.released && messages.count == recording.firstMessage), seconds(number) >= DictationPipeline.minimumRecordingSeconds else { continue }
+            try require(saved[number] != nil || unsaved.contains(number) || keptNumbers.contains(number), .wordsSurvive,
+                        "Recording \(number) (\(seconds(number)) s) is neither in History nor kept")
+        }
+
+        // An explanation can wait until a newer dictation has ended.
+        if !pipeline.isFinishingDelivery, pipeline.unsaidNotices.isEmpty {
+            for number in unexplained { try checkExplained(number, saved: saved[number]?.first) }
+            unexplained = []
+        }
+
+        let pastedTotal = desktop.posted.count
+        try require(desktop.returns.count <= pastedTotal, .sendsSafely, "\(desktop.returns.count) returns after \(pastedTotal) pastes")
+        for row in try history.recent(limit: 500) where row.submitted == true {
+            for number in numbers(in: row.rawTranscript) {
+                try require(recordings[number]?.stoppedAtLimit == false && !hasGap(number) && recordings[number]?.isRetry == false, .sendsSafely,
+                            "Recording \(number) misses words or is a retry, and was sent")
+            }
+        }
+
+        if !pipeline.isBusy, !pipeline.isFinishingDelivery {
+            let left: [(String, Bool)] = [
+                ("speech engine pin", pipeline.speechSessionPin != nil), ("refinement preparation", pipeline.refinementPreparation != nil),
+                ("capture", pipeline.startingCapture != nil), ("release", pipeline.pendingStartupStop != nil || pipeline.stopping),
+                ("retry", pipeline.retryingRecovery != nil), ("recording", pipeline.recordingAtStart != nil || pipeline.recordingStartedAt != nil || pipeline.recordingLimit != nil),
+                ("cancelled words", pipeline.keepCancelledText != nil), ("send", pipeline.isSendPending), ("clipboard wait", pipeline.deliveryAwaitingClipboard),
+                ("recording window", pipeline.holdsRecordingWindow), ("recording notice", pipeline.limitStop != nil || pipeline.captureGap != nil),
+                ("explanation", !pipeline.unsaidNotices.isEmpty && pipeline.state == .idle && clock.next == nil), ("badge", pipeline.recordingBadge != nil),
+            ]
+            let names = left.filter(\.1).map(\.0)
+            try require(names.isEmpty, .leavesNothingBehind, "Idle, but still holds: \(names.joined(separator: ", "))")
+        }
+
+        // The person's copy, or words they were told to paste.
+        if !numbers(in: clipboard).isEmpty { return }
+        try require(clipboard == desktop.userCopy, .clipboardReturns, "The clipboard holds “\(clipboard)”")
+    }
+
+    private func noteSituations(saved rows: [DictationRecord], unsaved: Set<Int>, clipboard: String) {
+        func note(_ situation: Situation, _ happened: Bool) { if happened { reached.insert(situation) } }
+        note(.pasted, desktop.pasted.contains { desktop.places[$0.place].showsCaret })
+        note(.pasteIgnored, desktop.posted.count > desktop.pasted.count)
+        note(.pastedUnconfirmed, rows.contains { $0.deliveryStatus == .sentUnverified })
+        note(.pastedWithoutField, desktop.pasted.contains { $0.place == 3 })
+        note(.copied, !numbers(in: clipboard).isEmpty)
+        note(.ranScript, !scripts.value.isEmpty)
+        note(.wroteFile, !files.value.isEmpty)
+        note(.outputFailed, !outputsWork.value && rows.contains { $0.outputSucceeded == false && $0.outputDestination != nil && $0.outputDestination != "cursor" })
+        note(.refined, rows.contains { $0.finalText.hasPrefix("Please") })
+        note(.refinementFailed, rows.contains { $0.error != nil && $0.finalText.hasPrefix("please") && $0.outputSucceeded == true })
+        note(.pressedReturn, !desktop.returns.isEmpty)
+        note(.stoppedAtLimit, recordings.values.contains(where: \.stoppedAtLimit))
+        note(.missedAudio, recorder.missed.values.contains { $0 >= 1 })
+        note(.releasedWhileStarting, pipeline.pendingStartupStop != nil)
+        note(.keptForRetry, !pipeline.recoveries.isEmpty)
+        note(.keptThree, pipeline.recoveries.count >= 3)
+        note(.reviewed, pipeline.reviewOutcome != nil)
+        note(.savedAfterRemoval, recordings.contains { number, recording in recording.isRemoved && rows.contains { $0.rawTranscript.contains(SequenceWords.marker(number)) } })
+        note(.savedLater, reached.contains(.unsaved) && unsaved.isEmpty && historyWorks.value && !rows.isEmpty)
+        note(.unsaved, !unsaved.isEmpty && pipeline.historyStorageError != nil)
+        note(.recordedWhileSaving, pipeline.isRecording && pipeline.isFinishingDelivery)
+        note(.waitedForClipboard, pipeline.deliveryAwaitingClipboard)
+    }
+
+    private func checkExplained(_ number: Int, saved: DictationRecord?) throws {
+        guard let recording = recordings[number], !recording.endedByPerson else { return }
+        let seconds = seconds(number)
+        // The failure before a retry already said what the recording misses.
+        let misses = !recording.isRetry && (recording.stoppedAtLimit || hasGap(number))
+        let marker = SequenceWords.marker(number)
+        // History may be unavailable, which is said once and not with every dictation (AD-299).
+        // An editor that draws its own text (app 2) cannot say whether a paste arrived.
+        let delivered = saved?.outputSucceeded == true || files.value.contains { $0.contains(marker) }
+            || saved == nil && ((outputsWork.value && scripts.value.contains { $0.contains(marker) })
+                || desktop.pasted.contains { $0.text.contains(marker) && desktop.places[$0.place].showsCaret }
+                || desktop.posted.contains { $0.text.contains(marker) && $0.place == 2 })
+        let isShort = recording.reachedRecording && seconds < 3 && !recording.isRetry && !recording.isReview
+        let hasNoWords = recorder.silent.contains(number) || recording.givenUp == "a short recording without words" || seconds < 0.3
+        if delivered, !misses { return }
+        if isShort, hasNoWords, !misses { return }
+        // Remove History takes the result with it.
+        if recording.givenUp == "History was removed" { return }
+        let said = messages.count > recording.firstMessage || (recording.isReview && (pipeline.reviewOutcome != nil || pipeline.lastIssue != nil))
+        if !said {
+            throw SequenceViolation(rule: .failureIsExplained, detail: "Recording \(number) (\(seconds) s) ended without a word: delivered \(delivered), misses a part \(misses)")
+        }
+    }
+
+    // MARK: - The end
+
+    /// Lets time pass while `work` runs, and says so when it never ends.
+    private func bounded(_ name: String, _ work: @escaping @MainActor () async throws -> Void) async throws {
+        var result: Result<Void, any Error>?
+        let task = Task { @MainActor in
+            do { try await work(); result = .success(()) } catch { result = .failure(error) }
+        }
+        let started = ContinuousClock.now
+        while result == nil {
+            if let next = clock.next { clock.advance(to: next); _ = clock.wakeNext() }
+            try await Task.sleep(for: .microseconds(300))
+            if ContinuousClock.now - started > .seconds(20) {
+                task.cancel()
+                throw SequenceViolation(rule: .workEnds, detail: "\(name) never finished: \(pipeline.state), \(saves.count) saves waiting")
+            }
+        }
+        try result?.get()
+    }
+
+    /// Quits in the middle of whatever is going on. The app offers to stay while audio is kept, so
+    /// what counts here is that every known word is saved and that quitting ends.
+    private func quit() async throws {
+        historyWorks.value = true
+        historyIsSlow = false
+        saves.answersAlways(())
+        var isUnsaved = false
+        try await bounded("Quitting") {
+            // The app looks again after waiting (`QuitReview`) and asks before it quits during a
+            // delivery. Here the person then lets that delivery finish.
+            repeat {
+                while self.pipeline.deliveryCommitted { try await Task.sleep(for: .microseconds(300)) }
+                await self.pipeline.finishDeliveryForQuit()
+            } while self.pipeline.deliveryCommitted || self.pipeline.hasPendingDelivery
+            isUnsaved = self.pipeline.hasUnsavedDictations
+        }
+        hasQuit = true
+        reached.insert(.quit)
+        if isUnsaved { throw SequenceViolation(rule: .wordsSurvive, detail: "Quit with unsaved words although History works") }
+        // The process ends here: work in progress stops, and nobody can say anything any more.
+        noteStart()
+        if let active {
+            recordings[active]?.givenUp = "the app quit while it was being made"
+            recordings[active]?.endedByPerson = true
+        }
+        pipeline.cancel()
+        unexplained = []
+    }
+
+    /// Lets everything finish the ordinary way, then quits.
+    func finish() async throws {
+        guard !hasQuit else { return }
+        try await run(.history(works: true))
+        try await run(.historySlow(false))
+        try await run(.stubborn(false))
+        if desktop.front == nil { try await run(.arrive(0)) }
+        for _ in 0..<40 where pipeline.isBusy || speech.decodes.count + speech.loads.count > 0 {
+            if speech.loads.count > 0 { try await run(.load(.ready)) }
+            else if speech.decodes.count > 0 { try await run(.speech(.words)) }
+            else if answers.count > 0 { try await run(.refinement(.words)) }
+            else if pipeline.isRecording, !pipeline.stopping { try await run(.release) }
+            else { try await run(.wait(3)) }
+        }
+        if pipeline.isBusy { throw SequenceViolation(rule: .workEnds, detail: "Never finished: \(pipeline.state)") }
+        try await run(.wait(30))
+        if pipeline.state != .idle { throw SequenceViolation(rule: .workEnds, detail: "A notice never went away: \(pipeline.state)") }
+        try await bounded("Quitting") { await self.pipeline.finishDeliveryForQuit() }
+        try check()
+        if pipeline.hasUnsavedDictations { throw SequenceViolation(rule: .wordsSurvive, detail: "Quit with unsaved words although History works") }
+    }
+}
+#endif

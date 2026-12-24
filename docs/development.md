@@ -57,6 +57,16 @@ then delivery (cursor, clipboard, file or script), and finally history.
   model, refinement and output settings when recording starts and uses that
   snapshot throughout. Stale asynchronous work must never change a newer session
   or insert text.
+- **Any order of events keeps the words.** `PipelineSequenceTests` runs the real
+  pipeline through random sequences (presses, cancels, app switches, failures, retries,
+  cleanup, quitting) against fakes and checks after every step that the words survive,
+  are pasted at most once and in the right place, that the microphone closes and that a
+  failure is explained. A failure prints its seed and the shortest sequence as Swift
+  steps: fix the cause and keep that sequence as a test of its own. The normal run
+  uses 40 fixed seeds and `GLYVOX_LONG_TESTS=1` uses 2,000. Set
+  `GLYVOX_SEQUENCE_SEEDS=<first>-<last>` for others, with the prefix `TEST_RUNNER_`
+  when you start the tests with `xcodebuild`. A new step or outcome in the pipeline
+  belongs in `PipelineSequenceWorld`.
 - **Insertion pastes once and verifies.** Both insertion settings paste exactly
   once into the captured field and confirm by reading the text back; never retry
   a posted paste or probe an editor with an Accessibility text write. A receiver
