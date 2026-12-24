@@ -97,15 +97,18 @@ final class KeyboardModel {
     }
 
     func microphoneTapped() {
-        guard let store else { refresh(); return }
+        // A dimmed key still looks again: an app that answered late, or not at all, may be
+        // running after all, and its session then takes this press (AD-352).
+        let looksAgain = nextStep != nil || mode == .processing
+        if looksAgain { refresh() }
         switch mode {
         case .ready:
-            ask(.start, store: store)
-        case .recording:
+            if let store { ask(.start, store: store) }
+        // A recording found only now is shown first; the press was not meant to end it.
+        case .recording where !looksAgain:
             post(.stop)
             UIDevice.current.playInputClick()
-        case .processing, .needsSession, .needsFullAccess:
-            refresh()
+        case .recording, .processing, .needsSession, .needsFullAccess: break
         }
     }
 
@@ -128,7 +131,10 @@ final class KeyboardModel {
         startTimeout?.cancel()
         startTimeout = Task { [weak self, answerTimeout] in
             try? await Task.sleep(for: answerTimeout)
-            guard !Task.isCancelled, let self, self.mode == .ready else { return }
+            guard !Task.isCancelled, let self else { return }
+            // The answer may be there although its signal never came; reading it cancels this wait.
+            self.refresh()
+            guard !Task.isCancelled, self.mode == .ready else { return }
             self.message = String(localized: "Glyvox didn’t answer.")
             self.mode = .needsSession
         }

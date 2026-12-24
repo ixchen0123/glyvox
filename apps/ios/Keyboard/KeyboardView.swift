@@ -11,7 +11,12 @@ struct KeyboardView: View {
             status
                 .frame(maxWidth: .infinity, minHeight: 20)
             HStack(spacing: 8) {
-                Button { model.microphoneTapped() } label: {
+                Button {
+                    let before = model.mode
+                    model.microphoneTapped()
+                    // Pressed while dimmed, and nothing changed: say again what to do.
+                    if model.mode == before { announce(model.nextStep) }
+                } label: {
                     HStack(spacing: 10) {
                         microphoneSymbol
                             .font(.system(size: 22, weight: .semibold))
@@ -21,7 +26,7 @@ struct KeyboardView: View {
                     .frame(maxWidth: .infinity, minHeight: 64)
                 }
                 .buttonStyle(KeyStyle(sunk: isRecording, dimmed: model.nextStep != nil, radius: 16))
-                .disabled(model.mode == .processing || model.nextStep != nil)
+                .disabled(model.mode == .processing)
                 .accessibilityLabel(Text(microphoneLabel))
                 .accessibilityHint(Text(verbatim: model.nextStep ?? ""))
                 if model.canRetry {
@@ -74,7 +79,7 @@ struct KeyboardView: View {
             switch mode {
             // Only a recording that stopped by itself has something to say while it is processed.
             case .processing: announce(model.message)
-            // The microphone key just stopped working.
+            // The microphone key was just dimmed.
             case .needsSession, .needsFullAccess: announce(mode == .needsSession ? model.message : nil, model.nextStep)
             case .ready, .recording: break
             }
@@ -158,14 +163,14 @@ struct KeyboardView: View {
 }
 
 /// A raised key that sinks while pressed, or stays sunk while it is active. A dimmed key lies
-/// flat: it does nothing until the step above it is done.
+/// flat until the step above it is done; pressing it only looks again.
 private struct KeyStyle: ButtonStyle {
     var sunk = false
     var dimmed = false
     var radius: CGFloat = 10
 
     func makeBody(configuration: Configuration) -> some View {
-        KeyFace(pressed: sunk || configuration.isPressed, dimmed: dimmed, radius: radius) { configuration.label }
+        KeyFace(pressed: sunk || configuration.isPressed, dimmed: dimmed && !configuration.isPressed, radius: radius) { configuration.label }
     }
 }
 

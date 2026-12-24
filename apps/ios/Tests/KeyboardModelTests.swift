@@ -159,6 +159,73 @@ final class KeyboardModelTests: XCTestCase {
         XCTAssertNotNil(kit.model.nextStep)
         XCTAssertFalse(kit.model.canRetry)
     }
+
+    /// AD-352: an app that only took longer never leaves the key dimmed for good.
+    func testAnAppThatDidNotAnswerInTimeCanStillBeUsed() async throws {
+        do { // AnswersLate: its signal alone brings the keyboard back, and the text arrives
+            let kit = try KeyboardFixture(answerTimeout: .milliseconds(20))
+            defer { kit.remove() }
+            kit.show(.ready)
+            kit.model.microphoneTapped()
+            let request = try XCTUnwrap(kit.store.request)
+            try await kit.untilDimmed()
+            kit.show(.recording)
+            XCTAssertNil(kit.model.nextStep)
+            XCTAssertNil(kit.model.message)
+            kit.deliver("Late text.", to: request.id)
+            XCTAssertEqual(kit.field.typed, "Late text.")
+        }
+
+        do { // SessionStillRuns: the request got lost, and nothing signals the keyboard again
+            let kit = try KeyboardFixture(answerTimeout: .milliseconds(20))
+            defer { kit.remove() }
+            kit.show(.ready)
+            kit.model.microphoneTapped()
+            let lost = try XCTUnwrap(kit.store.request)
+            try await kit.untilDimmed()
+            kit.model.microphoneTapped()
+            XCTAssertEqual(kit.posted, [.start, .start], "one press on the dimmed key asks again")
+            XCTAssertNotEqual(kit.store.request?.id, lost.id)
+            XCTAssertNil(kit.model.nextStep)
+            kit.show(.recording)
+            kit.model.microphoneTapped()
+            XCTAssertEqual(kit.posted.last, .stop)
+        }
+
+        do { // SignalLost: the state was written, but the keyboard was never told
+            let kit = try KeyboardFixture(answerTimeout: .milliseconds(20))
+            defer { kit.remove() }
+            kit.show(.ready)
+            kit.model.microphoneTapped()
+            kit.write(.recording)
+            let deadline = ContinuousClock.now + .seconds(20)
+            while kit.model.mode == .ready, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+            XCTAssertEqual(kit.model.mode, .recording(since: nil, limit: nil))
+            XCTAssertNil(kit.model.message)
+        }
+
+        do { // FoundRecording: the press that finds it does not end it
+            let kit = try KeyboardFixture()
+            defer { kit.remove() }
+            kit.show(.off)
+            kit.write(.recording)
+            kit.model.microphoneTapped()
+            XCTAssertEqual(kit.model.mode, .recording(since: nil, limit: nil))
+            XCTAssertTrue(kit.posted.isEmpty)
+        }
+
+        do { // SessionEnded: looking again asks for nothing
+            let kit = try KeyboardFixture(answerTimeout: .milliseconds(20))
+            defer { kit.remove() }
+            kit.show(.ready)
+            kit.model.microphoneTapped()
+            try await kit.untilDimmed()
+            kit.write(.off)
+            kit.model.microphoneTapped()
+            XCTAssertEqual(kit.posted, [.start])
+            XCTAssertNotNil(kit.model.nextStep)
+        }
+    }
 }
 
 /// A keyboard over disposable shared storage and a field the test can swap.
@@ -182,10 +249,23 @@ private final class KeyboardFixture {
     }
 
     func show(_ phase: KeyboardBridge.State.Phase, kept: Bool = false, endsIn seconds: TimeInterval = 300) {
+        write(phase, kept: kept, endsIn: seconds)
+        model.refresh()
+    }
+
+    /// What the app shares, without the signal that tells the keyboard.
+    func write(_ phase: KeyboardBridge.State.Phase, kept: Bool = false, endsIn seconds: TimeInterval = 300) {
         store.state = KeyboardBridge.State(phase: phase, endsAt: Date().addingTimeInterval(seconds),
                                            recordingStartedAt: nil, message: nil, updatedAt: Date(),
                                            keepsRecording: kept ? true : nil)
-        model.refresh()
+    }
+
+    /// Waits until the keyboard gave up on an answer.
+    func untilDimmed() async throws {
+        let deadline = ContinuousClock.now + .seconds(20)
+        while model.mode == .ready, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(model.mode, .needsSession)
+        XCTAssertNotNil(model.message)
     }
 
     func deliver(_ text: String, to request: UUID) {
