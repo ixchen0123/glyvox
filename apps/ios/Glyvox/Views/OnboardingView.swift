@@ -49,7 +49,7 @@ struct OnboardingView: View {
 
     private var welcome: some View {
         OnboardingPage(symbol: "waveform", title: "Speak, and Glyvox writes it down",
-                       message: "Record in Glyvox or with the Glyvox keyboard in any app. Glyvox turns your voice into clean text you can paste anywhere.")
+                       message: "Record in Glyvox or with the Glyvox keyboard in any app. Glyvox turns your voice into text you can paste anywhere.")
     }
 
     private var microphoneStep: some View {

@@ -14,6 +14,8 @@ final class MobileContainer {
     let dictionary: DictionaryStore
     let history: HistoryStore?
     let historyError: String?
+    /// Which speech engines are loading or in memory.
+    let engineStatus = EngineStatus()
     let factory: EngineFactory
     let downloads: ModelDownloadStore
     let dictation: MobileDictation
@@ -55,7 +57,7 @@ final class MobileContainer {
         }
         // Goes on deleting dictation copies that a cloud speech provider still has (AD-324).
         let cloudCopies = CloudCopies(file: directory.appendingPathComponent("cloud-copies.json"))
-        factory = EngineFactory(status: EngineStatus(), cloudCopies: cloudCopies)
+        factory = EngineFactory(status: engineStatus, cloudCopies: cloudCopies)
         Task { await cloudCopies.start() }
         downloads = ModelDownloadStore()
         let recorder = AudioRecorder()

@@ -234,6 +234,27 @@ struct IssueNote: View {
     }
 }
 
+/// A text field in its well with its name above it. A name that is only the prompt is gone once
+/// something is typed, and until then the field looks filled in (AD-352).
+struct TitledField<Field: View>: View {
+    let title: LocalizedStringKey
+    /// Has the same title, which VoiceOver reads, and an example as its prompt.
+    @ViewBuilder var field: Field
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            field
+                .padding(.horizontal, 12)
+                .frame(minHeight: MobileTheme.touchTarget)
+                .background { NeumorphicSurface(shape: MobileTheme.controlShape, inset: true, depth: 1.5) }
+        }
+    }
+}
+
 /// Pages scroll over the island's mid-tone; the system bars float above it.
 struct SoftPage<Content: View>: View {
     @ViewBuilder var content: Content
@@ -252,6 +273,11 @@ struct SoftPage<Content: View>: View {
 }
 
 extension View {
+    /// VoiceOver's name for a control that looks the same in every row: what it does, then for which one.
+    func spokenName(_ action: LocalizedStringResource, of subject: String) -> some View {
+        accessibilityLabel(Text(verbatim: "\(String(localized: action)), \(subject)"))
+    }
+
     /// An action that failed: what happened, then why. Closing it clears the reason.
     func failureAlert(_ title: LocalizedStringKey, reason: Binding<String?>) -> some View {
         alert(title, isPresented: Binding(get: { reason.wrappedValue != nil }, set: { if !$0 { reason.wrappedValue = nil } })) {

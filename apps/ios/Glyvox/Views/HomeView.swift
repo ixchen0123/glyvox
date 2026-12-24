@@ -118,6 +118,8 @@ struct HomeView: View {
     private var statusDetail: String {
         let profile = profiles.activeProfile
         let speech = profile.speechConfig(default: settings.asr).displayName
+        // A profile that refines changes nothing while refinement is off.
+        if profile.usesLLM, settings.llm.kind == .none { return String(localized: "No refinement") + " · " + speech }
         return "\(profile.displayName) · \(speech)"
     }
 }

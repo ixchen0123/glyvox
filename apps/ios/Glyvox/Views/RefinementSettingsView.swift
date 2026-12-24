@@ -18,7 +18,7 @@ struct RefinementSettingsView: View {
                 ForEach(Array(Self.providers.enumerated()), id: \.element) { index, kind in
                     if index > 0 { RowDivider() }
                     Button {
-                        settings.llm.select(kind)
+                        settings.llm.selectOnPhone(kind)
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -33,7 +33,7 @@ struct RefinementSettingsView: View {
                             }
                             Spacer()
                             if settings.llm.kind == kind {
-                                Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                                Image(systemName: "checkmark").foregroundStyle(Color.accentColor).accessibilityHidden(true)
                             }
                         }
                         .frame(minHeight: MobileTheme.touchTarget)
@@ -43,30 +43,33 @@ struct RefinementSettingsView: View {
                     .accessibilityAddTraits(settings.llm.kind == kind ? .isSelected : [])
                 }
             }
-            if settings.llm.kind.isCloud || settings.llm.kind == .openAICompatible {
+            if settings.llm.kind.isCloud || isOwnServer {
                 SoftSection(title: "Connection") {
-                    if settings.llm.kind == .openAICompatible {
-                        TextField("Server URL", text: $settings.llm.baseURL)
-                            .keyboardType(.URL)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: MobileTheme.touchTarget)
-                            .background { NeumorphicSurface(shape: MobileTheme.controlShape, inset: true, depth: 1.5) }
+                    if isOwnServer {
+                        TitledField(title: "Server URL") {
+                            TextField("Server URL", text: $settings.llm.baseURL, prompt: Text("e.g. \(Self.exampleServer)"))
+                                .keyboardType(.URL)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                        }
+                        if settings.llm.pointsAtThisPhone {
+                            IssueNote(text: Text("This address is the iPhone itself. Enter your server’s address on the network."))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         RowDivider()
                     }
-                    APIKeyField(account: settings.llm.keyRef)
+                    APIKeyField(account: settings.llm.keyRef, provider: settings.llm.kind.title,
+                                consoleURL: settings.llm.kind.keyConsoleURL, isOptional: isOwnServer)
                     RowDivider()
-                    TextField("Model", text: $settings.llm.model)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: MobileTheme.touchTarget)
-                        .background { NeumorphicSurface(shape: MobileTheme.controlShape, inset: true, depth: 1.5) }
+                    TitledField(title: "Model") {
+                        TextField("Model", text: $settings.llm.model, prompt: Text("Model ID"))
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                    }
                     SoftButtonPair {
                         Button(list.isLoading ? "Loading…" : "Load Models") { Task { await list.load(for: settings.llm) } }
                             .buttonStyle(.soft)
-                            .disabled(list.isLoading)
+                            .disabled(list.isLoading || (isOwnServer && !RecordingPrerequisites.isValidEndpoint(settings.llm.baseURL)))
                         if !list.models.isEmpty {
                             Menu {
                                 ForEach(list.models, id: \.self) { model in
@@ -93,10 +96,12 @@ struct RefinementSettingsView: View {
                         Text(issue).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
-                Text("The provider receives each transcript it refines and bills your account.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 4)
+                if !isOwnServer {
+                    Text("The provider receives each transcript it refines and bills your account.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 4)
+                }
             }
         }
         .navigationTitle("Refinement")
@@ -109,6 +114,9 @@ struct RefinementSettingsView: View {
         #endif
     }
 
+    static let exampleServer = "http://192.168.1.20:1234/v1"
+
+    private var isOwnServer: Bool { settings.llm.kind == .openAICompatible }
     private var isUnlisted: Bool { !list.models.isEmpty && !settings.llm.model.isEmpty && !list.models.contains(settings.llm.model) }
 
     private func detail(for kind: LLMProviderKind) -> String? {

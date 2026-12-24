@@ -5,9 +5,20 @@ import SwiftUI
 /// model: built-ins keep their stable IDs and their localized names.
 struct ProfilesView: View {
     @Environment(ProfileStore.self) private var profiles
+    @Environment(AppSettings.self) private var settings
 
     var body: some View {
         SoftPage {
+            if settings.llm.kind == .none {
+                SoftCard {
+                    AdaptiveRow {
+                        SettingLabel(title: "Refinement is off", detail: "Every profile keeps your exact words.")
+                    } trailing: {
+                        NavigationLink("Set Up Refinement") { RefinementSettingsView() }
+                            .buttonStyle(.softCompact)
+                    }
+                }
+            }
             if let error = profiles.persistenceError {
                 SoftCard { StorageNotice(message: error, retry: profiles.retrySave) }
             }
@@ -30,7 +41,7 @@ struct ProfilesView: View {
                             }
                             Spacer()
                             if profiles.activeProfileID == profile.id {
-                                Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                                Image(systemName: "checkmark").foregroundStyle(Color.accentColor).accessibilityHidden(true)
                             }
                         }
                         .frame(minHeight: MobileTheme.touchTarget)
@@ -72,6 +83,8 @@ struct VocabularyView: View {
                                     .foregroundStyle(.secondary)
                             }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -139,8 +152,10 @@ private struct TermEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Spelling", text: $term)
+                    TextField("Spelling", text: $term, prompt: Text("e.g. \(Self.exampleTerm)"))
                         .autocorrectionDisabled()
+                } header: {
+                    Text("Spelling")
                 } footer: {
                     if let problem {
                         Text(problem).foregroundStyle(.primary)
@@ -150,8 +165,10 @@ private struct TermEditor: View {
                 }
                 Section {
                     // Grows with the list, and a pasted list keeps its line breaks.
-                    TextField("Misheard as", text: $aliases, axis: .vertical)
+                    TextField("Misheard as", text: $aliases, prompt: Text("e.g. \(Self.exampleMisheard)"), axis: .vertical)
                         .autocorrectionDisabled()
+                } header: {
+                    Text("Misheard as")
                 } footer: {
                     Text("Optional. Separate several with commas.")
                 }
@@ -182,6 +199,9 @@ private struct TermEditor: View {
         }
         #endif
     }
+
+    private static let exampleTerm = "GitHub"
+    private static let exampleMisheard = "get hub, git hop"
 
     private var savedTerm: String { entry?.term ?? "" }
     private var savedAliases: String { entry?.aliases.joined(separator: ", ") ?? "" }
