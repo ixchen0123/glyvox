@@ -2563,7 +2563,9 @@ version, Copy, Export) and footer (Delete, Summarize, Save Changes) around
 Summary, Speakers and a single Transcript card, and never opens with a focused title.
 Renaming a speaker renames every passage of that speaker ID in Edited, Original
 and exports without touching original words or assignments; a cleared name shows
-Speaker N. Each Speakers row offers a Recent menu from `SpeakerNameLibrary`
+the default label. `SpeakerLabel` owns that label (AD-321): `.localized` for what people read, copy
+and export, `.english` for JSON and requests to a model. Never save a label as a name.
+Each Speakers row offers a Recent menu from `SpeakerNameLibrary`
 (`docs/media-transcription.md`): at most 100 names with last-used times, never
 transcript text, speaker IDs or voice embeddings. Remove History and Remove History and Audio Files delete
 the names and Reset removes their database; audio-only cleanup keeps them.
