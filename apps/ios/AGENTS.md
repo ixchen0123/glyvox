@@ -96,7 +96,7 @@ Read `PRODUCT.md` before changing behavior and `DESIGN.md` before changing UI.
   a macOS permission prompt. Recording, keyboard insertion on a device and
   memory use stay unverified until checked on an iPhone.
 - Debug-only launch arguments render screens without tapping:
-  `-GlyvoxScreen home|session|history|history-detail|transcribe|transcript|transcript-playing|transcript-deleting|settings|speech|refinement|keyboard-setup|onboarding|keyboard`,
+  `-GlyvoxScreen home|session|history|history-detail|transcribe|transcript|transcript-playing|transcript-deleting|settings|profiles|vocabulary|vocabulary-exists|speech|refinement|keyboard-setup|onboarding|keyboard`,
   `-GlyvoxConfirm` (the question before a deletion), `-GlyvoxSampleData` and `-GlyvoxKeyboardPhase ready|recording|off`. Boot a
   simulator with `xcrun simctl boot`, install, launch with the arguments, and
   capture with `xcrun simctl io <device> screenshot`. Check light and dark,

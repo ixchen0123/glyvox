@@ -2005,6 +2005,8 @@ scripts and docs cite.
   it with the expanded sidebar at the same window height.
   `GLYVOX_RENDER_INTERFACE_LANGUAGE=<code>` chooses a next-launch language in the
   isolated store, so Settings shows the Language row's Relaunch state.
+  `GLYVOX_RENDER_UNSAVED=1` with `--e2e-local` leaves text that cannot be saved as it is on
+  `profiles`, `base-prompt`, `language-notes` or `vocabulary`, with its reason.
   `GLYVOX_RENDER_HUD_DISCO=1` with `GLYVOX_RENDER_HUD_DISCO_INTENSITY=<0…1>`
   renders the recording-window previews at that Disco intensity.
   `GLYVOX_RENDER_SAMPLE_DATA=1` uses isolated preview records. Verify the
@@ -2415,6 +2417,15 @@ copy goes before the only transcript that names it (AD-322). `TranscribeSequence
 orders of recording, transcription, queue, cleanup and restart steps: a change to `MeetingController`,
 `MediaJobRunner` or `TranscriptionQueue` runs it with `GLYVOX_LONG_TESTS=1`; keep the shortest
 sequence of each fault as a fixed test.
+
+`ProfileSequenceTests` runs random orders of typing, saving, commands, quitting, disk faults,
+cleanup and restarts through the real stores (AD-326). A change to `ProfileStore`,
+`DictionaryStore`, `EditingDrafts`, the editors or their command handlers runs it with
+`GLYVOX_LONG_TESTS=1`; keep the shortest sequence of each fault as a fixed test. What is typed and
+not saved lives in `Navigation.drafts`, never in a page's `@State`, since a page can go away at any
+time. An editor writes back only what was typed in, says when the saved text changed meanwhile, and
+keeps a refused name or word in its field with the reason. `persistenceError` means that what is
+shown is not on disk; `setAsideNotice` explains a file that was set aside until the person dismisses it.
 
 ## Recording and recovery invariants
 
