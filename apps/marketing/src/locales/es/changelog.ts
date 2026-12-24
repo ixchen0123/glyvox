@@ -3,6 +3,31 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-37-7": {
+    title: "Un aviso antes de que se retire tu modelo de refinamiento",
+    changes: [
+      {
+        title: "Un aviso antes de que se retire un modelo de refinamiento",
+        description:
+          "OpenAI retira GPT-4o, GPT-4o Mini, GPT-4.1 y GPT-4.1 Mini el 14 de enero de 2027, y otros modelos más adelante. Si Glyvox refina con uno de ellos, Inicio ahora indica el día, y Modelos lo muestra debajo del modelo. Glyvox no cambia de modelo por ti. A partir de ese día, tus palabras se pegan sin refinar hasta que elijas otro modelo, y el mensaje dice que es posible que el modelo se haya retirado.",
+      },
+      {
+        title: "El Nova-3 multilingüe de Deepgram acepta chino",
+        description:
+          "Nova-3 · Multilingual reconoce 54 idiomas, incluidos el mandarín y el cantonés, pero Glyvox solo conocía diez y rechazaba el chino. Ahora puedes usarlos todos. Nova-3 · Single language también ofrece 100 idiomas en lugar de 60.",
+      },
+      {
+        title: "Precios al día de los modelos de voz en línea",
+        description:
+          "Los precios de Modelos se volvieron a comprobar con todos los proveedores el 24 de diciembre de 2026. ElevenLabs cuesta 0,20 US$ por hora, no 0,22 US$. Los modelos de Speechmatics, xAI y Gemini, y la mayoría de los de OpenRouter, ahora muestran un precio por hora en lugar de Ver precios. Precios y rendimiento también indica qué día se comprobó cada modelo.",
+      },
+      {
+        title: "Esfuerzo de razonamiento y Modo rápido, según el modelo",
+        description:
+          "En algunos modelos de refinamiento recientes, Glyvox ofrecía un nivel de Esfuerzo de razonamiento o un interruptor de Modo rápido que el proveedor no acepta, o no mostraba un nivel que sí acepta. Ahora ambos siguen las listas de los propios proveedores. Tu elección guardada se mantiene, y Glyvox envía el nivel más cercano que acepta el modelo.",
+      },
+    ],
+  },
   "0-37-6": {
     title: "Las grabaciones conservan su micrófono y tus palabras",
     changes: [

@@ -47,6 +47,42 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-37-7",
+    version: "0.37.7",
+    date: "2026-12-25",
+    title: "A reminder before your refinement model is retired",
+    changes: [
+      {
+        title: "Know before a refinement model is retired",
+        description:
+          "OpenAI retires GPT-4o, GPT-4o Mini, GPT-4.1 and GPT-4.1 Mini on January 14, 2027, and other models later. If Glyvox refines with one of them, Home now names the day, and Models shows it below the model. Glyvox doesn’t switch models for you. After that day, your words are pasted without refinement until you choose another model, and the message says the model may have been retired.",
+        kind: "new",
+      },
+      {
+        title: "Deepgram’s multilingual Nova-3 accepts Chinese",
+        description:
+          "Nova-3 · Multilingual recognizes 54 languages, including Mandarin and Cantonese, but Glyvox knew only ten and refused Chinese. You can now use all of them. Nova-3 · Single language also offers 100 languages instead of 60.",
+        kind: "fixed",
+      },
+      {
+        title: "Up-to-date prices for online speech models",
+        description:
+          "The prices in Models were checked again with every provider on December 24, 2026. ElevenLabs costs $0.20 an hour, not $0.22. The models from Speechmatics, xAI and Gemini, and most from OpenRouter, now show an hourly price instead of See pricing. Pricing and performance also gives the day each model was checked.",
+        kind: "fixed",
+      },
+      {
+        title: "Thinking effort and Fast mode match the model",
+        description:
+          "For some newer refinement models, Glyvox offered a thinking effort or a Fast mode switch that the provider doesn’t accept, or left out a level that it does. Both now follow the providers’ own lists. Your saved choice stays, and Glyvox sends the closest level the model accepts.",
+        kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-37-6",
     version: "0.37.6",
     date: "2026-12-24",

@@ -4,6 +4,31 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-37-7": {
+    title: "整形モデルの提供終了を事前にお知らせ",
+    changes: [
+      {
+        title: "整形モデルの提供終了を事前にお知らせ",
+        description:
+          "OpenAI は 2027 年 1 月 14 日に GPT-4o、GPT-4o Mini、GPT-4.1、GPT-4.1 Mini の提供を終了し、その後もほかのモデルが続きます。こうしたモデルを整形に使っていると、「ホーム」に終了日が表示され、「モデル」ではモデルの下に表示されます。Glyvox が自動でモデルを変えることはありません。終了日を過ぎると、別のモデルを選ぶまでは整形していないテキストが貼り付けられ、モデルの提供が終了した可能性があることをメッセージで伝えます。",
+      },
+      {
+        title: "Deepgram の多言語版 Nova-3 で中国語が使えるように",
+        description:
+          "「Nova-3 · Multilingual」は、標準中国語と広東語を含む 54 言語を認識できます。これまで Glyvox は 10 言語にしか対応しておらず、中国語では使えませんでした。これからはすべての言語で使えます。「Nova-3 · Single language」で選べる言語も、60 から 100 に増えました。",
+      },
+      {
+        title: "オンラインの音声モデルの価格を更新",
+        description:
+          "「モデル」に表示する価格を、2026 年 12 月 24 日にすべてのプロバイダの情報と照らし合わせました。ElevenLabs は 1 時間あたり $0.22 ではなく $0.20 です。Speechmatics、xAI、Gemini のモデルと、OpenRouter の多くのモデルは、「価格を見る」ではなく 1 時間あたりの価格を表示します。「価格とパフォーマンス」では、各モデルを確認した日付もわかります。",
+      },
+      {
+        title: "「推論の強度」と「高速モード」をモデルに合わせて修正",
+        description:
+          "一部の新しい整形モデルでは、プロバイダが受け付けない「推論の強度」や「高速モード」を選べたり、使える強度が表示されなかったりしました。これからは、どちらもプロバイダの一覧に従います。保存した設定はそのままで、Glyvox がモデルの受け付けるいちばん近い強度を送ります。",
+      },
+    ],
+  },
   "0-37-6": {
     title: "録音中のマイクと話した内容をより確実に",
     changes: [

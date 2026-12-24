@@ -3,6 +3,31 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-37-7": {
+    title: "润色模型停用前会提醒你",
+    changes: [
+      {
+        title: "润色模型停用前会提醒你",
+        description:
+          "OpenAI 将于 2027 年 1 月 14 日停用 GPT-4o、GPT-4o Mini、GPT-4.1 和 GPT-4.1 Mini，之后还会停用其他模型。如果你用这些模型润色，“主页”现在会写出停用日期，“模型”页也会在模型下方显示。Glyvox 不会替你换模型。停用后，在你选择其他模型之前，会粘贴未经润色的文字，并说明模型可能已停用。",
+      },
+      {
+        title: "Deepgram 的多语言 Nova-3 可以用中文了",
+        description:
+          "“Nova-3 · Multilingual”能识别 54 种语言，包括普通话和粤语，但以前 Glyvox 只认得其中 10 种，不让你用中文。现在全部都能用。“Nova-3 · Single language”可选的语言也从 60 种增加到 100 种。",
+      },
+      {
+        title: "在线语音模型的价格已更新",
+        description:
+          "2026 年 12 月 24 日，“模型”页的价格已和每家提供商重新核对。ElevenLabs 是每小时 US$0.20，不是 US$0.22。Speechmatics、xAI、Gemini 的模型，以及 OpenRouter 的大部分模型，现在会显示每小时的价格，不再只写“查看定价”。“定价与性能”也会写出每个模型的核对日期。",
+      },
+      {
+        title: "思考强度和快速模式符合每个模型",
+        description:
+          "以前有些较新的润色模型，会出现提供商不接受的“思考强度”或“快速模式”开关，或缺少可以使用的强度。现在两者都以提供商的清单为准。你保存的选择不会改变，Glyvox 会发送模型接受的最接近的强度。",
+      },
+    ],
+  },
   "0-37-6": {
     title: "录音不会换到别的麦克风，说过的话也会留下",
     changes: [
