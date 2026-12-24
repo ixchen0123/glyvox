@@ -150,7 +150,7 @@ public enum SettingsCatalog {
         SettingSpec("transcribe.summary-template", "Summary offered first for transcripts.",
                     .choice(["brief", "action-items", "decisions", "minutes"]), "brief"),
         // Kept outside the settings store
-        SettingSpec("experiments.speaker-identification", "Experimental: remember and suggest speakers.", .boolean, false),
+        SettingSpec("experiments.speaker-identification", "Experimental: offer to tell speakers apart in transcripts with timestamps.", .boolean, false),
         SettingSpec("updates.automatic-checks", "Check for updates once a day.", .boolean, nil),
         SettingSpec("updates.automatic-downloads", "Download updates and install them when Glyvox quits.", .boolean, nil),
         // Only a person turns these on, so they show here and never change here.

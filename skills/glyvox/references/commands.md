@@ -188,7 +188,7 @@ Returns `job`
 
 ### `glyvox jobs resume <job>`
 
-Continue a paused job.
+Continue a cancelled job. A paused one goes on by itself.
 
 - `<job>`: Job ID, or its first characters. Required.
 

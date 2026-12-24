@@ -166,8 +166,9 @@ is missing, tell the user and ask before you turn it on or download. Give `--spe
 ### What stays in the app
 
 By default each transcript and its audio also appear on the Transcribe page.
-`--keep text` drops the audio, and `--keep none` leaves nothing after 24 hours. The
-original files are never changed.
+`--keep text` drops the audio, and `--keep none` leaves no text or audio after 24
+hours. The job list still shows the file names for 30 days, or until
+`glyvox jobs remove <id>`. The original files are never changed.
 
 ## Other common tasks
 

@@ -55,7 +55,7 @@ the next time Glyvox opens.
 | `models.show-all` | on or off | `off` | Show every local model on the Models page. |
 | `audio.keep` | off, day, week, month, forever | `off` | How long dictation recordings are kept. A shorter time deletes older ones. |
 | `transcribe.summary-template` | brief, action-items, decisions, minutes | `brief` | Summary offered first for transcripts. |
-| `experiments.speaker-identification` | on or off | `off` | Experimental: remember and suggest speakers. |
+| `experiments.speaker-identification` | on or off | `off` | Experimental: offer to tell speakers apart in transcripts with timestamps. |
 | `updates.automatic-checks` | on or off | this Mac | Check for updates once a day. |
 | `updates.automatic-downloads` | on or off | this Mac | Download updates and install them when Glyvox quits. |
 | `command-line.enabled` | on or off | `off` | Allow command-line control. Read only: a person changes it in the app. |

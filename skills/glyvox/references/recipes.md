@@ -52,7 +52,7 @@ Check who is who from the text, or ask; never guess names.
 glyvox jobs list --state queued,running,paused --json
 glyvox jobs show JOB --json
 glyvox jobs cancel JOB      # finished files keep their results
-glyvox jobs resume JOB      # continues where it stopped
+glyvox jobs resume JOB      # continues a cancelled job
 glyvox jobs retry JOB       # failed and cancelled files again
 ```
 
@@ -87,7 +87,8 @@ pbpaste | glyvox refine --profile Concise | pbcopy
 - Describe the result, not the process: "Short paragraphs, one topic each", "A bullet
   list of decisions".
 - Say what must survive: numbers, names, questions.
-- Use `--task` only when the result is something other than the cleaned transcript.
+- Put the one thing that matters most in `--task`, and always a new format. Leave it
+  out when the result is just the cleaned transcript.
 - Use `--no-refine` for exact words.
 - Bind a speech model with `--speech-model` when this material needs a different one;
   `default` removes it.
