@@ -91,7 +91,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "History opens again without losing your words",
         description:
-          "If Glyvox couldn’t open History, for example because the disk was full, a message asked you to restart. That would have lost the dictations still waiting to be saved. There is now one message, and Retry Saving opens History and saves them.",
+          "If Glyvox couldn’t open History, for example because the disk was full, a message asked you to restart. That would have lost the dictations still waiting to be saved. There is now one message, and Retry Saving opens History and saves them. Recording, importing and summaries then work without a restart, and deleting a transcript also deletes any audio of it still at Soniox.",
         kind: "fixed",
       },
       {

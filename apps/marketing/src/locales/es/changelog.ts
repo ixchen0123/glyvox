@@ -39,7 +39,7 @@ export const changelog: ChangelogText = {
       {
         title: "Historial vuelve a abrirse sin perder tus palabras",
         description:
-          "Si Glyvox no podía abrir Historial, por ejemplo porque el disco estaba lleno, un mensaje te pedía reiniciar. Con eso se habrían perdido los dictados que aún no se habían guardado. Ahora hay un solo mensaje, y «Reintentar guardar» abre Historial y los guarda.",
+          "Si Glyvox no podía abrir Historial, por ejemplo porque el disco estaba lleno, un mensaje te pedía reiniciar. Con eso se habrían perdido los dictados que aún no se habían guardado. Ahora hay un solo mensaje, y «Reintentar guardar» abre Historial y los guarda. Después puedes grabar, importar y crear resúmenes sin reiniciar, y al eliminar una transcripción también se elimina su audio si sigue en Soniox.",
       },
       {
         title: "La configuración y la práctica respetan lo que elegiste",
