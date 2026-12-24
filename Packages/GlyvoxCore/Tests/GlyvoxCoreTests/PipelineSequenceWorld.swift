@@ -558,7 +558,7 @@ final class PipelineSequenceWorld {
     private let suite = "glyvox.sequence.\(UUID().uuidString)"
     private let directory: URL
 
-    init() throws {
+    init(began: Date = Date()) throws {
         directory = TestScratch.directory.appendingPathComponent(suite, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let script = directory.appendingPathComponent("deliver.sh")
@@ -587,7 +587,6 @@ final class PipelineSequenceWorld {
                 guard outputsWork.value else { throw FileAppendDelivery.Failure.write("refused by the test") }
                 files.withLock { $0.append(text) }
             }, recordingPreflight: { _, _, _, _, _ in }, requestMicrophoneAccess: { true })
-        let began = Date()
         pipeline.clock = .init(uptime: { clock.now }, date: { began.addingTimeInterval(clock.now) }, sleep: { await clock.sleep($0) })
         pipeline.recordingLimitSeconds = { _, _ in Self.limit }
         pipeline.keptAudioBudgetSeconds = Self.budget
@@ -1183,8 +1182,11 @@ final class PipelineSequenceWorld {
             guard isKept || isCopied || isRetried else { continue }
             let meant = records.filter { item in
                 if let time {
-                    let parts = Calendar.current.dateComponents([.hour, .minute], from: item.record.createdAt)
-                    return parts.hour == time.hour && parts.minute == time.minute
+                    // History rounds to a millisecond, which can carry a dictation into the next minute.
+                    return [0, -0.001].contains { rounding in
+                        let parts = Calendar.current.dateComponents([.hour, .minute], from: item.record.createdAt.addingTimeInterval(rounding))
+                        return parts.hour == time.hour && parts.minute == time.minute
+                    }
                 }
                 return item.record.rawTranscript == pipeline.lastOutcome?.raw
             }

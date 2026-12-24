@@ -187,6 +187,23 @@ final class PipelineSequenceTests: XCTestCase {
         }
     }
 
+    /// History keeps milliseconds: it lists the last half of one before a full minute under the next minute.
+    func testAnExplanationFromTheEndOfAMinuteNamesItsDictation() async throws {
+        let steps: [SequenceStep] = [.output(.file), .outputs(work: false), .historySlow(true), .press, .wait(2), .release, .wait(0.4),
+                                     .speech(.words), .cancel, .historySlow(false)]
+        func listed(began: Date) async throws -> Date {
+            let world = try PipelineSequenceWorld(began: began)
+            defer { world.close() }
+            for step in steps { try await world.run(step) }
+            XCTAssertEqual(world.messages.count, 1)
+            return try XCTUnwrap(world.history.recent(limit: 1).first).createdAt
+        }
+        let minute = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 / 60).rounded() * 60)
+        let offset = try await listed(began: minute).timeIntervalSince(minute)
+        let atTheEdge = try await listed(began: minute.addingTimeInterval(-offset - 0.0002))
+        XCTAssertEqual(atTheEdge, minute, "The dictation is no longer from the end of a minute")
+    }
+
     /// A recording whose file failed while History was still saving, then the next one, up to its release.
     private static let failedFileThenRecording: [SequenceStep] = [
         .output(.file), .outputs(work: false), .historySlow(true), .press, .wait(2), .release, .wait(0.4), .speech(.words),
