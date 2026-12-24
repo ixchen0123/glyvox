@@ -11,22 +11,24 @@ struct OnboardingView: View {
     @Environment(MobileSettings.self) private var mobile
     @Environment(AppSettings.self) private var settings
     @State private var step = 0
+    @Environment(\.scenePhase) private var scenePhase
     @State private var microphone = AVAudioApplication.shared.recordPermission
 
     private let steps = 4
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 24) {
+            VStack(spacing: 12) {
                 TabView(selection: $step) {
                     welcome.tag(0)
                     microphoneStep.tag(1)
                     speechStep.tag(2)
                     keyboardStep.tag(3)
                 }
-                .tabViewStyle(.page(indexDisplayMode: .always))
-                .indexViewStyle(.page(backgroundDisplayMode: .always))
-                Button(step == steps - 1 ? "Start Dictating" : "Continue") {
+                // The style's own dots lie over the page and cover text at large sizes (AD-352).
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                PageDots(count: steps, page: $step)
+                Button(step == steps - 1 ? "Done" : "Continue") {
                     if step == steps - 1 { complete() } else { withAnimation { step += 1 } }
                 }
                 .buttonStyle(.softProminent)
@@ -34,6 +36,10 @@ struct OnboardingView: View {
                 .padding(.bottom, 12)
             }
             .background(MobileTheme.background.ignoresSafeArea())
+            // Back from Settings, where the microphone may have been turned on.
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { microphone = AVAudioApplication.shared.recordPermission }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Set Up Later") { complete() }
@@ -97,6 +103,35 @@ struct OnboardingView: View {
     }
 }
 
+/// iOS's page dots in a row of their own, with the system's VoiceOver name and gestures.
+private struct PageDots: UIViewRepresentable {
+    let count: Int
+    @Binding var page: Int
+
+    func makeUIView(context: Context) -> UIPageControl {
+        let dots = UIPageControl()
+        dots.pageIndicatorTintColor = .tertiaryLabel
+        dots.currentPageIndicatorTintColor = .label
+        dots.addTarget(context.coordinator, action: #selector(Coordinator.turned), for: .valueChanged)
+        return dots
+    }
+
+    func updateUIView(_ dots: UIPageControl, context: Context) {
+        context.coordinator.page = $page
+        dots.numberOfPages = count
+        dots.currentPage = page
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(page: $page) }
+
+    @MainActor
+    final class Coordinator: NSObject {
+        var page: Binding<Int>
+        init(page: Binding<Int>) { self.page = page }
+        @objc func turned(_ dots: UIPageControl) { withAnimation { page.wrappedValue = dots.currentPage } }
+    }
+}
+
 private struct OnboardingPage<Accessory: View>: View {
     let symbol: String
     let title: LocalizedStringKey
@@ -127,7 +162,7 @@ private struct OnboardingPage<Accessory: View>: View {
                 accessory
             }
             .padding(.horizontal, 28)
-            .padding(.bottom, 48)
+            .padding(.bottom, 16)
         }
     }
 }

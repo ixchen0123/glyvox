@@ -309,6 +309,14 @@ struct TranscriptDetailView: View {
                         }
                     }
                 }
+                if passages.isEmpty, document.transcriptionComplete, !isRunning {
+                    SoftSection(title: "Transcript") {
+                        Text("No speech was detected.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
                 Button(isDeleting ? "Deleting…" : "Delete Transcript", role: .destructive) { confirmsDelete = true }
                     .buttonStyle(.soft)
                     .disabled(isDeleting)

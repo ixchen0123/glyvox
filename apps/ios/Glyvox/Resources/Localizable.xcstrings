@@ -227,10 +227,40 @@
     },
     "%lld terms" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld term"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld terms"
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld términos"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld término"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld términos"
+                }
+              }
+            }
           }
         },
         "ja" : {
@@ -300,13 +330,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有 %lld 份转录无法读取。它们仍然保存着，较新版本的 Glyvox 也许能打开。"
+            "value" : "有 %lld 份转录文本无法读取。它们仍然保存着，较新版本的 Glyvox 也许能打开。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有 %lld 份轉錄無法讀取。它們仍然保存著，較新版本的 Glyvox 也許能打開。"
+            "value" : "有 %lld 份逐字稿無法讀取。它們仍然保存著，較新版本的 Glyvox 也許能打開。"
           }
         }
       }
@@ -916,7 +946,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glyvox 只在你录音或键盘会话开启时收听。"
+            "value" : "Glyvox 只在你录音或键盘会话开启时聆听。"
           }
         },
         "zh-Hant" : {
@@ -1000,13 +1030,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glyvox 会把你的语音转换为文字。录音和转录内容保存在这台 iPhone 上；如果你选择在线语音或润色服务，该服务会收到它处理的音频或文字。"
+            "value" : "Glyvox 会把你的语音转换为文字。录音和转录文本保存在这台 iPhone 上；如果你选择在线语音或润色服务，该服务会收到它处理的音频或文字。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glyvox 會把你的語音轉換成文字。錄音和轉錄內容保留在這部 iPhone 上；如果你選擇線上語音或潤稿服務，該服務會收到它處理的音訊或文字。"
+            "value" : "Glyvox 會把你的語音轉換成文字。錄音和逐字稿保留在這部 iPhone 上；如果你選擇線上語音或潤稿服務，該服務會收到它處理的音訊或文字。"
           }
         }
       }
@@ -1448,13 +1478,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "删除转录"
+            "value" : "删除转录文本"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除轉錄"
+            "value" : "刪除逐字稿"
           }
         }
       }
@@ -1504,13 +1534,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要删除这份转录吗？"
+            "value" : "要删除这份转录文本吗？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要刪除這份轉錄嗎？"
+            "value" : "要刪除這份逐字稿嗎？"
           }
         }
       }
@@ -1526,7 +1556,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "送信先"
+            "value" : "送信状況"
           }
         },
         "zh-Hans" : {
@@ -1644,13 +1674,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "听写已复制"
+            "value" : "听写内容已复制"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "聽寫已拷貝"
+            "value" : "聽寫內容已拷貝"
           }
         }
       }
@@ -2170,7 +2200,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "履歴を利用できません"
+            "value" : "履歴を使用できません"
           }
         },
         "zh-Hans" : {
@@ -2506,7 +2536,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中断された録音をすべて保存しました。文字起こしできます。最後の部分が欠けている可能性があります。"
+            "value" : "中断された複数の録音を保存しました。文字起こしできます。最後の部分が欠けている可能性があります。"
           }
         },
         "zh-Hans" : {
@@ -2848,7 +2878,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在收听"
+            "value" : "正在聆听"
           }
         },
         "zh-Hant" : {
@@ -2876,7 +2906,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在收听…"
+            "value" : "正在聆听…"
           }
         },
         "zh-Hant" : {
@@ -2904,7 +2934,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "载入模型"
+            "value" : "加载模型"
           }
         },
         "zh-Hant" : {
@@ -2932,7 +2962,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在载入…"
+            "value" : "正在加载…"
           }
         },
         "zh-Hant" : {
@@ -3458,7 +3488,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "何も録音されていません。"
+            "value" : "何も録音されませんでした。"
           }
         },
         "zh-Hans" : {
@@ -3772,13 +3802,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原始转录"
+            "value" : "原始转录文本"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原始轉錄"
+            "value" : "原始逐字稿"
           }
         }
       }
@@ -3885,7 +3915,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提供方"
+            "value" : "提供商"
           }
         },
         "zh-Hant" : {
@@ -3929,7 +3959,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Listo para dictar"
+            "value" : "Todo listo para dictar"
           }
         },
         "ja" : {
@@ -4389,13 +4419,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "润色转录内容"
+            "value" : "润色转录文本"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "潤稿轉錄內容"
+            "value" : "為逐字稿潤稿"
           }
         }
       }
@@ -4445,7 +4475,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新载入历史记录"
+            "value" : "重新加载历史记录"
           }
         },
         "zh-Hant" : {
@@ -4865,7 +4895,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "以后设置"
+            "value" : "稍后设置"
           }
         },
         "zh-Hant" : {
@@ -5236,34 +5266,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "寫法"
-          }
-        }
-      }
-    },
-    "Start Dictating" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empezar a dictar"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声入力を始める"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始听写"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開始聽寫"
           }
         }
       }
@@ -5889,19 +5891,19 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El proveedor no ofrece ningún modelo."
+            "value" : "El proveedor no mostró ningún modelo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プロバイダにモデルがありません。"
+            "value" : "プロバイダはモデルを 1 つも返しませんでした。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提供方没有列出任何模型。"
+            "value" : "提供商没有列出任何模型。"
           }
         },
         "zh-Hant" : {
@@ -5929,13 +5931,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提供方会收到它润色的每份转录内容，并向你的账户收费。"
+            "value" : "提供商会收到它润色的每份转录文本，并向你的账户收费。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "供應商會收到它潤稿的每份轉錄內容，並向你的帳號收費。"
+            "value" : "供應商會收到它潤稿的每份逐字稿，並向你的帳號收費。"
           }
         }
       }
@@ -6097,13 +6099,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法删除转录。"
+            "value" : "无法删除转录文本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法刪除轉錄。"
+            "value" : "無法刪除逐字稿。"
           }
         }
       }
@@ -6209,13 +6211,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "转录内容"
+            "value" : "转录文本"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "轉錄內容"
+            "value" : "逐字稿"
           }
         }
       }
@@ -6237,13 +6239,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "转录"
+            "value" : "转录文本"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "轉錄"
+            "value" : "逐字稿"
           }
         }
       }
@@ -6573,7 +6575,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iOS 不允许键盘使用麦克风，所以会话开启时由 Glyvox App 代替键盘收听。会话开启时会显示实时活动。"
+            "value" : "iOS 不允许键盘使用麦克风，所以会话开启时由 Glyvox App 代替键盘聆听。会话开启时会显示实时活动。"
           }
         },
         "zh-Hant" : {
@@ -6629,13 +6631,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法加载转录内容。请关闭 Glyvox，然后重新打开。"
+            "value" : "无法加载转录文本。请关闭 Glyvox，然后重新打开。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法載入轉錄內容。請關閉 Glyvox，再重新打開。"
+            "value" : "無法載入逐字稿。請關閉 Glyvox，再重新打開。"
           }
         }
       }
@@ -6851,13 +6853,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有转录的录音"
+            "value" : "没有转录文本的录音"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒有轉錄的錄音"
+            "value" : "沒有逐字稿的錄音"
           }
         }
       }
@@ -6879,13 +6881,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "删除没有转录的录音"
+            "value" : "删除没有转录文本的录音"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除沒有轉錄的錄音"
+            "value" : "刪除沒有逐字稿的錄音"
           }
         }
       }
@@ -6907,13 +6909,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要删除没有转录的录音吗？"
+            "value" : "要删除没有转录文本的录音吗？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要刪除沒有轉錄的錄音嗎？"
+            "value" : "要刪除沒有逐字稿的錄音嗎？"
           }
         }
       }
@@ -7131,13 +7133,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "删除转录和录音"
+            "value" : "删除转录文本和录音"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除轉錄和錄音"
+            "value" : "刪除逐字稿和錄音"
           }
         }
       }
@@ -7271,13 +7273,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "转录和录音都还在这台 iPhone 上。"
+            "value" : "转录文本和录音都还在这台 iPhone 上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "轉錄和錄音都還在這部 iPhone 上。"
+            "value" : "逐字稿和錄音都還在這部 iPhone 上。"
           }
         }
       }
@@ -8174,6 +8176,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "標出誰在何時說話。"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
+          }
+        }
+      }
+    },
+    "No speech was detected." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se detectó voz."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声が検出されませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未检测到语音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未偵測到語音。"
           }
         }
       }

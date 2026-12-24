@@ -18,7 +18,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Glyvox 没有在收听"
+            "value" : "Glyvox 没有在聆听"
           }
         },
         "zh-Hant" : {
@@ -74,7 +74,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在收听"
+            "value" : "正在聆听"
           }
         },
         "zh-Hant" : {
