@@ -12,6 +12,7 @@ final class LateHistoryTests: ControlTestCase {
     private final class Desk: Sendable {
         let removed = Mutex<[String]>([])
         let transcribed = Mutex(0)
+        let holdsSummary = Mutex(false)
     }
     private struct Speech: Transcriber {
         let id: String
@@ -24,8 +25,10 @@ final class LateHistoryTests: ControlTestCase {
     }
     private struct Summary: Refiner {
         let id = "summary"
+        let desk: Desk
         func refine(_ request: RefineRequest) async throws -> RefineResult {
-            RefineResult(text: "They agreed on Monday.", engine: id, latencyMs: 1, promptVersion: "fixture")
+            while desk.holdsSummary.withLock(\.self) { try await Task.sleep(for: .milliseconds(5)) }
+            return RefineResult(text: "They agreed on Monday.", engine: id, latencyMs: 1, promptVersion: "fixture")
         }
     }
     private var desk = Desk()
@@ -33,6 +36,7 @@ final class LateHistoryTests: ControlTestCase {
     override func tearDown() async throws {
         await container.mediaQueue?.suspendWork()
         await container.typedCharactersTask?.value
+        await container.finishedTranscriptsTask?.value
         try await super.tearDown()
     }
 
@@ -42,6 +46,10 @@ final class LateHistoryTests: ControlTestCase {
         fixture.tearDown()
         desk = Desk()
         let desk = desk
+        // A factory of its own does not get the container's list. This one has no key, so it only keeps the copies.
+        let list = TestScratch.directory.appendingPathComponent("cloud-copies-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: list) }
+        let copies = CloudCopies(file: list, credentialReader: { _ in nil })
         fixture = IsolatedContainer(seed: { data in
             let files = FileManager.default
             try files.createDirectory(at: data, withIntermediateDirectories: true)
@@ -64,8 +72,8 @@ final class LateHistoryTests: ControlTestCase {
         }, remoteCleanup: { saved in desk.removed.withLock { $0.append(saved.remoteJobID ?? "") } },
            transcriber: { Speech(id: $0.engineID, desk: desk) },
            makeFactory: { status in
-               EngineFactory(status: status, credentialReader: { _ in nil }, transcriberBuilder: { Speech(id: $0.engineID, desk: desk) },
-                             refinerBuilder: { _ in Summary() })
+               EngineFactory(status: status, credentialReader: { _ in nil }, cloudCopies: copies, transcriberBuilder: { Speech(id: $0.engineID, desk: desk) },
+                             refinerBuilder: { _ in Summary(desk: desk) })
            })
         container.settings.commandLineEnabled = true
         container.settings.asr = ASRConfig(kind: .openAI, model: "gpt-transcribe", language: "en")
@@ -237,6 +245,88 @@ final class LateHistoryTests: ControlTestCase {
         XCTAssertEqual(transcribed, 0, moment, line: line)
         XCTAssertTrue(exists("TranscriptionResults/old-item.json"), "\(moment): an expired result was removed", line: line)
         XCTAssertNil(container.typedCharactersTask, moment, line: line)
+        if removed.isEmpty { XCTAssertEqual(try jobsAtProvider() ?? ["fixture-job"], ["fixture-job"], moment, line: line) }
+    }
+    /// The provider's jobs that transcripts still name; nil while History is closed.
+    private func jobsAtProvider() throws -> [String]? { try container.history?.documents().compactMap(\.remoteJobID) }
+
+    /// A finished transcript hands the provider's copy to the list on disk (AD-353), also when History
+    /// opens after launch, and only once.
+    func testAHistoryOpenedLaterSettlesFinishedTranscriptsOnce() async throws {
+        launchWithoutHistory()
+        container.startHistoryWork() // As at launch.
+        XCTAssertNil(container.finishedTranscriptsTask)
+        try putBack()
+        await container.pipeline.retryHistorySave()
+        try await until("the transcript") { try jobsAtProvider() == [] }
+        await container.finishedTranscriptsTask?.value
+        XCTAssertEqual(removed, [], "The list deletes it")
+
+        let history = try XCTUnwrap(container.history)
+        var document = try XCTUnwrap(try history.documents().first)
+        XCTAssertEqual(document.stage, .completed)
+        document.remoteJobID = "newer-job"
+        _ = try history.updateDocument(document)
+        for _ in 1...3 { container.startHistoryWork(); container.startDataUpkeep() }
+        await container.finishedTranscriptsTask?.value
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(try jobsAtProvider(), ["newer-job"], "Once per launch")
+    }
+
+    /// Work in the window delays the settling and does not count as having done it. A cleanup asked
+    /// for meanwhile is refused at once instead of waiting for that work.
+    func testWorkInTheWindowOnlyDelaysTheSettlingOfFinishedTranscripts() async throws {
+        launchWithoutHistory()
+        try putBack()
+        await container.pipeline.retryHistorySave()
+        let media = try XCTUnwrap(container.media), id = try XCTUnwrap(try container.history?.documents().first?.id)
+        desk.holdsSummary.withLock { $0 = true }
+        media.summarize(id: id, configuration: LLMConfig(kind: .openAI, model: "fixture"), template: .default)
+        XCTAssertTrue(media.isBusy)
+        container.startHistoryWork()
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(try jobsAtProvider(), ["fixture-job"])
+        await container.performCleanup(.audio)
+        XCTAssertEqual(container.cleanup.refusedScope, .audio)
+        XCTAssertTrue(media.isBusy, "The refusal did not wait")
+
+        desk.holdsSummary.withLock { $0 = false }
+        await media.finished()
+        try await until("the finished transcript") { try jobsAtProvider() == [] }
+        XCTAssertEqual(try container.history?.document(id: id)?.summary?.contains("They agreed on Monday."), true)
+        XCTAssertEqual(removed, [])
+    }
+
+    /// A cleanup waits for the transcript at hand, and the others are left to it.
+    func testACleanupEndsTheSettlingOfFinishedTranscripts() async throws {
+        launchWithoutHistory()
+        try putBack()
+        await container.pipeline.retryHistorySave()
+        let history = try XCTUnwrap(container.history), media = try XCTUnwrap(container.media)
+        let asset = try history.saveRecording(samples: [0.1, -0.1], source: .imported)
+        var second = try history.createDocument(asset: asset, title: "Second", configuration: .init(engine: .soniox))
+        second.stage = .completed; second.remoteJobID = "second-job"
+        _ = try history.updateDocument(second)
+        let handed = Mutex<[String]>([]), gate = Mutex(false)
+        media.handsOver = { copies in
+            handed.withLock { $0 += copies.map(\.id) }
+            while !gate.withLock({ $0 }) { try? await Task.sleep(for: .milliseconds(5)) }
+            return true
+        }
+        container.startHistoryWork()
+        try await until("the first transcript") { !handed.withLock { $0.isEmpty } }
+        let cleaning = Task { await container.performCleanup(.audio) }
+        try await until("the cleanup") { container.cleanup.isRunning }
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(removed, [], "It waits")
+        gate.withLock { $0 = true }
+        await cleaning.value
+        XCTAssertEqual(container.cleanup.finishedScope, .audio, container.cleanup.error ?? "")
+        XCTAssertEqual(handed.withLock { $0.count }, 1)
+        XCTAssertEqual(Set(handed.withLock { $0 } + removed), ["fixture-job", "second-job"])
+        XCTAssertEqual(removed.count, 1)
+        XCTAssertEqual(try jobsAtProvider(), [])
+        XCTAssertNil(container.finishedTranscriptsTask, "What a cleanup cut short can go on")
     }
 
     func testTheQueueGoesOnWhenHistoryOpens() async throws {
@@ -259,6 +349,7 @@ final class LateHistoryTests: ControlTestCase {
         await container.cleanupRequest.ask(.audio, in: container)
         XCTAssertTrue(container.cleanupRequest.isConfirming)
         XCTAssertNotNil(container.mediaQueue)
+        XCTAssertNil(container.finishedTranscriptsTask)
         try await assertNothingStarts("The question is on screen")
         // The alert closes itself before its button's action runs.
         container.cleanupRequest.isConfirming = false
@@ -286,5 +377,6 @@ final class LateHistoryTests: ControlTestCase {
         try await assertNothingStarts("The question is on screen again")
         container.cleanupRequest.cancel(in: container)
         try await until("the waiting file") { container.mediaQueue?.job("waiting")?.items.first?.state == .done }
+        try await until("the finished transcript") { try jobsAtProvider() == [] }
     }
 }

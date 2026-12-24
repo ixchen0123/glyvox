@@ -208,6 +208,8 @@ extension AppContainer {
             if self.history != nil {
                 // Without these two, the provider's copies and the queue's files would stay unsaid (AD-345).
                 guard let media = self.media, self.mediaQueue != nil else { throw CleanupError.storageUnavailable }
+                // Only now: until the checks above, it may wait for a job of the window's that takes hours.
+                await self.finishedTranscriptsTask?.value
                 try await media.prepareCleanup(resuming: self.cleanup.pendingScope != nil, removesDatabase: scope == .reset)
                 if media.remoteCopyMayRemain { self.cleanup.notes.sonioxMayKeepAudio = true }
             } else if scope == .reset, HistoryStore.mayNameRemoteCopies(in: directory) { self.cleanup.notes.sonioxMayKeepAudio = true }

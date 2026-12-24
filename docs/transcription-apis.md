@@ -338,6 +338,8 @@ A dictation that has its text, fails or is cancelled hands its copies to the lis
 at once (AD-325). One background task then deletes what is due, one copy after another with
 two seconds for each, so neither the text, the speech timings nor the next dictation waits.
 Quitting does not wait either: the copies are already listed as due for the next launch.
+A finished Soniox transcript in Transcribe hands over its copies the same way
+(`takeOver`, AD-353; `docs/media-transcription.md`).
 
 - `cloud-copies.json` in the data folder holds the kind and ID of each copy, its date, the
   number of refusals and the next try: no text, audio, address or key. The kind decides the

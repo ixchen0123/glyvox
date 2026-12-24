@@ -65,6 +65,8 @@ public final class TranscriptionQueue {
     @ObservationIgnored private var hasUnreadList = false
     /// The saved list is behind, because the last attempt to save it failed.
     @ObservationIgnored private var isUnsaved = false
+    /// Whether `issue` says that a finished file left something behind.
+    @ObservationIgnored private var hasLeftovers = false
     @ObservationIgnored private var suspensions = 0
     @ObservationIgnored private var isMaintainingData = false
     /// The engine ended a file nobody stopped, so the next attempt waits.
@@ -256,6 +258,7 @@ public final class TranscriptionQueue {
     public func remove(jobID: String) throws {
         guard let job = job(jobID) else { throw TranscriptionQueueError.notFound }
         guard job.isFinished, running?.jobID != jobID else { throw TranscriptionQueueError.unfinished }
+        guard !keepsProviderCopy(job) else { throw TranscriptionQueueError.copyRemains }
         for item in job.items { try removeFiles(of: item) }
         jobs.removeAll { $0.id == jobID }
         try save()
@@ -369,11 +372,8 @@ public final class TranscriptionQueue {
     /// Starts the runner, or returns a transcript that was already complete.
     private func begin(_ job: TranscriptionJob, _ item: TranscriptionItem, _ request: MediaRequest) async throws -> TranscriptDocument? {
         if let id = item.documentID, let saved = try history.document(id: id) {
-            if saved.stage == .completed {
-                // The provider's copy may still wait to be deleted, and only this document names it.
-                try await runner.cleanRemote(documentID: id)
-                return try history.document(id: id) ?? saved
-            }
+            // The provider's copy may still wait to be deleted, and only this document names it.
+            if saved.stage == .completed || saved.hasWholeProviderText { return try await runner.finish(saved) }
             if let recordingID = saved.recordingID, let recording = try history.recording(id: recordingID),
                // Without its audio a file starts over from its working copy. A recording has none:
                // its one transcript waits until the audio is back.
@@ -456,7 +456,14 @@ public final class TranscriptionQueue {
     /// The job may have left the list since: what it was asked not to keep goes all the same.
     private func applyKeep(_ job: TranscriptionJob, _ item: TranscriptionItem, _ document: TranscriptDocument) {
         guard item.recordingID == nil, job.options.keep != .all else { return }
+        let kept = TranscriptionQueueError.copyRemains.localizedDescription
+        defer { onChange?() }
         do {
+            // Only the transcript names a provider's copy that nobody could take over yet (AD-353).
+            if job.options.keep == .none, try namesProviderCopy(document.id) {
+                issue = kept; hasLeftovers = true
+                return
+            }
             // While the list could not be saved, the person may have transcribed this recording again (AD-327).
             let recording = document.recordingID
             let isUsedAgain = try recording.map { recording in
@@ -471,9 +478,19 @@ public final class TranscriptionQueue {
                 edit(job.id, item.id) { if $0.state == .done { $0.recordingID = recording } }
             } else if let recording { try history.deleteRecording(id: recording) }
         } catch {
-            issue = FailureText.sentences(String(localized: "A finished file’s saved copy could not be removed. You can delete it in Transcribe.", bundle: .module), FailureText.reason(error))
+            issue = FailureText.sentences(kept, FailureText.reason(error)); hasLeftovers = true
         }
-        onChange?()
+    }
+
+    private func namesProviderCopy(_ documentID: String) throws -> Bool {
+        guard let saved = try history.document(id: documentID) else { return false }
+        return saved.remoteFileID != nil || saved.remoteJobID != nil
+    }
+    /// Such a job stays in the list: nothing else knows that its transcript was not to be kept.
+    private func keepsProviderCopy(_ job: TranscriptionJob) -> Bool {
+        job.options.keep == .none && job.items.contains { item in
+            item.state == .done && item.recordingID == nil && item.documentID.map { (try? namesProviderCopy($0)) == true } == true
+        }
     }
 
     /// A cancelled file of a job that keeps nothing leaves no partial transcript.
@@ -557,9 +574,20 @@ public final class TranscriptionQueue {
         issue = unknownJobsIssue
         // The previous process ended while this file ran: it continues.
         edit { if $0.state == .running { $0.state = $0.documentID == nil ? .queued : .paused } }
+        removeFinished()
+    }
+
+    /// Removes what finished files were not to keep and an earlier try left. Launch repeats this once
+    /// `MediaJobRunner.settleFinished()` has let go of the providers' copies.
+    public func removeFinished() {
+        // An unsaved list may still name these files as unfinished.
+        guard loaded, !isUnsaved else { return }
+        if hasLeftovers { issue = unknownJobsIssue; hasLeftovers = false }
         for job in jobs where job.options.keep != .all {
             for item in job.items where item.state == .done && item.recordingID == nil {
-                guard let id = item.documentID, let document = try? history.document(id: id), document.recordingID != nil else { continue }
+                // A cleanup may have taken the audio of a transcript that was not to stay either.
+                guard let id = item.documentID, let document = try? history.document(id: id),
+                      document.recordingID != nil || job.options.keep == .none else { continue }
                 applyKeep(job, item, document)
             }
         }
@@ -581,6 +609,8 @@ public final class TranscriptionQueue {
         let due = removals
         removals = []
         due.forEach { $0() }
+        // Tries again, and says so again when it still fails: the save took the message away.
+        if hasLeftovers { removeFinished() }
     }
     private var unknownJobsIssue: String? {
         guard !unknownJobs.isEmpty else { return nil }
@@ -627,7 +657,9 @@ public final class TranscriptionQueue {
             if item.holdsResult { expired.append(resultURL(item.id)); item.holdsResult = false }
             if let input = item.input { expired.append(inputsDirectory.appendingPathComponent(input)); item.input = nil }
         }
-        jobs.removeAll { $0.finishedAt.map { $0 < now().addingTimeInterval(-Self.jobRetention) } ?? false }
+        jobs.removeAll { job in
+            job.finishedAt.map { $0 < now().addingTimeInterval(-Self.jobRetention) } ?? false && !keepsProviderCopy(job)
+        }
         let known = Set(jobs.flatMap(\.items).compactMap(\.input)).union(unknownJobs.flatMap(\.strings))
         for url in (try? FileManager.default.contentsOfDirectory(at: inputsDirectory, includingPropertiesForKeys: nil)) ?? [] {
             // Clones keep the original's dates, so age is when the copy appeared.

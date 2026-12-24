@@ -79,6 +79,9 @@ enum CommandFailure {
             case .invalidInput: ControlError(.invalidArgument, "Glyvox could not read the file it was sent.")
             case .notFound: ControlError(.notFound, "The result is no longer in Glyvox.", next: "glyvox jobs list")
             case .unfinished: ControlError(.busy, "The job is still running. Cancel it first.", next: "glyvox jobs cancel <job>")
+            case .copyRemains:
+                ControlError(.busy, "The provider still holds a copy of this job's audio, and the job's transcript names it. Delete that transcript first.",
+                             next: "glyvox transcripts list")
             // A cleanup began after this command passed the router's check.
             case .unavailable: ControlError(.busy, "Glyvox is cleaning up its data. Finish it in the Glyvox window, then try again.",
                                             next: "Settings")

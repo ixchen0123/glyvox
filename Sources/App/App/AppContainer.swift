@@ -126,6 +126,9 @@ final class AppContainer {
     private let escapeHotkey = CarbonHotkey()
     private var started = false
     @ObservationIgnored private var upkeepStarted = false
+    @ObservationIgnored private var copiesStart: Task<Void, Never>?
+    /// Once per launch, when History is open; nil again when a cleanup came first (AD-353).
+    @ObservationIgnored private(set) var finishedTranscriptsTask: Task<Void, Never>?
     @ObservationIgnored private var watchesHistory = false
     @ObservationIgnored private var startupCompleted = false
     @ObservationIgnored private var shutdownStarted = false
@@ -379,18 +382,39 @@ final class AppContainer {
                 self?.startHistoryWork()
             }
         }
-        guard !shutdownStarted, dataLease != nil, !cleanup.blocksWork, !cleanupRequest.isAsking else { return }
+        guard mayWorkOnHistory else { return }
         mediaQueue?.start()
         startDataUpkeep()
+    }
+
+    private var mayWorkOnHistory: Bool {
+        !shutdownStarted && dataLease != nil && !cleanup.blocksWork && !cleanupRequest.isAsking
+    }
+
+    /// What an earlier launch left of finished transcripts (AD-353). It gives way to a cleanup, which
+    /// waits for the transcript at hand, and starts over when that cleanup ended or nobody wanted it.
+    private func settleFinishedTranscripts() {
+        guard finishedTranscriptsTask == nil, mayWorkOnHistory, let media, let mediaQueue else { return }
+        finishedTranscriptsTask = Task { [weak self, copiesStart] in
+            await copiesStart?.value
+            guard await media.settleFinished(while: { self?.mayWorkOnHistory == true }) else {
+                self?.finishedTranscriptsTask = nil
+                // Its cleanup may have ended already, and nobody else would ask again.
+                if !media.isBusy { self?.settleFinishedTranscripts() }
+                return
+            }
+            mediaQueue.removeFinished()
+        }
     }
 
     /// Each part once per launch, as soon as no cleanup is pending.
     func startDataUpkeep() {
         if !upkeepStarted {
             upkeepStarted = true
-            Task { [cloudCopies] in await cloudCopies.start() }
+            copiesStart = Task { [cloudCopies] in await cloudCopies.start() }
             if !isolatedData { Task.detached(priority: .utility) { ModelDownloader.removeStalePartials() } }
         }
+        settleFinishedTranscripts()
         guard typedCharactersTask == nil, let history else { return }
         let log = Self.log
         typedCharactersTask = Task.detached(priority: .utility) {

@@ -282,9 +282,18 @@ file, then creates an asynchronous job with the captured language and optional
 speaker identification.
 
 The document saves returned file and job IDs before the next request. Resume
-reuses those IDs instead of uploading again. Completion deletes known provider
-resources; document deletion and app cleanup also perform that cleanup first.
-A failed cleanup keeps its IDs and error for retry. An upload or job whose ID cannot
+reuses those IDs instead of uploading again. Soniox returns the whole text at once, and
+one save stores it as a completed transcript. Only then does `CloudCopies` take over the
+IDs, and they leave the document once `cloud-copies.json` names them, so a crash in between
+deletes a copy twice at worst. Nothing that happens to the copy changes the transcript
+(AD-353): not a refusal, a lost connection, a provider that never answers or a
+cancellation. Without a list on disk, Glyvox tries the deletion once for up to 10 seconds
+and otherwise leaves the IDs in the document. `MediaJobRunner.settleFinished()` hands them
+over once per launch, as soon as History is open and no cleanup is pending. It also completes what earlier versions called failed or paused
+although all its words were saved; a local transcript that still lacks its speakers stays
+as it is.
+Document deletion and app cleanup delete a copy that the document still names first; when
+that fails they stop, and keep its IDs and error for retry. An upload or job whose ID cannot
 be saved is deleted at once. Soniox refuses that while it still processes the job, so
 `CloudCopies` tries again later (`docs/transcription-apis.md`, Deleting copies at
 providers). Cancellation preserves the
@@ -293,11 +302,12 @@ job for Resume; it does not assert that provider-side processing stopped.
 `TranscriptionQueue` removes nothing before its saved list says that a file is finished:
 its working copy, and the recording or transcript a job was asked not to keep, go only
 after `transcription-queue.json` is written, and launch repeats a removal that a crash cut off. A list
-that could not be saved is saved again before Glyvox quits. A finished cloud file
-first loses its copy at the provider, also when a crash came in between. A file that
+that could not be saved is saved again before Glyvox quits. A file that
 starts over uses the recording it already imported (`importedID`), or its working copy
 when that recording is gone. Launch empties `MediaStaging`, which holds only copies of
-work that was running. A queued recording has no working copy: while its audio is missing,
+work that was running. A finished transcript the job was not to keep stays, and Transcribe
+says so, while it alone names a provider's copy. Its job stays listed until then, and launch removes the
+transcript once the list took over. A queued recording has no working copy: while its audio is missing,
 every try fails on the same transcript, which continues once the audio is back.
 
 ## Editing, exports and summary

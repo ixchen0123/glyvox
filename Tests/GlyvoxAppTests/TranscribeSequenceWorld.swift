@@ -26,6 +26,8 @@ enum TranscribeStep: Equatable, CustomStringConvertible {
     case dictate, cancelDictation, changeSetup
     case answer(Answer), finishWork, answerLate, slowToStop(Bool)
     case disk(Disk), history(refuses: Refusal), list(works: Bool)
+    /// Whether the list of copies to delete at providers can be saved, and a provider that deletes what it names.
+    case copies(works: Bool), deleteCopies
     /// A recording's file is out of reach, as when its folder was moved, and comes back.
     case hideAudio(Pick), returnAudio
     case cleanUp(DataCleanupScope, stopsBefore: Int?), cleanUpAgain
@@ -66,6 +68,7 @@ enum TranscribeStep: Equatable, CustomStringConvertible {
         case .disk(let disk): ".disk(\(dots(disk)))"
         case .history(let refusal): ".history(refuses: \(dots(refusal)))"
         case .list(let works): ".list(works: \(works))"
+        case .copies(let works): ".copies(works: \(works))"
         case .cleanUp(let scope, let step): ".cleanUp(\(dots(scope)), stopsBefore: \(step.map(String.init) ?? "nil"))"
         case .wait(let seconds): ".wait(\(seconds))"
         case .hideAudio(let pick): ".hideAudio(\(dots(pick)))"
@@ -85,6 +88,7 @@ enum TranscribeStep: Equatable, CustomStringConvertible {
         case .finishWork: ".finishWork"
         case .answerLate: ".answerLate"
         case .cleanUpAgain: ".cleanUpAgain"
+        case .deleteCopies: ".deleteCopies"
         case .quit: ".quit"
         case .crash: ".crash"
         }
@@ -99,7 +103,7 @@ extension TranscribeStep {
         case cancelJob, resumeJob, retryJob, retryWithoutSpeakers, removeJob, collect
         case edit, summarize, summarizeFirst, deleteTranscript, deleteRecording, dictate, cancelDictation, changeSetup
         case answerWorks, answerFails, answerNothing, finishWork, answerLate, slowToStop, diskFine, diskLow, diskFull
-        case historyWorks, historyRefusesEverything, historyRefusesNewTranscripts, historyRefusesChanges, historyRefusesNames, list
+        case historyWorks, historyRefusesEverything, historyRefusesNewTranscripts, historyRefusesChanges, historyRefusesNames, list, copies, deleteCopies
         case hideAudio, returnAudio, cleanUpHistory, cleanUpAudio, cleanUpBoth, cleanUpAgain, wait, quit, crash
     }
 
@@ -152,6 +156,8 @@ extension TranscribeStep {
         case .history(.changes): .historyRefusesChanges
         case .history(.names): .historyRefusesNames
         case .list: .list
+        case .copies: .copies
+        case .deleteCopies: .deleteCopies
         case .hideAudio: .hideAudio
         case .returnAudio: .returnAudio
         case .cleanUp(.history, _): .cleanUpHistory
@@ -178,7 +184,8 @@ struct TranscribeViolation: Error {
         case continues = "Everything unfinished can be finished later"
         case rightWords = "A transcript holds the words of its own recording, each once"
         case keepsWhatWasAsked = "A job leaves in Transcribe what it was asked to keep"
-        case providerCopies = "No provider keeps audio that no transcript names"
+        case providerCopies = "No provider keeps audio that nothing here names"
+        case staysFinished = "A transcript with all its words stays finished"
         case noLeftovers = "No working copy stays behind"
         case oneTranscript = "Trying a recording again makes no second transcript"
         case workEnds = "Work ends"
@@ -206,6 +213,9 @@ final class TranscribeDesk: Sendable {
     var late: Int { state.withLock { $0.late.count } }
     /// File IDs a provider holds.
     let held = Mutex<Set<String>>([])
+    /// Those the list of copies on disk names; nil while it cannot be saved. `CloudCopiesTests` checks the list itself.
+    let listed = Mutex<Set<String>>([])
+    let listsCopies = Mutex(true)
 
     func ask(_ kind: Kind) async throws -> TranscribeStep.Answer {
         let id = UUID()
@@ -409,6 +419,7 @@ final class TranscribeLaunch {
     let meeting: MeetingController
     let workspace = NotificationCenter()
     let cleanup: DataCleanupCoordinator
+    private(set) var isSettling = false
     var told: [String] = []
     fileprivate var capture: TranscribeCapture?
     var capturesSlowly = false
@@ -417,10 +428,13 @@ final class TranscribeLaunch {
     private final class Summary: Sendable { let text = Mutex("") }
     private let summaryText = Summary()
 
-    init(directory: URL, settings: AppSettings, clock: TranscribeClock, held: Set<String>, disk: TranscribeStep.Disk) throws {
+    init(directory: URL, settings: AppSettings, clock: TranscribeClock, held: Set<String>, listed: Set<String> = [],
+         listsCopies: Bool = true, disk: TranscribeStep.Disk) throws {
         self.directory = directory; self.settings = settings; self.clock = clock
         let desk = desk, summaryText = summaryText
         desk.held.withLock { $0 = held }
+        desk.listed.withLock { $0 = listed }
+        desk.listsCopies.withLock { $0 = listsCopies }
         self.disk = Mutex(disk)
         cleanup = DataCleanupCoordinator(directory: directory)
         history = try HistoryStore(directory: directory)
@@ -453,6 +467,11 @@ final class TranscribeLaunch {
                     }
                 }, remoteCleanup: removal, refinerProvider: { _ in TranscribeRefiner(desk: desk, summary: summaryText.text.withLock { $0 }) },
                 now: { clock.now })
+            runner.handsOver = { copies in
+                guard desk.listsCopies.withLock({ $0 }) else { return false }
+                desk.listed.withLock { $0.formUnion(copies.filter { $0.kind == .sonioxFile }.map(\.id)) }
+                return true
+            }
             runner.cloudTranscriber = { url, document, checkpoint in
                 var file = document.remoteFileID
                 if file == nil {
@@ -493,7 +512,15 @@ final class TranscribeLaunch {
         let state: @Sendable () -> TranscribeStep.Disk = { [weak self] in self?.disk.withLock { $0 } ?? .fine }
         meeting.surroundings = .init(now: { clock.date }, sleep: { try await clock.sleep($0) }, freeSpace: { _ in Self.space(state()) },
             recover: { try MeetingAudioStore.recover($0, directory: $1, history: $2, interrupted: $3, disk: Self.recordingDisk(state)) })
-        if cleanup.blocksWork { try? pipeline.beginDataMaintenance() } else { queue.start() }
+        if cleanup.blocksWork { try? pipeline.beginDataMaintenance() } else {
+            queue.start()
+            isSettling = true
+            Task {
+                await media.settleFinished()
+                queue.removeFinished()
+                isSettling = false
+            }
+        }
     }
 
     func summarizes(_ text: String) { summaryText.text.withLock { $0 = text } }
@@ -570,6 +597,7 @@ final class TranscribeSequenceWorld {
         case lateDecoder = "late decoder", resumed, edited, summarized, deleted, held = "result held", cloud
         case cleanupCut = "cleanup cut short", quitWhileWorking = "quit while working", crashedWhileWorking = "crashed while working"
         case dayPassed = "day passed", audioMissing = "audio missing"
+        case copyListed = "copy left to the list", copyRemained = "finished, copy not deleted"
         case jobCancelled = "job cancelled", jobResumed = "job resumed", jobRetried = "job retried", jobRemoved = "job removed"
     }
 
@@ -590,6 +618,7 @@ final class TranscribeSequenceWorld {
     private var disk = TranscribeStep.Disk.fine
     private var refusal = TranscribeStep.Refusal.nothing
     private var listWorks = true
+    private var copiesWork = true
     private var isSlowToStop = false
     /// Recordings whose file is out of reach, and those a queued file could not use meanwhile.
     private var hidden: [String: String] = [:]
@@ -683,6 +712,8 @@ final class TranscribeSequenceWorld {
         case .disk(let state): state != disk
         case .history(let refuses): refuses != refusal
         case .list(let works): works != listWorks
+        case .copies(let works): works != copiesWork
+        case .deleteCopies: !launch.desk.listed.withLock(\.isEmpty)
         case .returnAudio: !hidden.isEmpty
         case .cleanUp(let scope, _): mayCleanUp(scope)
         case .cleanUpAgain: launch.cleanup.pendingScope.map(mayCleanUp) == true
@@ -829,6 +860,10 @@ final class TranscribeSequenceWorld {
         case .disk(let state): disk = state; launch.setDisk(state)
         case .history(let refuses): refusal = refuses; try setRefusal(refuses)
         case .list(let works): listWorks = works; setListFlag(!works)
+        case .copies(let works): copiesWork = works; launch.desk.listsCopies.withLock { $0 = works }
+        case .deleteCopies:
+            let listed = launch.desk.listed.withLock { let all = $0; $0 = []; return all }
+            launch.desk.held.withLock { $0.subtract(listed) }
         case .hideAudio(let pick):
             guard let asset = try choose(pick, from: recordings()), let url = history.audioURL(for: asset) else { return skip() }
             try FileManager.default.moveItem(at: url, to: root.appendingPathComponent("hidden-" + asset.filename))
@@ -930,13 +965,14 @@ final class TranscribeSequenceWorld {
         launches += 1
         let folder = root.appendingPathComponent("launch-\(launches)", isDirectory: true)
         try await copy(launch.directory, to: folder)
-        let held = launch.desk.held.withLock { $0 }
+        let held = launch.desk.held.withLock { $0 }, listed = launch.desk.listed.withLock { $0 }
         let now = clock.now
         launch.end(); ended.append(launch)
         running = 0; background = []
         expectsNotice = nil; checkedMessages = 0; checkedIssue = nil; deletionIssue = nil
         let settings = AppSettings(defaults: TestScratch.defaults(suite))
-        launch = try TranscribeLaunch(directory: folder, settings: settings, clock: TranscribeClock(start: start, now: now), held: held, disk: disk)
+        launch = try TranscribeLaunch(directory: folder, settings: settings, clock: TranscribeClock(start: start, now: now), held: held,
+                                      listed: listed, listsCopies: copiesWork, disk: disk)
         setListFlag(!listWorks)
     }
 
@@ -1040,6 +1076,7 @@ final class TranscribeSequenceWorld {
         if queue.activity != nil { parts.append("queue") }
         if pipeline.state.isBusy { parts.append("dictation") }
         if launch.meeting.state == .starting || launch.meeting.state == .finishing { parts.append("recording") }
+        if launch.isSettling { parts.append("launch") }
         if running > 0 { parts.append("background work") }
         return parts
     }
@@ -1095,6 +1132,7 @@ final class TranscribeSequenceWorld {
         if states.contains(.paused) { reached.insert(.jobPaused) }
         if queue.jobs.contains(where: { $0.items.contains(where: \.holdsResult) }) { reached.insert(.held) }
         if !launch.desk.held.withLock(\.isEmpty) { reached.insert(.cloud) }
+        if !launch.desk.listed.withLock(\.isEmpty) { reached.insert(.copyListed) }
         if !launch.meeting.drafts.isEmpty, !launch.meeting.isBusy { reached.insert(.recordingFailedToSave) }
     }
 
@@ -1148,8 +1186,8 @@ final class TranscribeSequenceWorld {
         try checkMessages(kept: kept, assets: assets)
 
         let named = Set(documents.compactMap(\.remoteFileID))
-        let orphans = launch.desk.held.withLock { $0 }.subtracting(named)
-        if !orphans.isEmpty, refusal == .nothing { throw fail(.providerCopies, "\(orphans.count) uploaded files have no transcript") }
+        let orphans = launch.desk.held.withLock { $0 }.subtracting(named).subtracting(launch.desk.listed.withLock { $0 })
+        if !orphans.isEmpty, refusal == .nothing { throw fail(.providerCopies, "\(orphans.count) uploaded files are named by no transcript and no list") }
         shared = usedTwice(entries)
     }
 
@@ -1207,6 +1245,11 @@ final class TranscribeSequenceWorld {
             }
             if let summary = document.summary { summaries[document.id] = summary } else if summaries[document.id] != nil {
                 throw fail(.editsSurvive, "The summary of sound \(number) is gone")
+            }
+            if document.hasWholeProviderText, !working.contains(document.id) {
+                if document.stage == .completed { if document.remoteFileID != nil { reached.insert(.copyRemained) } } else if refusal == .nothing, !cutOff.contains(document.id) {
+                    throw fail(.staysFinished, "The transcript of sound \(number) is \(document.stage)")
+                }
             }
             switch document.stage {
             case .transcribing, .identifyingSpeakers:
@@ -1338,7 +1381,7 @@ final class TranscribeSequenceWorld {
     /// Every trouble is over: whatever is left can be finished, also by the next launch.
     func finish() async throws {
         isFinishing = true
-        for step: TranscribeStep in [.disk(.fine), .history(refuses: .nothing), .list(works: true), .returnAudio, .slowToStop(false), .answerLate] { try await run(step) }
+        for step: TranscribeStep in [.disk(.fine), .history(refuses: .nothing), .list(works: true), .copies(works: true), .returnAudio, .slowToStop(false), .answerLate] { try await run(step) }
         launch.desk.answerAlways(true)
         try await settle(after: .finishWork)
         try await run(.stopRecording)
@@ -1379,6 +1422,10 @@ final class TranscribeSequenceWorld {
         try await run(.quit)
         for item in queue.jobs.flatMap(\.items) where done.contains(item.id) && item.state != .done {
             throw fail(.nothingLeftRunning, "\(item.name) was finished and is \(item.state) after quitting")
+        }
+        // The last launch let go of every copy of a finished transcript.
+        if let document = try documents().first(where: { $0.stage == .completed && $0.remoteFileID != nil }) {
+            throw fail(.providerCopies, "The finished transcript of sound \(documentNumbers[document.id] ?? 0) still names its copy")
         }
         let left = (try? FileManager.default.contentsOfDirectory(atPath: launch.directory.appendingPathComponent("MediaStaging").path)) ?? []
         guard left.isEmpty else { throw fail(.noLeftovers, "MediaStaging still holds \(left.count) files") }

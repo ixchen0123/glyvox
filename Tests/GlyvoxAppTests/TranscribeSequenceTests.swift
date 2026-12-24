@@ -95,6 +95,26 @@ final class TranscribeSequenceTests: XCTestCase {
         }
     }
 
+    /// AD-353: the words are saved before the provider's copy is deleted, so nothing that happens to the
+    /// copy takes them back. Without a list to leave it to, the transcript goes on naming it.
+    func testAFinishedTranscriptStaysFinishedWhateverHappensToItsCopy() async {
+        let work: [TranscribeStep] = [.importFile(.cloud), .submit(1, .cloud, .all), .submit(1, .cloud, .text), .submit(1, .cloud, .none)]
+        for start in work {
+            let words = [start, .answer(.works), .answer(.works)]
+            await assertHolds(words + [.finishWork, .deleteCopies])
+            await assertHolds(words + [.crash, .finishWork])
+            for end: TranscribeStep in [.answer(.fails), .cancelWork, .cancelJob(.newest), .crash, .quit] {
+                await assertHolds([.copies(works: false)] + words + [end, .finishWork, .deleteTranscript(.newest), .answer(.fails)])
+                await assertHolds([.copies(works: false)] + words + [end, .copies(works: true), .crash, .finishWork])
+            }
+            // Seeds 554 and 336: a day later, once its job was removed or without its audio, what it left
+            // behind was no longer mentioned.
+            for later: TranscribeStep in [.wait(90_000), .removeJob(.newest), .cleanUp(.audio, stopsBefore: 3), .cleanUp(.audio, stopsBefore: nil)] {
+                await assertHolds([.copies(works: false)] + words + [.answer(.fails), later, .submit(1, .text, .all), .finishWork, .quit])
+            }
+        }
+    }
+
     // MARK: - Running and shortening
 
     private static func failures(seeds: [UInt64], workers: Int = 8) async -> [Failure] {
@@ -303,7 +323,7 @@ struct TranscribeSequenceGenerator: RandomNumberGenerator {
 
     /// A few steps that belong together.
     private mutating func scene() -> [TranscribeStep] {
-        switch pick([(4, 0), (3, 1), (3, 2), (5, 3), (2, 4), (2, 5), (3, 6), (2, 7), (2, 8), (1, 9), (2, 10), (1, 11), (1, 12)]) {
+        switch pick([(4, 0), (3, 1), (3, 2), (5, 3), (2, 4), (2, 5), (3, 6), (2, 7), (2, 8), (1, 9), (2, 10), (1, 11), (1, 12), (2, 13)]) {
         case 0: // Record.
             var steps: [TranscribeStep] = [pick([(4, .record), (1, .recordSlowly)])]
             if steps[0] == .recordSlowly { steps.append(pick([(3, answer()), (1, .cancelStart)])) }
@@ -328,6 +348,7 @@ struct TranscribeSequenceGenerator: RandomNumberGenerator {
             let trouble: (TranscribeStep, TranscribeStep) = pick([(2, (.disk(.full), .disk(.fine))),
                 (1, (.history(refuses: .everything), .history(refuses: .nothing))), (1, (.history(refuses: .newTranscripts), .history(refuses: .nothing))),
                 (1, (.history(refuses: .changes), .history(refuses: .nothing))), (1, (.history(refuses: .names), .history(refuses: .nothing))), (2, (.list(works: false), .list(works: true))),
+                (2, (.copies(works: false), .copies(works: true))),
                 (2, (.hideAudio(which()), .returnAudio))])
             return [trouble.0] + shortScene() + [trouble.1]
         case 7: return [pick([(2, .deleteTranscript(which())), (2, .deleteRecording(which()))]), answer()]
@@ -341,6 +362,11 @@ struct TranscribeSequenceGenerator: RandomNumberGenerator {
                     pick([(2, .keepAsIs(.newest)), (1, .resume(.newest)), (1, .resumeWithoutSpeakers(.newest))]), .finishWork]
         case 10: // The disk fills up while recording.
             return [.record, .sound(3), .disk(pick([(1, .low), (1, .full)])), .sound(3), .stopRecording, .disk(.fine), .recover(which())]
+        case 13: // The words are there, and the provider keeps its copy.
+            let work: TranscribeStep = pick([(2, .importFile(.cloud)), (1, .transcribe(which(), .cloud)),
+                                             (2, .submit(1, .cloud, pick([(2, .all), (1, .text), (1, .none)])))])
+            return [.copies(works: false), work, .answer(.works), .answer(.works), pick([(3, .answer(.fails)), (1, .cancelWork), (1, .cancelJob(.newest)), (1, .crash), (1, .quit)]),
+                    pick([(1, .copies(works: true)), (1, .deleteTranscript(.newest)), (1, .finishWork)]), pick([(1, .crash), (1, .quit), (1, .answer(.fails))]), .finishWork]
         default: return [.slowToStop(true), .importFile(mode()), .cancelWork, .answerLate, .slowToStop(false)]
         }
     }
@@ -360,6 +386,6 @@ struct TranscribeSequenceGenerator: RandomNumberGenerator {
               (2, .retryJob(which())), (1, .removeJob(which())), (2, .edit(which())), (2, .summarizeFirst(which())), (2, .deleteTranscript(which())),
               (2, .deleteRecording(which())), (2, .resume(which())), (1, .resumeWithoutSpeakers(which())), (1, .keepAsIs(which())),
               (1, .changeSetup), (2, .interrupt), (1, .stopRecording), (1, .recover(which())), (3, .wait(4)), (1, .wait(90_000)),
-              (2, .quit), (2, .crash), (1, .slowToStop(true)), (1, .answerLate), (1, .hideAudio(which())), (1, .returnAudio), (2, .submit(1, mode(), .all)), (1, .cleanUp(.audio, stopsBefore: nil))])
+              (2, .quit), (2, .crash), (1, .slowToStop(true)), (1, .answerLate), (1, .hideAudio(which())), (1, .returnAudio), (1, .deleteCopies), (2, .submit(1, mode(), .all)), (1, .cleanUp(.audio, stopsBefore: nil))])
     }
 }

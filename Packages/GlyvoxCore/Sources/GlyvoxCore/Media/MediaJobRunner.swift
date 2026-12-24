@@ -1,8 +1,10 @@
 import Foundation
 import Observation
+import os
 
 @MainActor @Observable
 public final class MediaJobRunner {
+    private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "media")
     public private(set) var document: TranscriptDocument?
     public private(set) var isBusy = false
     public private(set) var isRefining = false
@@ -41,6 +43,12 @@ public final class MediaJobRunner {
     typealias CloudTranscriber = @Sendable (URL, TranscriptDocument, @escaping RemoteCheckpoint) async throws -> [TranscriptWord]
     /// Tests replace the provider; the app always uses Soniox.
     @ObservationIgnored var cloudTranscriber: CloudTranscriber?
+    /// Whether the list that deletes copies later (AD-325) now names these on disk.
+    typealias CopyHandover = @Sendable ([CloudCopy]) async -> Bool
+    /// Tests replace the list; the app always uses the factory's.
+    @ObservationIgnored var handsOver: CopyHandover
+    /// Only without that list does a finished job wait for the provider, and never for long.
+    @ObservationIgnored var copyDeletionTimeout: TimeInterval = 10
     @ObservationIgnored private let windowDecoder: WindowDecoder
     @ObservationIgnored private let windowTimeout: TimeInterval
     @ObservationIgnored private let speakerDecoder: SpeakerDecoder?
@@ -73,6 +81,7 @@ public final class MediaJobRunner {
         }
         self.speakerDecoder = speakerDecoder
         self.history = history; self.directory = directory; self.factory = factory; self.credentialReader = credentialReader
+        handsOver = { [copies = factory.cloudCopies] in await copies?.takeOver($0) ?? false }
         self.remoteCleanup = remoteCleanup ?? { saved in
             let key = try TranscriptionHTTP.requireKey(await credentialReader(saved.configuration.asr.keyRef), provider: "Soniox")
             try await SonioxMediaTranscriber(key: key).cleanup(fileID: saved.remoteFileID, jobID: saved.remoteJobID)
@@ -326,12 +335,17 @@ public final class MediaJobRunner {
             pace.skip(to: end, now: now())
             advance(to: end, of: duration, at: now())
         }
-        try Task.checkCancellation()
+        // Everything is saved, so a cancellation that arrives now has nothing left to stop (AD-353).
         try await refuseOnlyGaps()
         try await persist { $0.transcriptionComplete = true; $0.stage = .completed }
     }
 
     private func run(dictation: MediaDictationRequest?, resuming saved: TranscriptDocument? = nil) async throws {
+        if let saved, saved.hasWholeProviderText {
+            document = saved
+            document = try await finish(saved)
+            return
+        }
         // A resume only owns the checkpoint after reloading its managed audio.
         // Until then even failed() must leave the saved revision untouched.
         guard let initial = saved ?? document, let id = initial.recordingID,
@@ -379,7 +393,13 @@ public final class MediaJobRunner {
                         stagingDirectory: directory.appendingPathComponent("MediaStaging"), document: initial, checkpoint: checkpoint)
                 }
                 try Task.checkCancellation()
-                try await persist { $0.words = words; $0.completedSeconds = asset.duration; $0.transcriptionComplete = true; $0.rebuildTurns() }
+                // One save, and nothing that follows it can fail the transcript (AD-353).
+                try await persist {
+                    $0.words = words; $0.completedSeconds = asset.duration; $0.transcriptionComplete = true; $0.rebuildTurns()
+                    $0.stage = .completed
+                }
+                await releaseRemote(documentID: initial.id)
+                return
             } else {
                 let segments = speechOnly ? speechTurns : segmentTiming ? MediaSegmentPlan.make(duration: asset.duration, speakers: []) : []
                 continueProgress(from: document?.completedSeconds ?? 0, of: asset.duration)
@@ -455,7 +475,61 @@ public final class MediaJobRunner {
             }
         }
         try await persist { $0.stage = .completed }
-        try await cleanRemote(documentID: initial.id)
+    }
+    /// Marks a transcript whose words are all here as finished and lets go of the provider's copy.
+    func finish(_ saved: TranscriptDocument, asksProvider: Bool = true) async throws -> TranscriptDocument {
+        var finished = saved
+        if finished.stage != .completed {
+            finished.stage = .completed; finished.issue = nil
+            finished = try history.updateDocument(finished)
+        }
+        await releaseRemote(documentID: finished.id, asksProvider: asksProvider)
+        return try history.document(id: finished.id) ?? finished
+    }
+    /// The provider's copy of a finished transcript. Whatever happens here, the transcript stays
+    /// finished (AD-353). Its IDs go only once the list on disk names them or the provider deleted
+    /// the copy, so a crash in between deletes it twice at worst. Otherwise they stay for `cleanRemote`
+    /// and the next launch. `asksProvider` tries the deletion here when there is no such list.
+    private func releaseRemote(documentID: String, asksProvider: Bool = true) async {
+        guard let saved = try? history.document(id: documentID), saved.stage == .completed else { return }
+        let copies = [saved.remoteJobID.map { CloudCopy(.sonioxJob, $0) }, saved.remoteFileID.map { CloudCopy(.sonioxFile, $0) }].compactMap(\.self)
+        guard !copies.isEmpty else { return }
+        do {
+            if await !handsOver(copies) {
+                guard asksProvider else { return }
+                try await OperationDeadline.run(seconds: copyDeletionTimeout) { [remoteCleanup] in try await remoteCleanup(saved) }
+            }
+            // It may have been renamed or deleted meanwhile.
+            guard var current = try history.document(id: documentID) else { return }
+            current.remoteFileID = nil; current.remoteJobID = nil
+            current = try history.updateDocument(current)
+            if document?.id == current.id { document = current }
+        } catch {
+            Self.log.notice("a finished transcript still names its provider copy: \(String(describing: type(of: error)), privacy: .public)")
+        }
+    }
+    /// Finishes what an earlier launch left of transcripts whose words are all here: versions before
+    /// AD-353 called one failed when its provider's copy could not be deleted. Call once per launch.
+    /// False when `mayGoOn` or a cleanup ended it before all were looked at.
+    @discardableResult
+    public func settleFinished(while mayGoOn: @MainActor () -> Bool = { true }) async -> Bool {
+        let history = history
+        guard mayGoOn() else { return false }
+        let ids = (try? await Task.detached(operation: { try history.remoteDocumentIDs() }).value) ?? []
+        var changed = false
+        defer { if changed { onChange?() } }
+        for id in ids {
+            // A job reads and saves its own transcript, so this goes on after it.
+            while mayGoOn(), isBusy {
+                guard let task else { return false } // `prepareCleanup`
+                await task.value
+            }
+            guard mayGoOn() else { return false }
+            guard let saved = try? history.document(id: id), saved.stage == .completed || saved.hasWholeProviderText,
+                  (try? await finish(saved, asksProvider: false)) != nil else { continue }
+            changed = true
+        }
+        return mayGoOn()
     }
     private func identifySpeakers(url: URL, asset: RecordingAsset, documentID: String) async throws -> [SpeakerInterval] {
         activityLabel = String(localized: "Identifying Speakers", bundle: .module)

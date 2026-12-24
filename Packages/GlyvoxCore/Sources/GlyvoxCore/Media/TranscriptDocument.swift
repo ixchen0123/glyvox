@@ -173,6 +173,9 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
         let japanese = written.filter(ChineseScriptConverter.containsKana).reduce(0) { $0 + $1.count }
         return japanese * 2 > written.reduce(0) { $0 + $1.count }
     }
+    /// A provider returns its whole text at once, and it is saved together with `transcriptionComplete`,
+    /// so only deleting its copy is left (AD-353). A local transcript may still miss its speakers.
+    var hasWholeProviderText: Bool { configuration.engine == .soniox && configuration.dictation == nil && transcriptionComplete }
 }
 
 public struct MediaConfiguration: Codable, Sendable, Equatable {

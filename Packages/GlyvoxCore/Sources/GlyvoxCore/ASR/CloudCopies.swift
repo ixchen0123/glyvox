@@ -148,6 +148,19 @@ public actor CloudCopies {
         return true
     }
 
+    /// Lists and releases the copies of a finished transcript, which named them until now (AD-353).
+    /// False when they are not all in the file: then none is listed and the transcript keeps their IDs.
+    func takeOver(_ copies: [CloudCopy]) -> Bool {
+        guard !isClosed, copies.allSatisfy({ $0.url != nil }) else { return false }
+        load()
+        let new = copies.filter { copy in !entries.contains { $0.copy == copy } }
+        entries += new.map { Entry(copy: $0, since: clock.now(), next: clock.now()) }
+        save()
+        if release(copies) { return true }
+        entries.removeAll { new.contains($0.copy) }
+        return false
+    }
+
     func tried(_ copy: CloudCopy, _ outcome: Outcome) {
         inUse.remove(copy)
         guard !isClosed, let index = entries.firstIndex(where: { $0.copy == copy }) else { return }

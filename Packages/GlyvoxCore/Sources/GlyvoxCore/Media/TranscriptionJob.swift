@@ -113,11 +113,12 @@ public struct MediaRequest: Sendable {
 }
 
 public enum TranscriptionQueueError: LocalizedError, Equatable {
-    case profileDeleted, timingUnavailable, invalidInput, notFound, unfinished, unavailable
+    case profileDeleted, timingUnavailable, invalidInput, notFound, unfinished, unavailable, copyRemains
     public var errorDescription: String? {
         switch self {
         case .profileDeleted: String(localized: "This job's profile was deleted. Add the file again with another profile.", bundle: .module)
         case .timingUnavailable: String(localized: "Timestamps need a model on this Mac or Soniox.", bundle: .module)
+        case .copyRemains: String(localized: "A finished file’s saved copy could not be removed. You can delete it in Transcribe.", bundle: .module)
         case .invalidInput, .notFound, .unavailable: MediaError.unavailable.localizedDescription
         case .unfinished: MediaError.busy.localizedDescription
         }

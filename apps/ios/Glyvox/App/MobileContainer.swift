@@ -81,6 +81,7 @@ final class MobileContainer {
         player.microphoneInUse = { [weak transcribe] in transcribe.map { $0.isRecording || $0.dictationHoldsMicrophone() } ?? false }
         controller.stopPlayback = { [weak player] in player?.stop() }
         transcribe.stopPlayback = { [weak player] in player?.stop($0) }
+        Task { await transcribe.runner?.settleFinished() }
         Self.excludeModelsFromBackup()
         Task.detached(priority: .utility) { ModelDownloader.removeStalePartials() }
     }
