@@ -17,20 +17,20 @@ final class ModelRetirementTests: ControlTestCase {
         func message(_ entry: SpeechModelRetirement, _ use: SpeechModelRetirementNotice.Use, _ now: Date) -> String {
             SpeechModelRetirementNotice(retirement: entry, use: use).message(at: now)
         }
-        let date = gpt.dateText(.long)
-        XCTAssertEqual(message(gpt, .appDefault, before), "GPT-4o Transcribe stops working on \(date). Choose another model.")
+        let date = gpt.dateText(.long), replacement = "The provider’s replacement, GPT-Transcribe, is already in Models."
+        XCTAssertEqual(message(gpt, .appDefault, before), "GPT-4o Transcribe stops working on \(date). Choose another model. \(replacement)")
         XCTAssertEqual(message(whisper, .appDefault, before), "Whisper 1 may stop working on \(date). Choose another model.")
         for now in [day, after] {
-            XCTAssertEqual(message(gpt, .appDefault, now), "GPT-4o Transcribe may have been retired on \(date). Choose another model.")
+            XCTAssertEqual(message(gpt, .appDefault, now), "GPT-4o Transcribe may have been retired on \(date). Choose another model. \(replacement)")
             XCTAssertEqual(message(whisper, .appDefault, now), "Whisper 1 may have been retired on \(date). Choose another model.")
         }
         let names = ["Email", "Notes"], list = ["“Email”", "“Notes”"].formatted(.list(type: .and))
         XCTAssertEqual(message(gpt, .profiles(names), before),
-                       "GPT-4o Transcribe, used by \(list), stops working on \(date). Choose another model.")
+                       "GPT-4o Transcribe, used by \(list), stops working on \(date). Choose another model. \(replacement)")
         XCTAssertEqual(message(whisper, .profiles(names), before),
                        "Whisper 1, used by \(list), may stop working on \(date). Choose another model.")
         XCTAssertEqual(message(gpt, .profiles(["Email"]), after),
-                       "GPT-4o Transcribe, used by “Email”, may have been retired on \(date). Choose another model.")
+                       "GPT-4o Transcribe, used by “Email”, may have been retired on \(date). Choose another model. \(replacement)")
     }
 
     /// AD-344: whoever reads that a model goes away also reads that its replacement can be chosen now.
@@ -52,7 +52,8 @@ final class ModelRetirementTests: ControlTestCase {
     func testDetailsSayWhereTheDateComesFrom() throws {
         let gpt = try retirement(.openAI, "gpt-4o-transcribe"), whisper = try retirement(.openRouter, "openai/whisper-1")
         let checked = gpt.checkedText(.long)
-        XCTAssertEqual(ModelRetirementTag.detail(gpt), "Date as of \(checked). The provider may change it.")
+        XCTAssertEqual(ModelRetirementTag.detail(gpt),
+                       "The provider’s replacement, GPT-Transcribe, is already in Models. Date as of \(checked). The provider may change it.")
         XCTAssertEqual(ModelRetirementTag.detail(whisper), "OpenAI’s date as of \(checked). OpenRouter hasn’t announced one.")
         let soniox = try retirement(.soniox, "stt-async-v5")
         XCTAssertEqual(ModelRetirementTag.label(soniox), "Switches automatically: \(soniox.dateText(.abbreviated))")
@@ -89,6 +90,7 @@ final class ModelRetirementTests: ControlTestCase {
         XCTAssertEqual(found.first?["state"], "warning")
         XCTAssertEqual(found.first?["next"], "glyvox models list --location cloud")
         XCTAssertTrue(found.first?["message"]?.stringValue?.contains("2027-02-26") == true)
+        XCTAssertTrue(found.first?["message"]?.stringValue?.contains("GPT-Transcribe (gpt-transcribe), can be chosen now") == true)
 
         // The provider switches by itself: worth knowing, nothing to act on.
         container.settings.asr.select(.assemblyAI)

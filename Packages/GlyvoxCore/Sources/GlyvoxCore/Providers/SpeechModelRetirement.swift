@@ -40,9 +40,11 @@ public struct SpeechModelRetirement: ModelRetirement, Equatable {
             Self(kind: kind, model: model, title: title, date: date, announcedByMaker: maker, replacement: replacement,
                  successor: successor, source: source, checkedOn: checked)
         }
+        // OpenAI names this one and `gpt-live-transcribe`, which takes no finished recording.
+        let gptTranscribe = Replacement(model: "gpt-transcribe", title: "GPT-Transcribe")
         return [
-            entry(.openAI, "gpt-4o-transcribe", "GPT-4o Transcribe", day(2027, 2, 26), openAI),
-            entry(.openAI, "gpt-4o-mini-transcribe", "GPT-4o Mini Transcribe", day(2027, 2, 26), openAI),
+            entry(.openAI, "gpt-4o-transcribe", "GPT-4o Transcribe", day(2027, 2, 26), successor: gptTranscribe, openAI),
+            entry(.openAI, "gpt-4o-mini-transcribe", "GPT-4o Mini Transcribe", day(2027, 2, 26), successor: gptTranscribe, openAI),
             // OpenRouter has announced nothing, but only the makers serve these there.
             entry(.openRouter, "openai/whisper-1", "Whisper 1", day(2027, 2, 26), maker: "OpenAI", openAI),
             entry(.openRouter, "openai/gpt-4o-transcribe", "GPT-4o Transcribe", day(2027, 2, 26), maker: "OpenAI", openAI),

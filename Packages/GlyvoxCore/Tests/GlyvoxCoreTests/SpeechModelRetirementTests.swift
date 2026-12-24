@@ -34,11 +34,15 @@ final class SpeechModelRetirementTests: XCTestCase {
             if let maker = entry.announcedByMaker { XCTAssertTrue(entry.source.host?.contains(maker.lowercased()) == true, entry.model) }
             // Only these two providers announced that they switch by themselves.
             XCTAssertEqual(entry.replacement != nil, [.soniox, .assemblyAI].contains(entry.kind))
-            XCTAssertEqual(entry.successor != nil, entry.kind == .mistral)
+            // OpenRouter has named no model to change to, whatever the maker says.
+            XCTAssertEqual(entry.successor != nil, [.openAI, .mistral].contains(entry.kind))
             // The reminders say that it can be chosen now, under the name the list uses.
             if let next = entry.replacement ?? entry.successor {
                 XCTAssertEqual(SpeechModelInfo.offered(for: entry.kind).first { $0.id == next.model }?.title, next.title)
             }
+        }
+        for model in ["gpt-4o-transcribe", "gpt-4o-mini-transcribe"] {
+            XCTAssertEqual(try retirement(.openAI, model).successor?.model, "gpt-transcribe")
         }
         XCTAssertNil(SpeechModelRetirement.of(.openAI, model: "gpt-transcribe"))
         XCTAssertNil(SpeechModelRetirement.of(.openRouter, model: "gpt-4o-transcribe"))

@@ -59,7 +59,10 @@ A retiring model stays in the catalogue: once removed, it would read as a model
 Glyvox does not know, without its title or languages. Its successor stands above it in
 the list as a choice of its own, which nobody is moved to. The reminders say that it can be
 chosen now: the row's details and `glyvox doctor` for Soniox and AssemblyAI, and Home as well
-for Mistral, whose replacement (`successor`) is a public preview that Mistral names itself.
+for OpenAI and Mistral, which move nobody and name the replacement (`successor`) themselves.
+Mistral's is a public preview. OpenAI names `gpt-transcribe` and `gpt-live-transcribe`; only the
+first takes a finished recording, so it is the one Glyvox mentions (checked December 25, 2026).
+OpenRouter has named none, so those entries have no `successor`.
 
 Soniox and AssemblyAI answer requests for the retired model with its replacement, so
 dictation keeps working and there is nothing to choose. Models says so on the row, and
