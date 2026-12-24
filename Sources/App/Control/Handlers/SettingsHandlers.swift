@@ -445,29 +445,18 @@ enum SettingsHandlers {
         binding.prepare = { container, value in
             var change = try await prepare(container, value)
             guard let wanted = AudioRetention.allCases.first(where: { .string($0.rawValue) == value }) else { return change }
-            let cutoff = wanted.cutoff() ?? .distantFuture
-            if cutoff > container.settings.audioRetention.cutoff() ?? .distantFuture {
-                change.removes = try await recordings(before: cutoff, container)
+            let settings = container.settings, history = container.history
+            let cutoff = wanted.cutoff()
+            guard cutoff ?? .distantFuture > settings.savedAudioCutoff() ?? .distantFuture else { return change }
+            let audio = try await Task.detached { try history?.dictationAudio(olderThan: cutoff) }.value ?? (count: 0, seconds: 0)
+            // Nothing expires while no choice is saved, so choosing one can delete too. Usually there is nothing yet.
+            if cutoff ?? .distantFuture > settings.audioRetention.cutoff() ?? .distantFuture || audio.count > 0 {
+                change.removes = ["recordings": .int(audio.count), "seconds": .number(audio.seconds)]
             }
             return change
         }
         return binding
     }()
-
-    private static func recordings(before cutoff: Date, _ container: AppContainer) async throws -> [String: JSONValue] {
-        let history = container.history
-        let expired = try await Task.detached {
-            var found: [RecordingAsset] = []
-            var offset: Int? = 0
-            while let start = offset {
-                let page = try history?.recordings(limit: 500, offset: start, source: .dictation)
-                found += (page?.entries ?? []).map(\.asset).filter { $0.createdAt < cutoff }
-                offset = page?.nextOffset
-            }
-            return found
-        }.value
-        return ["recordings": .int(expired.count), "seconds": .number(expired.reduce(0) { $0 + $1.duration })]
-    }
 
     // MARK: Updates
 

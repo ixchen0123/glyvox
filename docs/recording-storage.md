@@ -35,6 +35,30 @@ own new sidecar; anything left behind is reconciled by the next pass. The pass
 reports how many assets it removed or detached, and audio views reload (stopping
 playback) only when that is nonzero or an earlier failure cleared.
 
+The pass never settles a mismatch by deleting recordings (AD-319):
+
+| What it finds | What it does |
+|---|---|
+| `Recordings` cannot be read | Fails and changes nothing |
+| `Recordings` is gone | Keeps every link except those past retention, since the folder may come back |
+| One recording's file is gone | Clears its link |
+| A file it would not play, such as one a backup tool hard-linked | Keeps the file and the link |
+| One finished WAV that no asset names | Removes it: an interrupted save leaves at most one |
+| Several finished WAVs that no asset names | Keeps them all, because the database was lost or restored from an older copy |
+
+Removing audio in Settings still removes every file.
+
+Age deletes recordings only under a choice someone saved. Callers pass
+`AppSettings.savedAudioCutoff()`, never `audioRetention.cutoff()`: without a saved choice
+the setting reads Off, but recordings that exist then belong to preferences that were lost,
+so none expires. A saved Off still deletes them all.
+
+Choosing a retention asks first when it deletes audio kept until now. Windows call
+`AppSettings.asksBeforeChoosing(_:history:)`: shortening a saved choice always asks, a
+first choice asks only when `HistoryStore.dictationAudio(olderThan:)` finds recordings
+that would go, and a count that fails asks too. The command line uses the same count and
+needs `--yes`.
+
 Dictation retention applies to detached dictation assets too. Imported and meeting
 assets are independent of dictation retention. Orphan cleanup retains every
 surviving asset filename, even after transcript deletion. Unknown files, directories

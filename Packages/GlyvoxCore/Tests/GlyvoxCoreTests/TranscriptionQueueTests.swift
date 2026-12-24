@@ -337,7 +337,7 @@ final class TranscriptionQueueTests: XCTestCase {
         let queue = queue(f)
         queue.start()
         XCTAssertNotNil(queue.issue)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: f.root.appendingPathComponent("transcription-queue.unreadable.json").path))
+        XCTAssertEqual(try unreadableLists(f), ["{broken"])
         let outside = f.root.appendingPathComponent("secret.wav")
         try Data([1]).write(to: outside)
         try queue.prepareInputsDirectory()
@@ -354,6 +354,103 @@ final class TranscriptionQueueTests: XCTestCase {
         queue.purgeExpired()
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: queue.inputsDirectory.path).count, 1,
                        "Files no job knows are removed, waiting ones never are")
+    }
+
+    private func unreadableLists(_ f: Fixture) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: f.root.path).filter { $0.hasPrefix("transcription-queue.unreadable") }
+            .map { try String(contentsOf: f.root.appendingPathComponent($0), encoding: .utf8) }.sorted()
+    }
+
+    /// AD-319: what cannot be read is never overwritten, and neither are the files it waits for.
+    func testAListThatCannotBeReadIsNeverLost() throws {
+        let f = try fixture()
+        f.gate.open = false
+        let file = f.root.appendingPathComponent("transcription-queue.json")
+        // Damaged twice: both copies stay.
+        for (index, text) in ["{first", "{second"].enumerated() {
+            try Data(text.utf8).write(to: file)
+            let queue = queue(f)
+            queue.start()
+            XCTAssertNotNil(queue.issue)
+            XCTAssertEqual(try unreadableLists(f), Array(["{first", "{second"].prefix(index + 1)))
+        }
+        // Cleanup removes every copy, including the one earlier versions kept.
+        try Data("{old".utf8).write(to: f.root.appendingPathComponent("transcription-queue.unreadable.json"))
+        try queue(f).removeContent(history: true, audio: false)
+        XCTAssertEqual(try unreadableLists(f), [])
+
+        // A list that cannot be opened stays where it is, with its staged files.
+        let saving = queue(f)
+        saving.start()
+        let job = try saving.submit([stage(saving, "Waiting.wav")], options: options)
+        let saved = try Data(contentsOf: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
+        f.clock.withLock { $0 += TranscriptionQueue.retention + 60 }
+        let blocked = queue(f)
+        blocked.start()
+        XCTAssertNotNil(blocked.issue)
+        XCTAssertTrue(blocked.jobs.isEmpty)
+        try blocked.removeContent(history: false, audio: false)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        XCTAssertEqual(try Data(contentsOf: file), saved)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: saving.inputsDirectory.path).count, 1)
+        // The next launch reads it again.
+        let reopened = queue(f)
+        reopened.start()
+        XCTAssertEqual(states(reopened, job.id), [.queued])
+
+        // New work moves it aside first, and is refused when even that fails.
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
+        let next = queue(f)
+        next.start()
+        let input = try stage(next, "New.wav")
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: f.root.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: f.root.path) }
+        XCTAssertThrowsError(try next.submit([input], options: options))
+        XCTAssertTrue(next.jobs.isEmpty)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: f.root.path)
+        let added = try next.submit([input], options: options)
+        let copy = try XCTUnwrap(FileManager.default.contentsOfDirectory(atPath: f.root.path).first { $0.hasPrefix("transcription-queue.unreadable-") })
+        let copied = f.root.appendingPathComponent(copy)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: copied.path)
+        XCTAssertEqual(try Data(contentsOf: copied), saved)
+        let last = queue(f)
+        last.start()
+        XCTAssertEqual(last.jobs.map(\.id), [added.id])
+    }
+
+    /// AD-319: one job from another version neither hides the others nor is lost.
+    func testAJobFromAnotherVersionStaysInTheList() throws {
+        let f = try fixture()
+        f.gate.open = false
+        let first = queue(f)
+        first.start()
+        let known = try first.submit([stage(first, "Known.wav")], options: options)
+        let newer = try first.submit([stage(first, "Newer.wav")], options: options)
+        let file = f.root.appendingPathComponent("transcription-queue.json")
+        func saved() throws -> [NSDictionary] {
+            let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+            return try XCTUnwrap(object["jobs"] as? [NSDictionary])
+        }
+        var jobs = try saved().map { $0 as! [String: Any] }
+        var items = try XCTUnwrap(jobs[1]["items"] as? [[String: Any]])
+        items[0]["state"] = "waitingForApproval"
+        jobs[1]["items"] = items
+        try JSONSerialization.data(withJSONObject: ["version": 2, "jobs": [jobs[1], jobs[0]]]).write(to: file)
+
+        let second = queue(f)
+        second.start()
+        XCTAssertEqual(second.jobs.map(\.id), [known.id])
+        f.clock.withLock { $0 += TranscriptionQueue.retention + 60 }
+        second.purgeExpired()
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: second.inputsDirectory.path).count, 2,
+                       "Its staged file is not a forgotten one")
+        try second.cancel(jobID: known.id)
+        try second.remove(jobID: known.id)
+        XCTAssertEqual(try saved(), [jobs[1] as NSDictionary], "Written back as it was")
+        XCTAssertNil(second.job(newer.id))
+        try second.removeContent(history: true, audio: true)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
     }
 
     func testCleanupScopesRemoveWhatTheQueueHolds() async throws {

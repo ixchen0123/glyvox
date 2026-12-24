@@ -57,6 +57,11 @@ public final class TranscriptionQueue {
     @ObservationIgnored private var stop: Stop?
     @ObservationIgnored private var started = false
     @ObservationIgnored private var loaded = false
+    /// Saved jobs this version cannot read. They never run here and are saved again unchanged.
+    @ObservationIgnored private var unknownJobs: [RawJSON] = []
+    /// The saved list is still in place but was not read, so nothing may replace it and the
+    /// files its jobs wait for must stay.
+    @ObservationIgnored private var hasUnreadList = false
     @ObservationIgnored private var suspensions = 0
     @ObservationIgnored private var isMaintainingData = false
     /// The engine ended a file nobody stopped, so the next attempt waits.
@@ -160,8 +165,11 @@ public final class TranscriptionQueue {
         load()
         if removesHistory {
             try remove(resultsDirectory)
-            // An unreadable list kept for inspection names files too.
-            try remove(unreadableFile)
+            // Lists and jobs nobody could read name files too.
+            try remove(retiredUnreadableFile)
+            UnreadableFile.removeCopies(of: file)
+            if hasUnreadList { try remove(file); hasUnreadList = false }
+            unknownJobs = []
             jobs.removeAll(where: \.isFinished)
         }
         if removesAudio {
@@ -175,8 +183,10 @@ public final class TranscriptionQueue {
         }
         // Deleted documents restart their unfinished files from the staged copy.
         if removesHistory { edit { $0.documentID = nil; $0.holdsResult = false } }
+        // Its text stays; the next launch finds the audio gone.
+        guard !hasUnreadList else { return }
         // A repeated reset step leaves no new file in an emptied data folder.
-        if jobs.isEmpty { try remove(file) } else { try save() }
+        if jobs.isEmpty, unknownJobs.isEmpty { try remove(file) } else { try save() }
     }
 
     // MARK: - Jobs
@@ -455,23 +465,59 @@ public final class TranscriptionQueue {
 
     // MARK: - Storage
 
-    private struct Saved: Codable { var version = 1; var jobs: [TranscriptionJob] }
+    /// Decodes job by job: one written by another version must not hide the others.
+    private struct Saved: Codable {
+        var version = 1
+        var jobs: [TranscriptionJob]
+        var unknown: [RawJSON] = []
 
-    private var unreadableFile: URL { file.deletingPathExtension().appendingPathExtension("unreadable.json") }
+        enum CodingKeys: CodingKey { case version, jobs }
+
+        init(jobs: [TranscriptionJob], unknown: [RawJSON]) { self.jobs = jobs; self.unknown = unknown }
+
+        init(from decoder: Decoder) throws {
+            jobs = []
+            var list = try decoder.container(keyedBy: CodingKeys.self).nestedUnkeyedContainer(forKey: .jobs)
+            while !list.isAtEnd {
+                if let job = try? list.decode(TranscriptionJob.self) { jobs.append(job) } else {
+                    unknown.append(try list.decode(RawJSON.self))
+                }
+            }
+        }
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(version, forKey: .version)
+            var list = container.nestedUnkeyedContainer(forKey: .jobs)
+            for job in jobs { try list.encode(job) }
+            for job in unknown { try list.encode(job) }
+        }
+    }
+
+    /// The single copy 0.37.2 and earlier kept.
+    private var retiredUnreadableFile: URL { file.deletingPathExtension().appendingPathExtension("unreadable.json") }
 
     private func load() {
         guard !loaded else { return }
         loaded = true
         guard FileManager.default.fileExists(atPath: file.path) else { return }
         do {
-            jobs = try JSONDecoder().decode(Saved.self, from: Data(contentsOf: file)).jobs
+            hasUnreadList = true
+            let data = try Data(contentsOf: file)
+            do {
+                let saved = try JSONDecoder().decode(Saved.self, from: data)
+                jobs = saved.jobs; unknownJobs = saved.unknown
+                hasUnreadList = false
+            } catch {
+                // Kept for inspection beside any earlier one; transcripts are in History.
+                hasUnreadList = UnreadableFile.setAside(file) == nil
+                throw error
+            }
         } catch {
-            // Keep the unreadable file for inspection; transcripts are in History.
-            try? FileManager.default.removeItem(at: unreadableFile)
-            try? FileManager.default.moveItem(at: file, to: unreadableFile)
             issue = FailureText.sentences(String(localized: "The list of queued files could not be read. Add unfinished files again. Transcripts in Transcribe are unaffected.", bundle: .module), FailureText.reason(error))
             return
         }
+        if !unknownJobs.isEmpty { Self.log.error("\(self.unknownJobs.count) saved jobs could not be read") }
         // The previous process ended while this file ran: it continues.
         edit { if $0.state == .running { $0.state = $0.documentID == nil ? .queued : .paused } }
         for job in jobs where job.options.keep != .all {
@@ -483,7 +529,11 @@ public final class TranscriptionQueue {
     }
 
     private func save() throws {
-        try write(JSONEncoder().encode(Saved(jobs: jobs)), to: file)
+        if hasUnreadList {
+            guard UnreadableFile.setAside(file) != nil else { throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: file.path]) }
+            hasUnreadList = false
+        }
+        try write(JSONEncoder().encode(Saved(jobs: jobs, unknown: unknownJobs)), to: file)
         issue = nil
     }
     private func persist() {
@@ -516,8 +566,10 @@ public final class TranscriptionQueue {
     }
 
     /// Held results and the staged copies of failed or cancelled files last 24
-    /// hours, forgotten staged files as long, and finished jobs 30 days.
+    /// hours, forgotten staged files as long, and finished jobs 30 days. Files of
+    /// jobs that could not be read are not forgotten.
     func purgeExpired() {
+        guard !hasUnreadList else { return }
         let limit = now().addingTimeInterval(-Self.retention)
         var expired: [URL] = []
         edit { item in
@@ -526,7 +578,7 @@ public final class TranscriptionQueue {
             if let input = item.input { expired.append(inputsDirectory.appendingPathComponent(input)); item.input = nil }
         }
         jobs.removeAll { $0.finishedAt.map { $0 < now().addingTimeInterval(-Self.jobRetention) } ?? false }
-        let known = Set(jobs.flatMap(\.items).compactMap(\.input))
+        let known = Set(jobs.flatMap(\.items).compactMap(\.input)).union(unknownJobs.flatMap(\.strings))
         for url in (try? FileManager.default.contentsOfDirectory(at: inputsDirectory, includingPropertiesForKeys: nil)) ?? [] {
             // Clones keep the original's dates, so age is when the copy appeared.
             var info = stat()
@@ -565,5 +617,17 @@ public final class TranscriptionQueue {
     }
     private func edit(_ change: (inout TranscriptionItem) -> Void) {
         for job in jobs.indices { for item in jobs[job].items.indices { change(&jobs[job].items[item]) } }
+    }
+}
+
+private extension RawJSON {
+    /// Every text value in it, at any depth.
+    var strings: [String] {
+        switch self {
+        case .string(let value): [value]
+        case .array(let values): values.flatMap(\.strings)
+        case .object(let values): values.values.flatMap(\.strings)
+        case .null, .bool, .integer, .number: []
+        }
     }
 }

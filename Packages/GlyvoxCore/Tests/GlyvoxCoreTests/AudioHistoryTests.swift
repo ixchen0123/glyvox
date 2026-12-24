@@ -338,6 +338,152 @@ final class AudioHistoryTests: XCTestCase {
         }
     }
 
+    /// AD-319: when files and database do not fit, neither is deleted to match the other.
+    func testRecordingsSurviveAMissingFolderALostDatabaseAndLinkedFiles() throws {
+        let manager = FileManager.default
+        func fill(_ store: HistoryStore) throws -> [DictationRecord] {
+            try (0..<3).map { _ in try store.save(record(), samples: [0, 0.5]) }
+        }
+        // FolderThatCannotBeReadOrIsGoneKeepsItsLinks
+        do {
+            let store = try HistoryStore(directory: directory)
+            let saved = try fill(store)
+            try manager.setAttributes([.posixPermissions: 0], ofItemAtPath: recordings.path)
+            defer { try? manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: recordings.path) }
+            XCTAssertThrowsError(try store.pruneAudio(olderThan: .distantPast))
+            try manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: recordings.path)
+            XCTAssertTrue(try store.recent().allSatisfy { store.audioURL(for: $0) != nil })
+
+            let away = directory.appendingPathComponent("away")
+            try manager.moveItem(at: recordings, to: away)
+            XCTAssertEqual(try store.pruneAudio(olderThan: .distantPast), 0)
+            XCTAssertTrue(try store.recent().allSatisfy { store.audioURL(for: $0) == nil })
+            try manager.moveItem(at: away, to: recordings)
+            XCTAssertEqual(try store.pruneAudio(olderThan: .distantPast), 0)
+            XCTAssertEqual(try store.recent().compactMap { store.audioURL(for: $0) }.count, saved.count)
+
+            // Retention still applies while the folder is gone.
+            try manager.moveItem(at: recordings, to: away)
+            XCTAssertEqual(try store.pruneAudio(olderThan: nil), saved.count)
+        }
+        // LostDatabaseLeavesTheRecordings
+        do {
+            try useFreshDirectory()
+            let first = try HistoryStore(directory: directory)
+            _ = try fill(first)
+            _ = try first.saveRecording(samples: [0.1], source: .meeting)
+            try first.close()
+            let kept = try files()
+            for name in try manager.contentsOfDirectory(atPath: directory.path) where name.hasPrefix("history.sqlite") {
+                try manager.removeItem(at: directory.appendingPathComponent(name))
+            }
+            let second = try HistoryStore(directory: directory)
+            for cutoff in [Date.distantPast, nil] { try second.pruneAudio(olderThan: cutoff) }
+            XCTAssertEqual(try files(), kept)
+            // Neither does the first new dictation make them deletable.
+            _ = try second.save(record(), samples: [0, 0.5])
+            try second.pruneAudio(olderThan: .distantPast)
+            XCTAssertEqual(try files().count, kept.count + 1)
+            // Removing audio is the person's choice and removes them all.
+            try second.deleteAllAudio()
+            XCTAssertEqual(try files(), [])
+        }
+        // HardLinkedRecordingIsStillTheRecording
+        do {
+            try useFreshDirectory()
+            let store = try HistoryStore(directory: directory)
+            let saved = try store.save(record(), samples: [0, 0.5])
+            let url = try XCTUnwrap(store.audioURL(for: saved))
+            let link = directory.appendingPathComponent("backup.wav")
+            try manager.linkItem(at: url, to: link)
+            XCTAssertEqual(try store.pruneAudio(olderThan: .distantPast), 0)
+            XCTAssertTrue(manager.fileExists(atPath: url.path))
+            try manager.removeItem(at: link)
+            XCTAssertEqual(store.audioURL(for: saved), url)
+        }
+    }
+
+    /// AD-319: only a saved choice deletes by age. Mac and iPhone both ask `savedAudioCutoff`.
+    @MainActor func testOnlyASavedRetentionChoiceDeletesRecordings() throws {
+        let suite = "glyvox.retention.\(UUID().uuidString)"
+        defer { TestScratch.removeDefaults(suite) }
+        let defaults = TestScratch.defaults(suite)
+        let store = try HistoryStore(directory: directory)
+        for days in [0.0, 40, 4_000] { try store.save(record(date: Date().addingTimeInterval(-days * 86_400)), samples: [0, 0.5]) }
+
+        // Preferences that are gone, and a choice this version cannot read.
+        XCTAssertEqual(AppSettings(defaults: defaults).audioRetention, .off)
+        XCTAssertEqual(try store.pruneAudio(olderThan: AppSettings(defaults: defaults).savedAudioCutoff()), 0)
+        XCTAssertNil(defaults.object(forKey: "settings.audioRetention"), "Launching saves no choice")
+        defaults.set(Data(#""year""#.utf8), forKey: "settings.audioRetention")
+        XCTAssertEqual(try store.pruneAudio(olderThan: AppSettings(defaults: defaults).savedAudioCutoff()), 0)
+        XCTAssertEqual(try files().count, 3)
+        defaults.removeObject(forKey: "settings.audioRetention")
+
+        // Saved choices, read again as after a restart. Off saves even though it was already shown.
+        for (choice, left) in [(AudioRetention.forever, 3), (.month, 1), (.off, 0)] {
+            AppSettings(defaults: defaults).audioRetention = choice
+            try store.pruneAudio(olderThan: AppSettings(defaults: defaults).savedAudioCutoff())
+            XCTAssertEqual(try files().count, left, choice.rawValue)
+        }
+        defaults.removeObject(forKey: "settings.audioRetention")
+        AppSettings(defaults: defaults).audioRetention = .off
+        XCTAssertNil(AppSettings(defaults: defaults).savedAudioCutoff())
+        XCTAssertEqual(try store.count(), 3, "The text stays")
+    }
+
+    /// AD-319: Mac, iPhone and the command line ask before a choice deletes audio kept until now.
+    @MainActor func testChoosingARetentionAsksOnlyWhenRecordingsWouldGo() async throws {
+        let suite = "glyvox.retention.\(UUID().uuidString)"
+        defer { TestScratch.removeDefaults(suite) }
+        let defaults = TestScratch.defaults(suite)
+        let settings = AppSettings(defaults: defaults)
+        let store = try HistoryStore(directory: directory)
+        func asking(_ history: HistoryStore?) async -> [AudioRetention] {
+            var asked: [AudioRetention] = []
+            for choice in AudioRetention.allCases {
+                if await settings.asksBeforeChoosing(choice, history: history) { asked.append(choice) }
+            }
+            return asked
+        }
+        // Without a saved choice: a new user, imported audio, a recent dictation, then an old one.
+        var asked = await asking(store)
+        XCTAssertEqual(asked, [])
+        _ = try store.saveRecording(samples: [0.1], source: .imported, createdAt: .distantPast)
+        asked = await asking(store)
+        XCTAssertEqual(asked, [])
+        try store.save(record(date: Date().addingTimeInterval(-3_600)), samples: [0, 0.5])
+        asked = await asking(store)
+        XCTAssertEqual(asked, [.off])
+        try store.save(record(date: Date().addingTimeInterval(-10 * 86_400)), samples: [0, 0.5])
+        asked = await asking(store)
+        XCTAssertEqual(asked, [.off, .day, .week])
+        XCTAssertNil(defaults.object(forKey: "settings.audioRetention"), "Asking saves nothing")
+
+        // The count is what the cleanup deletes, also while the folder is away.
+        let week = AudioRetention.week.cutoff()
+        XCTAssertEqual(try store.dictationAudio(olderThan: week).count, 1)
+        XCTAssertEqual(try store.dictationAudio(olderThan: nil).count, 2)
+        let away = directory.appendingPathComponent("away")
+        try FileManager.default.moveItem(at: recordings, to: away)
+        XCTAssertEqual(try store.dictationAudio(olderThan: week).count, 1)
+        try FileManager.default.moveItem(at: away, to: recordings)
+        XCTAssertEqual(try store.pruneAudio(olderThan: week), 1)
+
+        // A saved choice asks whenever it gets shorter, as before.
+        settings.audioRetention = .week
+        asked = await asking(store)
+        XCTAssertEqual(asked, [.off, .day])
+        // What cannot be checked counts as recordings.
+        defaults.removeObject(forKey: "settings.audioRetention")
+        let unsaved = AppSettings(defaults: defaults)
+        try store.close()
+        for history in [store, nil] {
+            let asks = await unsaved.asksBeforeChoosing(.week, history: history)
+            XCTAssertTrue(asks)
+        }
+    }
+
     /// Single/all deletion, failed deletion retry, history-only and audio-only deletion.
     func testDeletionScopesRemoveOnlyTheirDataAndFailuresCanBeRetried() throws {
         // DeleteAndDeleteAllRemoveAudioAndRetainUnrelatedFiles

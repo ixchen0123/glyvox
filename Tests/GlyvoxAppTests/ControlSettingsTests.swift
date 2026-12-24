@@ -151,6 +151,29 @@ final class ControlSettingsTests: ControlTestCase {
         XCTAssertEqual(container.settings.audioRetention, .forever)
     }
 
+    /// AD-319: recordings without a saved choice are kept, so choosing Off is what deletes them.
+    func testChoosingOffWithoutASavedChoiceCountsAsDeleting() async throws {
+        let history = try XCTUnwrap(container.history)
+        XCTAssertEqual(container.settings.audioRetention, .off)
+        XCTAssertEqual(container.settings.savedAudioCutoff(), .distantPast)
+        let preview = try await data("settings set", ["key": "audio.keep", "value": "off", "dry-run": true])
+        XCTAssertNil(preview["removes"], "Without recordings there is nothing to confirm")
+
+        let record = DictationRecord(createdAt: Date(), mode: "Clean", family: "other", rawTranscript: "kept", refinedText: "kept",
+                                     finalText: "kept", asrEngine: "fixture", audioSeconds: 1, asrMs: 1, llmMs: 0, inserted: true)
+        _ = try history.save(record, samples: [Float](repeating: 0.1, count: 16_000))
+        for (command, arguments) in [("settings set", ["key": "audio.keep", "value": "off"]),
+                                     ("settings reset", ["key": ["audio.keep"]])] as [(String, [String: JSONValue])] {
+            let refusal = await error(command, arguments)
+            XCTAssertEqual(refusal?.code, .confirmationRequired, command)
+            XCTAssertEqual(refusal?.details["preview"]?["settings"]?[0]?["removes"]?["recordings"], 1, command)
+        }
+        XCTAssertEqual(container.settings.savedAudioCutoff(), .distantPast, "A refusal saves nothing")
+
+        _ = try await data("settings set", ["key": "audio.keep", "value": "off", "yes": true])
+        XCTAssertNil(container.settings.savedAudioCutoff(), "The same value is still saved as a choice")
+    }
+
     func testTheInterfaceLanguageWaitsForTheNextLaunch() async throws {
         let code = container.interfaceLanguage.launchLanguage == "ja" ? "es" : "ja"
         let set = try await data("settings set", ["key": "appearance.language", "value": .string(code)])

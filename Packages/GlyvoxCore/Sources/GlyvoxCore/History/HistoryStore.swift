@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import Darwin
+import OSLog
 
 public struct DictationRecord: Codable, Sendable, Identifiable, Hashable, FetchableRecord, MutablePersistableRecord {
     public static let databaseTableName = "dictation"
@@ -165,6 +166,7 @@ public final class HistoryStore: Sendable {
     private let audioDirectory: URL?
     // GRDB serializes SQL; this also covers the corresponding sidecar operations.
     let audioLock = NSLock()
+    private static let log = Logger(subsystem: "com.ixchen.glyvox", category: "history")
 
     public init(directory: URL) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -483,17 +485,21 @@ public final class HistoryStore: Sendable {
     /// It examines every asset and file, so it runs at launch, hourly and after a
     /// retention change, never per dictation. Returns how many assets it removed
     /// or detached, so callers refresh audio views only when something changed.
+    /// Files that do not fit the database are left alone when it may be the database or the
+    /// folder that is missing something (AD-319).
     @discardableResult
     public func pruneAudio(olderThan cutoff: Date?) throws -> Int {
         try audioLock.withLock {
             try dbQueue.write { db in
+                // Moved away or not restored yet, the folder can come back with its recordings.
+                let isFolderMissing = try checkedAudioDirectory() == nil
                 var retained = Set<String>()
                 var changed = 0
                 for asset in try RecordingAsset.fetchAll(db) {
                     let expired = asset.source == .dictation && (cutoff.map { asset.createdAt < $0 } ?? true)
                     if expired {
                         try removeAudio(named: asset.filename)
-                    } else if try existingAudioURL(named: asset.filename) != nil {
+                    } else if try isFolderMissing || hasAudioFile(named: asset.filename) {
                         retained.insert(asset.filename)
                         continue
                     }
@@ -501,9 +507,20 @@ public final class HistoryStore: Sendable {
                     changed += 1
                 }
                 try db.execute(sql: "UPDATE dictation SET audioFilename = NULL WHERE recordingID IS NULL")
-                try removeOrphanAudio(retaining: retained)
+                try removeOrphanAudio(retaining: retained, unlessSeveral: true)
                 return changed
             }
+        }
+    }
+
+    /// The dictation audio `pruneAudio(olderThan:)` would delete by age, for a warning before it does.
+    /// Counted from the database, so a missing `Recordings` folder does not read as nothing to lose.
+    public func dictationAudio(olderThan cutoff: Date?) throws -> (count: Int, seconds: Double) {
+        try dbQueue.read { db in
+            var request = RecordingAsset.filter(Column("source") == RecordingAsset.Source.dictation.rawValue)
+            if let cutoff { request = request.filter(Column("createdAt") < cutoff) }
+            let assets = try request.fetchAll(db)
+            return (assets.count, assets.reduce(0) { $0 + $1.duration })
         }
     }
 
@@ -797,6 +814,12 @@ public final class HistoryStore: Sendable {
         return url
     }
 
+    /// Also true for a file that is not played, such as one a backup tool hard-linked.
+    private func hasAudioFile(named filename: String) throws -> Bool {
+        guard Self.isAudioFilename(filename), let directory = try checkedAudioDirectory() else { return false }
+        return try attributes(at: directory.appendingPathComponent(filename)) != nil
+    }
+
     private func writeAudio(_ samples: [Float]) throws -> URL {
         guard samples.count <= (Int(UInt32.max) - 36) / 2, samples.allSatisfy(\.isFinite) else {
             throw AudioStorageError.invalidSamples
@@ -837,14 +860,21 @@ public final class HistoryStore: Sendable {
         guard unlink(url.path) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
     }
 
-    private func removeOrphanAudio(retaining filenames: Set<String>) throws {
+    /// An interrupted save leaves one finished file at most. `unlessSeveral` keeps all of them when
+    /// there are more: the database was lost or restored from an older copy, not the recordings.
+    private func removeOrphanAudio(retaining filenames: Set<String>, unlessSeveral: Bool = false) throws {
         guard let directory = try checkedAudioDirectory() else { return }
-        for url in try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) {
+        let orphans = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil).filter { url in
             let name = url.lastPathComponent
             guard !filenames.contains(name),
-                  Self.isAudioFilename(name) || Self.isAudioFilename(name, extension: "pending") || Self.isAudioFilename(name, extension: "upload") else { continue }
+                  Self.isAudioFilename(name) || Self.isAudioFilename(name, extension: "pending") || Self.isAudioFilename(name, extension: "upload") else { return false }
             // Unexpected directories and links belong to neither our writer nor cleanup.
-            guard try attributes(at: url)?[.type] as? FileAttributeType == .typeRegular else { continue }
+            return try attributes(at: url)?[.type] as? FileAttributeType == .typeRegular
+        }
+        let finished = orphans.count { Self.isAudioFilename($0.lastPathComponent) }
+        let keepsFinished = unlessSeveral && finished > 1
+        if keepsFinished { Self.log.error("\(finished) recordings are not in History; kept") }
+        for url in orphans where !(keepsFinished && Self.isAudioFilename(url.lastPathComponent)) {
             try removeManagedFile(at: url)
         }
     }

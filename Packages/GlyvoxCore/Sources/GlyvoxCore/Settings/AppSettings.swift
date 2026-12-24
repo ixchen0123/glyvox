@@ -249,6 +249,23 @@ public final class AppSettings {
     /// Style, lines and text size of the recording window's live text (AD-108).
     public var liveText: LiveTextOptions { didSet { persist("liveText", liveText) } }
     public var audioRetention: AudioRetention { didSet { persist("audioRetention", audioRetention) } }
+    /// What `HistoryStore.pruneAudio` may delete by age. Off without a saved choice usually means
+    /// there are no recordings; if there are, the preferences were lost and nobody asked to delete
+    /// them, so nothing expires (AD-319). A saved Off is still nil: every dictation's audio goes.
+    public func savedAudioCutoff(now: Date = Date()) -> Date? {
+        let chosen = audioRetention.cutoff(now: now)
+        return defaults.object(forKey: "settings.audioRetention") == nil ? .distantPast : chosen
+    }
+    /// Whether to ask before choosing `retention`, since it deletes audio kept until now. Shortening
+    /// a saved choice always asks. Without one, only recordings that would go do, so a new user sees
+    /// no warning; when that cannot be checked, it asks.
+    public func asksBeforeChoosing(_ retention: AudioRetention, history: HistoryStore?, now: Date = Date()) async -> Bool {
+        let cutoff = retention.cutoff(now: now), wanted = cutoff ?? .distantFuture
+        guard wanted > savedAudioCutoff(now: now) ?? .distantFuture else { return false }
+        if wanted > audioRetention.cutoff(now: now) ?? .distantFuture { return true }
+        guard let history else { return true }
+        return await Task.detached { (try? history.dictationAudio(olderThan: cutoff).count) != 0 }.value
+    }
     /// AD-211: lets the `glyvox` command, and any AI agent running it, control the
     /// app. Off by default; only a person changes it, in Settings.
     public var commandLineEnabled: Bool { didSet { persist("commandLineEnabled", commandLineEnabled) } }

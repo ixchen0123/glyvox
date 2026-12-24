@@ -12,6 +12,7 @@ struct ConfigurationPage: View {
 
     @State private var pendingRetention: AudioRetention?
     @State private var confirmRetention = false
+    @State private var retentionCheck: Task<Void, Never>?
     @State var search = SettingsSearchState()
 
     var body: some View {
@@ -243,12 +244,7 @@ struct ConfigurationPage: View {
             PageSection("Audio history") {
                 SettingsCard {
                     SettingRow(title: "Keep recordings", subtitle: "Local playback and retry. Off deletes audio, keeps text.") {
-                        SoftPicker("Keep recordings", selection: Binding(get: { settings.audioRetention }, set: { choice in
-                            let old = settings.audioRetention.cutoff() ?? .distantFuture
-                            let new = choice.cutoff() ?? .distantFuture
-                            if new > old { pendingRetention = choice; confirmRetention = true }
-                            else { settings.audioRetention = choice }
-                        }), width: SoftPickerWidth.fitting(AudioRetention.allCases.map(\.title), minimum: 160)) {
+                        SoftPicker("Keep recordings", selection: Binding(get: { settings.audioRetention }, set: chooseRetention), width: SoftPickerWidth.fitting(AudioRetention.allCases.map(\.title), minimum: 160)) {
                             ForEach(AudioRetention.allCases) { Text($0.title).tag($0) }
                         }
                     }
@@ -317,6 +313,17 @@ struct ConfigurationPage: View {
             Button("Cancel", role: .cancel) { pendingRetention = nil }
         } message: {
             Text("Choosing \(pendingRetention?.title ?? String(localized: "this limit")) removes dictation audio outside that limit. Text and exported files stay. Deleted audio cannot be restored.")
+        }
+    }
+
+    /// Asks first when recordings would be deleted. A later choice replaces one still being checked.
+    private func chooseRetention(_ choice: AudioRetention) {
+        let settings = container.settings, history = container.history
+        retentionCheck?.cancel()
+        retentionCheck = Task {
+            let asks = await settings.asksBeforeChoosing(choice, history: history)
+            guard !Task.isCancelled else { return }
+            if asks { pendingRetention = choice; confirmRetention = true } else { settings.audioRetention = choice }
         }
     }
 

@@ -206,6 +206,9 @@ setup, quitting and relaunching, and buttons that only open another window.
   `MediaJobRunner`; each is an item with its own state (`queued`, `running`,
   `paused`, `done`, `failed`, `cancelled`), error and result. One failed file
   never stops the others.
+- A job this version cannot read is kept as it was and hides none of the others.
+  A damaged list is set aside under a new name each time; one that cannot be opened
+  stays in place with its staged files, and new work never overwrites it (AD-319).
 - `--profile` applies only to that job and never changes the active profile. It
   resolves the profile's speech binding, instructions and refinement when each
   item starts; a deleted profile fails the remaining items. `--model` and
