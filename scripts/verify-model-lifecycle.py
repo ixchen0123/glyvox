@@ -116,6 +116,7 @@ actor CLIWarmPool {
     static func stopRunning(quitting: Bool) async { stops.append(quitting) }
 }
 @MainActor final class LMStudioControl {
+    nonisolated init() {}
     enum Kind { case lmStudio, unmanaged, unreachable }
     struct ModelSnapshot { let server: Kind; let instances: [String] }
     struct Call: Equatable { let url: URL; let id: String }

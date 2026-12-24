@@ -431,6 +431,8 @@ enum NativeUIVerification {
                                              directory: URL) {
         let settings = container.settings
         settings.asr = ASRConfig(kind: .senseVoice, language: "en")
+        // A new user's, whatever the checks before this one left. Practice does not turn it off.
+        settings.llm.select(.none)
         let folder = LocalModels.folder(for: settings.asr)!
         precondition(!FileManager.default.fileExists(atPath: folder.path), "Use fresh disposable model fixtures")
         try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
