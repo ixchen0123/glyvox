@@ -1934,6 +1934,8 @@ scripts and docs cite.
   changing the E2E harness: failed actions and failed report writes must exit nonzero.
   It also runs the whole `GlyvoxAppTests` target; the runner requires executed,
   passing App cases (`app-tests.json`).
+  Every Core test class is listed in `scripts/test-local-e2e.py`, either to run or in
+  `EXCLUDED_SUITES`/`EXCLUDED_CASES` with a reason; `test-release.py` names any that is not (AD-333).
 - Tests: `xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Debug -skipPackagePluginValidation -skipMacroValidation test`
   (runs `GlyvoxCoreTests` and `GlyvoxAppTests` inside the app's DerivedData).
   Add `-collect-test-diagnostics never`, as the moon tasks do: a failing run otherwise

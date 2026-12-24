@@ -84,8 +84,8 @@ complete `GlyvoxCoreTests` suite (`xcodebuild ... test`) also contains
 credential and cloud-provider tests. Put core tests in
 `Packages/GlyvoxCore/Tests`, tests of App-only code in `Tests/GlyvoxAppTests` and
 command-line tests in `Packages/GlyvoxControl/Tests`. CI runs only the core test
-classes named in `scripts/test-local-e2e.py`, so add a new one there. Classes that
-need credentials stay out of that run.
+classes named in `scripts/test-local-e2e.py`, so add a new one there. A class that
+cannot run without credentials is listed there too, with the reason it is left out.
 
 Run the script tests that match your change:
 
