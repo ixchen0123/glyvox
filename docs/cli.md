@@ -284,5 +284,7 @@ a file it did not create. The full path always works:
   folder, export subtitles, and compare with the app's own result. It never uses
   the user's preferences, History, Keychain or microphone. A debug-only
   environment variable selects the isolated data directory.
+  The app must be on the startup disk: the tool starts it with `open`, and macOS
+  asks for access to any other disk, so the script refuses such a build.
 - Release: the packaged tool is signed with the pinned identity and Hardened
   Runtime, notarized with the app, and runs from the mounted DMG.
