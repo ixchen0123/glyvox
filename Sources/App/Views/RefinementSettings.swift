@@ -47,7 +47,7 @@ struct RefinementSettings: View {
                     SettingRow(title: "Temperature") {
                         HStack {
                             SoftSlider(title: "Temperature", value: $settings.llm.temperature, range: 0...1, step: 0.1).frame(width: 160)
-                            Text(String(format: "%.1f", settings.llm.temperature)).monospacedDigit().frame(width: 28 * textScale)
+                            Text(NumberText.decimal(settings.llm.temperature)).monospacedDigit().frame(width: 28 * textScale)
                                 .accessibilityHidden(true)
                         }
                     }

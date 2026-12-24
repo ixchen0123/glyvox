@@ -64,6 +64,24 @@ final class LocalizationCatalogTests: XCTestCase {
         XCTAssertTrue(problems.isEmpty, problems.sorted().joined(separator: "\n"))
     }
 
+    /// A price, percentage or decimal typed into a sentence keeps one region's format in every
+    /// region (AD-305). Pass the number in through `NumberText` instead.
+    func testNumbersInCopyAreArguments() throws {
+        let typed = try NSRegularExpression(pattern: #"[$€]\s?\d|\d[.,]\d+\s?(%|USD|美元|US\$)|\d\s?%(?!\d*\$?l*[@d])"#)
+        func isTyped(_ text: String) -> Bool { typed.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil }
+        for sample in ["$0.27 per hour", "10,3\u{00A0}% de error", "42.0%", "0.0045 美元", "12% word error"] { XCTAssertTrue(isTyped(sample), sample) }
+        for sample in ["%1$lld%% of %2$lld", "GPT-4.1", "Qwen3-ASR 1.7B", "%@ word error"] { XCTAssertFalse(isTyped(sample), sample) }
+        var problems: [String] = []
+        for path in Self.catalogs {
+            let catalog = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: Self.repository.appendingPathComponent(path))) as? [String: Any])
+            for (key, entry) in try XCTUnwrap(catalog["strings"] as? [String: [String: Any]], path) {
+                let values = (entry["localizations"] as? [String: [String: Any]] ?? [:]).values.flatMap { Self.units($0).map(\.value) }
+                problems += ([key] + values).filter(isTyped).map { "\(path): \($0)" }
+            }
+        }
+        XCTAssertTrue(problems.isEmpty, problems.sorted().joined(separator: "\n"))
+    }
+
     /// Siri and Shortcuts reject an App Shortcut phrase without the app name, in any language.
     func testAppShortcutPhrasesKeepTheApplicationName() throws {
         let url = Self.repository.appendingPathComponent("Sources/App/AppShortcuts.xcstrings")

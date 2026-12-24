@@ -70,8 +70,9 @@ public actor ModelDownloader {
 
         /// Tiny files can arrive well before the first weights chunk. Keep that
         /// progress visible, and never round an unfinished transfer up to 100%.
-        public static func percentage(_ fraction: Double) -> String {
-            fraction < 0.001 ? "<0.1%" : String(format: "%.1f%%", floor(fraction * 1_000) / 10)
+        public static func percentage(_ fraction: Double, locale: Locale = .autoupdatingCurrent) -> String {
+            fraction < 0.001 ? "<" + NumberText.percent(0.001, places: 1...1, locale: locale)
+                : NumberText.percent(fraction, places: 1...1, roundedDown: true, locale: locale)
         }
 
         /// Nil before the first byte and in stages without a measurable total.

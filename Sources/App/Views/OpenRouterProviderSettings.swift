@@ -148,7 +148,7 @@ struct OpenRouterProviderSettings: View {
                 metric(endpoint.latency?.isMedian == true ? String(localized: "Latency · median") : String(localized: "Latency"),
                        value: measurement(endpoint.latency, unit: "s"),
                        help: String(localized: "Endpoint latency reported by OpenRouter over the last 30 minutes."))
-                metric(String(localized: "Uptime · 30 min"), value: endpoint.uptime.map { String(format: "%.2f%%", $0) } ?? String(localized: "Not reported"),
+                metric(String(localized: "Uptime · 30 min"), value: endpoint.uptime.map { NumberText.percent($0 / 100, places: 2...2) } ?? String(localized: "Not reported"),
                        help: String(localized: "Recent endpoint uptime reported by OpenRouter."))
                 metric(String(localized: "Input · USD / 1M tokens"), value: price(endpoint.pricing?.prompt))
                 metric(String(localized: "Output · USD / 1M tokens"), value: price(endpoint.pricing?.completion))
@@ -178,7 +178,7 @@ struct OpenRouterProviderSettings: View {
 
     private func price(_ value: Double?) -> String {
         guard let value else { return String(localized: "Not reported") }
-        return (value * 1_000_000).formatted(.currency(code: "USD").precision(.fractionLength(2...4)))
+        return NumberText.dollars(value * 1_000_000)
     }
 
     private func tokens(_ value: Int?) -> String {

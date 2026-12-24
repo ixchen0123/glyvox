@@ -29,62 +29,6 @@
         }
       }
     },
-    "$0.0045 per audio minute." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "0,0045 USD por minuto de audio."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声 1 分あたり 0.0045 USD。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每分钟音频 0.0045 美元。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每分鐘音訊 0.0045 美元。"
-          }
-        }
-      }
-    },
-    "$0.0045 per audio minute. Replaces the older GPT-4o transcription preset." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "0,0045 USD por minuto de audio. Sustituye al preajuste anterior de transcripción GPT-4o."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声 1 分あたり 0.0045 USD。以前の GPT-4o 文字起こしのプリセットを置き換えます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每分钟音频 0.0045 美元。替代旧的 GPT-4o 转录预设。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每分鐘音訊 0.0045 美元。取代舊的 GPT-4o 轉錄預設組合。"
-          }
-        }
-      }
-    },
     "%@ Audio cleanup also failed: %@. Retry clearing saved audio." : {
       "localizations" : {
         "en" : {
@@ -516,6 +460,62 @@
         }
       }
     },
+    "%@ per audio minute." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ por minuto de audio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声 1 分あたり %@。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每分钟音频 %@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每分鐘音訊 %@。"
+          }
+        }
+      }
+    },
+    "%@ per audio minute. Replaces the older GPT-4o transcription preset." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ por minuto de audio. Sustituye al preajuste anterior de transcripción GPT-4o."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声 1 分あたり %@。以前の GPT-4o 文字起こしのプリセットを置き換えます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每分钟音频 %@。替代旧的 GPT-4o 转录预设。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每分鐘音訊 %@。取代舊的 GPT-4o 轉錄預設組合。"
+          }
+        }
+      }
+    },
     "%@ received" : {
       "localizations" : {
         "es" : {
@@ -574,6 +574,63 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ 回報錯誤%2$@"
+          }
+        }
+      }
+    },
+    "%@ word error" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error de palabras: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "単語誤り率 %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 词错误率"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 字詞錯誤率"
+          }
+        }
+      }
+    },
+    "%@/hr" : {
+      "comment" : "Price for an hour of audio. Keep it short: it is a table column.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/h"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/時間"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/小时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/小時"
           }
         }
       }
@@ -910,62 +967,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每次請求至少以 10 秒計費。價格為每小時音訊的美元價。"
-          }
-        }
-      }
-    },
-    "10.3% word error" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Error de palabras: 10,3 %"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "単語誤り率 10.3%"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "10.3% 词错误率"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "10.3% 字詞錯誤率"
-          }
-        }
-      }
-    },
-    "12% word error" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Error de palabras: 12 %"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "単語誤り率 12%"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "12% 词错误率"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "12% 字詞錯誤率"
           }
         }
       }
@@ -6292,6 +6293,90 @@
         }
       }
     },
+    "Pre-recorded pay-as-you-go: %@ per minute. Deepgram hosts Whisper Large v2." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pago por uso, audio pregrabado: %@ por minuto. Deepgram aloja Whisper Large v2."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音済み音声の従量課金：1 分あたり %@。Deepgram がホストする Whisper Large v2 です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预录按量付费：每分钟 %@。由 Deepgram 托管 Whisper Large v2。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預錄隨用隨付：每分鐘 %@。由 Deepgram 託管 Whisper Large v2。"
+          }
+        }
+      }
+    },
+    "Pre-recorded pay-as-you-go: %@ per minute. Optional add-ons are off." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pago por uso, audio pregrabado: %@ por minuto. Los complementos opcionales están desactivados."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音済み音声の従量課金：1 分あたり %@。オプションのアドオンはオフです。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预录按量付费：每分钟 %@。可选附加功能已关闭。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預錄隨用隨付：每分鐘 %@。選用附加功能已關閉。"
+          }
+        }
+      }
+    },
+    "Pre-recorded pay-as-you-go: %@ per minute. This is Nova-3 with multilingual mode enabled." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pago por uso, audio pregrabado: %@ por minuto. Es Nova-3 con el modo multilingüe activado."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音済み音声の従量課金：1 分あたり %@。多言語モードを有効にした Nova-3 です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预录按量付费：每分钟 %@。这是启用了多语言模式的 Nova-3。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預錄隨用隨付：每分鐘 %@。這是啟用多語模式的 Nova-3。"
+          }
+        }
+      }
+    },
     "Refinement model unavailable" : {
       "localizations" : {
         "es" : {
@@ -8931,90 +9016,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "預錄單語費率。自動偵測會選擇一種語言；語言夾雜請使用 Soniox。付費的關鍵字提示已關閉。"
-          }
-        }
-      }
-    },
-    "Pre-recorded pay-as-you-go: $0.0043 per minute. Optional add-ons are off." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pago por uso, audio pregrabado: 0,0043 USD por minuto. Los complementos opcionales están desactivados."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "録音済み音声の従量課金：1 分あたり 0.0043 USD。オプションのアドオンはオフです。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "预录按量付费：每分钟 0.0043 美元。可选附加功能已关闭。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "預錄隨用隨付：每分鐘 0.0043 美元。選用附加功能已關閉。"
-          }
-        }
-      }
-    },
-    "Pre-recorded pay-as-you-go: $0.0048 per minute. Deepgram hosts Whisper Large v2." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pago por uso, audio pregrabado: 0,0048 USD por minuto. Deepgram aloja Whisper Large v2."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "録音済み音声の従量課金：1 分あたり 0.0048 USD。Deepgram がホストする Whisper Large v2 です。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "预录按量付费：每分钟 0.0048 美元。由 Deepgram 托管 Whisper Large v2。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "預錄隨用隨付：每分鐘 0.0048 美元。由 Deepgram 託管 Whisper Large v2。"
-          }
-        }
-      }
-    },
-    "Pre-recorded pay-as-you-go: $0.0052 per minute. This is Nova-3 with multilingual mode enabled." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pago por uso, audio pregrabado: 0,0052 USD por minuto. Es Nova-3 con el modo multilingüe activado."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "録音済み音声の従量課金：1 分あたり 0.0052 USD。多言語モードを有効にした Nova-3 です。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "预录按量付费：每分钟 0.0052 美元。这是启用了多语言模式的 Nova-3。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "預錄隨用隨付：每分鐘 0.0052 美元。這是啟用多語模式的 Nova-3。"
           }
         }
       }
@@ -13648,58 +13649,30 @@
         }
       }
     },
-    "Token-based estimate of $0.003 per minute; actual cost varies with audio and output." : {
+    "Token-based estimate of %@ per minute; actual cost varies with audio and output." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Estimación por tokens de 0,003 USD por minuto; el coste real varía según el audio y la salida."
+            "value" : "Estimación por tokens de %@ por minuto; el coste real varía según el audio y la salida."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "トークンに基づく推定で 1 分あたり 0.003 USD。実際の料金は音声と出力によって異なります。"
+            "value" : "トークンに基づく推定で 1 分あたり %@。実際の料金は音声と出力によって異なります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按 token 估算每分钟 0.003 美元；实际费用因音频和输出而异。"
+            "value" : "按 token 估算每分钟 %@；实际费用因音频和输出而异。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "依 token 估算每分鐘 0.003 美元；實際費用依音訊與輸出而異。"
-          }
-        }
-      }
-    },
-    "Token-based estimate of $0.006 per minute; actual cost varies with audio and output." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estimación por tokens de 0,006 USD por minuto; el coste real varía según el audio y la salida."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "トークンに基づく推定で 1 分あたり 0.006 USD。実際の料金は音声と出力によって異なります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按 token 估算每分钟 0.006 美元；实际费用因音频和输出而异。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "依 token 估算每分鐘 0.006 美元；實際費用依音訊與輸出而異。"
+            "value" : "依 token 估算每分鐘 %@；實際費用依音訊與輸出而異。"
           }
         }
       }

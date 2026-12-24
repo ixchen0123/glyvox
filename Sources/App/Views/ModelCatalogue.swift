@@ -493,21 +493,24 @@ enum ModelColumnWidths {
         func widest(_ texts: [String], _ font: NSFont) -> CGFloat {
             texts.map { ($0 as NSString).size(withAttributes: [.font: font]).width.rounded(.up) }.max() ?? 0
         }
+        // Values draw monospaced digits, which are wider than the proportional ones.
+        func digits(_ style: TextStyle) -> NSFont {
+            .monospacedDigitSystemFont(ofSize: TextStyle.scaled(style.size, by: textScale), weight: .regular)
+        }
         let heading = font(.detail, .medium)
-        let rating = font(.supporting)
+        let rating = digits(.supporting)
         let notRated = String(localized: "Not rated")
         let prices = ASRProviderKind.allCases.flatMap { SpeechModelInfo.models(for: $0).map(\.price) }
         let widths = Widths(
             speed: max(40 * floor, widest([String(localized: "Speed")], heading),
                        widest([ModelRating.label(5), "888×", notRated], rating)),
             accuracy: max(44 * floor, widest([String(localized: "Accuracy")], heading),
-                          widest([ModelRating.label(5), notRated, String(localized: "\(88.8.formatted())% WER")], rating)),
+                          widest([ModelRating.label(5), notRated, String(localized: "\(NumberText.percent(0.888)) WER")], rating)),
             storage: max(52 * floor, widest([String(localized: "Storage")], heading),
                          widest([String(localized: "Built in")], font(.detail)),
-                         // Sizes draw monospaced digits, which are wider than the proportional ones.
-                         widest(["888.8 MB"], .monospacedDigitSystemFont(ofSize: TextStyle.scaled(TextStyle.detail.size, by: textScale), weight: .regular))),
+                         widest(["888.8 MB"], digits(.detail))),
             // Prices are measured, so a larger text size adds no spare room beside them.
-            pricing: max(76, widest([String(localized: "Pricing")], heading), widest(prices, font(.detail))))
+            pricing: max(76, widest([String(localized: "Pricing")], heading), widest(prices, digits(.detail))))
         cache[textScale] = widths
         return widths
     }
@@ -684,7 +687,7 @@ struct CloudModelRow: View {
                         detail: model.speedDetail)
         } accuracy: {
             ModelMetric(title: String(localized: "Accuracy"), fraction: model.wordErrorRate.map { 1 - $0 / 100 },
-                        label: model.wordErrorRate.map { String(localized: "\($0.formatted())% WER") } ?? String(localized: "Not rated"),
+                        label: model.wordErrorRate.map { String(localized: "\(NumberText.percent($0 / 100)) WER") } ?? String(localized: "Not rated"),
                         detail: model.qualityDetail + " " + (model.wordErrorRate == nil ? String(localized: "No numeric rating is available.")
                             : String(localized: "WER is word error rate; lower is better.")))
         } cost: {

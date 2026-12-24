@@ -63,7 +63,7 @@ extension ModelInfo {
                      Fact(label: String(localized: "Speed"),
                           value: model.realtimeSpeedFactor.map { "\($0.formatted())×" } ?? model.speed)]
         if let wer = model.wordErrorRate {
-            facts.append(Fact(label: String(localized: "Accuracy"), value: String(localized: "\(wer.formatted())% WER")))
+            facts.append(Fact(label: String(localized: "Accuracy"), value: String(localized: "\(NumberText.percent(wer / 100)) WER")))
         }
         facts.append(Fact(label: String(localized: "Price"), value: model.price))
         facts.append(Fact(label: String(localized: "Languages"), value: languages.label))
