@@ -769,6 +769,12 @@ and Local releases below.
   its ` · ` and ` → ` separators at the end of the line they follow. Home's
   overview totals, longest dictation and per-app shares are aggregated in SQL from
   stored word counts; only the latest waveform bars and uncounted rows read text.
+  The time saved is an estimate (AD-293): typing 40 words, 60 Chinese or 90 Japanese
+  characters a minute, from the stored `chineseCharacters` and `japaneseCharacters`
+  counts, decided sentence by sentence. Store counts, never seconds. Older rows are
+  counted in the background after launch; until a period is counted, `minutesSaved` is
+  nil and Home leaves that column blank. Keep the first-run headline as tall as the
+  metric row (`HomeHero.metricsHeight`).
   Home's Dictation timing card (AD-142, `HomeStages.swift`) sits between Summary
   and Recent for the selected period: one inset bar of raised segments splits an
   average dictation into speaking, transcription and refinement, told apart by
@@ -865,6 +871,10 @@ and Local releases below.
   module, off by default for every preset, with a persisted Left/Right position.
   Settings shows Show timer and, when enabled, Timer position; previews
   reflect both settings. Hide these controls for None without resetting them.
+  None hides recordings and ordinary results only: `HUDStyle.shown(for:required:)`
+  shows failures, notices that require attention and the reason a text was copied instead
+  of pasted in Classic for their five seconds. Copy Only, Copy Last Dictation and practice
+  stay quiet (AD-297).
   Timer-free recording reserves no label space before the limit countdown; processing labels remain visible
   in all five visible presets. Cube uses shaded rotating face plates; Sonic shows only
   braided ribbons, with no cube. Orbit uses interlocking silver gyroscope rings;
@@ -1963,6 +1973,9 @@ scripts and docs cite.
   after two silent restarts in a row reports `AudioRecorderError.noAudio`. A
   recording held 1 s or more that captured no samples says no audio arrived
   instead of ending like a short tap.
+  Audio that goes missing after the first buffer is added up (`CaptureGap`, AD-298). From
+  1 s in total the notice after delivery says for how long, in one notice with a stop at
+  the limit; such a dictation is never sent and never replaces selected text.
 - Source builds sign ad-hoc through `Config/Signing.xcconfig` unless the git-ignored
   `Config/Local.xcconfig` names a team (`Config/Local.xcconfig.example`).
   `scripts/generate-project.py` creates it for the pinned team when that certificate
@@ -2360,8 +2373,15 @@ caretless target copies with a notice instead of re-activating and pasting into
 whatever that window shows now; caret targets are still verified by read-back.
 A retry resolves its entry only once the result is delivered and held for History
 (or set as the review outcome), so cancelling during refinement keeps the audio. Cancellation never discards kept audio; only Discard
-Recording or audio cleanup does. History's failed review is a single separate
+Recording or audio cleanup does.
+A dictation kept for retry survives Remove History as audio only, without its destination
+or app. Retrying it saves the text in History as not delivered, says so, never pastes or
+runs a script, and releases the audio only once that text is saved (AD-296). History's failed review is a single separate
 entry cleared when its sheet closes. Saving failures must stay visible.
+The recording window says once that History cannot be saved, and again only after a save
+has worked in between; a text that reached neither its destination nor the clipboard is
+mentioned every time. A failed file or script waits for the save before saying where the
+text is (AD-299).
 Engine loading, inference and unloading share the factory lease. Downloads belong
 to `ModelDownloadStore`, survive page navigation, and cannot select incomplete files.
 A late download must not replace a newer provider choice. Release builds exclude
@@ -2478,5 +2498,11 @@ Verify visible rows in the expanded popup, not only Accessibility entries or the
 setup sheet. Apply `AudioLevel.meter` once, with no view gain or logarithmic curve.
 
 Capture, media processing, dictation and cleanup are mutually exclusive. Stop and
-save before quit or sleep, and keep recovery available from Transcribe. Use injected
+save before quit or sleep, and keep recovery available from Transcribe.
+A recording that ends without the user stopping it, or that cannot be saved, is told once
+in the recording window (`MeetingController.onUnexpectedStop`, AD-295) after
+`ScreenPresence` says someone can see it, and the menu keeps Recording Stopped… until
+Transcribe has been open. A normal stop and Quit say nothing. App audio that is only zeros
+is noted like app audio that never arrived, with no level threshold; with All Apps only
+when the microphone heard nothing either (AD-300). Use injected
 capture sessions and direct PCM for tests. See `docs/meeting-recording.md`.

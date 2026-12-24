@@ -3,6 +3,58 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-37-1": {
+    title: "Más claro cuando algo no se grabó o no se guardó",
+    changes: [
+      {
+        title: "Una grabación que se detiene sola ahora te avisa",
+        description:
+          "Si una grabación de Transcribir se detenía por un error, por falta de audio, por el reposo del Mac o por el límite de dos horas, solo lo decía la página Transcribir. Ahora la ventana de grabación te explica por qué se detuvo y dónde está el audio, y el menú muestra «Grabación detenida» hasta que lo mires. Si una app que elegiste grabar solo envió silencio, «Detalles de la grabación» indica ahora que no se recibió audio.",
+      },
+      {
+        title:
+          "Los problemas se muestran aunque ocultes la ventana de grabación",
+        description:
+          "Con «Ventana de grabación» en «Ninguno», nada te avisaba cuando fallaba el dictado o no se podía pegar el texto. Ahora esos mensajes aparecen durante cinco segundos. Las grabaciones y los resultados normales siguen ocultos.",
+      },
+      {
+        title: "Un aviso cuando el micrófono se corta",
+        description:
+          "Si el micrófono se quedaba en silencio un momento y volvía, faltaba lo que habías dicho y nada te avisaba. Ahora Glyvox te lo dice cuando se pierde un segundo o más. El texto se pega igualmente, pero no se envía de forma automática ni sustituye el texto seleccionado.",
+      },
+      {
+        title: "Un aviso cuando no se puede guardar en el Historial",
+        description:
+          "Si un dictado no se podía guardar en el Historial, solo lo decían las páginas Inicio e Historial. Ahora también te avisa la ventana de grabación, para que puedas copiar el texto antes de salir de Glyvox.",
+      },
+      {
+        title:
+          "Reintentar una grabación tras eliminar el historial conserva el texto",
+        description:
+          "Si eliminabas el historial y después reintentabas una grabación que seguía pendiente, podían perderse tanto el texto como el audio. Ahora el texto se guarda en el Historial y el audio se conserva hasta entonces.",
+      },
+      {
+        title: "Se conservan las palabras que repites de verdad",
+        description:
+          "Si decías la misma palabra o frase muchas veces seguidas, algunos modelos de este Mac la dejaban una sola vez. Ahora Glyvox vuelve a escuchar esa parte y conserva las repeticiones que oye. Esa parte tarda más en transcribirse, y aún pueden aparecer repeticiones largas inventadas por un modelo.",
+      },
+      {
+        title: "El tiempo ahorrado es más preciso en chino y japonés",
+        description:
+          "Inicio contaba cada carácter chino o japonés como si fuera una palabra, así que el tiempo ahorrado era demasiado alto. Ahora usa una velocidad de escritura para cada idioma: 60 caracteres chinos, 90 caracteres japoneses o 40 palabras por minuto. Puede que tu cifra baje, pero no se ha perdido ningún dictado. Tras la actualización, puede quedar en blanco un momento mientras Glyvox cuenta los dictados anteriores.",
+      },
+      {
+        title: "Claude Code y Codex no dejan nada en marcha",
+        description:
+          "Después de refinar el texto, los programas que Claude Code o Codex habían iniciado podían seguir funcionando en segundo plano. Ahora Glyvox también los detiene. Los que abriste tú no se ven afectados.",
+      },
+      {
+        title: "Un chino simplificado más claro",
+        description:
+          "Los textos en chino simplificado de Glyvox y de este sitio web se entienden mejor y usan los términos habituales en China continental.",
+      },
+    ],
+  },
   "0-37-0": {
     title: "Abre Glyvox al iniciar sesión",
     changes: [

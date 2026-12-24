@@ -47,6 +47,72 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-37-1",
+    version: "0.37.1",
+    date: "2026-12-24",
+    title: "Clearer about what wasn’t recorded or saved",
+    changes: [
+      {
+        title: "A recording that stops by itself now tells you",
+        description:
+          "If a Transcribe recording stopped because of an error, no audio, sleep or the two-hour limit, only the Transcribe page said so. The recording window now tells you why it stopped and where the audio is, and the menu shows Recording Stopped until you look. If an app you chose to record sent only silence, Recording Details now says that no app audio was received.",
+        kind: "fixed",
+      },
+      {
+        title: "Problems are shown even with the recording window off",
+        description:
+          "With Recording window set to None, nothing told you when dictation failed or your text couldn’t be pasted. Those messages now appear for five seconds. Recordings and ordinary results stay hidden.",
+        kind: "fixed",
+      },
+      {
+        title: "A notice when the microphone cuts out",
+        description:
+          "If your microphone went silent for a moment and came back, the words you said then were missing without a warning. Glyvox now tells you when it lost a second or more. It still pastes the text, but doesn’t send it automatically or replace selected text with it.",
+        kind: "fixed",
+      },
+      {
+        title: "A warning when History can’t be saved",
+        description:
+          "If a dictation couldn’t be saved in History, only the Home and History pages said so. The recording window now tells you too, so you can copy your text before you quit Glyvox.",
+        kind: "fixed",
+      },
+      {
+        title: "Retrying a recording after Remove History keeps its text",
+        description:
+          "If you removed your history and then retried a recording that was still waiting, both its text and its audio could be lost. The text is now saved in History, and the audio is kept until then.",
+        kind: "fixed",
+      },
+      {
+        title: "Words you really repeat are kept",
+        description:
+          "If you said the same word or phrase many times in a row, some models on this Mac kept it only once. Glyvox now listens to that part again and keeps the repeats it hears. That part takes longer to transcribe, and long repeats a model makes up can still appear.",
+        kind: "fixed",
+      },
+      {
+        title: "Time saved is more accurate for Chinese and Japanese",
+        description:
+          "Home counted Chinese and Japanese characters as if each were a word, so the time saved was too high. It now uses a typing speed for each language: 60 Chinese characters, 90 Japanese characters or 40 words a minute. Your number may go down, but none of your dictations are gone. After the update, it may be blank for a moment while Glyvox counts older dictations.",
+        kind: "fixed",
+      },
+      {
+        title: "Claude Code and Codex leave nothing running",
+        description:
+          "After refining text, programs that Claude Code or Codex had started could keep running in the background. Glyvox now stops them too. Those you opened yourself are not affected.",
+        kind: "fixed",
+      },
+      {
+        title: "Clearer Simplified Chinese",
+        description:
+          "The Simplified Chinese text in Glyvox and on this website is easier to understand and uses the terms people in mainland China expect.",
+        kind: "improved",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-37-0",
     version: "0.37.0",
     date: "2026-12-23",

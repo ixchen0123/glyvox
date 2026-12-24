@@ -3,6 +3,56 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-37-1": {
+    title: "没录到或没保存好时，会清楚告诉你",
+    changes: [
+      {
+        title: "录音自己停止时会告诉你",
+        description:
+          "“转录”的录音因为错误、没有声音、Mac 睡眠或录满两小时而停止时，以前只有“转录”页会说明。现在录音窗口会告诉你停止的原因和录音在哪里，菜单也会显示“录音已停止”，直到你查看为止。如果你选择录制的 App 从头到尾都没有声音，“录音详细信息”现在会说明未收到 App 音频。",
+      },
+      {
+        title: "录音窗口设为“无”，也能看到问题",
+        description:
+          "以前把“录音窗口”设为“无”时，听写失败或文本无法粘贴都不会有说明。现在这些消息会显示五秒。录音过程和一般结果仍然不会显示。",
+      },
+      {
+        title: "麦克风中断时会提醒",
+        description:
+          "以前麦克风短暂没有声音又恢复时，那段时间说的话会丢失，也没有提醒。现在只要少了一秒以上，Glyvox 就会告诉你。文本仍然会粘贴，但不会自动发送，也不会替换选中的文本。",
+      },
+      {
+        title: "无法保存到“历史记录”时会提醒",
+        description:
+          "以前听写无法保存到“历史记录”时，只有“主页”和“历史记录”页会说明。现在录音窗口也会告诉你，让你可以在退出 Glyvox 前先复制文本。",
+      },
+      {
+        title: "移除历史记录后再重试录音，文本不会丢失",
+        description:
+          "以前移除历史记录后，如果重试还在等待的录音，文本和录音可能都会丢失。现在文本会保存到“历史记录”，保存好之前也会保留录音。",
+      },
+      {
+        title: "真正重复说的话会保留",
+        description:
+          "以前连续说很多次同一个字或同一句话时，这台 Mac 上的部分模型只会留下一次。现在 Glyvox 会把那一段再听一次，保留听到的重复。那一段的转录时间会更长，模型自己编出来的长重复也仍然可能出现。",
+      },
+      {
+        title: "中文和日语“节省的时间”更准确",
+        description:
+          "以前“主页”把每个汉字和日文字符都当成一个英文单词计算，所以节省的时间偏高。现在各语言有自己的打字速度：每分钟 60 个汉字、90 个日文字符，或 40 个单词。你看到的数字可能会变少，但听写记录都还在。更新后，Glyvox 需要一点时间计算较早的听写，这段时间数字可能为空白。",
+      },
+      {
+        title: "Claude Code 和 Codex 不再留下运行中的程序",
+        description:
+          "以前润色完成后，Claude Code 或 Codex 启动的其他程序可能会继续在后台运行。现在 Glyvox 也会停止它们。你自己打开的不受影响。",
+      },
+      {
+        title: "简体中文更清楚",
+        description:
+          "Glyvox 和本网站的简体中文更容易理解，也改用中国大陆习惯的说法。",
+      },
+    ],
+  },
   "0-37-0": {
     title: "可以设置登录 Mac 时打开 Glyvox",
     changes: [
