@@ -75,6 +75,8 @@ then delivery (cursor, clipboard, file or script), and finally history.
   runs twice, every failure says why, unfinished work can be finished after a crash, and
   no provider keeps audio that no transcript names. Its normal run uses 30 seeds and the
   long one 1,000; a new step or outcome belongs in `TranscribeSequenceWorld`.
+  `CleanupSequenceTests` does it for Remove Data and Reset App (`docs/data-cleanup.md`),
+  also with 30 and 1,000 seeds; a new step or outcome belongs in `CleanupSequenceWorld`.
 - **What people wrote stays.** Text typed on Profiles and Vocabulary lives in
   `EditingDrafts`, which belongs to `Navigation`, until it is saved: leaving the page,
   closing the window or a command never drops it, quitting asks first, and an editor says
