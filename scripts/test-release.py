@@ -234,15 +234,61 @@ class ReleaseTests(unittest.TestCase):
     def test_credential_free_selection_rejects_forbidden_suites_and_cases(self):
         runner = runpy.run_path(str(Path(__file__).with_name('test-local-e2e.py')))
         select = runner['credential_free_selection']
-        for suite in runner['EXCLUDED_SUITES'] | {'AppIdentityTests'}:
+        for suite in [*runner['EXCLUDED_SUITES'], 'AppIdentityTests']:
             with self.subTest(suite=suite), self.assertRaises(RuntimeError):
                 select([suite], [])
         for suite in runner['EXCLUDED_SUITES']:
             with self.subTest(case=suite), self.assertRaises(RuntimeError):
                 select([], [suite + '/testFixture'])
+        for case in runner['EXCLUDED_CASES']:
+            with self.subTest(case=case), self.assertRaises(RuntimeError):
+                select([], [case])
         for names in ([], ['SafeTests', 'SafeTests'], ['*'], ['../SafeTests']):
             with self.subTest(names=names), self.assertRaises(RuntimeError):
                 select(names, [])
+
+    def test_every_core_test_runs_in_ci_or_says_why_not(self):
+        runner = runpy.run_path(str(Path(__file__).with_name('test-local-e2e.py')))
+        tests = runner['core_tests'](Path(__file__).resolve().parents[1])
+        self.assertGreater(sum(map(len, tests.values())), 800)
+        self.assertEqual(runner['coverage_problems'](tests), [],
+                         'Name it in SUITES or CASES of scripts/test-local-e2e.py, or exclude it there with a reason')
+        excluded = runner['EXCLUDED_SUITES'] | runner['EXCLUDED_CASES']
+        self.assertTrue(all(reason.strip() for reason in excluded.values()))
+        self.assertFalse(set(runner['SUITES']) & set(runner['EXCLUDED_SUITES']))
+
+        def problems(tests, suites=(), cases=(), excluded_suites=(), excluded_cases=()):
+            return runner['coverage_problems'](tests, suites, cases, excluded_suites, excluded_cases)
+        found = {'ATests': {'testOne', 'testTwo'}, 'BTests': {'testOne'}}
+        self.assertEqual(problems(found, ['ATests'], [], ['BTests']), [])
+        self.assertEqual(problems(found, ['ATests']), ['BTests neither runs nor is excluded with a reason'])
+        self.assertEqual(problems(found, ['BTests'], ['ATests/testOne']),
+                         ['ATests/testTwo neither runs nor is excluded with a reason'])
+        self.assertEqual(problems(found, ['BTests'], ['ATests/testOne'], [], ['ATests/testTwo']), [])
+        self.assertEqual(problems(found, ['ATests', 'BTests', 'OldTests'], ['ATests/testGone']),
+                         ['OldTests is listed but no longer exists', 'ATests/testGone is listed but no longer exists'])
+
+    def test_core_tests_are_found_in_extensions_and_not_in_other_types(self):
+        runner = runpy.run_path(str(Path(__file__).with_name('test-local-e2e.py')))
+        with tempfile.TemporaryDirectory() as scratch:
+            folder = Path(scratch) / runner['CORE_TESTS']
+            folder.mkdir(parents=True)
+            (folder / 'A.swift').write_text('''@MainActor
+final class ATests: XCTestCase {
+    func testOne() async throws {}
+    @MainActor func testTwo() {}
+    private func testing(_ value: Int) {}
+}
+@MainActor final class BTests: XCTestCase {
+    func testOne() {}
+}
+private struct Helper {
+    func testNothing() {}
+}
+''')
+            (folder / 'A+More.swift').write_text('extension ATests {\n    func testThree() {}\n}\n')
+            self.assertEqual(runner['core_tests'](Path(scratch)),
+                             {'ATests': {'testOne', 'testTwo', 'testThree'}, 'BTests': {'testOne'}})
 
     def test_app_test_gate_requires_executed_passing_app_cases(self):
         runner = runpy.run_path(str(Path(__file__).with_name('test-local-e2e.py')))

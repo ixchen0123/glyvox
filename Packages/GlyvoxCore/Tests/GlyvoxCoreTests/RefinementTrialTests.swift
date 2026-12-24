@@ -148,10 +148,13 @@ final class RefinementTrialTests: XCTestCase {
     /// Only exit code 1 of the status command means signed out. Its output is never needed,
     /// and an old Claude Code without the command is never given it as a prompt.
     func testOnlyTheKnownExitCodeMeansSignedOut() async throws {
-        func signedOut(_ body: String, tool: CLIRefiner.Tool = .claudeCode, timeout: TimeInterval = 5) async throws -> Bool {
+        func signedOut(_ body: String, tool: CLIRefiner.Tool = .claudeCode, timeout: TimeInterval = 30) async throws -> Bool {
             let cli = try fakeCLI(body)
             defer { try? FileManager.default.removeItem(at: cli) }
-            return await CLIRefiner.isSignedOut(tool: tool, executable: cli.path, timeout: timeout, support: CLIFlagSupport())
+            // Read first, and kept: a busy Mac may need longer for it than the app waits.
+            let support = CLIFlagSupport()
+            if tool == .claudeCode { _ = await support.capabilities(tool: tool, executable: cli.path, timeout: 30) }
+            return await CLIRefiner.isSignedOut(tool: tool, executable: cli.path, timeout: timeout, support: support)
         }
         let help = #"[ "$1" = "--help" ] && printf 'Commands:\n  auth        Manage authentication\n  --tools <t>\n' && exit 0"#
         let status = #"[ "$1 $2" = "auth status" ]"#

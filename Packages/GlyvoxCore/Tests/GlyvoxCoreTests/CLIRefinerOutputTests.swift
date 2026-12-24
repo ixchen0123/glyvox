@@ -42,7 +42,7 @@ final class CLIRefinerOutputTests: XCTestCase {
             let answer = Task { try await ready.refine(request) }
             // Written once the request has arrived, so the tool is answering.
             var pid: Int32?
-            for _ in 0..<1000 where pid == nil {
+            for _ in 0..<6_000 where pid == nil {
                 pid = (try? String(contentsOf: pidFile, encoding: .utf8)).flatMap { Int32($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
                 try await Task.sleep(for: .milliseconds(5))
             }
@@ -98,7 +98,7 @@ final class CLIRefinerOutputTests: XCTestCase {
         defer { standIn.remove() }
         let tools = CLIToolProcesses(grace: 0.1), request = makeRequest()
         var refiner = CLIRefiner(tool: tool, executable: standIn.cli.path, model: "test",
-                                 timeout: ending == .timeout ? 3 : 60)
+                                 timeout: ending == .timeout ? 6 : 60)
         refiner.network = NetworkPath(offline: { AsyncStream { $0.yield(false) } }, answerSeconds: 0.2)
         refiner.tools = tools
         if warm {
@@ -158,7 +158,7 @@ final class CLIRefinerOutputTests: XCTestCase {
         var pidFile: URL { URL(fileURLWithPath: cli.path + ".child") }
 
         func childPID(_ label: String) async throws -> pid_t {
-            for _ in 0..<2_000 {
+            for _ in 0..<6_000 {
                 if let text = try? String(contentsOf: pidFile, encoding: .utf8), text.hasSuffix("\n"),
                    let pid = pid_t(text.dropLast()) { return pid }
                 try await Task.sleep(for: .milliseconds(5))
@@ -459,9 +459,23 @@ final class CLIRefinerOutputTests: XCTestCase {
             let cli = try fakeCLI("echo $$ > \"$0.pid\"\nexec /bin/sleep 30")
             let pidFile = URL(fileURLWithPath: cli.path + ".pid")
             defer { [cli, pidFile].forEach { try? FileManager.default.removeItem(at: $0) } }
-            var lossy = refiner(tool, cli, network([false], later: [false, true, true]))
-            // Long enough for the shell to write its process ID.
-            lossy.network.lossSeconds = 2
+            // The network goes once the tool runs and has written its process ID.
+            let looks = Locked(0)
+            var lossy = refiner(tool, cli, NetworkPath(offline: {
+                let look = looks.withLock { look in defer { look += 1 }; return look }
+                return AsyncStream { continuation in
+                    continuation.yield(false)
+                    guard look > 0 else { return }
+                    let watch = Task {
+                        while (try? String(contentsOf: pidFile, encoding: .utf8))?.hasSuffix("\n") != true {
+                            do { try await Task.sleep(for: .milliseconds(5)) } catch { return }
+                        }
+                        continuation.yield(true)
+                        continuation.yield(true)
+                    }
+                    continuation.onTermination = { _ in watch.cancel() }
+                }
+            }, answerSeconds: 0.2, lossSeconds: 0.2))
             if warm {
                 lossy.warmSystemPrompt = PromptBuilder.systemPrompt(for: request)
                 await lossy.prewarm()

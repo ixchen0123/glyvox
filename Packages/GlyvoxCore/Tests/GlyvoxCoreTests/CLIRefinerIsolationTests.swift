@@ -45,13 +45,13 @@ final class CLIRefinerIsolationTests: XCTestCase {
             XCTAssertEqual(CLIFlagSupport.parse(help), ["--tools", "--restricted", "--print", "--strict-mcp-config", "--disable-slash-commands"])
             let cli = try fakeCLI(#"[ "$1" = "--help" ] && echo "  --tools <t>  --restricted --strict-mcp-config --disable-slash-commands" && exit 0; exit 3"#)
             defer { try? FileManager.default.removeItem(at: cli) }
-            let detected = await CLIFlagSupport().capabilities(tool: .claudeCode, executable: cli.path)
+            let detected = await CLIFlagSupport().capabilities(tool: .claudeCode, executable: cli.path, timeout: 30)
             let flags = try XCTUnwrap(detected.flags)
             XCTAssertFalse(flags.contains("--safe-mode"))
             XCTAssertEqual(detected.rejectedOverrides, [])
             let failing = try fakeCLI("exit 2")
             defer { try? FileManager.default.removeItem(at: failing) }
-            let unknown = await CLIFlagSupport().capabilities(tool: .codex, executable: failing.path)
+            let unknown = await CLIFlagSupport().capabilities(tool: .codex, executable: failing.path, timeout: 30)
             XCTAssertEqual(unknown, CLICapabilities(), "A failed help run passes every option, as before")
         }
         // CodexDropsConfigurationKeysAnOlderVersionCallsUnknown
@@ -71,7 +71,7 @@ final class CLIRefinerIsolationTests: XCTestCase {
             exit 3
             """#)
             defer { try? FileManager.default.removeItem(at: cli) }
-            let detected = await CLIFlagSupport().capabilities(tool: .codex, executable: cli.path)
+            let detected = await CLIFlagSupport().capabilities(tool: .codex, executable: cli.path, timeout: 30)
             XCTAssertEqual(detected.rejectedOverrides, ["analytics.enabled", "features.goals"])
             let refiner = CLIRefiner(tool: .codex, executable: cli.path, model: "m", capabilities: detected)
             let args = refiner.arguments(outputFile: URL(fileURLWithPath: "/tmp/last-message.txt"), systemPrompt: "S")

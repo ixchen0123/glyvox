@@ -92,7 +92,7 @@ final class TranscriptionQueueTests: XCTestCase {
     }
 
     private func until(_ what: String, _ condition: () -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(15)
+        let deadline = Date().addingTimeInterval(45)
         while !condition() {
             guard Date() < deadline else { XCTFail("Timeout: \(what)"); throw MediaError.busy }
             try await Task.sleep(for: .milliseconds(5))

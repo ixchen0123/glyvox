@@ -154,7 +154,7 @@ private final class PipelineFixture {
     }
 
     func waitIdle() async throws {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        let deadline = ContinuousClock.now.advanced(by: .seconds(30))
         while pipeline.isBusy || pipeline.isFinishingDelivery, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(5))
         }

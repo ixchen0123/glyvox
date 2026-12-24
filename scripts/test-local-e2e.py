@@ -2,7 +2,9 @@
 """Run the explicitly credential-free native regression selection.
 
 The allowlist is intentional: running all GlyvoxCoreTests also runs credential
-and cloud-provider tests. GlyvoxControlTests (the command line's protocol, parser
+and cloud-provider tests. Every Core test class is named here, either to run or
+with the reason it does not; test-release.py fails for one that is not (AD-333).
+GlyvoxControlTests (the command line's protocol, parser
 and installers) and GlyvoxAppTests run whole: its logic tests use
 injected boundaries and disposable data, never credentials, the microphone or
 the user's preferences. Live app actions are documented in docs/local-e2e.md.
@@ -37,27 +39,24 @@ TextInsertionTests TextDeliveryRegressionTests AppContextTests PromptBuilderTest
 HighRiskFlagsTests SendDecisionTests SpeedPipelineTests
 SilentRecordingTests PressToCaptureTests RefinementFidelityTests LocalizationCatalogTests
 EngineFactoryLeaseTests MemoryPressureTests OnboardingProgressTests
-RefinementModelChoiceTests CLIDefaultModelTests
+RefinementModelChoiceTests CLIDefaultModelTests SpeechModelChoiceTests EngineFactoryTests EngineSetupTests AppRuleReadinessTests BundledModelCatalogTests
+UpgradePathTests PersistenceRecoveryTests HardeningTests TestScratchTests InternationalDefaultsTests InterfaceLanguageTests
+TranscriptionQueueTests TranscriptRecordingsTests MediaDictationTests MicrophoneRecordingTests SubtitleCueTests TranscriptJoinTests
+CaptureStallTests RecordingLimitStopTests MobileDictationTests MobileDictationFailureTests InternationalPipelineTextTests
+CLIRefinerIsolationTests CLIRefinerOutputTests RefinementReasoningTests RefinementTrialTests PromptLanguageNotesTests ReviewMarksTests
+HistoryAppTests HistoryFilterTests ProfileOutputTests FileAppendDeliveryTests SpeedMetricsStoreTests
+FailureTextTests NumberTextTests LiveTextOptionsTests LiveTextRevealTimelineTests
 """.split()
+# Single tests of a class that also holds excluded ones.
 CASES = """
 AppIdentityTests/testDefaultsMigrationPreservesNewValuesAndRunsOnlyOnce
-PersistenceRecoveryTests/testUnsavedDictionaryDraftCanBeRetriedAfterStorageRecovery
-PersistenceRecoveryTests/testUnsavedProfileDraftSurvivesAndRetries
-PersistenceRecoveryTests/testAliasRemovalPreservesSiblingsAndCanBeUndone
-PersistenceRecoveryTests/testHistoryPaginationHasNoGapsWithEqualTimestamps
-PersistenceRecoveryTests/testCalendarTodayExcludesYesterdayAcrossDST
-PersistenceRecoveryTests/testRecordingCeilingAppliesToEveryProviderWithoutLimitingImportedAudio
-HardeningTests/testUnreadableDictionaryIsSetAsideNotOverwritten
-HardeningTests/testModelRemovalStaysInsideModelsFolder
-HardeningTests/testCLIProcessTimesOutAndStops
-HardeningTests/testCLIProcessDrainsLargeOutput
-EngineFactoryTests/testLocalEnginesAreCachedPerModel
-MediaDictationTests/testFileAndRecordingShareDictationWithoutDeliveryOrSpeakerWork
-MediaDictationTests/testCancelImportBeforeDocumentCreationDoesNotAdvertiseResume
-MediaDictationTests/testMissingAudioLeavesCheckpointIntactAndRestoredFileResumesAtSavedOffset
-MediaDictationTests/testResumeCannotSilentlyChangeModelOrUseTimedPath
-MediaDictationTests/testPauseDuringSecondDictationResumesOnlyUnfinishedSamples
-MediaDictationTests/testQuietTextOnlyImportRetainsRecordingForTimedRetry
+CLIRefinerTests/testClaudeCodeAndCodexArgumentsKeepCallsCheapAndSideEffectFree
+WordConfidenceTests/testQwenScoresOnlyMeasuredModelsWhenAsked
+WordConfidenceTests/testQwenTranscriptSplitsLikeQwenAndJoinsByteTokens
+WordConfidenceTests/testTokensGroupIntoWordsAtTheirLowestProbability
+WordConfidenceTests/testWhisperKitKeepsAKnownSubtitlePhraseWhole
+WordConfidenceTests/testOnlyAMeasuredThresholdMarksWords
+WordConfidenceTests/testThresholdsMatchTheMeasurement
 """.split()
 
 # App-only logic tests. The bundle compiles the App sources itself, so no test
@@ -71,12 +70,71 @@ UNSIGNED_SETTINGS = ("CODE_SIGNING_ALLOWED=NO", "CODE_SIGNING_REQUIRED=NO")
 
 # These suites exercise credentials or provider API-key contracts, even when
 # their transport is mocked. Keep the same boundary in local and release runs.
-EXCLUDED_SUITES = frozenset("""
-AdditionalCloudSpeechTests CloudPollingTests SonioxMediaTests CredentialRemovalTests KeychainAccessTests CredentialEditorTests
-RefinerWireTests TranscriberWireTests SpeechCloudLanguageTests CloudOutputCapTests
-RecordingPrerequisitesTests RefinementProviderTests CompletionResponseTests
-OpenRouterTests SpeechPresetTests
-""".split())
+# Releases with the full test scope run all of them.
+PROVIDER_KEYS = "Sends a provider's API key, with a stand-in key and transport"
+SAVED_KEYS = "Saves, reads or removes keys"
+EXCLUDED_SUITES = {name: reason for reason, names in {
+    PROVIDER_KEYS: """
+        AdditionalCloudSpeechTests CloudPollingTests SonioxMediaTests RefinerWireTests TranscriberWireTests
+        SpeechCloudLanguageTests CloudOutputCapTests RefinementProviderTests CompletionResponseTests OpenRouterTests
+        SpeechPresetTests FastModeTests ReasoningSupportTests CloudCopiesTests CloudLiveTranscriptTests
+        StreamingAdaptersAssemblySpeechmaticsElevenLabsTests StreamingAdaptersDeepgramXAICartesiaTests
+        StreamingAdaptersOpenAIMistralGeminiTests""",
+    SAVED_KEYS: """
+        CredentialRemovalTests KeychainAccessTests CredentialEditorTests RecordingPrerequisitesTests""",
+    "Runs the person's own Claude Code and Codex, on their plan": "CLIRefinerLiveLeakTests",
+    "Measures an installed speech model with a recording": "QueueYieldLatencyTests",
+}.items() for name in names.split()}
+EXCLUDED_CASES = {
+    "AppIdentityTests/testLegacyCredentialImportsOnlyAfterApprovalAndDeletionDoesNotResurrectIt": SAVED_KEYS,
+    "CLIRefinerTests/testEffortReachesEachProviderAndCLIsReceiveOnlyTheTranscript": PROVIDER_KEYS,
+    "WordConfidenceTests/testCloudRepliesReportWordConfidence": PROVIDER_KEYS,
+    "WordConfidenceTests/testDumpCuesForEvaluation": "Measures installed speech models with recordings",
+}
+CORE_TESTS = Path("Packages/GlyvoxCore/Tests/GlyvoxCoreTests")
+
+
+def core_tests(root):
+    """Every test in the Core test sources, as {class: {test, ...}}."""
+    classes, extended = {}, []
+    for path in sorted((root / CORE_TESTS).rglob("*.swift")):
+        current = None
+        for line in path.read_text().splitlines():
+            if match := re.match(r"(?:@\w+ )*(?:(?:public|final|open) )*class (\w+): XCTestCase\b", line):
+                current = classes.setdefault(match[1], set())
+            elif match := re.match(r"(?:@\w+ )*extension (\w+)", line):
+                current = set()
+                extended.append((match[1], current))
+            elif re.match(r"[A-Za-z]", line):
+                current = None
+            elif current is not None and (match := re.match(r"\s+(?:@\w+ )*func (test\w*)\(\)", line)):
+                current.add(match[1])
+    for name, tests in extended:
+        if name in classes:
+            classes[name] |= tests
+    return classes
+
+
+def coverage_problems(tests, suites=None, cases=None, excluded_suites=None, excluded_cases=None):
+    """What the lists above leave unsaid about `tests`, and what they name that no longer exists."""
+    suites = SUITES if suites is None else suites
+    cases = CASES if cases is None else cases
+    excluded_suites = EXCLUDED_SUITES if excluded_suites is None else excluded_suites
+    excluded_cases = EXCLUDED_CASES if excluded_cases is None else excluded_cases
+    whole, single = {*suites, *excluded_suites}, {*cases, *excluded_cases}
+    problems = []
+    for name, names in sorted(tests.items()):
+        if name in whole:
+            continue
+        listed = {test for test in names if f"{name}/{test}" in single}
+        if not listed:
+            problems.append(f"{name} neither runs nor is excluded with a reason")
+        else:
+            problems += [f"{name}/{test} neither runs nor is excluded with a reason" for test in sorted(names - listed)]
+    problems += [f"{name} is listed but no longer exists" for name in sorted(whole - set(tests))]
+    problems += [f"{name} is listed but no longer exists" for name in sorted(single)
+                 if name.split("/")[1] not in tests.get(name.split("/")[0], ())]
+    return problems
 
 
 def credential_free_selection(suites=None, cases=None):
@@ -88,7 +146,8 @@ def credential_free_selection(suites=None, cases=None):
     for name in names:
         if not re.fullmatch(r"[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)?", name):
             raise RuntimeError(f"Invalid credential-free test selector: {name}")
-        if name.split("/")[0] in EXCLUDED_SUITES or name == "AppIdentityTests":
+        if (name.split("/")[0] in EXCLUDED_SUITES or name in EXCLUDED_CASES
+                or any(case.startswith(name + "/") for case in EXCLUDED_CASES)):
             raise RuntimeError(f"Credential test is outside the selected scope: {name}")
     return [f"-only-testing:GlyvoxCoreTests/{name}" for name in names] + [
         f"-only-testing:{CONTROL_TEST_TARGET}", f"-only-testing:{APP_TEST_TARGET}"]
