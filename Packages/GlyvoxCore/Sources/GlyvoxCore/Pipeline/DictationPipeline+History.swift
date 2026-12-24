@@ -126,10 +126,31 @@ extension DictationPipeline {
         cancel()
     }
 
+    /// What quitting now does to the dictation in progress (AD-327).
+    public enum DictationAtQuit: Sendable {
+        /// Nothing has been recognized yet, so it is lost.
+        case speech
+        /// Its words are known, so History keeps them.
+        case text
+    }
+
+    /// Nil without a dictation, and for a retry or a review, whose audio exists elsewhere.
+    public var dictationAtQuit: DictationAtQuit? {
+        if state == .inserting || keepCancelledText != nil || onKeepReviewDraft != nil { return .text }
+        let isNew = retryingRecovery == nil && reviewGeneration != generation
+        return recordingRequest != nil || (state.isBusy && isNew) ? .speech : nil
+    }
+
+    /// Known words that are not in History yet.
+    public var hasWordsToSave: Bool {
+        deliveryAtQuit != nil || state == .inserting || isFinishingDelivery || isSavingHistory || hasUnsavedDictations
+    }
+
     /// The caller bounds this wait. Retry once if the first write failed.
     /// Concurrent saves share the same queue and remove only committed entries.
     public func finishDeliveryForQuit() async {
         await deliveryAtQuit?.value
+        deliveryAtQuit = nil
         await finishPendingDelivery(flushClipboard: true)
         if !Task.isCancelled, hasUnsavedDictations { await saveHistory(quitting: true) }
     }

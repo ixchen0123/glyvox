@@ -6,9 +6,16 @@ import SwiftUI
 /// the main actor was free, and a failed write can outlive its delivery task.
 struct QuitReview {
     enum Wait { case initial, finished, timedOut }
-    enum Work: Hashable { case review, delivery, unsavedDictations, meeting, activePipeline, other }
+    enum Work: Hashable {
+        case review, delivery, unsavedDictations
+        /// The dictation in progress: not recognized yet, on its way to History, or known while History cannot be saved.
+        case speech, text, unsavableText
+        case meeting, keptRecordings, unsavedChanges, media, downloads
+    }
     let work: Set<Work>
     let wait: Wait
+    /// Asked again after an answer: what that answer did not cover. Empty when nothing is left to ask.
+    var news: Set<Work>?
 
     /// Quitting ends typing as leaving the field does; only a name that is taken still asks (AD-326).
     @MainActor static func finishEditing(in app: AppContainer) {
@@ -25,31 +32,79 @@ struct QuitReview {
         if pipeline.onKeepReviewDraft != nil { pending.insert(.review) }
         if pipeline.hasPendingDelivery { pending.insert(.delivery) }
         if pipeline.hasUnsavedDictations { pending.insert(.unsavedDictations) }
+        // History still has the audio of a review.
+        let keepsRecordings = pipeline.latestPendingDictation != nil
+        if keepsRecordings { pending.insert(.keptRecordings) }
         if app.meeting?.isBusy == true {
             pending.insert(.meeting)
         } else if pipeline.isBusy && !pipeline.isMaintainingData {
-            pending.insert(.activePipeline)
+            switch pipeline.dictationAtQuit {
+            case .speech: pending.insert(.speech)
+            case .text: pending.insert(pipeline.historyStorageError == nil ? .text : .unsavableText)
+            // A retry is one of the kept recordings.
+            case nil: if pipeline.isProcessingMedia || !keepsRecordings { pending.insert(.media) }
+            }
         }
-        if pipeline.hasRecoverableRecording || pipeline.historyStorageError != nil ||
-            app.dictionary.persistenceError != nil || app.profiles.persistenceError != nil || app.downloads.isBusy ||
+        if app.dictionary.persistenceError != nil || app.profiles.persistenceError != nil ||
             app.navigation.drafts.hasUnsavedText(in: app.profiles) {
-            pending.insert(.other)
+            pending.insert(.unsavedChanges)
         }
+        if app.downloads.isBusy { pending.insert(.downloads) }
         return pending
     }
 
-    private var pendingText: Bool { !work.isDisjoint(with: [.review, .delivery, .unsavedDictations]) }
-    var shouldWait: Bool { wait == .initial && pendingText }
-    var shouldConfirm: Bool { !shouldWait && !work.isEmpty }
-    var warnsAboutDictations: Bool { shouldConfirm && (pendingText || wait == .timedOut) }
+    var shouldWait: Bool { wait == .initial && !work.isDisjoint(with: Self.dictations) }
+    var shouldConfirm: Bool { !shouldWait && !work.isEmpty && news != [] }
+    var warnsAboutDictations: Bool { !shouldWait && warnsAboutDictations(in: work) }
 
+    private static let dictations: Set<Work> = [.review, .delivery, .unsavedDictations]
+    private func warnsAboutDictations(in work: Set<Work>) -> Bool {
+        !work.isDisjoint(with: Self.dictations.union([.unsavableText]))
+            // Saving has just taken too long, so it cannot be promised.
+            || (wait == .timedOut && work.contains(.text))
+    }
+
+    var title: String {
+        news == nil ? String(localized: "Quit with unfinished work?")
+            : String(localized: "There is more unfinished work now. Quit anyway?")
+    }
+
+    /// Only what is really there, what would be lost first. Asked again, it opens with what is new.
     var message: String {
-        let details = work.contains(.meeting)
-            ? String(localized: "Glyvox will stop and save the recording before quitting. If saving fails, captured audio remains available for recovery in Transcribe.")
-            : String(localized: "Saved media jobs can resume from Transcribe. Unsaved changes and captured audio kept for retry will be lost. Active dictation and downloads will stop. Keep Glyvox open to finish or save your work.")
-        guard warnsAboutDictations else { return details }
-        let warning = String(localized: "If you quit now, unsaved dictations will be lost. Keep Glyvox open to retry saving them in History.")
-        return warning + "\n\n" + details
+        guard let news else { return parts(of: work).joined(separator: "\n\n") }
+        let new = parts(of: news)
+        let rest = parts(of: work.subtracting(news)).filter { !new.contains($0) }
+        return ([String(localized: "New since your answer:")] + new
+            + (rest.isEmpty ? [] : [String(localized: "Also unfinished:")] + rest)).joined(separator: "\n\n")
+    }
+
+    private func parts(of work: Set<Work>) -> [String] {
+        var parts: [String] = []
+        if warnsAboutDictations(in: work) {
+            parts.append(String(localized: "If you quit now, unsaved dictations will be lost. Keep Glyvox open to retry saving them in History."))
+        }
+        if work.contains(.speech) {
+            parts.append(String(localized: "The dictation in progress is not text yet. If you quit now, it will be lost."))
+        }
+        if work.contains(.keptRecordings) {
+            parts.append(String(localized: "Recordings kept for retry are not saved. If you quit now, they will be lost."))
+        }
+        if work.contains(.unsavedChanges) {
+            parts.append(String(localized: "Some text or changes in Profiles or Vocabulary are not saved. If you quit now, they will be lost."))
+        }
+        if work.contains(.text), !warnsAboutDictations {
+            parts.append(String(localized: "The dictation in progress is already text. If you quit now, Glyvox saves it in History first."))
+        }
+        if work.contains(.meeting) {
+            parts.append(String(localized: "Glyvox will stop and save the recording before quitting. If saving fails, captured audio remains available for recovery in Transcribe."))
+        }
+        if work.contains(.media) {
+            parts.append(String(localized: "Processing of a recording or file will stop. Its audio is kept, and you can continue later."))
+        }
+        if work.contains(.downloads) {
+            parts.append(String(localized: "Model downloads will stop. What is already downloaded is kept, and you can continue later."))
+        }
+        return parts
     }
 
     var quitTitle: String {
@@ -58,11 +113,36 @@ struct QuitReview {
                 ? String(localized: "Save Recording, Discard Text and Quit")
                 : String(localized: "Discard Unsaved Text and Quit")
         }
-        return work.contains(.meeting) ? String(localized: "Save Recording and Quit") : String(localized: "Quit and Discard")
+        if work.contains(.meeting) { return String(localized: "Save Recording and Quit") }
+        return work.isDisjoint(with: [.speech, .keptRecordings, .unsavedChanges])
+            ? String(localized: "Quit Glyvox") : String(localized: "Quit and Discard")
     }
 
-    /// The previous confirmation cannot authorize discarding new work.
-    func covers(_ current: Set<Work>) -> Bool { current.isSubset(of: work) }
+    /// What an earlier confirmation does not authorize. A dictation goes on behind the question,
+    /// though, and `isSameDictation` says that no other one has begun (AD-329).
+    func news(in current: Set<Work>, isSameDictation: Bool = true, wait: Wait = .initial) -> Set<Work> {
+        // Stopping these loses nothing, and the queue goes on when a dictation ends.
+        var approved = work.union([.media, .downloads])
+        if !isSameDictation {
+            approved.subtract([.speech, .unsavableText])
+        } else if !work.isDisjoint(with: [.speech, .unsavableText]) {
+            // Losing it was accepted, however far it got.
+            approved.formUnion([.text, .review, .delivery, .unsavableText, .unsavedDictations, .keptRecordings])
+        } else if work.contains(.text), !warnsAboutDictations {
+            // It is being saved, as the question said. A save that fails or takes too long is news.
+            if wait == .timedOut {
+                approved.remove(.text)
+            } else {
+                approved.formUnion([.review, .delivery])
+                if current.contains(.delivery) { approved.insert(.unsavedDictations) }
+            }
+        }
+        return current.subtracting(approved)
+    }
+
+    func covers(_ current: Set<Work>, isSameDictation: Bool = true) -> Bool {
+        news(in: current, isSameDictation: isSameDictation).isEmpty
+    }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -74,6 +154,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Set only by that wait's own terminate request and consumed by the next
     /// `applicationShouldTerminate`, so no cancel path can leave it behind.
     private var deliveryWaitResult: QuitReview.Wait = .initial
+    /// Quitting was confirmed, but more would be lost by then; the next question says what.
+    private var answered: (review: QuitReview, dictation: UUID)?
 
     /// `.terminateLater` spins a nested run loop that cannot run main-actor work
     /// queued behind the caller, so quitting deadlocked. Instead: cancel, free the
@@ -91,6 +173,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !shutdownStarted {
             let app = AppContainer.shared
             if app.cleanup.isRunning {
+                answered = nil
                 AppRelaunch.cancel()
                 return .terminateCancel
             }
@@ -99,7 +182,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Number fields save when they lose the keyboard.
             NSApp.keyWindow?.makeFirstResponder(nil)
             QuitReview.finishEditing(in: app)
-            let review = QuitReview(work: QuitReview.pending(in: app), wait: wait)
+            let work = QuitReview.pending(in: app)
+            let review = QuitReview(work: work, wait: wait, news: answered.map {
+                $0.review.news(in: work, isSameDictation: $0.dictation == app.pipeline.recordingRequestID, wait: wait)
+            })
             if review.shouldWait {
                 let draft = app.pipeline.keepPendingReview()
                 deliveryWait = Task { @MainActor [weak self] in
@@ -124,20 +210,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if review.shouldConfirm {
                 let alert = NSAlert()
-                alert.messageText = String(localized: "Quit with unfinished work?")
+                alert.messageText = review.title
                 alert.informativeText = review.message
                 alert.addButton(withTitle: String(localized: "Keep Open"))
                 alert.addButton(withTitle: review.quitTitle)
+                let dictation = app.pipeline.recordingRequestID
                 confirmingQuit = true
                 defer { confirmingQuit = false }
-                guard alert.runModal() == .alertSecondButtonReturn, !app.cleanup.isRunning,
-                      review.covers(QuitReview.pending(in: app)) else {
+                guard alert.runModal() == .alertSecondButtonReturn, !app.cleanup.isRunning else {
+                    answered = nil
                     AppRelaunch.cancel()
                     return .terminateCancel
                 }
-                app.media?.cancel()
-                app.downloads.cancelAll()
+                guard review.covers(QuitReview.pending(in: app), isSameDictation: dictation == app.pipeline.recordingRequestID) else {
+                    // Something else would be lost now, so ask about that.
+                    answered = (review, dictation)
+                    Task { @MainActor in NSApp.terminate(nil) }
+                    return .terminateCancel
+                }
             }
+            answered = nil
+            app.media?.cancel()
+            app.downloads.cancelAll()
             shutdownStarted = true
             app.beginShutdown()
             Task { @MainActor [weak self] in

@@ -708,6 +708,56 @@ final class SpeedPipelineTests: XCTestCase {
         }
     }
 
+    /// The review was open, saving its draft took longer than the wait, and quitting was then
+    /// approved; or quitting was approved while it was still open (AD-329).
+    func testAnApprovedQuitSavesTheReviewDraftThatTookTooLong() async throws {
+        for timesOut in [true, false] {
+            let f = try SpeedFixture(speech: "Use user_service")
+            defer { f.cleanUp() }
+            f.setReview(true)
+            f.setActiveProfile(output: nil, sendsAutomatically: true)
+            f.pipeline.reviewBeforePaste = { [weak pipeline = f.pipeline] _, _ in
+                defer { pipeline?.onKeepReviewDraft = nil }
+                return await withCheckedContinuation { continuation in
+                    var finished = false
+                    pipeline?.onKeepReviewDraft = {
+                        guard !finished else { return }
+                        finished = true
+                        continuation.resume(returning: .draft("My last edit"))
+                    }
+                }
+            }
+            let (gate, open) = AsyncStream.makeStream(of: Void.self)
+            f.pipeline.saveToHistory = { store, record, samples in
+                for await _ in gate { break }
+                return try store.save(record, samples: samples)
+            }
+            f.pipeline.startRecording()
+            try await waitUntil("recording") { f.pipeline.isRecording }
+            f.pipeline.stopAndProcess()
+            try await waitUntil("review open") { f.pipeline.onKeepReviewDraft != nil }
+            XCTAssertEqual(f.pipeline.dictationAtQuit, .text)
+            if timesOut {
+                let draft = f.pipeline.keepPendingReview()
+                await draft?.value
+                do {
+                    try await OperationDeadline.run(seconds: 0) { @MainActor [pipeline = f.pipeline] in await pipeline.finishDeliveryForQuit() }
+                    XCTFail("Saving was held back")
+                } catch {}
+                XCTAssertTrue(f.pipeline.hasPendingDelivery)
+            }
+            f.pipeline.beginQuitting()
+            XCTAssertTrue(f.pipeline.hasWordsToSave)
+            open.yield()
+            open.finish()
+            await f.pipeline.finishDeliveryForQuit()
+            XCTAssertFalse(f.pipeline.hasWordsToSave)
+            XCTAssertEqual(try f.history.recent().map(\.finalText), ["My last edit"])
+            XCTAssertEqual(f.probe.insertedTexts, [])
+            XCTAssertEqual(f.probe.returns, 0)
+        }
+    }
+
     func testRetryCancelledDuringEarlierClipboardWaitSkipsReviewAndKeepsItsRecording() async throws {
         let f = try SpeedFixture(speech: "Use user_service")
         defer { f.cleanUp() }

@@ -28,8 +28,7 @@ final class QuitReviewTests: XCTestCase {
 
         for review in [
             QuitReview(work: [.meeting, .unsavedDictations], wait: .finished),
-            QuitReview(work: [.meeting, .delivery], wait: .timedOut),
-            QuitReview(work: [.meeting], wait: .timedOut)
+            QuitReview(work: [.meeting, .delivery], wait: .timedOut)
         ] {
             XCTAssertFalse(review.shouldWait)
             XCTAssertTrue(review.shouldConfirm)
@@ -41,19 +40,22 @@ final class QuitReviewTests: XCTestCase {
     }
 
     func testNewWorkOnResumeOrDuringConfirmationIsNotSilentlyDiscarded() {
-        let recording = QuitReview(work: [.meeting, .other], wait: .initial)
+        let recording = QuitReview(work: [.meeting, .downloads], wait: .initial)
         for work in [QuitReview.Work.review, .delivery, .unsavedDictations] {
             XCTAssertTrue(QuitReview(work: [work], wait: .initial).shouldWait)
             let resumed = QuitReview(work: [work], wait: .finished)
             XCTAssertFalse(resumed.shouldWait)
             XCTAssertTrue(resumed.shouldConfirm)
             XCTAssertTrue(resumed.warnsAboutDictations)
-            XCTAssertFalse(recording.covers([.meeting, .other, work]))
+            XCTAssertFalse(recording.covers([.meeting, .downloads, work]))
         }
         XCTAssertTrue(recording.covers([.meeting]))
         XCTAssertTrue(recording.covers([]))
-        XCTAssertFalse(recording.covers([.other, .activePipeline]))
-        XCTAssertTrue(QuitReview(work: [.activePipeline], wait: .finished).shouldConfirm)
+        XCTAssertTrue(recording.covers([.meeting, .media]), "the queue went on, and stopping it loses nothing")
+        XCTAssertFalse(recording.covers([.downloads, .speech]))
+        XCTAssertFalse(recording.covers([.downloads, .keptRecordings]))
+        XCTAssertFalse(recording.covers([.downloads, .unsavedChanges]))
+        XCTAssertTrue(QuitReview(work: [.speech], wait: .finished).shouldConfirm)
     }
 
     /// Text that is still on its way to History when quitting is approved arrives there (AD-327).
@@ -75,8 +77,183 @@ final class QuitReviewTests: XCTestCase {
         XCTAssertTrue(app.pipeline.lastIssue?.hasPrefix("Glyvox is quitting.") == true)
     }
 
+    /// The dictation in progress is lost or saved, and the question says which (AD-329).
+    @MainActor func testTheQuestionSaysWhetherTheDictationInProgressIsLost() async throws {
+        let isolated = IsolatedContainer()
+        defer { isolated.tearDown() }
+        let pipeline = isolated.container.pipeline
+        func pending() -> Set<QuitReview.Work> { QuitReview.pending(in: isolated.container) }
+        XCTAssertEqual(pending(), [])
+        for state in [PipelineState.recording, .preparingModel, .transcribing] {
+            pipeline.set(state)
+            XCTAssertEqual(pending(), [.speech], "\(state)")
+        }
+        pipeline.set(.refining)
+        pipeline.keepCancelledText = (UUID(), {})
+        XCTAssertEqual(pending(), [.text])
+        pipeline.keepCancelledText = nil
+        pipeline.set(.inserting)
+        XCTAssertEqual(pending(), [.text])
+        pipeline.historyStorageError = "History is unavailable."
+        XCTAssertEqual(pending(), [.unsavableText], "saving cannot be promised")
+        pipeline.set(.idle)
+        XCTAssertEqual(pending(), [], "nothing would be lost")
+        pipeline.historyStorageError = nil
+
+        // Work whose audio stays: a queued file, and a review of a saved recording.
+        pipeline.isProcessingMedia = true
+        XCTAssertEqual(pending(), [.media])
+        pipeline.isProcessingMedia = false
+        pipeline.set(.transcribing)
+        pipeline.reviewGeneration = pipeline.generation
+        XCTAssertEqual(pending(), [.media])
+        pipeline.reviewGeneration = nil
+        // A kept recording exists only in memory, also while it is tried again.
+        pipeline.set(.idle)
+        pipeline.retain([Float](repeating: 0.1, count: 16_000), context: .empty, target: nil, issue: "No speech model.")
+        XCTAssertEqual(pending(), [.keptRecordings])
+        pipeline.set(.transcribing)
+        pipeline.retryingRecovery = (pipeline.generation, try XCTUnwrap(pipeline.latestPendingDictation).id)
+        XCTAssertEqual(pending(), [.keptRecordings])
+    }
+
+    func testTheQuestionListsOnlyWhatIsThereAndDiscardsOnlyWhatIsLost() {
+        let unsaved = "If you quit now, unsaved dictations will be lost. Keep Glyvox open to retry saving them in History."
+        let speech = "The dictation in progress is not text yet. If you quit now, it will be lost."
+        let kept = "Recordings kept for retry are not saved. If you quit now, they will be lost."
+        let changes = "Some text or changes in Profiles or Vocabulary are not saved. If you quit now, they will be lost."
+        let text = "The dictation in progress is already text. If you quit now, Glyvox saves it in History first."
+        let recording = "Glyvox will stop and save the recording before quitting. If saving fails, captured audio remains available for recovery in Transcribe."
+        let media = "Processing of a recording or file will stop. Its audio is kept, and you can continue later."
+        let downloads = "Model downloads will stop. What is already downloaded is kept, and you can continue later."
+        let cases: [(Set<QuitReview.Work>, QuitReview.Wait, [String], String)] = [
+            ([.speech], .initial, [speech], "Quit and Discard"),
+            ([.text], .initial, [text], "Quit Glyvox"),
+            ([.text], .finished, [text], "Quit Glyvox"),
+            ([.text], .timedOut, [unsaved], "Discard Unsaved Text and Quit"),
+            ([.unsavableText], .initial, [unsaved], "Discard Unsaved Text and Quit"),
+            ([.unsavedDictations], .finished, [unsaved], "Discard Unsaved Text and Quit"),
+            ([.delivery], .timedOut, [unsaved], "Discard Unsaved Text and Quit"),
+            ([.keptRecordings], .initial, [kept], "Quit and Discard"),
+            ([.unsavedChanges], .initial, [changes], "Quit and Discard"),
+            ([.media], .initial, [media], "Quit Glyvox"),
+            ([.downloads], .initial, [downloads], "Quit Glyvox"),
+            ([.downloads], .timedOut, [downloads], "Quit Glyvox"),
+            ([.meeting], .initial, [recording], "Save Recording and Quit"),
+            ([.text, .downloads], .initial, [text, downloads], "Quit Glyvox"),
+            ([.text, .keptRecordings], .initial, [kept, text], "Quit and Discard"),
+            ([.speech, .keptRecordings, .unsavedChanges, .downloads], .initial, [speech, kept, changes, downloads], "Quit and Discard"),
+            ([.unsavedDictations, .text, .media], .finished, [unsaved, media], "Discard Unsaved Text and Quit"),
+            ([.meeting, .keptRecordings], .initial, [kept, recording], "Save Recording and Quit"),
+            ([.meeting, .unsavedDictations], .finished, [unsaved, recording], "Save Recording, Discard Text and Quit"),
+        ]
+        for (work, wait, parts, title) in cases {
+            let review = QuitReview(work: work, wait: wait)
+            XCTAssertTrue(review.shouldConfirm, "\(work)")
+            XCTAssertEqual(review.message, parts.joined(separator: "\n\n"), "\(work) \(wait)")
+            XCTAssertEqual(review.quitTitle, title, "\(work) \(wait)")
+        }
+    }
+
+    /// Recognition and delivery go on behind the question; that takes the answer back only when
+    /// something else would be lost.
+    func testAnAnswerHoldsWhileTheSameDictationGoesOn() {
+        let speech = QuitReview(work: [.speech], wait: .initial)
+        for current in [Set<QuitReview.Work>(), [.text], [.review, .text], [.delivery], [.delivery, .unsavedDictations], [.unsavedDictations],
+                        [.unsavableText], [.keptRecordings], [.media]] {
+            XCTAssertTrue(speech.covers(current), "speech, then \(current)")
+        }
+        let text = QuitReview(work: [.text], wait: .initial)
+        for current in [Set<QuitReview.Work>(), [.review, .text], [.delivery], [.delivery, .unsavedDictations], [.media]] {
+            XCTAssertTrue(text.covers(current), "text, then \(current)")
+        }
+        // The question promised to save it.
+        XCTAssertFalse(text.covers([.unsavedDictations]))
+        XCTAssertFalse(text.covers([.unsavableText]))
+        XCTAssertFalse(text.covers([.keptRecordings]))
+
+        for review in [speech, text] {
+            XCTAssertFalse(review.covers([.speech], isSameDictation: false), "another dictation began")
+            XCTAssertFalse(review.covers([.unsavedDictations], isSameDictation: false))
+            XCTAssertTrue(review.covers([], isSameDictation: false))
+            XCTAssertFalse(review.covers([.meeting]))
+            XCTAssertFalse(review.covers([.unsavedChanges]))
+        }
+    }
+
+    /// Asked again, the question looks different and opens with what the earlier answer did not cover.
+    func testAskingAgainSaysWhatIsNew() {
+        let speech = "The dictation in progress is not text yet. If you quit now, it will be lost."
+        let changes = "Some text or changes in Profiles or Vocabulary are not saved. If you quit now, they will be lost."
+        let unsaved = "If you quit now, unsaved dictations will be lost. Keep Glyvox open to retry saving them in History."
+        let downloads = "Model downloads will stop. What is already downloaded is kept, and you can continue later."
+        func again(_ first: QuitReview, _ work: Set<QuitReview.Work>, isSameDictation: Bool = true, wait: QuitReview.Wait = .initial) -> QuitReview {
+            QuitReview(work: work, wait: wait, news: first.news(in: work, isSameDictation: isSameDictation, wait: wait))
+        }
+        let first = QuitReview(work: [.speech, .downloads], wait: .initial)
+        XCTAssertEqual(first.title, "Quit with unfinished work?")
+
+        let second = again(first, [.speech, .downloads, .unsavedChanges])
+        XCTAssertEqual(second.title, "There is more unfinished work now. Quit anyway?")
+        XCTAssertEqual(second.message, ["New since your answer:", changes, "Also unfinished:", speech, downloads].joined(separator: "\n\n"))
+        XCTAssertEqual(second.quitTitle, "Quit and Discard")
+
+        // The same words can be about another dictation.
+        let other = again(first, [.speech], isSameDictation: false)
+        XCTAssertEqual(other.message, "New since your answer:\n\n" + speech)
+
+        // Text that the first question promised to save.
+        let text = QuitReview(work: [.text], wait: .initial)
+        for (work, wait) in [(Set<QuitReview.Work>([.unsavedDictations]), QuitReview.Wait.finished), ([.text], .timedOut), ([.delivery], .timedOut)] {
+            let failed = again(text, work, wait: wait)
+            XCTAssertTrue(failed.shouldConfirm)
+            XCTAssertEqual(failed.message, "New since your answer:\n\n" + unsaved)
+            XCTAssertEqual(failed.quitTitle, "Discard Unsaved Text and Quit")
+        }
+        // The warning appears once, also when older work shares it.
+        let late = again(QuitReview(work: [.delivery], wait: .timedOut), [.delivery, .unsavedDictations], isSameDictation: false, wait: .timedOut)
+        XCTAssertEqual(late.message, "New since your answer:\n\n" + unsaved)
+
+        // What came up was saved while Glyvox waited: the earlier answer is enough.
+        XCTAssertTrue(again(first, [.unsavedDictations], isSameDictation: false).shouldWait)
+        XCTAssertFalse(again(first, [.downloads], isSameDictation: false, wait: .finished).shouldConfirm)
+        XCTAssertTrue(QuitReview(work: [.speech], wait: .initial).covers([.downloads]), "stopping a download loses nothing")
+    }
+
+    /// Words that take longer get one more chance once everything else has stopped, and their loss is reported.
+    @MainActor func testWordsThatTakeLongerAreSavedAfterEverythingStopped() async throws {
+        func dictation(_ text: String) -> DictationPipeline.UnsavedDictation {
+            .init(DictationRecord(mode: "Clean", family: "other", rawTranscript: text, refinedText: text, finalText: text, asrEngine: "fixture", audioSeconds: 1, asrMs: 0, llmMs: 0, inserted: false), samples: nil)
+        }
+        let isolated = IsolatedContainer()
+        defer { isolated.tearDown() }
+        let app = isolated.container
+        app.quitSaveSeconds = (0, 30)
+        // As a script does that ends only when Glyvox stops it.
+        let gate = AsyncStream.makeStream(of: Void.self)
+        app.pipeline.set(.inserting)
+        app.pipeline.processingTask = Task { @MainActor in
+            for await _ in gate.stream { break }
+            app.pipeline.unsavedHistory.append(dictation("Late."))
+            app.pipeline.set(.idle)
+        }
+        app.beginShutdown()
+        Task { @MainActor in
+            await Task.yield()
+            gate.continuation.yield()
+        }
+        let isSaved = await app.finishShutdown()
+        XCTAssertTrue(isSaved)
+        XCTAssertEqual(try app.pipeline.history?.recent(limit: 5).map(\.finalText), ["Late."])
+
+        app.pipeline.saveToHistory = { _, _, _ in throw CocoaError(.fileWriteOutOfSpace) }
+        app.pipeline.unsavedHistory.append(dictation("Refused."))
+        let isLost = await app.finishShutdown()
+        XCTAssertFalse(isLost)
+    }
+
     func testUnrelatedWorkKeepsTheOrdinaryConfirmation() {
-        let other = QuitReview(work: [.other], wait: .initial)
+        let other = QuitReview(work: [.unsavedChanges], wait: .initial)
         XCTAssertFalse(other.shouldWait)
         XCTAssertTrue(other.shouldConfirm)
         XCTAssertFalse(other.warnsAboutDictations)

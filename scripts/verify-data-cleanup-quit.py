@@ -29,7 +29,16 @@ enum AppRelaunch {
     var messageText = ""
     var informativeText = ""
     func addButton(withTitle title: String) {}
+    // One scenario answers: the first answer meets text typed meanwhile, the second one quits.
+    static var questions: [String] = []
     func runModal() -> NSApplication.ModalResponse {
+        if CommandLine.arguments.contains("again") {
+            Self.questions.append(messageText + "|" + informativeText)
+            let app = AppContainer.shared
+            app.pipeline.dictationAtQuit = .text
+            app.navigation.drafts.isUnsaved = true
+            return .alertSecondButtonReturn
+        }
         print("FAIL: unexpected quit alert")
         exit(1)
     }
@@ -39,7 +48,9 @@ enum AppRelaunch {
     var finishedScope: String?
 }
 @MainActor final class PipelineFixture {
-    var hasRecoverableRecording = false
+    var latestPendingDictation: Int?
+    var isProcessingMedia = false
+    var recordingRequestID = UUID()
     var historyStorageError: String?
     var isBusy = false
     var isMaintainingData = false
@@ -49,6 +60,9 @@ enum AppRelaunch {
     var saveAttempts = 0
     var hasPendingDelivery = false
     var isFinishingDelivery = false
+    enum DictationAtQuit { case speech, text }
+    var dictationAtQuit: DictationAtQuit?
+    var hasWordsToSave: Bool { hasUnsavedDictations }
     func keepPendingReview() -> Task<Void, Never>? { nil }
     func finishDeliveryForQuit() async {
         saveAttempts += 1
@@ -63,11 +77,12 @@ enum OperationDeadline {
         operation: @escaping @Sendable () async throws -> Value) async throws -> Value { try await operation() }
 }
 @MainActor final class StoreFixture { var persistenceError: String? }
-// Text typed on Profiles and Vocabulary; none is unsaved in these scenarios.
+// Text typed on Profiles and Vocabulary.
 @MainActor final class DraftsFixture {
     var commits = 0
+    var isUnsaved = false
     func commitName(in store: StoreFixture) { commits += 1 }
-    func hasUnsavedText(in store: StoreFixture) -> Bool { false }
+    func hasUnsavedText(in store: StoreFixture) -> Bool { isUnsaved }
 }
 @MainActor final class NavigationFixture { let drafts = DraftsFixture() }
 @MainActor final class DownloadsFixture {
@@ -79,6 +94,7 @@ enum OperationDeadline {
     var suspensions = 0
     func suspendWork() async { suspensions += 1; await Task.yield() }
 }
+struct LogFixture { func error(_ message: String) {} }
 enum LaunchOrigin {
     case person
     static func detect() -> Self { .person }
@@ -95,6 +111,8 @@ enum LaunchOrigin {
 @MainActor final class UpdaterFixture { func start() {} }
 @MainActor final class AppContainer {
     static let shared = AppContainer()
+    static let log = LogFixture()
+    let quitSaveSeconds: (first: TimeInterval, last: TimeInterval) = (5, 2)
     var dataLease: Int? = 1
     let cleanup = CleanupFixture()
     let pipeline = PipelineFixture()
@@ -131,12 +149,17 @@ enum LaunchOrigin {
             app.pipeline.historyStorageError = "Database was never opened"
             app.pipeline.isMaintainingData = true
             app.pipeline.isBusy = true
+            app.navigation.drafts.isUnsaved = true
+        } else if CommandLine.arguments.contains("again") {
+            app.pipeline.isBusy = true
+            app.pipeline.dictationAtQuit = .speech
         } else if CommandLine.arguments.contains("draft") {
             app.pipeline.hasUnsavedDictations = true
             app.pipeline.historyStorageError = "Pending draft"
         } else if CommandLine.arguments.contains("reset") {
             app.cleanup.finishedScope = "reset"
             app.pipeline.historyStorageError = "Database intentionally closed"
+            app.navigation.drafts.isUnsaved = true
         }
         let frame = NSRect(x: -10_000, y: -10_000, width: 320, height: 160)
         parent = NSWindow(contentRect: frame, styleMask: [.titled], backing: .buffered, defer: false)
@@ -199,6 +222,18 @@ enum LaunchOrigin {
             print("FAIL: Quit must finish a name being typed, but never write after a reset or without the data lease")
             exit(1)
         }
+        let questions = UnexpectedQuitAlert.questions
+        guard questions.count == (CommandLine.arguments.contains("again") ? 2 : 0) else {
+            print("FAIL: Quit asked \(questions.count) times")
+            exit(1)
+        }
+        if questions.count == 2 {
+            guard questions[0].hasPrefix("Quit with unfinished work?|The dictation in progress is not text yet."),
+                  questions[1].hasPrefix("There is more unfinished work now. Quit anyway?|New since your answer:\n\nSome text or changes") else {
+                print("FAIL: The second question must open with what is new: \(questions)")
+                exit(1)
+            }
+        }
         print("PASS: \(CommandLine.arguments.last!) modal Quit; active cleanup fenced; shutdown completed")
     }
 }
@@ -226,7 +261,7 @@ def main():
         raise SystemExit("Unstubbed alert in quit delegate")
     # The production steps, run against the doubles.
     container = (REPO / "Sources/App/App/AppContainer.swift").read_text()
-    start = container.index("    func finishShutdown() async {")
+    start = container.index("    @discardableResult func finishShutdown() async -> Bool {")
     shutdown = container[start:container.index("\n    }\n", start) + len("\n    }\n")]
     policy = (REPO / "Sources/App/Views/DataCleanupSheetWindow.swift").read_text()
     if args.legacy:
@@ -238,7 +273,7 @@ def main():
         source.write_text(policy + "\n" + delegate + "\n" + FIXTURE.replace("    // FINISH_SHUTDOWN\n", shutdown))
         if not compile_fixture(source, binary=binary):
             return
-        for scenario in ("unavailable", "interrupted", "reset", "draft"):
+        for scenario in ("unavailable", "interrupted", "reset", "draft", "again"):
             result = subprocess.run([str(binary), scenario], text=True, capture_output=True, timeout=10)
             print(result.stdout.strip())
             if args.legacy:
@@ -248,7 +283,7 @@ def main():
                 print(result.stderr)
                 raise SystemExit(result.returncode or 1)
         if args.legacy:
-            print("PASS: all four former modal-policy cases fail before requesting Quit or making sound")
+            print("PASS: all five former modal-policy cases fail before requesting Quit or making sound")
 
 
 if __name__ == "__main__":

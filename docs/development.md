@@ -64,7 +64,8 @@ then delivery (cursor, clipboard, file or script), and finally history.
   failure is explained and that no message replaces another before it can be read
   or points to another text. A failure prints its seed and the shortest sequence as Swift
   steps: fix the cause and keep that sequence as a test of its own. The normal run
-  uses 40 fixed seeds and `GLYVOX_LONG_TESTS=1` uses 2,000. Set
+  uses 40 fixed seeds and `GLYVOX_LONG_TESTS=1` uses 2,000; that long run
+  also fails when a kind of step or situation never happened. Set
   `GLYVOX_SEQUENCE_SEEDS=<first>-<last>` for others, with the prefix `TEST_RUNNER_`
   when you start the tests with `xcodebuild`. A new step or outcome in the pipeline
   belongs in `PipelineSequenceWorld`.

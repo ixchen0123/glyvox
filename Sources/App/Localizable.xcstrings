@@ -3239,6 +3239,34 @@
         }
       }
     },
+    "Also unfinished:" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También sin terminar:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかに完了していない作業："
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他未完成的工作："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他未完成的工作："
+          }
+        }
+      }
+    },
     "Can’t find that switch? Select Glyvox, click − to remove it, then add it again and click “Override System Protections”." : {
       "localizations" : {
         "es" : {
@@ -15358,6 +15386,34 @@
         }
       }
     },
+    "Model downloads will stop. What is already downloaded is kept, and you can continue later." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se detendrán las descargas de modelos. Lo ya descargado se conserva y puedes continuar más tarde."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モデルのダウンロードは停止します。ダウンロード済みの部分は保持され、あとで続けられます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型下载将会停止。已下载的部分会保留，你可以稍后继续。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型下載會停止。已下載的部分會保留，之後可以繼續。"
+          }
+        }
+      }
+    },
     "Model needed" : {
       "localizations" : {
         "es" : {
@@ -15438,6 +15494,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新擬物"
+          }
+        }
+      }
+    },
+    "New since your answer:" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo desde tu respuesta:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先ほどの確認のあとに増えたもの："
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刚才新增："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剛才新增："
           }
         }
       }
@@ -15891,6 +15975,34 @@
         }
       }
     },
+    "Processing of a recording or file will stop. Its audio is kept, and you can continue later." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se detendrá el procesamiento de una grabación o un archivo. El audio se conserva y puedes continuar más tarde."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音またはファイルの処理は停止します。音声は保持され、あとで続けられます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音或文件的处理将会停止。音频会保留，你可以稍后继续。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音或檔案的處理會停止。音訊會保留，之後可以繼續。"
+          }
+        }
+      }
+    },
     "Recent names could not be removed." : {
       "localizations" : {
         "es" : {
@@ -15999,6 +16111,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法使用錄音。請檢查磁碟可用空間，然後重新啟動 Glyvox。"
+          }
+        }
+      }
+    },
+    "Recordings kept for retry are not saved. If you quit now, they will be lost." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las grabaciones pendientes de reintentar no están guardadas. Si sales ahora, se perderán."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再試行が必要な録音は保存されていません。今すぐ終了すると失われます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待重试的录音没有保存。如果现在退出，这些录音就会丢失。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待重試的錄音沒有儲存，現在結束就會不見。"
           }
         }
       }
@@ -16312,6 +16452,34 @@
         }
       }
     },
+    "Some text or changes in Profiles or Vocabulary are not saved. If you quit now, they will be lost." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay texto o cambios sin guardar en Perfiles o Vocabulario. Si sales ahora, se perderán."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「モード」または「語彙」に、保存されていないテキストまたは変更があります。今すぐ終了すると失われます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“模式”或“词汇”中有未保存的文字或更改。如果现在退出，它们就会丢失。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「模式」或「詞彙」裡有尚未儲存的文字或變更，現在結束就會不見。"
+          }
+        }
+      }
+    },
     "Soniox may still keep the audio of a transcript Glyvox could not read. It deletes stored files after %lld days. To delete them sooner, open your project at %@." : {
       "localizations" : {
         "es" : {
@@ -16588,6 +16756,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "警告列的是這個權限能做到的所有事，任何 App 都一樣。只有 macOS 會要你輸入密碼，Glyvox 不會。"
+          }
+        }
+      }
+    },
+    "There is more unfinished work now. Quit anyway?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay más trabajo sin terminar. ¿Salir de todos modos?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了していない作業が増えました。それでも終了しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刚才又有新的未完成工作，仍要退出吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剛才又多了未完成的工作，仍要結束嗎？"
           }
         }
       }
@@ -31391,34 +31587,6 @@
         }
       }
     },
-    "Saved media jobs can resume from Transcribe. Unsaved changes and captured audio kept for retry will be lost. Active dictation and downloads will stop. Keep Glyvox open to finish or save your work." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las tareas multimedia guardadas pueden reanudarse desde Transcribir. Se perderán los cambios sin guardar y el audio capturado que se conserva para reintentar. El dictado activo y las descargas se detendrán. Mantén Glyvox abierto para terminar o guardar tu trabajo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存されたメディアの処理は「文字起こし」から再開できます。保存していない変更と、再試行用に保持している音声は失われます。進行中の音声入力とダウンロードは停止します。作業を完了または保存するには、Glyvox を開いたままにしてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已保存的媒体任务可以从“转录”继续。未保存的更改和为重试保留的音频将会丢失。正在进行的听写和下载将会停止。请保持 Glyvox 打开以完成或保存你的工作。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已儲存的媒體工作可以從「轉錄」繼續。未儲存的變更與保留以供重試的音訊將會遺失。進行中的聽寫與下載將會停止。請保持 Glyvox 開啟以完成或儲存你的工作。"
-          }
-        }
-      }
-    },
     "Saved per model" : {
       "localizations" : {
         "es" : {
@@ -35369,6 +35537,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要求它的指令還沒有取走，而且它沒有保留在「轉錄」中。"
+          }
+        }
+      }
+    },
+    "The dictation in progress is already text. If you quit now, Glyvox saves it in History first." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El dictado en curso ya es texto. Si sales ahora, Glyvox lo guardará antes en el Historial."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進行中の音声入力はすでにテキストになっています。今すぐ終了しても、先に「履歴」に保存されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在进行的听写已经有文字。如果现在退出，Glyvox 会先将文字保存到“历史记录”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在進行的聽寫已經有文字。現在結束的話，Glyvox 會先把文字存進「記錄」。"
+          }
+        }
+      }
+    },
+    "The dictation in progress is not text yet. If you quit now, it will be lost." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El dictado en curso aún no es texto. Si sales ahora, se perderá."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進行中の音声入力はまだテキストになっていません。今すぐ終了すると失われます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在进行的听写还没有变成文字，如果现在退出就会丢失。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在進行的聽寫還沒有變成文字，現在結束就會不見。"
           }
         }
       }

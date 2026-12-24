@@ -483,7 +483,8 @@ public final class DictationPipeline {
     var autoStopTask: Task<Void, Never>?
     var stopping = false
     var recordingRequest: Task<Void, Never>?
-    var recordingRequestID = UUID()
+    /// Stays the same from the press until the dictation ends; cancelling or a new one changes it.
+    public internal(set) var recordingRequestID = UUID()
     let recordingPreflight: (@MainActor (ASRConfig, LLMConfig, Bool, MicrophonePreference, Bool) async throws -> Void)?
     /// Replaces the engine checks for queued files: fixtures and isolated data
     /// never read real credentials or model folders.

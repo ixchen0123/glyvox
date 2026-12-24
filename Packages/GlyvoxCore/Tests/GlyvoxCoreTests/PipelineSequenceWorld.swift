@@ -1170,12 +1170,19 @@ final class PipelineSequenceWorld {
             if knowsWords { recordings[ended]?.isCancelled = !pipeline.deliveryCommitted }
             else if recordings[ended]?.isRetry == false { recordings[ended]?.givenUp = "the app quit before its words were known" }
         }
+        let promise = pipeline.dictationAtQuit
         pipeline.beginQuitting()
         try await bounded("Quitting") { await self.pipeline.finishDeliveryForQuit() }
         hasQuit = true
         unexplained = []
         if pipeline.hasUnsavedDictations { throw SequenceViolation(rule: .wordsSurvive, detail: "Quit with unsaved words although History works") }
         if pipeline.isBusy || pipeline.hasPendingDelivery { throw SequenceViolation(rule: .workEnds, detail: "Quit while still at work: \(pipeline.state)") }
+        if pipeline.hasWordsToSave { throw SequenceViolation(rule: .wordsSurvive, detail: "Quit while words were still on their way to History") }
+        if let ended {
+            let isSaved = try savedNumbers()[ended] != nil
+            if promise == .text, !isSaved { throw SequenceViolation(rule: .wordsSurvive, detail: "The app said recording \(ended) would be saved") }
+            if promise == .speech, isSaved { throw SequenceViolation(rule: .wordsSurvive, detail: "The app said recording \(ended) would be lost") }
+        }
         if knowsWords, let ended, recordings[ended]?.isRetry == false, recordings[ended]?.isReview == false, try savedNumbers()[ended] == nil {
             throw SequenceViolation(rule: .wordsSurvive, detail: "Recording \(ended) was understood, and quitting lost it")
         }
