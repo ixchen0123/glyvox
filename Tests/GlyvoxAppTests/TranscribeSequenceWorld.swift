@@ -1149,9 +1149,10 @@ final class TranscribeSequenceWorld {
 
     private func fail(_ rule: TranscribeViolation.Rule, _ detail: String) -> TranscribeViolation { .init(rule: rule, detail: detail + "\n  " + state) }
 
-    /// What quitting would say now: only audio that Glyvox holds can be kept (AD-358).
+    /// What quitting would say now: only audio that Glyvox holds can be kept (AD-358). A cleanup
+    /// also keeps this runner busy, and quitting says nothing about it here.
     private func checkQuitQuestion() throws {
-        guard launch.media.isBusy else { return }
+        guard launch.media.isBusy, !pipeline.isMaintainingData else { return }
         let work = QuitReview.work(of: launch.media)
         if launch.media.isImporting != (work == .importing) || launch.media.isSummarizing != (work == .summary) {
             throw fail(.messagesAreTrue, "Quitting speaks of \(work)")
