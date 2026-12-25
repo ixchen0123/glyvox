@@ -18,8 +18,10 @@ import SwiftUI
 /// `history-closed-kept` adds a recording that waits for a retry, and `files-unreadable` opens profiles
 /// and vocabulary where neither can be read. `model-installed` lists Parakeet as downloaded and in use, or,
 /// with `-GlyvoxConfirm`, unused with the question before its deletion; no file is there.
+/// `models-loaded` is no failure: Refinement with a made-up list of models, so Choose is there (AD-375).
 enum DebugFailure: String {
     case start, key, unsaved, refinement, models
+    case modelsLoaded = "models-loaded"
     case historyClosed = "history-closed"
     case historyClosedKept = "history-closed-kept"
     case filesUnreadable = "files-unreadable"
@@ -62,6 +64,9 @@ enum DebugFailure: String {
     case .ownServerDenied: URLError(.notConnectedToInternet)
     default: nil
     }
+
+    /// What Load Models brought; nothing was asked.
+    static let modelList: [String]? = current == .modelsLoaded ? ["sample-model", "sample-model-large", "sample-model-mini"] : nil
 
     static let asksConsent = current == .notAgreed && DebugLaunch.confirms
 
@@ -134,6 +139,9 @@ enum DebugFailure: String {
         case .recovered: container.transcribe.debugShow(issue: PhoneFailure.recordingsRecovered(1))
         case .file: container.transcribe.debugShow(issue: PhoneFailure.fileImport(missingFile))
         case .models: container.settings.llm.select(.openAI)
+        case .modelsLoaded:
+            container.settings.llm.select(.openAI)
+            container.settings.llm.model = "sample-model"
         case .retiring:
             container.settings.asr.select(.openAI)
             container.settings.asr.selectModel("gpt-4o-transcribe")
