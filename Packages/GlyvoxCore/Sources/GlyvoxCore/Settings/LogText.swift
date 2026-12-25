@@ -11,8 +11,10 @@ public enum LogText {
         let mirror = Mirror(reflecting: error)
         var text: String, inner: (any Error)?
         if mirror.displayStyle == .enum {
+            // As Any: the compiler takes every Error for an NSError, which has a description.
+            let value: Any = error
             // A case with values is its label. One without is the description, unless the type wrote its own.
-            let name = mirror.children.first?.label ?? (error is any CustomStringConvertible ? nil : String(describing: error))
+            let name = mirror.children.first?.label ?? (value is any CustomStringConvertible ? nil : String(describing: error))
             text = String(describing: type(of: error)) + (name.map { ".\($0)" } ?? "")
             // Only numbers and nested errors: any other value is text about somebody's Mac.
             for value in mirror.children.flatMap({ values(of: $0.value) }) {
