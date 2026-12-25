@@ -180,6 +180,10 @@ situations now end with the code that describes them:
 An output folder that cannot be written to now ends with 2 `invalid_argument` before
 transcription starts, instead of failing after it.
 
+From 0.38.3, `open`, `cleanup request` and `record start` run again with 0 while a
+transcript has unsaved changes: the app now keeps those changes when its editor closes
+(AD-363).
+
 ## Commands
 
 | Group | Commands |
