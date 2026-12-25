@@ -56,6 +56,7 @@ final class Verification: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
     /// Sparkle itself, with a feed that moves on while the first version waits in the menu.
     func verifyNewerFeed() async throws {
+        OffscreenWindows.start()
         var updater: SPUUpdater?
         var surroundings = AppUpdater.Surroundings()
         surroundings.isChecking = { updater = $0; return $0.sessionInProgress }
@@ -90,10 +91,28 @@ final class Verification: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         let folder = Bundle.main.bundleURL.deletingLastPathComponent()
         try Data(contentsOf: folder.appendingPathComponent("appcast-newer.xml")).write(to: folder.appendingPathComponent("appcast.xml"))
         try await checkInBackground(finds: "0.1.2")
-        guard case .found("0.1.2") = await service.lookForUpdate() else { throw failed("The later version was not found") }
+
+        // Choosing the item opens Sparkle's window with the version published last.
+        func texts(_ view: NSView) -> [String] {
+            ((view as? NSTextField).map { [$0.stringValue] } ?? []) + view.subviews.flatMap(texts)
+        }
+        service.checkForUpdates()
+        var shown: [String] = []
+        let end = ContinuousClock.now + .seconds(8)
+        while !shown.contains(where: { $0.contains("0.1.2") }) {
+            try require(ContinuousClock.now < end, "The update window does not show the later version: \(shown)")
+            try await Task.sleep(for: .milliseconds(20))
+            shown = NSApp.windows.filter(\.isVisible).flatMap { $0.contentView.map(texts) ?? [] }
+        }
+        try require(!shown.contains { $0.contains("0.1.1") }, "The update window shows the first version")
+        try require(service.reminder?.version == "0.1.2" && !service.marksMenuBarIcon, "Opening the update left the mark")
+        guard case .found("0.1.2") = await service.lookForUpdate() else { throw failed("The command waits for the open window") }
     }
 
     func verifyPolicy() async throws {
+        // Nothing is overdue, so Sparkle starts no check of its own during these.
+        let sparkleDate = Date(timeIntervalSinceNow: -60)
+        UserDefaults.standard.set(sparkleDate, forKey: "SULastCheckTime")
         var busy = false
         var explanations: [String] = [], events: [String] = []
         var surroundings = AppUpdater.Surroundings()
@@ -107,6 +126,10 @@ final class Verification: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         service.start()
         try require(service.isStarted && service.startupError == nil, "Sparkle did not start")
         try require(service.canCheckForUpdates, "Idle app cannot check for updates")
+        // A failed check moves Sparkle's date before the next launch, not the one Glyvox kept.
+        UserDefaults.standard.set(Date(), forKey: "SULastCheckTime")
+        try require(service.lastCheckedAt.map { abs($0.timeIntervalSince(sparkleDate)) < 1 } == true
+            && AppUpdater { false }.lastCheckedAt == service.lastCheckedAt, "The date of the last answered check was not kept")
         service.setAutomaticChecks(true)
         service.setAutomaticDownloads(true)
         try require(service.automaticallyChecksForUpdates && service.automaticallyDownloadsUpdates, "Settings did not refresh through KVO")
@@ -200,7 +223,10 @@ final class Verification: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         _ = try check(.updateInformation, finds: nil)
         try require(service.reminder == nil, "A version the command no longer finds stayed in the menu")
 
+        // Sparkle downloads by itself only while it also checks by itself.
+        service.setAutomaticChecks(true)
         service.setAutomaticDownloads(true)
+        try require(service.automaticallyDownloadsUpdates, "Automatic downloads did not turn on")
         goesOn = try check(.updatesInBackground, finds: "0.38.6")
         try require(goesOn && service.reminder == nil, "The reminder kept an automatic download from starting")
         let installsNow = service.updater(dummy, willInstallUpdateOnQuit: try item("0.38.6"), immediateInstallationBlock: {})
@@ -210,6 +236,7 @@ final class Verification: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         _ = try check(.updateInformation, finds: "0.38.7")
         try require(service.reminder == .init(version: "0.38.6", isDownloaded: true), "The menu no longer names the update that installs on quit")
         service.setAutomaticDownloads(false)
+        service.setAutomaticChecks(false)
 
         // Sparkle leaves an update nobody asked for to the menu.
         let opensWindow = service.standardUserDriverShouldHandleShowingScheduledUpdate(try item("0.38.7"), andInImmediateFocus: true)

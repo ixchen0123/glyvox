@@ -15,7 +15,7 @@ import threading
 import time
 import uuid
 
-from standalone_sources import compile_fixture
+from standalone_sources import OFFSCREEN_WINDOWS, compile_fixture
 from release_signing import DEVELOPMENT, designated_requirement, inspect_app, preflight, release_keychain
 
 
@@ -27,7 +27,7 @@ def run(*args, **kwargs):
 def compile_app(root, framework, binary):
     return compile_fixture("-swift-version", "5", "-F", framework.parent,
         "-framework", "Sparkle", "-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks",
-        root / "Sources/App/App/AppUpdater.swift", root / "scripts/verify-updater.swift", binary=binary, timeout=120)
+        *OFFSCREEN_WINDOWS, root / "Sources/App/App/AppUpdater.swift", root / "scripts/verify-updater.swift", binary=binary, timeout=120)
 
 
 def main():
@@ -146,7 +146,7 @@ sparkle:edSignature="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
             for mode in ("policy", "valid-feed", "newer-feed", "tampered-feed"):
                 if mode == "tampered-feed":
                     feed.write_bytes(first_feed.replace(b"Version 2", b"Version 3"))
-                run(macos / "UpdaterTest", mode, timeout=25)
+                run(macos / "UpdaterTest", mode, timeout=60 if mode == "newer-feed" else 25)
 
             # Build an actual certificate-signed update and exercise Sparkle's
             # downloader and out-of-process installer, entirely inside temp.

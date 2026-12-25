@@ -123,6 +123,10 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
             return
         }
         guard !isStarted else { return }
+        // The date known before Glyvox kept its own: Sparkle moves its date even when a check fails.
+        if let lastCheckedAt, surroundings.defaults.object(forKey: Self.lastCheckedKey) == nil {
+            surroundings.defaults.set(lastCheckedAt, forKey: Self.lastCheckedKey)
+        }
         do {
             try controller.updater.start()
             isStarted = true
