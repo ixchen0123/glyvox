@@ -76,6 +76,8 @@ final class CloudOutputCapTests: XCTestCase {
         let uploads = waiting.value.map(\.0).sorted { $0.startSecond < $1.startSecond }
         XCTAssertEqual(uploads.map(\.sampleCount).reduce(0, +), samples.count)
         XCTAssertLessThanOrEqual(uploads.map(\.seconds).max() ?? 0, 240)
+        // They share the connection, so each gets the time of the whole recording (AD-415).
+        for upload in uploads { XCTAssertEqual(upload.timeout, 270, accuracy: 0.001) }
         XCTAssertEqual(result.cues.map(\.text), ["一", "二", "三"])
         guard result.cues.count == 3 else { return }
         XCTAssertEqual(result.cues[0].start, 1, accuracy: 0.001)
@@ -221,11 +223,13 @@ final class CloudOutputCapTests: XCTestCase {
 private struct SpeechUpload: Sendable {
     let startSecond: Int
     let sampleCount: Int
+    let timeout: TimeInterval
     var seconds: Double { Double(sampleCount) / 16_000 }
 
     static func level(at second: Int) -> Float { Float(second + 1) / 2_000 }
 
     init?(_ request: URLRequest) {
+        timeout = request.timeoutInterval
         var body = request.httpBody ?? Data()
         if body.isEmpty, let stream = request.httpBodyStream {
             stream.open(); defer { stream.close() }

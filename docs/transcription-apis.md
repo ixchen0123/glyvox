@@ -188,7 +188,11 @@ With Live preview's Selected speech model source, a cloud model whose provider h
 a real-time API streams the recording to it while you speak
 (`Packages/GlyvoxCore/Sources/GlyvoxCore/ASR/Streaming/`). When the real-time
 model is the batch model with the same options, its final text is the transcript
-and nothing is uploaded again; otherwise live text is display only and the batch
+and nothing is uploaded again, unless live text is interrupted: then the whole
+recording is sent once more and billed again. Release waits 10 seconds for the final
+words, plus 0.45 seconds for each second of audio not sent yet, at most 30 in all
+(AD-415). Text counts only when all audio and the end of the input were sent.
+Otherwise live text is display only and the batch
 request runs after release, so the provider bills both. Groq, OpenRouter and custom
 endpoints have no real-time API in Glyvox. Each adapter cites the provider page
 and check date it follows.
@@ -326,7 +330,7 @@ preselects neither model: the first use asks for one, and a saved selection stay
 is (AD-289). It sends only the selected model, without a fallback, and accepts no other model's answer. The preview does not inherit
 3.5 Pro's 18-language Auto restriction or the streaming model's 32-language claim.
 The 120-second Sync API is not the adapter used here. AssemblyAI, Speechmatics and
-Gemini share one 180-second deadline per operation. Polling and cancellation are
+Gemini share one deadline per operation, 180 seconds or more (see below). Polling and cancellation are
 bounded, and only a validated job or file created by that operation is deleted
 (see Deleting copies at providers).
 
@@ -346,6 +350,14 @@ speech permissions, balance or transcription quality.
 
 All providers reject empty input and missing required keys before uploading audio.
 Requests have finite timeouts and propagate HTTP/authentication/rate-limit errors.
+`CloudSpeechTime` is the one place that makes them follow the recording (AD-415): 0.45
+seconds for each recorded second, and never less than the provider's own limit (30 to 180
+seconds). A recording of about a minute keeps that limit everywhere, and ten minutes get
+270 seconds. 16 kHz PCM16 needs 0.26 seconds of upload per recorded second at 1 Mbit/s,
+0.34 as OpenRouter's base64; the rest is for the provider's work. Parts of a divided
+recording are sent together and each get the time of the whole. When time runs out after
+the recording was sent, the message says that the provider may have charged for it and
+that trying again uploads it again; `UploadWatch` tells whether it was.
 Soniox has a single deadline spanning upload, creation, polling and result retrieval.
 It deletes only the job and file created by that dictation, including on failure or
 cancellation.
@@ -410,7 +422,8 @@ When a read fails after the deadline and no answer came for more than 10 seconds
 asked about once more, with one more read's time for the network to come back, and a
 finished result is fetched (AD-410). That is meant for a Mac that slept, but a network that
 stalled while it was awake looks the same and may lead to the same extra question. It only
-reads: nothing is uploaded or created again, and a job still running fails as before.
+reads: nothing is uploaded or created again. A job still running then has run out of time, and
+a dictation says that the provider may have charged for it (AD-415).
 
 Checks start 0.5 seconds apart, then 1 second after ten checks and 2 seconds after
 twenty. Repeated checks follow the same spacing, so no minute holds more than 43;

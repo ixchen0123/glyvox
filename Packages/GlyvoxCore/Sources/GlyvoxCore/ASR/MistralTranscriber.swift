@@ -24,7 +24,7 @@ public struct MistralTranscriber: Transcriber {
         if let language { fields.append(("language", language)) }
         let form = MultipartForm()
         var request = URLRequest(url: URL(string: "https://api.mistral.ai/v1/audio/transcriptions")!)
-        request.httpMethod = "POST"; request.timeoutInterval = timeout
+        request.httpMethod = "POST"; request.timeoutInterval = CloudSpeechTime.limit(atLeast: timeout, sampleCount: samples.count)
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         request.setValue(form.contentType, forHTTPHeaderField: "Content-Type")
         request.httpBody = form.body(fields: fields, wav: WAVEncoder.encode(samples: samples))
@@ -34,7 +34,7 @@ public struct MistralTranscriber: Transcriber {
     public func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         let started = Date()
         struct Reply: Decodable { let text: String; let language: String? }
-        let reply = try await http.decode(Reply.self, from: makeRequest(samples: samples, hints: hints))
+        let reply = try await http.upload(Reply.self, makeRequest(samples: samples, hints: hints))
         return Transcript(text: reply.text.trimmingCharacters(in: .whitespacesAndNewlines), language: reply.language ?? hints.isoLanguage,
                           engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
     }

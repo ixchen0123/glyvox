@@ -428,7 +428,7 @@ extension ConfigurationPage {
             }
             let provider = speech.kind.preset?.name ?? speech.kind.rawValue
             if ModelSpeechPreview.liveTextBecomesTranscript(speech) {
-                return String(localized: "\(name). Streams audio to \(provider) while you speak, even if you then cancel; live text becomes the transcript.")
+                return String(localized: "\(name). Streams audio to \(provider) while you speak, even if you then cancel; live text becomes the transcript. If live text is interrupted, the recording is sent again and billed again.")
             }
             return String(localized: "\(name). Streams audio to \(provider) while you speak, even if you then cancel; the recording is sent again for the transcript, so it’s billed twice.")
         }

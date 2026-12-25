@@ -24,7 +24,9 @@ public struct OpenRouterTranscriber: Transcriber {
         try preparedRequest(samples: samples, hints: hints).request
     }
 
-    private func preparedRequest(samples: [Float], hints: TranscriptionHints) throws -> (request: URLRequest, language: String?) {
+    /// `recorded` is the length of the whole recording when `samples` is one of its parts: the
+    /// parts are sent at the same time and share the connection.
+    private func preparedRequest(samples: [Float], hints: TranscriptionHints, recorded: Int? = nil) throws -> (request: URLRequest, language: String?) {
         guard !samples.isEmpty else { throw TranscriberError.emptyAudio }
         let language = try SpeechLanguagePolicy.resolve(ASRConfig(
             kind: .openRouter, model: model, language: hints.language ?? ""
@@ -41,7 +43,7 @@ public struct OpenRouterTranscriber: Transcriber {
         request.httpMethod = "POST"
         // OpenRouter documents an approximately 60-second upstream limit.
         // Leave time for upload and response delivery before the local deadline.
-        request.timeoutInterval = timeout
+        request.timeoutInterval = CloudSpeechTime.limit(atLeast: timeout, sampleCount: recorded ?? samples.count)
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -57,9 +59,9 @@ public struct OpenRouterTranscriber: Transcriber {
             let words: WordConfidence.Lenient<Word>?
             let usage: CloudOutputCap.Usage?
         }
-        let result = try await CloudOutputCap.transcribe(samples, model: model) { samples in
-            let prepared = try preparedRequest(samples: samples, hints: hints)
-            let reply = try await http.decode(Reply.self, from: prepared.request)
+        let result = try await CloudOutputCap.transcribe(samples, model: model) { [recorded = samples.count] samples in
+            let prepared = try preparedRequest(samples: samples, hints: hints, recorded: recorded)
+            let reply = try await http.upload(Reply.self, prepared.request)
             // Words come back only when the upstream model reports them (AD-190).
             let cues = WordConfidence.marked(WordConfidence.spokenWords((reply.words?.items ?? []).compactMap { word in
                 guard let text = word.word, let start = word.start, let end = word.end else { return nil }

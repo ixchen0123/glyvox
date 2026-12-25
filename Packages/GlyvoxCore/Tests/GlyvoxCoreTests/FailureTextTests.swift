@@ -37,6 +37,8 @@ final class FailureTextTests: XCTestCase {
         XCTAssertEqual(FailureText.reason(NSError(domain: "com.example.engine", code: 7)), "Something went wrong. Try again. (com.example.engine 7)")
         // Glyvox's own sentences, and those of the file system, already explain themselves.
         XCTAssertEqual(FailureText.reason(TranscriberError.timedOut), TranscriberError.timedOut.localizedDescription)
+        XCTAssertEqual(FailureText.speech(TranscriberError.timedOutAfterUpload, isLocal: false),
+                       "Transcription took too long. The provider may already have charged for it, and trying again uploads the audio again.")
         let full = CocoaError(.fileWriteOutOfSpace)
         XCTAssertEqual(FailureText.reason(full), full.localizedDescription)
     }

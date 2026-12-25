@@ -37,7 +37,7 @@ public struct OpenAICompatibleTranscriber: Transcriber {
 
         var request = URLRequest(url: baseURL.appendingPathComponent("audio/transcriptions"))
         request.httpMethod = "POST"
-        request.timeoutInterval = timeout
+        request.timeoutInterval = CloudSpeechTime.limit(atLeast: timeout, sampleCount: samples.count)
         request.setValue(form.contentType, forHTTPHeaderField: "Content-Type")
         if let apiKey, !apiKey.isEmpty {
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
@@ -61,7 +61,10 @@ public struct OpenAICompatibleTranscriber: Transcriber {
             let language: String?
             let segments: [WhisperSegment]?
         }
-        let reply = try await http.decode(Reply.self, from: makeRequest(samples: samples, hints: hints))
+        let request = try makeRequest(samples: samples, hints: hints)
+        // A server on this Mac charges nothing.
+        let isLocal = ProviderLocation.isLoopback(baseURL.absoluteString)
+        let reply = try await isLocal ? http.decode(Reply.self, from: request) : http.upload(Reply.self, request)
         let ms = Int(Date().timeIntervalSince(started) * 1000)
         let text = reply.segments.map { WhisperSegment.speech($0, prompt: hints.promptText) } ?? reply.text
         // verbose_json names the language ("chinese"); only a code is a usable hint.

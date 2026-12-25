@@ -95,7 +95,12 @@ enum CloudOutputCap {
             }
             var parts: [Int: Part] = [:]
             // The first error leaves the group, which cancels the other parts.
-            for try await (index, part) in group { parts[index] = part }
+            do {
+                for try await (index, part) in group { parts[index] = part }
+            } catch {
+                // The provider answered for the other parts, so they were uploaded.
+                throw parts.values.contains { !$0.text.isEmpty } ? TranscriberError.afterUpload(error) : error
+            }
             return parts
         }
         try Task.checkCancellation()
@@ -126,7 +131,12 @@ enum CloudOutputCap {
         // Without a token count there is nothing to judge; the part length alone protects it.
         guard let tokens = part.usage?.outputTokens, tokens >= incompleteTokens else { return part }
         guard seconds(samples) >= shortestDivisibleSeconds else { throw IncompleteTranscript() }
-        return try await joined(divide(samples, into: 2), model: model, send: send)
+        do {
+            return try await joined(divide(samples, into: 2), model: model, send: send)
+        } catch {
+            // The provider already answered for this audio once.
+            throw TranscriberError.afterUpload(error)
+        }
     }
 
     /// Even parts rather than full windows and a remainder: a few seconds left

@@ -25,7 +25,7 @@ public struct CartesiaTranscriber: Transcriber {
         guard let language else { throw SpeechLanguageError.automaticUnavailable(model: selectedModelName) }
         let form = MultipartForm()
         var request = URLRequest(url: URL(string: "https://api.cartesia.ai/stt")!)
-        request.httpMethod = "POST"; request.timeoutInterval = timeout
+        request.httpMethod = "POST"; request.timeoutInterval = CloudSpeechTime.limit(atLeast: timeout, sampleCount: samples.count)
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         request.setValue(Self.apiVersion, forHTTPHeaderField: "Cartesia-Version")
         request.setValue(form.contentType, forHTTPHeaderField: "Content-Type")
@@ -36,7 +36,7 @@ public struct CartesiaTranscriber: Transcriber {
     public func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         let started = Date()
         struct Reply: Decodable { let type: String; let text: String; let language: String? }
-        let reply = try await http.decode(Reply.self, from: makeRequest(samples: samples, hints: hints))
+        let reply = try await http.upload(Reply.self, makeRequest(samples: samples, hints: hints))
         guard reply.type == "transcript" else { throw TranscriberError.invalidResponse }
         return Transcript(text: reply.text.trimmingCharacters(in: .whitespacesAndNewlines), language: reply.language ?? hints.isoLanguage,
                           engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
