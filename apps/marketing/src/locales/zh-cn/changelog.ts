@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-38-5": {
+    title: "在“邮件”和 Google 文档中，更少误报“听写内容已复制”",
+    changes: [
+      {
+        title: "在“邮件”中写信时，会确认文字已经送达",
+        description:
+          "以前在“邮件”的正文中听写，Glyvox 看不到自己粘贴的文字，所以即使文字已经在信里，仍可能显示“听写内容已复制”。现在会比较粘贴前后的正文。如果文字已经加进去，就不会显示消息，剪贴板也会恢复成你原来复制的内容。为了确认而读取的正文只留在你的 Mac 上，不会保存。如果找不到文字、“邮件”响应太慢，或正文连同引用的来信超过 5 万个字符，仍会显示“听写内容已复制”。",
+      },
+      {
+        title: "在 Google 文档和表格中，更少显示“听写内容已复制”",
+        description:
+          "Google 文档和表格不会让 Glyvox 看到粘贴的文字，所以即使文字已经出现，仍可能显示“听写内容已复制”。现在，如果认出你正在文档中输入，或选中了单元格但没有在编辑，就不会显示消息，“历史记录”会标为“已粘贴，未确认”，剪贴板也会恢复成你原来复制的内容，和 Warp 一样。在 Google 文档和表格中，“按 Shift 发送”不会按下 Return，因为那会换行或离开单元格。如果什么都没有粘贴上，例如文档只能查看，Glyvox 无法得知。没有看到文字时，可以从“历史记录”复制。",
+      },
+    ],
+  },
   "0-38-4": {
     title: "在终端中，更少误报“听写内容已复制”",
     changes: [

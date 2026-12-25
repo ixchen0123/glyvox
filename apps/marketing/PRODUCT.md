@@ -127,7 +127,10 @@ price, plan, trial or license key.
   JetBrains terminals may still show "Dictation copied". Warp, Zed, Ghostty, kitty,
   Alacritty and WezTerm draw their own text: from 0.11.0 History marks the
   paste "Pasted, unconfirmed" without an error (0.10.2 reported it as
-  unconfirmed and kept the text on the clipboard). Claude Code / Codex
+  unconfirmed and kept the text on the clipboard). From 0.38.5 Google Docs, and a
+  selected cell in Google Sheets, are marked the same way, and the body of an email
+  in Mail is read back up to 50,000 characters. Never name Google Slides, and never
+  present either as tested without a recorded paste. Claude Code / Codex
   refinement runs the signed-in CLI without tools in a temporary folder and
   sends the prompt to Anthropic or OpenAI; destination-specific prompt rules
   need Read app context, which is off by default.

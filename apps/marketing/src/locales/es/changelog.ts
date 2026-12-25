@@ -3,6 +3,23 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-38-5": {
+    title:
+      "Menos avisos erróneos de «Dictado copiado» en Mail y Documentos de Google",
+    changes: [
+      {
+        title: "Glyvox comprueba que tus palabras llegaron en Mail",
+        description:
+          "En el cuerpo de un correo que escribes en Mail, Glyvox no podía ver el texto que pegaba, así que podía mostrar «Dictado copiado» aunque tus palabras ya estuvieran ahí. Ahora compara el correo justo antes y después de pegar. Si tus palabras se han añadido, Glyvox no muestra ningún mensaje y lo que habías copiado antes vuelve al portapapeles. Lo que lee para comprobarlo no sale de tu Mac ni se guarda. «Dictado copiado» sigue apareciendo si Glyvox no encuentra tus palabras, si Mail tarda en responder o si el correo supera los 50.000 caracteres, incluido el texto al que respondes.",
+      },
+      {
+        title:
+          "Menos avisos de «Dictado copiado» en Documentos y Hojas de cálculo de Google",
+        description:
+          "Documentos y Hojas de cálculo de Google no dejan que Glyvox vea el texto que pega, así que podía mostrar «Dictado copiado» aunque tus palabras ya estuvieran ahí. Ahora, cuando reconoce que escribes en un documento, o que hay una celda seleccionada sin editar, Glyvox no muestra ningún mensaje y el Historial indica «Pegado, sin confirmar». Lo que habías copiado antes vuelve al portapapeles, igual que con Warp. «Shift para enviar» no pulsa Return en Documentos ni en Hojas de cálculo, porque añadiría una línea o saldría de la celda. Glyvox no puede saber si no se pegó nada, por ejemplo en un documento que solo puedes ver. Si tus palabras no están, cópialas desde el Historial.",
+      },
+    ],
+  },
   "0-38-4": {
     title: "Menos avisos erróneos de «Dictado copiado» en las terminales",
     changes: [

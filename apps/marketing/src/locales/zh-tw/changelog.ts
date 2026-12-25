@@ -5,6 +5,21 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-38-5": {
+    title: "在「郵件」和 Google 文件裡，更少誤報「聽寫內容已拷貝」",
+    changes: [
+      {
+        title: "在「郵件」寫信時，會確認文字已經送達",
+        description:
+          "以前在「郵件」的內文聽寫，Glyvox 看不到自己貼上的文字，所以就算文字已經在信裡，仍可能顯示「聽寫內容已拷貝」。現在會比對貼上前後的內文。如果文字已經加進去，就不會顯示訊息，剪貼簿也會換回你原本拷貝的內容。為了確認而讀取的內文只留在你的 Mac 上，不會儲存。如果找不到文字、「郵件」回應太慢，或內文連同引用的來信超過 5 萬個字元，仍會顯示「聽寫內容已拷貝」。",
+      },
+      {
+        title: "在 Google 文件和試算表裡，更少顯示「聽寫內容已拷貝」",
+        description:
+          "Google 文件和試算表不會讓 Glyvox 看到貼上的文字，所以就算文字已經出現，仍可能顯示「聽寫內容已拷貝」。現在，如果認出你正在文件裡打字，或選了儲存格但沒有在編輯，就不會顯示訊息，「記錄」會標為「已貼上，未確認」，剪貼簿也會換回你原本拷貝的內容，和 Warp 一樣。在 Google 文件和試算表裡，「按 Shift 送出」不會按下 Return，因為那會換行或離開儲存格。如果什麼都沒有貼上，例如文件只能檢視，Glyvox 無法得知。沒有看到文字時，可以從「記錄」拷貝。",
+      },
+    ],
+  },
   "0-38-4": {
     title: "在終端機裡，更少誤報「聽寫內容已拷貝」",
     changes: [

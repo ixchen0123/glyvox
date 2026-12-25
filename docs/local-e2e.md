@@ -52,8 +52,10 @@ and `testUndeliveredPasteNamesItsCause` checks the `InsertionFailure` code of
 each undelivered outcome. A paste into a validated editor that draws
 its own text (Warp, Zed and the other allowlisted terminals) is sent unverified:
 no error, the HUD finishes, History records the separate status and the user's
-clipboard returns unless something newer replaced it. Other caretless apps
-(Finder, an Electron app without a caret) keep the recovery outcome; retries of
+clipboard returns unless something newer replaced it. The hidden input of Google
+Docs and Sheets gets the same outcome, and a caretless web area, such as the body
+of a message in Mail, is confirmed once its text gained the words. Other caretless
+apps (Finder, an Electron app without a caret) keep the recovery outcome; retries of
 caretless recordings copy only; Try It delivers through its practice channel.
 Missing, skipped and failed cases stop validation. The JSON evidence is
 saved as `insertion-regressions.json`; release preparation runs the same gate for

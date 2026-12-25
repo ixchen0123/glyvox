@@ -47,6 +47,30 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-38-5",
+    version: "0.38.5",
+    date: "2026-12-25",
+    title: "Fewer false “Dictation copied” messages in Mail and Google Docs",
+    changes: [
+      {
+        title: "Glyvox checks that your words arrived in Mail",
+        description:
+          "In the body of an email you write in Mail, Glyvox couldn’t see the text it pasted, so it could say “Dictation copied” even when your words were already there. It now compares the email just before and after pasting. If your words were added, Glyvox shows no message, and what you had copied before returns to the clipboard. What it reads for this check stays on your Mac and isn’t saved. You still see “Dictation copied” when Glyvox can’t find your words, when Mail is slow to answer, or when the email is longer than 50,000 characters, including any text you’re replying to.",
+        kind: "fixed",
+      },
+      {
+        title: "Fewer “Dictation copied” messages in Google Docs and Sheets",
+        description:
+          "Google Docs and Sheets don’t let Glyvox see the text it pastes, so it could say “Dictation copied” even when your words were already there. When Glyvox recognizes that you’re writing in a document, or that a cell is selected but not being edited, it now shows no message, and History says “Pasted, unconfirmed”. What you had copied before returns to the clipboard, as it does with Warp. Shift to send doesn’t press Return in Google Docs or Sheets, because that would add a line or leave the cell. Glyvox can’t tell when nothing was pasted, for example in a document you can only view. If your words aren’t there, copy them from History.",
+        kind: "improved",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-38-4",
     version: "0.38.4",
     date: "2026-12-25",
