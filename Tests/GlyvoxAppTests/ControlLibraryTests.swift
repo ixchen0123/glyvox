@@ -400,7 +400,9 @@ final class ControlLibraryTests: XCTestCase {
         let preview = try await run("history delete", ["id": [plain, heard], "dry-run": true, "audio-only": true]).data["removed"]?.arrayValue
         XCTAssertEqual(preview?.count, 1, "Only the dictation with audio")
         XCTAssertEqual(preview?.first?.objectValue?["kept"], ["text": true])
-        _ = try await run("history delete", ["id": [heard], "audio-only": true, "yes": true])
+        let some = try await run("history delete", ["id": [plain, heard], "audio-only": true, "yes": true])
+        XCTAssertEqual(some.data["removed"]?.arrayValue?.count, 1)
+        XCTAssertEqual(some.data["notice"], .string("No recording to delete for: \(plain.stringValue ?? "")."))
         XCTAssertEqual(try history.dictation(id: 2)?.finalText, "three")
         XCTAssertEqual(try history.recordings().entries.count, 0)
         _ = try await run("history delete", ["id": [plain, heard], "yes": true])
@@ -484,6 +486,25 @@ final class ControlLibraryTests: XCTestCase {
         let original = text(try await run("transcripts export", ["transcript": "Weekly", "original": true]))
         XCTAssertEqual(original["Weekly.txt"]?.contains("Hello"), true)
 
+        // SRT cannot say that speech is missing, so the answer does (AD-394).
+        var damaged = try XCTUnwrap(try history.document(id: document.id))
+        damaged.gaps = [.init(start: 1, end: 11)]
+        damaged = try history.updateDocument(damaged)
+        let subtitles = try await run("transcripts export", ["transcript": "Weekly", "format": ["srt"]])
+        XCTAssertEqual(subtitles.data["notice"], "The SRT file has no mark where speech could not be transcribed: 0:01–0:11.")
+        XCTAssertEqual(subtitles.artifacts.count, 1)
+        let marked = try await run("transcripts export", ["transcript": "Weekly", "format": ["vtt"]])
+        XCTAssertNil(marked.data["notice"], "VTT has a comment")
+
+        // Continuing a transcription writes its passages again, so a change would be lost.
+        damaged.gaps = nil
+        damaged.stage = .paused
+        damaged = try history.updateDocument(damaged)
+        let unfinished = await error("transcripts edit", ["transcript": .string(document.id), "passage": try XCTUnwrap(passage["id"]), "text": "Hey"])
+        XCTAssertEqual(unfinished?.code, .unsupported)
+        damaged.stage = .completed
+        XCTAssertEqual(try history.updateDocument(damaged).turns.first?.text, "Hi")
+
         let title = try await run("transcripts rename", ["transcript": "Weekly", "title": "Monday"]).data["transcript"]?.objectValue?["title"]
         XCTAssertEqual(title, "Monday")
         XCTAssertEqual(try history.transcript(id: asset.id)?.asset?.title, "Monday")
@@ -511,6 +532,9 @@ final class ControlLibraryTests: XCTestCase {
         _ = try await run("transcripts delete", ["transcript": [.string(asset.id)], "audio-only": true, "yes": true])
         let remaining = try XCTUnwrap(try history.transcripts().entries.first)
         XCTAssertFalse(remaining.audioAvailable)
+        let nothing = try await run("transcripts delete", ["transcript": [.string(remaining.recordID)], "audio-only": true, "yes": true])
+        XCTAssertEqual(nothing.data["removed"], [])
+        XCTAssertEqual(nothing.data["notice"], .string("No recording to delete for: \(remaining.recordID)."))
         _ = try await run("transcripts delete", ["transcript": [.string(remaining.recordID)], "yes": true])
         XCTAssertEqual(try history.transcripts().total, 0)
     }

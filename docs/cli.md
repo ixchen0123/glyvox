@@ -250,7 +250,12 @@ transcript has unsaved changes: the app now keeps those changes when its editor 
   `busy`, preview included, while the job is unfinished.
 - `transcripts delete` and `history delete` look for every ID first and delete nothing
   when one is missing (`details.missing`). They stop at the first failure and report
-  `removed`, `failed` and `remaining`.
+  `removed`, `failed` and `remaining`. With `--audio-only`, `notice` names the ones that
+  have no recording to delete.
+- `transcripts export` says in `notice` which parts of the audio an SRT file leaves out
+  because they could not be transcribed. The format has no place for a mark; TXT and VTT have one.
+- `transcripts edit` answers `unsupported` for a timed transcription that is not finished,
+  since continuing it writes every passage again.
 - `jobs cancel` keeps the last checkpoint and `jobs resume` continues from it, so
   there is no separate pause. With `--keep none` a cancelled file leaves no partial text,
   and resuming starts it from the beginning. A `notice` says when the job was still

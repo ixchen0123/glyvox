@@ -315,14 +315,16 @@ final class AppContainer {
         }
         let media = MediaJobRunner(history: history, directory: dataDirectory, factory: factory,
                                    credentialReader: credentialReader, remoteCleanup: mediaRemoteCleanup,
-                                   chineseScript: { [settings] in settings.asr.chineseScript })
+                                   chineseScript: { [settings] in settings.asr.chineseScript },
+                                   dictionary: { [dictionary] in dictionary.entries })
         media.onBusyChanged = { [weak self] busy in
             self?.pipeline.isProcessingMedia = busy
             self?.refreshModelBusyState()
         }
         media.onChange = { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
         let runner = MediaJobRunner(history: history, directory: dataDirectory, factory: factory,
-                                    credentialReader: credentialReader, remoteCleanup: mediaRemoteCleanup)
+                                    credentialReader: credentialReader, remoteCleanup: mediaRemoteCleanup,
+                                    dictionary: { [dictionary] in dictionary.entries })
         let queue = TranscriptionQueue(history: history, directory: dataDirectory, runner: runner,
             resolve: { try await pipeline.mediaRequest(for: $0) }, allowed: { pipeline.allowsQueuedMedia })
         queue.onChange = { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }

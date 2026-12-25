@@ -99,6 +99,7 @@ final class TranscribeController {
     /// Tests pass a recorder that plays samples, a disk that fails and an online service that answers
     /// when told to; nothing opens a microphone or a connection then.
     init(history: HistoryStore?, factory: EngineFactory, directory: URL, speech: ASRConfig,
+         dictionary: @escaping @MainActor () -> [DictionaryEntry] = { [] },
          defaults: UserDefaults = .standard, runner: MediaJobRunner? = nil, recorder: any AudioRecording = TranscribeController.microphone(),
          requestMicrophone: @escaping () async -> Bool = { await AudioRecorder.requestMicrophoneAccess() },
          makeRecording: @escaping RecordingFactory = { try MicrophoneRecording(directory: $0, onFailure: $1) },
@@ -114,7 +115,7 @@ final class TranscribeController {
         MediaJobRunner.removeLeftovers(in: directory)
         try? FileManager.default.removeItem(at: Self.imports)
         draftsDirectory = directory.appendingPathComponent("MeetingDrafts", isDirectory: true)
-        self.runner = runner ?? history.map { MediaJobRunner(history: $0, directory: directory, factory: factory) }
+        self.runner = runner ?? history.map { MediaJobRunner(history: $0, directory: directory, factory: factory, dictionary: dictionary) }
         if let data = defaults.data(forKey: Self.configurationKey),
            let saved = try? JSONDecoder().decode(MediaConfiguration.self, from: data) {
             configuration = saved

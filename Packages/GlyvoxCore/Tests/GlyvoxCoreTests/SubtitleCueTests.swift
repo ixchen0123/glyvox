@@ -134,6 +134,14 @@ final class SubtitleCueTests: XCTestCase {
         timed.turns[0].editedText = "這個新的大項目的數據。头发很长。"
         cues = check(timed)
         XCTAssertEqual(cues.last, .init(start: 2600, end: 3700, speaker: nil, text: "头发很长。"))
+        // Two replaced names leave the sentences between them alone, also in another script (AD-394).
+        let pieces = ["请格利福斯", "看这个项目的数据。", "头发很长也很好看。", "再告诉陈小明。"]
+        var named = document(zip(pieces, [0.0, 2.5, 5, 7.5]).map { .init(start: $1, end: $1 + 1.5, text: $0) })
+        named.turns[0].editedText = "請Glyvox看這個項目的數據。頭髮很長也很好看。再告訴Anna。"
+        cues = check(named)
+        XCTAssertEqual(cues.first { $0.text.hasPrefix("頭髮") }?.start, 5000)
+        XCTAssertEqual(cues.first { $0.text.hasPrefix("頭髮") }?.end, 6500)
+        XCTAssertEqual(cues.last?.start, 7500)
         // Replaced, shortened and emptied text stays inside the turn.
         for edited in ["Completely different words, in another language. And a second sentence.", "好", "  \n "] {
             timed.turns[0].editedText = edited

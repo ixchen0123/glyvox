@@ -222,7 +222,16 @@ Mandarin, Cantonese and Auto are converted, other speech languages are not. Text
 with kana is never converted, and under Auto a recording that is mostly Japanese
 keeps its kanji-only turns too. Resume uses the script saved in the document, so
 one transcript never mixes two settings. Documents without a saved script,
-including unfinished ones from earlier versions, are left as they are.
+including unfinished ones from earlier versions, keep the script they were recognized in.
+
+Vocabulary comes last, as in dictation (AD-394): `rebuildTurns(vocabulary:)` applies
+`DictionaryPostProcessor` to each whole turn after the script, for local models and
+Soniox alike, and stores the result as the edited text. Words, times and Original stay as
+recognized. Vocabulary is read when a run starts and is not saved in the document, so
+Resume uses the entries of that moment for the whole transcript. A finished transcript never
+changes with Vocabulary; transcribe the recording again for new entries. Because a
+running transcription writes every turn again, only finished ones can be edited, in the
+app and with `transcripts edit`. Vocabulary is not sent to the speech model here.
 
 Core ML (FluidAudio) windows shorter than 0.3 seconds get trailing silence.
 
@@ -398,7 +407,7 @@ Where cue times come from:
 | Whisper and Soniox | The engine's own word times. A cut inside one returned word is estimated |
 | Segment timing with pauses | **Estimated.** The text is spread over the speech between the pauses by its length, and punctuation and word boundaries are matched to the pauses |
 | Segment timing in documents saved before 0.33.0 | **Estimated** from text length alone across the whole segment; later cuts can be off by a second or more |
-| Edited or converted text | Unchanged beginnings and endings and one-for-one script conversion keep the times above; replaced text is **estimated** in proportion |
+| Edited or converted text | Unchanged beginnings, endings and longer passages (about ten Latin or four wide characters) and one-for-one script conversion keep the times above; each replaced part is **estimated** in proportion |
 
 Estimated times are never stored or labelled as word times: `originalWords` keeps
 the `segment` mark.

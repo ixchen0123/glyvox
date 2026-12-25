@@ -43,9 +43,11 @@ enum TranscriptHandlers {
     private static func export(_ context: ControlContext) async throws -> ControlResult {
         let found = try await find(context)
         let document = try transcribed(found)
-        let artifacts = try TranscriptOutput.artifacts(document, name: TranscriptOutput.fileName(found.entry.title),
-                                                       options: TranscriptOutput.Options(context.arguments))
-        return ControlResult(artifacts: artifacts)
+        let options = TranscriptOutput.Options(context.arguments)
+        let artifacts = try TranscriptOutput.artifacts(document, name: TranscriptOutput.fileName(found.entry.title), options: options)
+        guard let notice = TranscriptOutput.unmarkedGaps(document, options: options) else { return ControlResult(artifacts: artifacts) }
+        context.notice(notice)
+        return ControlResult(["notice": .string(notice)], artifacts: artifacts)
     }
 
     private static func audio(_ context: ControlContext) async throws -> ControlResult {
@@ -218,7 +220,13 @@ enum TranscriptHandlers {
     }
 
     private static func edit(_ context: ControlContext) async throws -> ControlResult {
-        var document = try transcribed(try await find(context))
+        let found = try await find(context)
+        var document = try transcribed(found)
+        // Continuing a timed transcription writes every passage again.
+        guard document.stage == .completed || !TranscriptOutput.isTimed(document) || !found.entry.audioAvailable else {
+            throw ControlError(.unsupported, "The transcription is not finished, and continuing it would undo the change. Finish it first.",
+                               next: "glyvox transcripts show \(document.id)")
+        }
         let passage = try context.arguments.required("passage")
         guard let index = document.turns.firstIndex(where: { String($0.id) == passage }) else {
             throw ControlError.notFound("passage", passage, next: "glyvox transcripts show \(document.id) --json")
@@ -258,7 +266,10 @@ enum TranscriptHandlers {
         var deletion = DeletionProgress(context, options: audioOnly ? "--audio-only" : version.map { "--version \($0)" } ?? "")
         for (index, entry) in entries.enumerated() {
             let asset = version == nil ? entry.asset : nil
-            if audioOnly, asset == nil { continue }
+            if audioOnly, asset == nil {
+                deletion.hasNoAudio(entry.recordID)
+                continue
+            }
             let documents = audioOnly ? [] : entry.documents.filter { version == nil || $0.id == version }
             // One this app cannot read goes only when it is named or nothing else is left.
             let isLast = entry.asset == nil && entry.documents.isEmpty
