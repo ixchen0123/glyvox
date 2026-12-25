@@ -9,15 +9,17 @@ enum CallRecordingNotice {
         if #available(macOS 26, *) { return true }
         return false
     }
-    static var limit: String { String(localized: "The other person may not be recorded in FaceTime and Phone calls.") }
+    /// The only copy of each sentence: people read the translation, commands the English key.
+    private static let missing: LocalizedStringResource = "The other person may not be recorded in FaceTime and Phone calls."
+    private static let instead: LocalizedStringResource = "To get both sides, use Call Recording in the call (not available in every region)."
+
+    static var limit: String { String(localized: missing) }
     static func text(hasCallRecording: Bool = CallRecordingNotice.hasCallRecording) -> String {
-        guard hasCallRecording else { return limit }
-        return FailureText.sentences(limit, String(localized: "To get both sides, use Call Recording in the call (not available in every region)."))
+        FailureText.sentences([limit] + (hasCallRecording ? [String(localized: instead)] : []))
     }
     /// For commands, whose words are English in every interface language.
     static func command(hasCallRecording: Bool = CallRecordingNotice.hasCallRecording) -> String {
-        "The other person may not be recorded in FaceTime and Phone calls."
-            + (hasCallRecording ? " To get both sides, use Call Recording in the call (not available in every region)." : "")
+        FailureText.sentences([missing.key] + (hasCallRecording ? [instead.key] : []))
     }
 
     /// All Apps matters only while one of the two runs. An app chosen by itself matters when it is one of them.
