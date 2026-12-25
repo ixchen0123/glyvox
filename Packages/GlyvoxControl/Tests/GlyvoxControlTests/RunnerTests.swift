@@ -268,8 +268,45 @@ final class RunnerTests: XCTestCase {
         for words in ["do not run it again", "no permission to write to “out”", "jobs export with --output-dir"] {
             XCTAssertTrue(message.contains(words), message)
         }
+        XCTAssertFalse(message.contains("also add --overwrite"), "nothing was written")
         XCTAssertEqual(error?["details"]?["unwritten"]?.arrayValue?.compactMap { $0["code"] }, ["internal", "internal"])
         XCTAssertEqual(error?["details"]?["next"], "glyvox jobs export j-1 --format txt,srt")
+    }
+
+    /// Without --overwrite the files written before the disk was full stop the next try, but a file of
+    /// the person's own must never be replaced on that advice.
+    func testOverwriteIsSuggestedOnlyForFilesThisCommandWrote() throws {
+        try Data("a".utf8).write(to: folder.appendingPathComponent("a.mp3"))
+        let out = folder.appendingPathComponent("out"), closed = out.appendingPathComponent("closed")
+        let answer: @Sendable (ControlRequest) -> ControlReply = { _ in
+            .result(ControlResult(["job": ["id": "j-1"]], artifacts: [ControlArtifact(name: "a.txt", text: "text"),
+                                                                       ControlArtifact(name: "closed/a.srt", text: "times")]))
+        }
+        /// What is said when `closed` takes no files, with or without a file of the person's in it.
+        func said(_ options: [String] = [], mode: mode_t = 0o500, own: Bool = false) throws -> String {
+            chmod(closed.path, 0o700)
+            try? FileManager.default.removeItem(at: out)
+            try FileManager.default.createDirectory(at: closed, withIntermediateDirectories: true)
+            if own { try Data("mine".utf8).write(to: closed.appendingPathComponent("a.srt")) }
+            chmod(closed.path, mode)
+            let (code, recorder) = run(["transcribe", "a.mp3", "--format", "txt,srt", "--output-dir", "out", "--json"] + options, reply: answer)
+            chmod(closed.path, 0o700)
+            XCTAssertNotEqual(code, .success)
+            let error = recorder.json?["error"]
+            XCTAssertEqual(error?["details"]?["written"]?.arrayValue?.count, 1)
+            XCTAssertEqual(error?["details"]?["unwritten"]?.arrayValue?.count, 1)
+            if own { XCTAssertEqual(try String(contentsOf: closed.appendingPathComponent("a.srt"), encoding: .utf8), "mine") }
+            return error?["message"]?.stringValue ?? ""
+        }
+        defer { chmod(closed.path, 0o700) }
+        let advice = "also add --overwrite: it replaces the files that this command has just written"
+        let plain = try said()
+        XCTAssertTrue(plain.contains("jobs export with --output-dir") && plain.contains(advice), plain)
+        // The person's file is there, and in the last case cannot even be seen.
+        for message in [try said(["--overwrite"], own: true), try said(mode: 0o600, own: true)] {
+            XCTAssertTrue(message.contains("jobs export with --output-dir"), message)
+            XCTAssertFalse(message.contains(advice), message)
+        }
     }
 
     /// Every result gone is not an empty success: the list says that no file came.

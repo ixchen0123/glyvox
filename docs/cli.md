@@ -148,7 +148,9 @@ file takes a new name first and is then replaced (AD-408).
   `--overwrite` when a file that was already there is in the way. The message says when the
   disk is full, read-only or no longer connected, or when permission is missing, and what
   helps; the code stays `internal`. `next` then leaves out `--output-dir`, so it prints the
-  results instead of failing in the same folder again.
+  results instead of failing in the same folder again. The message then also names
+  `--overwrite` if some files were written and nothing else has the name of a result, since
+  those files would stop the next try in that folder.
 - A sandboxed shell, such as Codex's default one, may not connect to the app's
   socket or start the app. The command then returns `app_unavailable` at once and
   says to run it outside the sandbox; it never starts a second copy.

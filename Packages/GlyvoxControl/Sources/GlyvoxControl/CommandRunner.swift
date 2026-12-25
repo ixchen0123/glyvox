@@ -370,7 +370,12 @@ public final class CommandRunner: Sendable {
             failure.message = "The transcription is finished, so do not run it again. " + (isInTheWay
                 ? "A file or folder with the name of a result already exists. Write the results to another folder, or add --overwrite if that file may be replaced."
                 : failure.message)
-            if isLasting { failure.message += " Then run jobs export with --output-dir. Without it, the results are only printed." }
+            if isLasting {
+                failure.message += " Then run jobs export with --output-dir. Without it, the results are only printed."
+                if Self.onlyOwnFilesAreInTheWay(written: written, unwritten: failures.map(\.file)) {
+                    failure.message += " To use the same folder again, also add --overwrite: it replaces the files that this command has just written."
+                }
+            }
             failure.details["job"] = ["id": .string(job)]
             // The files written just now may be replaced; one from before is the caller's to judge.
             // A folder that takes no files is left out, since writing there would only fail again.
@@ -378,6 +383,14 @@ public final class CommandRunner: Sendable {
                                                          overwrite: command.flag("overwrite") || !isInTheWay && !written.isEmpty))
         }
         throw failure
+    }
+
+    /// Whether writing everything to the same folder again would replace just what this command wrote.
+    /// A place that cannot be looked at, such as a disk that is gone, may hold somebody's file.
+    private static func onlyOwnFilesAreInTheWay(written: [URL], unwritten: [URL]) -> Bool {
+        var info = stat()
+        return !written.isEmpty && written.allSatisfy { lstat($0.path, &info) == 0 }
+            && unwritten.allSatisfy { lstat($0.path, &info) != 0 && errno == ENOENT }
     }
 
     private func inline(_ artifacts: [ControlArtifact]) -> String {

@@ -82,7 +82,9 @@ Keep output small: `--limit`, `--offset` and `--since` on lists, `--output-dir` 
   them again without another transcription. If a file of the user's has the same name,
   choose another folder; add `--overwrite` only if they agree. When the folder takes no files
   (full, read-only or disconnected disk, no permission), `details.next` prints the results
-  instead. To get files, solve what the message names, then add `--output-dir`.
+  instead. To get files, solve what the message names, then add `--output-dir`. If the message
+  also names `--overwrite`, some files were written already and the same folder needs it; it
+  replaces only those. If it does not, never add it without asking.
 
 ## Files without a result
 
