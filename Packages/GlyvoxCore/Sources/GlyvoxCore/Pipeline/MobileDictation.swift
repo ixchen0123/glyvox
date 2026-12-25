@@ -607,7 +607,7 @@ public final class MobileDictation {
                 result.promptVersion = refined.promptVersion
             }
         } catch {
-            result.refinementError = FailureText.reason(error)
+            result.refinementError = OwnServerConnection.explanation(error, for: llm) ?? FailureText.reason(error)
         }
         result.llmMs = Int((ProcessInfo.processInfo.systemUptime - started) * 1000)
     }

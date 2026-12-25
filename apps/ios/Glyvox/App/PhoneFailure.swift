@@ -125,8 +125,11 @@ enum PhoneFailure {
     }
 
     /// Shown beside the key and model fields, so it names those and not their page.
-    static func modelList(_ error: any Error) -> String {
+    static func modelList(_ error: any Error, from config: LLMConfig) -> String {
         guard case RefinerError.http(let status, _) = error else {
+            if let why = OwnServerConnection.explanation(error, for: config) {
+                return FailureText.sentences(String(localized: "The models could not be loaded. You can type a model name instead."), why)
+            }
             return FailureText.because(String(localized: "The models could not be loaded. You can type a model name instead."), error)
         }
         return [401, 403].contains(status)

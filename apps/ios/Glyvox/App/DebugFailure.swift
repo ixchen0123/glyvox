@@ -10,7 +10,8 @@ import SwiftUI
 /// sample transcript (`-GlyvoxSampleData`), and `key-save` and `key-unreadable` show a key field over a
 /// made-up Keychain; with `-GlyvoxConfirm`, `key-save` asks before removing.
 /// AD-352: `no-speech` empties the sample transcript, and `own-server` and `own-server-here` choose a
-/// server of one's own without an address and with this iPhone's. `-GlyvoxScroll <0…1>`
+/// server of one's own without an address and with this iPhone's, and `own-server-denied` one that iOS
+/// does not let Glyvox reach (AD-367). `-GlyvoxScroll <0…1>`
 /// opens pages that far down, for the parts below the first screenful.
 /// `history-closed-kept` adds a recording that waits for a retry, and `files-unreadable` opens profiles
 /// and vocabulary where neither can be read. `model-installed` lists Parakeet as downloaded and in use, or,
@@ -32,6 +33,7 @@ enum DebugFailure: String {
     case noSpeech = "no-speech"
     case ownServer = "own-server"
     case ownServerHere = "own-server-here"
+    case ownServerDenied = "own-server-denied"
 
     static let current = value(of: "-GlyvoxFailure").flatMap(DebugFailure.init)
 
@@ -47,6 +49,13 @@ enum DebugFailure: String {
     static let diskFull = CocoaError(.fileWriteOutOfSpace)
     static let missingFile = CocoaError(.fileReadNoSuchFile)
     static let rejectedKey = RefinerError.http(status: 401, body: #"{"error":{"message":"Incorrect API key provided"}}"#)
+
+    /// Why Load Models has no list; nothing was asked.
+    static let modelListError: (any Error)? = switch current {
+    case .models: rejectedKey
+    case .ownServerDenied: URLError(.notConnectedToInternet)
+    default: nil
+    }
 
     /// The row of `MobileSpeechCatalogue` that only looks downloaded.
     static let installedModel = current == .modelInstalled ? "coreml:parakeet-v3-int4" : nil
@@ -148,6 +157,9 @@ enum DebugFailure: String {
         case .ownServerHere:
             container.settings.llm.selectOnPhone(.openAICompatible)
             container.settings.llm.baseURL = LLMProviderKind.openAICompatible.defaultBaseURL
+        case .ownServerDenied:
+            container.settings.llm.selectOnPhone(.openAICompatible)
+            container.settings.llm.baseURL = RefinementSettingsView.exampleServer
         case .historyClosedKept:
             container.dictation.showPreviewKept(seconds: 83, reason: FailureText.reason(URLError(.notConnectedToInternet)))
         case .key, .historyClosed, .filesUnreadable, .historyRead, .gaps, .transcriptFailed, .noSpeech: break

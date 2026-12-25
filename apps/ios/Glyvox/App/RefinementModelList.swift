@@ -36,7 +36,7 @@ final class RefinementModelList {
             listed = try await fetch(config)
             if listed.isEmpty { failure = String(localized: "The provider listed no models.") }
         } catch {
-            failure = PhoneFailure.modelList(error)
+            failure = PhoneFailure.modelList(error, from: config)
         }
         guard current == request else { return }
         models = listed

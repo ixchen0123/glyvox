@@ -110,7 +110,7 @@ struct RefinementSettingsView: View {
         .onChange(of: settings.llm.kind) { list.clear() }
         .onChange(of: settings.llm.baseURL) { list.clear() }
         #if DEBUG
-        .onAppear { if DebugFailure.current == .models { list.debugShow(issue: PhoneFailure.modelList(DebugFailure.rejectedKey)) } }
+        .onAppear { if let error = DebugFailure.modelListError { list.debugShow(issue: PhoneFailure.modelList(error, from: settings.llm)) } }
         #endif
     }
 

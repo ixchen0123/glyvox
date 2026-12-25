@@ -38,6 +38,18 @@ final class OwnServerTests: XCTestCase {
         }
     }
 
+    /// AD-367: http is open to the person's own network only, and the question says why in every language.
+    func testOnlyTheLocalNetworkIsOpenToPlainHTTP() throws {
+        let transport = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "NSAppTransportSecurity") as? [String: Bool])
+        XCTAssertEqual(transport, ["NSAllowsLocalNetworking": true])
+        let english = try XCTUnwrap(Bundle.main.infoDictionary?["NSLocalNetworkUsageDescription"] as? String)
+        for language in ["es", "ja", "zh-Hans", "zh-Hant"] {
+            let folder = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"))
+            let said = Bundle(path: folder)?.localizedString(forKey: "NSLocalNetworkUsageDescription", value: "", table: "InfoPlist") ?? ""
+            XCTAssertTrue(said.contains("LM Studio") && said != english, language)
+        }
+    }
+
     func testLanguagesAreFoundByEitherName() {
         let codes = ["", "ja", "es", "de"]
         XCTAssertEqual(SpeechLanguageView.matching(" ", in: codes), codes)

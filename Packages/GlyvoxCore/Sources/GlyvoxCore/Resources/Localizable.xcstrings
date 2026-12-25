@@ -95,6 +95,34 @@
         }
       }
     },
+    "Can’t reach your server. In iPhone Settings → Privacy & Security → Local Network, turn on Glyvox. Then check that the iPhone is on the server’s network." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede acceder a tu servidor. Activa Glyvox en Ajustes del iPhone → Privacidad y seguridad → Red local. Después comprueba que el iPhone está en la red del servidor."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバに接続できません。iPhone の「設定」→「プライバシーとセキュリティ」→「ローカルネットワーク」で Glyvox をオンにしてください。次に、iPhone がサーバと同じネットワークにあることを確認してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接到你的服务器。请在 iPhone 的“设置”→“隐私与安全性”→“本地网络”中打开 Glyvox，再确认 iPhone 和服务器在同一个网络上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法連線到你的伺服器。請在 iPhone 的「設定」→「隱私權與安全性」→「區域網路」中打開 Glyvox，再確認 iPhone 和伺服器在同一個網路上。"
+          }
+        }
+      }
+    },
     "Check the file before you add the text again." : {
       "localizations" : {
         "es" : {
@@ -119,6 +147,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "再次加入文字前，請先查看檔案。"
+          }
+        }
+      }
+    },
+    "iPhone allows http addresses only on your local network. For this server, use an https address." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El iPhone solo permite direcciones http en tu red local. Para este servidor, usa una dirección https."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone で http のアドレスを使えるのは、ローカルネットワーク上だけです。このサーバには https のアドレスを使ってください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone 只允许在本地网络上使用 http 地址。请为这台服务器使用 https 地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone 只允許在區域網路上使用 http 位址。這台伺服器請改用 https 位址。"
           }
         }
       }

@@ -83,6 +83,10 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
+        # Plain http reaches a refinement server on the person's own network and nothing else (AD-367).
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: "Glyvox connects to a refinement server you run on your network, such as LM Studio."
         NSMicrophoneUsageDescription: "Glyvox records your voice to turn it into text."
         NSSpeechRecognitionUsageDescription: "Glyvox can use Apple's on-device speech recognition to turn your voice into text."
         NSSupportsLiveActivities: true
