@@ -9,6 +9,12 @@ import os
 @MainActor
 @Observable
 final class AppUpdater: NSObject, SPUUpdaterDelegate {
+    /// What the updater asks outside itself, so its fixture needs no network, window or waiting.
+    struct Surroundings {
+        /// A check or an open update window; Sparkle ignores new checks meanwhile, without calling back.
+        var isChecking: @MainActor (SPUUpdater) -> Bool = { $0.sessionInProgress }
+    }
+
     // The updater fixture compiles this file independently of GlyvoxCore.
     private static let log = Logger(subsystem: "com.ixchen.glyvox", category: "updates")
 
@@ -23,9 +29,13 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
     @ObservationIgnored private var observations = Set<AnyCancellable>()
     @ObservationIgnored private var pendingRelaunch: Task<Void, Never>?
     @ObservationIgnored private var lookup: CheckedContinuation<Lookup, Never>?
+    /// The version the check in progress found, whose window may still be open.
+    @ObservationIgnored private var versionInSession: String?
+    @ObservationIgnored private let surroundings: Surroundings
     @ObservationIgnored private let isDictating: @MainActor () -> Bool
 
-    init(isDictating: @escaping @MainActor () -> Bool) {
+    init(surroundings: Surroundings = Surroundings(), isDictating: @escaping @MainActor () -> Bool) {
+        self.surroundings = surroundings
         self.isDictating = isDictating
         super.init()
         controller = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: self, userDriverDelegate: nil)
@@ -78,9 +88,12 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
 
     enum Lookup: Sendable { case found(version: String), none, busy, failed }
 
-    /// Looks for a newer version without showing Sparkle's window.
+    /// Looks for a newer version without showing Sparkle's window. While that window is open the
+    /// answer is the version it shows.
     func lookForUpdate() async -> Lookup {
-        guard canCheckForUpdates, lookup == nil else { return .busy }
+        guard isStarted, lookup == nil else { return .busy }
+        if surroundings.isChecking(controller.updater) { return versionInSession.map { .found(version: $0) } ?? .busy }
+        guard canCheckForUpdates else { return .busy }
         return await withCheckedContinuation { continuation in
             lookup = continuation
             controller.updater.checkForUpdateInformation()
@@ -93,6 +106,7 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
     }
 
     func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
+        versionInSession = item.displayVersionString
         finishLookup(.found(version: item.displayVersionString))
     }
 
@@ -100,6 +114,7 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
 
     /// Every cycle ends here, so a failed lookup never waits forever.
     func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: (any Error)?) {
+        versionInSession = nil
         finishLookup(error == nil ? .none : .failed)
     }
 

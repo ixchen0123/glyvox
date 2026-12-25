@@ -49,7 +49,7 @@ final class Verification: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     }
 
     func require(_ condition: @autoclosure () -> Bool, _ message: String) throws {
-        if !condition() { throw NSError(domain: "UpdaterVerification", code: 1, userInfo: [NSLocalizedDescriptionKey: message]) }
+        if !condition() { throw failed(message) }
     }
 
     func verifyPolicy() async throws {
@@ -92,6 +92,32 @@ final class Verification: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         busy = false
         try await Task.sleep(for: .milliseconds(350))
         try require(resumed == 1, "Canceled update still restarted")
+        try await verifyLookupDuringCheck(dummy)
+    }
+
+    /// An update as a feed describes it.
+    func item(_ version: String) throws -> SUAppcastItem {
+        let values: [String: Any] = ["title": version, "sparkle:version": version, "sparkle:shortVersionString": version,
+                                     "enclosure": ["url": "https://example.invalid/update.zip", "length": "1"]]
+        guard let item = SUAppcastItem(dictionary: values) else { throw failed("No fixture update") }
+        return item
+    }
+
+    /// Sparkle ignores a check while another runs or its window is open, and never calls back.
+    func verifyLookupDuringCheck(_ dummy: SPUUpdater) async throws {
+        var surroundings = AppUpdater.Surroundings()
+        surroundings.isChecking = { _ in true }
+        let service = AppUpdater(surroundings: surroundings) { false }
+        service.start()
+        guard case .busy = await service.lookForUpdate() else { throw failed("A running check without a version is not busy") }
+        service.updater(dummy, didFindValidUpdate: try item("0.38.3"))
+        guard case .found("0.38.3") = await service.lookForUpdate() else { throw failed("The open window's version was not reported") }
+        service.updater(dummy, didFinishUpdateCycleFor: .updates, error: nil)
+        guard case .busy = await service.lookForUpdate() else { throw failed("A finished check still answers a new one") }
+    }
+
+    func failed(_ message: String) -> NSError {
+        NSError(domain: "UpdaterVerification", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
     }
 
     func verifyFeed() async throws {

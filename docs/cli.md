@@ -301,7 +301,9 @@ transcript has unsaved changes: the app now keeps those changes when its editor 
   spent speaking. It is null for a short while after an update that has to count
   older dictations first; the other totals do not wait.
 - `updates check` looks without opening a window; `updates set` changes automatic
-  checks and downloads. Installing an update stays in the app.
+  checks and downloads. Installing an update stays in the app. While the app's update
+  window is open the command answers at once with the version it shows, and with
+  `busy` while another check still runs.
 - `doctor` lists a cloud speech model its provider is retiring as a
   `speech-retirement` warning. The model still works, so `ok` and `ready` do not
   change. When the provider replaces the model by itself, the same check has state `ok`.
