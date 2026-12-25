@@ -96,6 +96,61 @@ final class LocalizationCatalogTests: XCTestCase {
         XCTAssertTrue(problems.isEmpty, problems.sorted().joined(separator: "\n"))
     }
 
+    /// AD-370: a file set aside is out of reach on iPhone, so its app says what it did instead of where
+    /// to restore the file. The Mac's words stay as they were, and the pages where the iPhone app offers
+    /// its own Reload leave no second form behind.
+    func testUnreadableFilesAreExplainedForEachApp() throws {
+        let mac: [[String: String]] = [
+            [
+                "en": "Profiles could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions, then choose Reload.",
+                "es": "No se pudieron leer los perfiles ni hacer una copia de seguridad. Se bloqueó el guardado para proteger el original. Revisa los permisos de la carpeta de datos y elige “Volver a cargar”.",
+                "ja": "モードを読み込むこともバックアップすることもできませんでした。元のファイルを保護するため、保存を停止しています。データフォルダの権限を確認してから「再読み込み」を選択してください。",
+                "zh-Hans": "无法读取或备份模式。为保护原始文件，已暂停保存。请检查数据文件夹权限，然后选择“重新加载”。",
+                "zh-Hant": "無法讀取或備份模式。為保護原始檔案，已暫停儲存。請檢查 Glyvox 資料夾的權限，再選擇「重新載入」。",
+            ],
+            [
+                "en": "Profiles could not be read. The original is preserved as %@ in the data folder. Defaults are shown until you restore your file.",
+                "es": "No se pudieron leer los perfiles. El original se conserva como %@ en la carpeta de datos. Se muestran los valores predeterminados hasta que restaures tu archivo.",
+                "ja": "モードを読み込めませんでした。元のファイルはデータフォルダに %@ として保存されています。ファイルを復元するまではデフォルトが表示されます。",
+                "zh-Hans": "无法读取模式。原始文件已在数据文件夹中保留为 %@。在你恢复该文件之前，会先显示默认设置。",
+                "zh-Hant": "無法讀取模式。原始檔案已在 Glyvox 的資料夾中保留為 %@。在你復原該檔案前，會先顯示預設值。",
+            ],
+            [
+                "en": "Vocabulary could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions, then choose Reload.",
+                "es": "No se pudo leer el vocabulario ni hacer una copia de seguridad. Se bloqueó el guardado para proteger el original. Revisa los permisos de la carpeta de datos y elige “Volver a cargar”.",
+                "ja": "語彙を読み込むこともバックアップすることもできませんでした。元のファイルを保護するため、保存を停止しています。データフォルダの権限を確認してから「再読み込み」を選択してください。",
+                "zh-Hans": "无法读取或备份词汇。为保护原始文件，已暂停保存。请检查数据文件夹权限，然后选择“重新加载”。",
+                "zh-Hant": "無法讀取或備份詞彙。為保護原始檔案，已暫停儲存。請檢查 Glyvox 資料夾的權限，再選擇「重新載入」。",
+            ],
+            [
+                "en": "Vocabulary could not be read. The original is preserved as %@ in the data folder. Recover that file before replacing it with an empty vocabulary.",
+                "es": "No se pudo leer el vocabulario. El original se conserva como %@ en la carpeta de datos. Recupera ese archivo antes de reemplazarlo por un vocabulario vacío.",
+                "ja": "語彙を読み込めませんでした。元のファイルはデータフォルダに %@ として保存されています。空の語彙で置き換える前に、そのファイルを復元してください。",
+                "zh-Hans": "无法读取词汇。原始文件已在数据文件夹中保留为 %@。请先恢复该文件，再用空白词汇替换。",
+                "zh-Hant": "無法讀取詞彙。原始檔案已在 Glyvox 的資料夾中保留為 %@。請先復原該檔案，再以空白詞彙取代。",
+            ],
+        ]
+        let path = "Packages/GlyvoxCore/Sources/GlyvoxCore/Resources/Localizable.xcstrings"
+        let catalog = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: Self.repository.appendingPathComponent(path))) as? [String: Any])
+        let strings = try XCTUnwrap(catalog["strings"] as? [String: [String: Any]])
+        for sentences in mac {
+            let key = try XCTUnwrap(sentences["en"]), setAside = key.contains("%@")
+            let localizations = try XCTUnwrap(strings[key]?["localizations"] as? [String: [String: Any]], key)
+            XCTAssertEqual(sentences.keys.sorted(), (["en"] + Self.languages).sorted())
+            for (language, sentence) in sentences {
+                let devices = (localizations[language]?["variations"] as? [String: [String: [String: Any]]])?["device"]
+                // English without forms is its key.
+                let other = Self.units(devices?["other"] ?? localizations[language]).first?.value ?? (language == "en" ? key : nil)
+                XCTAssertEqual(other, sentence, language)
+                let phone = Self.units(devices?["iphone"]).first?.value
+                XCTAssertEqual(phone != nil, setAside, "\(language): \(key)")
+                for place in ["data folder", "carpeta", "フォルダ", "文件夹", "資料夾"] {
+                    XCTAssertFalse(phone?.contains(place) == true, phone ?? "")
+                }
+            }
+        }
+    }
+
     /// Core's sentences serve both apps (AD-312). One that names a page or setting only the Mac
     /// has needs an `iphone` device variation in English and every language, unless the iPhone
     /// app never shows it: then its start is listed here.

@@ -404,6 +404,30 @@ final class TranscribeControllerTests: XCTestCase {
         XCTAssertEqual(kept, [newer, newer])
     }
 
+    /// AD-370: a list that cannot be read keeps what it showed, and Reload ends the message.
+    func testAListThatCannotBeReadKeepsItsTranscriptsUntilItCan() async throws {
+        let launch = try Launch(folder()), history = launch.history, controller = launch.controller
+        let asset = try history.saveRecording(samples: Array(repeating: 0.5, count: 1_600), source: .meeting)
+        _ = try history.createDocument(asset: asset, title: "Kept", configuration: .init())
+        await controller.reload()
+        XCTAssertNil(controller.listIssue)
+
+        try await history.dbQueue.write { try $0.execute(sql: "ALTER TABLE mediaDocument RENAME TO outOfReach") }
+        for _ in 0..<2 {
+            await controller.reload()
+            let issue = try XCTUnwrap(controller.listIssue)
+            XCTAssertTrue(issue.hasPrefix("Your transcripts could not be loaded."), issue)
+            XCTAssertFalse(issue.contains("Close Glyvox"), issue)
+            XCTAssertEqual(controller.documents.map(\.title), ["Kept"])
+        }
+        XCTAssertNil(controller.issue, "what happened to a recording is told elsewhere")
+
+        try await history.dbQueue.write { try $0.execute(sql: "ALTER TABLE outOfReach RENAME TO mediaDocument") }
+        await controller.reload()
+        XCTAssertNil(controller.listIssue)
+        XCTAssertEqual(controller.documents.map(\.title), ["Kept"])
+    }
+
     func testAnInterruptedTranscriptionCanGoOn() async throws {
         let folder = try folder(), launch = try Launch(folder)
         let asset = try launch.history.saveRecording(samples: Array(repeating: 0.5, count: 16_000))

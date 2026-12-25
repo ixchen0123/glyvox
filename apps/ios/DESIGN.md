@@ -64,12 +64,34 @@ shared (they live in files that use AppKit). Change them together:
 ## Keyboard
 
 The keyboard reuses `SurfaceShadows` for raised keys that sink while pressed.
-One wide microphone key over space, delete and return; the globe key appears
-when iOS asks for it. Status text sits above the keys in footnote size, up to
-four lines. Text grows no further than the first accessibility size: a taller
-keyboard would cover the text being written, as the system's own avoids.
-A microphone key that cannot work yet is dimmed and flat but still takes a press, which
-looks again, and the line above it names the next step in primary text.
+One wide microphone key over `123`, the language's comma and period, space, delete
+and return; the globe key appears when iOS asks for it. Status text sits above the
+keys in footnote size, up to four lines. Text grows no further than the first
+accessibility size: a taller keyboard would cover the text being written, as the
+system's own avoids. A microphone key that cannot work yet is dimmed and flat but
+still takes a press, which looks again, and the line above it names the next step
+in primary text.
+
+`123` puts ten digits and a row of nine marks in place of the status and the
+microphone key (AD-368). Both pages are equally tall: the bottom row stays 44
+points and the two rows above share the rest. The bottom row's keys never move; a
+smaller microphone takes the place of the comma and period, returns to the first
+page and acts like the large key, unless a recording waits for a retry, which is
+shown first. While Glyvox listens or writes, `123` is dimmed and the microphone
+page stays, so the finish key and the countdown are always in view. `#+=` shows
+the next row of marks. Nothing is hidden behind a long press.
+
+The digits and marks are about 32 points wide, like the system keyboard's: the
+only exception to the 44-point rule. They are at least 44 points tall, and the
+gaps between keys take touches. Where the space key would be narrower than 56
+points, the comma and period leave the bottom row and stay on the second page.
+
+`KeyboardMarks` holds the marks of each interface language, in rows of nine, with
+a period in every first row for decimals. Which marks appear never depends on
+what the user wrote. A third row serves people who write another language than
+their interface. VoiceOver names every mark: the interface language's own form
+has the plain name, and only the other width says so.
+
 While a recording waits for a retry, a 92-point Retry key stands beside the
 microphone key and the status says what happened, then what the next failure
 would replace.

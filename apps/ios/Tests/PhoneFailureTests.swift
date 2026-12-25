@@ -61,10 +61,15 @@ final class PhoneFailureTests: XCTestCase {
         XCTAssertNil(container.history)
         XCTAssertTrue(container.profiles.unreadableOriginal)
         XCTAssertTrue(container.dictionary.unreadableOriginal)
+        // These two offer Reload instead (AD-370).
+        for again in [false, true] {
+            for text in [PhoneFailure.profilesUnreadable(again: again), PhoneFailure.vocabularyUnreadable(again: again)] {
+                XCTAssertFalse(text.contains("Close Glyvox") || text.contains("reopen"), text)
+                XCTAssertEqual(text.hasPrefix("The file still can’t be read. "), again, text)
+            }
+        }
         func shown() throws -> [String] {
-            let keeps = container.dictation.kept != nil
-            return [try XCTUnwrap(container.historyError), try XCTUnwrap(container.transcribe.issue),
-                    PhoneFailure.profilesUnreadable.text(keepsRecording: keeps), PhoneFailure.vocabularyUnreadable.text(keepsRecording: keeps)]
+            [try XCTUnwrap(container.historyError), try XCTUnwrap(container.transcribe.issue)]
         }
         let usual = try shown()
         XCTAssertTrue(usual[0].hasPrefix("History could not be opened, so new dictations aren’t saved. Close Glyvox and open it again. ("), usual[0])
@@ -78,6 +83,63 @@ final class PhoneFailureTests: XCTestCase {
         }
         container.dictation.discardKept()
         XCTAssertEqual(try shown(), usual)
+    }
+
+    /// AD-370: a file that can be read again needs no new launch, and replaces no choice unasked.
+    @MainActor func testProfilesAndVocabularyAreReadAgainWithoutClosingGlyvox() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Glyvox-Reload-\(UUID())")
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        let files = ["profiles.json", "dictionary.json"].map(folder.appendingPathComponent)
+        // What an earlier launch saved, out of reach behind folders with the same names.
+        let earlier = folder.appendingPathComponent("earlier")
+        ProfileStore(directory: earlier).setActive(RefinementProfile.conciseID)
+        DictionaryStore(directory: earlier).add(spelling: "Glyvox")
+        for file in files { try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true) }
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        let container = MobileContainer(defaults: defaults, directory: folder)
+        let profiles = container.profiles, dictionary = container.dictionary
+
+        XCTAssertFalse(profiles.hasUnsavedChanges || dictionary.hasUnsavedChanges, "opening Glyvox changes neither")
+        XCTAssertEqual(profiles.reload(), .stillUnreadable)
+        XCTAssertEqual(dictionary.reload(), .stillUnreadable)
+        profiles.setActive(RefinementProfile.verbatimID)
+        for file in files {
+            try FileManager.default.removeItem(at: file)
+            try FileManager.default.copyItem(at: earlier.appendingPathComponent(file.lastPathComponent), to: file)
+        }
+
+        XCTAssertEqual(profiles.reload(), .wouldReplaceChanges)
+        XCTAssertEqual(profiles.activeProfileID, RefinementProfile.verbatimID)
+        XCTAssertTrue(profiles.unreadableOriginal, "the notice stays after Cancel")
+        XCTAssertEqual(profiles.reload(replacingChanges: true), .done)
+        XCTAssertEqual(profiles.activeProfileID, RefinementProfile.conciseID)
+        XCTAssertEqual(dictionary.reload(), .done, "nothing was changed here, so nothing is asked")
+        XCTAssertEqual(dictionary.entries.map(\.term), ["Glyvox"])
+        XCTAssertFalse(profiles.unreadableOriginal || dictionary.unreadableOriginal)
+
+        // Changes are saved again from here on.
+        dictionary.add(spelling: "GitHub")
+        XCTAssertEqual(DictionaryStore(directory: folder).entries.count, 2)
+        XCTAssertNil(dictionary.persistenceError)
+    }
+
+    /// AD-370: nobody can open the app's folder on iPhone, so no sentence sends them there.
+    @MainActor func testAFileSetAsideIsExplainedInIPhoneWords() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Glyvox-SetAside-\(UUID())")
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for name in ["profiles.json", "dictionary.json"] { try Data("damaged".utf8).write(to: folder.appendingPathComponent(name)) }
+        let profiles = ProfileStore(directory: folder), dictionary = DictionaryStore(directory: folder)
+        let kept = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        let profileCopy = try XCTUnwrap(kept.first { $0.hasPrefix("profiles.unreadable-") })
+        let dictionaryCopy = try XCTUnwrap(kept.first { $0.hasPrefix("dictionary.unreadable-") })
+        XCTAssertEqual(profiles.setAsideNotice,
+                       "Your profiles could not be read. Glyvox kept the file as \(profileCopy) and started again with the default profiles.")
+        XCTAssertEqual(dictionary.setAsideNotice,
+                       "Your vocabulary could not be read. Glyvox kept the file as \(dictionaryCopy) and started an empty vocabulary.")
+        XCTAssertEqual(profiles.profiles.map(\.id), RefinementProfile.defaults.map(\.id))
+        XCTAssertEqual(dictionary.entries, [])
+        XCTAssertFalse(profiles.unreadableOriginal || dictionary.unreadableOriginal, "changes are saved again")
     }
 
     func testModelListNamesTheFieldsBesideIt() {

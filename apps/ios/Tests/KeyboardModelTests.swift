@@ -353,6 +353,149 @@ final class KeyboardModelTests: XCTestCase {
     }
 }
 
+/// AD-368: digits and punctuation, on a second page of the same keyboard.
+@MainActor
+final class KeyboardMarksTests: XCTestCase {
+    private static let languages = ["en", "es", "ja", "zh-Hans", "zh-Hant"]
+
+    func testEveryLanguageHasTwoFullRowsWithNamedMarks() throws {
+        XCTAssertEqual(KeyboardMarks.rows.keys.sorted(), Self.languages)
+        for (language, rows) in KeyboardMarks.rows {
+            XCTAssertEqual(rows.map(\.count), [9, 9], language)
+            XCTAssertEqual(Set(rows.joined()).count, 18, "\(language) offers no mark twice")
+            XCTAssertTrue(rows[0].contains("."), "\(language) types a decimal point without another row")
+        }
+        XCTAssertEqual(Set(KeyboardMarks.rows.values.joined().joined()), Set(KeyboardMarks.names.keys))
+        for language in Self.languages {
+            let bundle = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)), language)
+            let names = KeyboardMarks.names.values.map { bundle.localizedString(forKey: $0.key, value: "missing", table: nil) }
+            XCTAssertFalse(names.contains("missing"), language)
+            XCTAssertEqual(Set(names).count, names.count, "\(language) tells every mark apart")
+        }
+    }
+
+    func testRowsFollowTheInterfaceLanguageAndTheField() {
+        func languages(_ interface: String, _ preferred: [String], _ field: KeyboardField = .text) -> [String] {
+            KeyboardMarks.rows(interface: interface, preferred: preferred, field: field).map(\.language)
+        }
+        XCTAssertEqual(languages("en", ["en-US"]), ["en", "en"])
+        XCTAssertEqual(languages("en", ["en-US", "fr-FR", "zh-Hant-TW", "ja-JP"]), ["en", "en", "zh-Hant"])
+        XCTAssertEqual(languages("en", ["en-US", "es-MX"]), ["en", "en", "es"])
+        XCTAssertEqual(languages("es", ["es-ES", "en-US"]), ["es", "es"])
+        XCTAssertEqual(languages("es", ["es-ES", "en-US", "ja-JP"]), ["es", "es", "ja"])
+        for language in ["ja", "zh-Hans", "zh-Hant"] {
+            XCTAssertEqual(languages(language, [language]), [language, language, "en"])
+            for field in [KeyboardField.latin, .digits] {
+                XCTAssertEqual(languages(language, [language], field), ["en", "en"], "no full-width marks in an address or a number")
+            }
+        }
+        XCTAssertEqual(languages("fr", ["fr-FR"]), ["en", "en"])
+        for type in [UIKeyboardType.numberPad, .decimalPad, .asciiCapableNumberPad] { XCTAssertEqual(KeyboardField(type), .digits) }
+        for type in [UIKeyboardType.asciiCapable, .emailAddress, .URL] { XCTAssertEqual(KeyboardField(type), .latin) }
+        for type in [UIKeyboardType.default, .webSearch, .numbersAndPunctuation] { XCTAssertEqual(KeyboardField(type), .text) }
+    }
+
+    /// The App Store asks a keyboard to work without Full Access (Guideline 4.4.1).
+    func testEveryKeyTypesWhatItShowsWithoutFullAccess() throws {
+        for language in Self.languages {
+            let kit = try KeyboardFixture(interfaceLanguage: language)
+            defer { kit.remove() }
+            kit.allowsFullAccess = false
+            kit.model.appear()
+            XCTAssertEqual(kit.model.mode, .needsFullAccess)
+            XCTAssertEqual(kit.model.quickMarks, Array(try XCTUnwrap(KeyboardMarks.rows[language])[0].prefix(2)))
+            for mark in kit.model.quickMarks { kit.model.insert(mark) }
+            var expected = kit.model.quickMarks.joined()
+            XCTAssertEqual(kit.field.typed, expected, language)
+            kit.model.numbersTapped()
+            XCTAssertEqual(kit.model.page, .numbers)
+            for row in kit.model.markRows.indices {
+                XCTAssertEqual(kit.model.markRowIndex, row)
+                for key in KeyboardMarks.digits + kit.model.markRow.marks {
+                    kit.model.insert(key)
+                    expected += key
+                    XCTAssertEqual(kit.field.typed, expected, "\(language) \(key)")
+                }
+                kit.model.moreMarksTapped()
+            }
+            XCTAssertEqual(kit.model.markRowIndex, 0, "after the last row comes the first")
+            kit.model.insertSpace()
+            kit.model.insertReturn()
+            XCTAssertEqual(kit.field.typed, expected + " \n")
+            XCTAssertTrue(kit.posted.isEmpty)
+        }
+    }
+
+    func testListeningAndWritingKeepTheMicrophonePage() throws {
+        let kit = try KeyboardFixture()
+        defer { kit.remove() }
+        for phase in [KeyboardBridge.State.Phase.recording, .processing] {
+            kit.show(.ready)
+            kit.model.numbersTapped()
+            XCTAssertEqual(kit.model.page, .numbers)
+            // Such as a dictation started from Control Center.
+            kit.show(phase)
+            XCTAssertEqual(kit.model.page, .microphone, "\(phase)")
+            kit.model.numbersTapped()
+            XCTAssertEqual(kit.model.page, .microphone, "\(phase)")
+        }
+        kit.show(.ready)
+        kit.model.numbersTapped()
+        kit.model.moreMarksTapped()
+        kit.model.numbersTapped()
+        XCTAssertEqual(kit.model.page, .microphone)
+        kit.model.numbersTapped()
+        XCTAssertEqual(kit.model.markRowIndex, 0, "the page opens on its first row")
+        kit.model.appear()
+        XCTAssertEqual(kit.model.page, .microphone, "the keyboard opens on the microphone")
+    }
+
+    func testTheMicrophoneBesideTheDigitsShowsItsPageThenActsLikeTheLargeOne() throws {
+        /// What pressing it asks of the app, when `phase` was shown or is found only now.
+        func press(_ phase: KeyboardBridge.State.Phase, kept: Bool = false, foundNow: Bool = false) throws -> [KeyboardBridge.Signal] {
+            let kit = try KeyboardFixture()
+            defer { kit.remove() }
+            kit.show(foundNow ? .off : phase, kept: kept)
+            kit.model.numbersTapped()
+            if foundNow { kit.write(phase, kept: kept) }
+            kit.model.numbersMicrophoneTapped()
+            XCTAssertEqual(kit.model.page, .microphone)
+            return kit.posted
+        }
+        XCTAssertEqual(try press(.ready), [.start])
+        XCTAssertEqual(try press(.ready, foundNow: true), [.start], "a dimmed key looks again")
+        XCTAssertEqual(try press(.off), [])
+        XCTAssertEqual(try press(.ready, kept: true), [], "first shows what the next recording may replace")
+        XCTAssertEqual(try press(.ready, kept: true, foundNow: true), [])
+        XCTAssertEqual(try press(.recording, foundNow: true), [], "never ends a recording it only just found")
+    }
+
+    func testNumberFieldsOpenOnTheDigits() throws {
+        let kit = try KeyboardFixture(interfaceLanguage: "ja")
+        defer { kit.remove() }
+        kit.show(.ready)
+        kit.field = FixtureField(keyboardType: .decimalPad)
+        kit.model.appear()
+        XCTAssertEqual(kit.model.page, .numbers)
+        XCTAssertEqual(kit.model.quickMarks, [",", "."])
+        // The keyboard stays open while the user moves on, and what they chose there holds.
+        kit.field = FixtureField()
+        kit.model.fieldChanged()
+        XCTAssertEqual(kit.model.page, .microphone)
+        XCTAssertEqual(kit.model.quickMarks, ["、", "。"])
+        kit.model.numbersTapped()
+        kit.model.moreMarksTapped()
+        kit.model.fieldChanged()
+        XCTAssertEqual(kit.model.page, .numbers)
+        XCTAssertEqual(kit.model.markRowIndex, 1)
+        // A recording under way stays in view in any field.
+        kit.show(.recording)
+        kit.field = FixtureField(keyboardType: .numberPad)
+        kit.model.fieldChanged()
+        XCTAssertEqual(kit.model.page, .microphone)
+    }
+}
+
 /// A keyboard over disposable shared storage and a field the test can swap.
 @MainActor
 private final class KeyboardFixture {
@@ -363,13 +506,14 @@ private final class KeyboardFixture {
     private(set) var model: KeyboardModel!
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-keyboard-\(UUID().uuidString)")
 
-    init(answerTimeout: Duration = .seconds(60)) throws {
+    init(answerTimeout: Duration = .seconds(60), interfaceLanguage: String = "en") throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
         let store = try XCTUnwrap(KeyboardBridge.Store(defaults: defaults))
         self.store = store
         model = KeyboardModel(proxy: { [weak self] in self?.field }, hasFullAccess: { [weak self] in self?.allowsFullAccess == true }, nextKeyboard: {},
-                              answerTimeout: answerTimeout, openStore: { store },
+                              answerTimeout: answerTimeout, interfaceLanguage: interfaceLanguage, preferredLanguages: [interfaceLanguage],
+                              openStore: { store },
                               post: { [weak self] in self?.posted.append($0) })
     }
 
@@ -407,9 +551,13 @@ private final class FixtureField: NSObject, UITextDocumentProxy {
     let documentIdentifier = UUID()
     /// iOS may have no field to name while the keyboard moves between two.
     let isNamed: Bool
+    var keyboardType: UIKeyboardType
     private(set) var typed = ""
 
-    init(isNamed: Bool = true) { self.isNamed = isNamed }
+    init(isNamed: Bool = true, keyboardType: UIKeyboardType = .default) {
+        self.isNamed = isNamed
+        self.keyboardType = keyboardType
+    }
 
     override func value(forKey key: String) -> Any? { isNamed ? super.value(forKey: key) : nil }
 

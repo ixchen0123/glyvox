@@ -24,6 +24,8 @@ enum DebugFailure: String {
     case historyClosedKept = "history-closed-kept"
     case filesUnreadable = "files-unreadable"
     case historyRead = "history-read"
+    /// With `-GlyvoxSampleData`: the list loads once, then can no longer be read.
+    case transcriptsRead = "transcripts-read"
     case recording, recovered, file, keyboard
     case retiring, switching
     case modelMissing = "model-missing"
@@ -174,7 +176,7 @@ enum DebugFailure: String {
             container.settings.llm.model = "sample-model"
         case .historyClosedKept:
             container.dictation.showPreviewKept(seconds: 83, reason: FailureText.reason(URLError(.notConnectedToInternet)))
-        case .key, .historyClosed, .filesUnreadable, .historyRead, .gaps, .transcriptFailed, .noSpeech: break
+        case .key, .historyClosed, .filesUnreadable, .historyRead, .transcriptsRead, .gaps, .transcriptFailed, .noSpeech: break
         }
         guard current != .notAgreed else { return }
         container.consents.debugAgree(to: [OnlineService(container.settings.asr), OnlineService(container.settings.llm)])

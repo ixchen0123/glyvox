@@ -39,6 +39,7 @@ targets:
       # The keyboard's view also renders inside the app's Debug screenshots.
       - path: Keyboard/KeyboardView.swift
       - path: Keyboard/KeyboardModel.swift
+      - path: Keyboard/KeyboardMarks.swift
       # The Mac app's neumorphic material, shared value for value (see DESIGN.md).
       - path: ../../Sources/App/Views/SurfaceShadows.swift
         group: Mac Design

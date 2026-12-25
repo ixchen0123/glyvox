@@ -11044,122 +11044,122 @@
     },
     "Profiles could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions, then choose Reload." : {
       "localizations" : {
-        "en" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Profiles could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions and reopen Glyvox."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Profiles could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions, then choose Reload."
-                }
-              }
-            }
-          }
-        },
         "es" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "No se pudieron leer los perfiles ni hacer una copia de seguridad. Se bloqueó el guardado para proteger el original. Revisa los permisos de la carpeta de datos y vuelve a abrir Glyvox."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "No se pudieron leer los perfiles ni hacer una copia de seguridad. Se bloqueó el guardado para proteger el original. Revisa los permisos de la carpeta de datos y elige “Volver a cargar”."
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer los perfiles ni hacer una copia de seguridad. Se bloqueó el guardado para proteger el original. Revisa los permisos de la carpeta de datos y elige “Volver a cargar”."
           }
         },
         "ja" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "モードを読み込むこともバックアップすることもできませんでした。元のファイルを保護するため、保存を停止しています。データフォルダの権限を確認してから Glyvox を開き直してください。"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "モードを読み込むこともバックアップすることもできませんでした。元のファイルを保護するため、保存を停止しています。データフォルダの権限を確認してから「再読み込み」を選択してください。"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モードを読み込むこともバックアップすることもできませんでした。元のファイルを保護するため、保存を停止しています。データフォルダの権限を確認してから「再読み込み」を選択してください。"
           }
         },
         "zh-Hans" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "无法读取或备份模式。为保护原始文件，已暂停保存。请检查数据文件夹权限并重新打开 Glyvox。"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "无法读取或备份模式。为保护原始文件，已暂停保存。请检查数据文件夹权限，然后选择“重新加载”。"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取或备份模式。为保护原始文件，已暂停保存。请检查数据文件夹权限，然后选择“重新加载”。"
           }
         },
         "zh-Hant" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "無法讀取或備份模式。為保護原始檔案，已暫停儲存。請檢查 Glyvox 資料夾的權限，再重新打開 Glyvox。"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "無法讀取或備份模式。為保護原始檔案，已暫停儲存。請檢查 Glyvox 資料夾的權限，再選擇「重新載入」。"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取或備份模式。為保護原始檔案，已暫停儲存。請檢查 Glyvox 資料夾的權限，再選擇「重新載入」。"
           }
         }
       }
     },
     "Profiles could not be read. The original is preserved as %@ in the data folder. Defaults are shown until you restore your file." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your profiles could not be read. Glyvox kept the file as %@ and started again with the default profiles."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Profiles could not be read. The original is preserved as %@ in the data folder. Defaults are shown until you restore your file."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudieron leer los perfiles. El original se conserva como %@ en la carpeta de datos. Se muestran los valores predeterminados hasta que restaures tu archivo."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudieron leer tus perfiles. Glyvox conservó el archivo como %@ y empezó de nuevo con los perfiles predeterminados."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudieron leer los perfiles. El original se conserva como %@ en la carpeta de datos. Se muestran los valores predeterminados hasta que restaures tu archivo."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "モードを読み込めませんでした。元のファイルはデータフォルダに %@ として保存されています。ファイルを復元するまではデフォルトが表示されます。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "モードを読み込めませんでした。Glyvox は元のファイルを %@ として残し、デフォルトのモードに切り替えました。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "モードを読み込めませんでした。元のファイルはデータフォルダに %@ として保存されています。ファイルを復元するまではデフォルトが表示されます。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取模式。原始文件已在数据文件夹中保留为 %@。在你恢复该文件之前，会先显示默认设置。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "无法读取模式。Glyvox 已将原始文件保留为 %@，并改用默认模式。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "无法读取模式。原始文件已在数据文件夹中保留为 %@。在你恢复该文件之前，会先显示默认设置。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法讀取模式。原始檔案已在 Glyvox 的資料夾中保留為 %@。在你復原該檔案前，會先顯示預設值。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法讀取模式。Glyvox 已將原始檔案保留為 %@，並改用預設模式。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法讀取模式。原始檔案已在 Glyvox 的資料夾中保留為 %@。在你復原該檔案前，會先顯示預設值。"
+                }
+              }
+            }
           }
         }
       }
@@ -18790,122 +18790,122 @@
     },
     "Vocabulary could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions, then choose Reload." : {
       "localizations" : {
-        "en" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Vocabulary could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions and reopen Glyvox."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Vocabulary could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions, then choose Reload."
-                }
-              }
-            }
-          }
-        },
         "es" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "No se pudo leer el vocabulario ni hacer una copia de seguridad. Se bloqueó el guardado para proteger el original. Revisa los permisos de la carpeta de datos y vuelve a abrir Glyvox."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "No se pudo leer el vocabulario ni hacer una copia de seguridad. Se bloqueó el guardado para proteger el original. Revisa los permisos de la carpeta de datos y elige “Volver a cargar”."
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer el vocabulario ni hacer una copia de seguridad. Se bloqueó el guardado para proteger el original. Revisa los permisos de la carpeta de datos y elige “Volver a cargar”."
           }
         },
         "ja" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "語彙を読み込むこともバックアップすることもできませんでした。元のファイルを保護するため、保存を停止しています。データフォルダの権限を確認してから Glyvox を開き直してください。"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "語彙を読み込むこともバックアップすることもできませんでした。元のファイルを保護するため、保存を停止しています。データフォルダの権限を確認してから「再読み込み」を選択してください。"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語彙を読み込むこともバックアップすることもできませんでした。元のファイルを保護するため、保存を停止しています。データフォルダの権限を確認してから「再読み込み」を選択してください。"
           }
         },
         "zh-Hans" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "无法读取或备份词汇。为保护原始文件，已暂停保存。请检查数据文件夹权限并重新打开 Glyvox。"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "无法读取或备份词汇。为保护原始文件，已暂停保存。请检查数据文件夹权限，然后选择“重新加载”。"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取或备份词汇。为保护原始文件，已暂停保存。请检查数据文件夹权限，然后选择“重新加载”。"
           }
         },
         "zh-Hant" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "無法讀取或備份詞彙。為保護原始檔案，已暫停儲存。請檢查 Glyvox 資料夾的權限，再重新打開 Glyvox。"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "無法讀取或備份詞彙。為保護原始檔案，已暫停儲存。請檢查 Glyvox 資料夾的權限，再選擇「重新載入」。"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取或備份詞彙。為保護原始檔案，已暫停儲存。請檢查 Glyvox 資料夾的權限，再選擇「重新載入」。"
           }
         }
       }
     },
     "Vocabulary could not be read. The original is preserved as %@ in the data folder. Recover that file before replacing it with an empty vocabulary." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your vocabulary could not be read. Glyvox kept the file as %@ and started an empty vocabulary."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vocabulary could not be read. The original is preserved as %@ in the data folder. Recover that file before replacing it with an empty vocabulary."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo leer el vocabulario. El original se conserva como %@ en la carpeta de datos. Recupera ese archivo antes de reemplazarlo por un vocabulario vacío."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudo leer tu vocabulario. Glyvox conservó el archivo como %@ y empezó un vocabulario vacío."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudo leer el vocabulario. El original se conserva como %@ en la carpeta de datos. Recupera ese archivo antes de reemplazarlo por un vocabulario vacío."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語彙を読み込めませんでした。元のファイルはデータフォルダに %@ として保存されています。空の語彙で置き換える前に、そのファイルを復元してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語彙を読み込めませんでした。Glyvox は元のファイルを %@ として残し、空の語彙を新しく作成しました。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語彙を読み込めませんでした。元のファイルはデータフォルダに %@ として保存されています。空の語彙で置き換える前に、そのファイルを復元してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取词汇。原始文件已在数据文件夹中保留为 %@。请先恢复该文件，再用空白词汇替换。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "无法读取词汇。Glyvox 已将原始文件保留为 %@，并改用空白词汇。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "无法读取词汇。原始文件已在数据文件夹中保留为 %@。请先恢复该文件，再用空白词汇替换。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法讀取詞彙。原始檔案已在 Glyvox 的資料夾中保留為 %@。請先復原該檔案，再以空白詞彙取代。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法讀取詞彙。Glyvox 已將原始檔案保留為 %@，並改用空白詞彙。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法讀取詞彙。原始檔案已在 Glyvox 的資料夾中保留為 %@。請先復原該檔案，再以空白詞彙取代。"
+                }
+              }
+            }
           }
         }
       }

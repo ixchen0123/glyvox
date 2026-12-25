@@ -19,11 +19,32 @@ final class KeyboardModel {
         case processing
     }
 
+    enum Page {
+        /// The microphone key with the status above it.
+        case microphone
+        /// Digits and punctuation in the same place.
+        case numbers
+    }
+
     private(set) var mode: Mode = .needsSession
+    private(set) var page: Page = .microphone
+    private(set) var markRows: [KeyboardMarkRow]
+    private(set) var markRowIndex = 0
     private(set) var message: String?
     private var keepsRecording = false
     /// A recording that gave no text waits in the app, and the app can take a request now.
     var canRetry: Bool { mode == .ready && keepsRecording }
+
+    var markRow: KeyboardMarkRow { markRows[markRowIndex] }
+    /// The language's comma and period, beside the space key.
+    var quickMarks: [String] { Array(markRows[0].marks.prefix(2)) }
+    /// While Glyvox listens or writes, the finish key and the countdown stay in view.
+    var canShowNumbers: Bool {
+        switch mode {
+        case .recording, .processing: false
+        case .needsFullAccess, .needsSession, .ready: true
+        }
+    }
 
     /// What to do before the keyboard can dictate; nil when it can. A keyboard cannot do it for
     /// the user: only Glyvox itself may open the microphone.
@@ -44,6 +65,9 @@ final class KeyboardModel {
     @ObservationIgnored private let post: (KeyboardBridge.Signal) -> Void
     @ObservationIgnored private let openStore: () -> KeyboardBridge.Store?
     @ObservationIgnored private let answerTimeout: Duration
+    @ObservationIgnored private let interfaceLanguage: String
+    @ObservationIgnored private let preferredLanguages: [String]
+    @ObservationIgnored private var fieldKind = KeyboardField.text
     @ObservationIgnored private var store: KeyboardBridge.Store?
     /// This keyboard process's pending request; only its delivery is inserted.
     @ObservationIgnored private var request: KeyboardBridge.Request?
@@ -57,6 +81,8 @@ final class KeyboardModel {
     init(proxy: @escaping () -> UITextDocumentProxy?, hasFullAccess: @escaping () -> Bool,
          nextKeyboard: @escaping () -> Void,
          answerTimeout: Duration = .seconds(1.5),
+         interfaceLanguage: String = Bundle.main.preferredLocalizations.first ?? "en",
+         preferredLanguages: [String] = KeyboardMarks.preferredLanguages,
          openStore: @escaping () -> KeyboardBridge.Store? = { KeyboardBridge.Store() },
          post: @escaping (KeyboardBridge.Signal) -> Void = KeyboardBridge.post) {
         self.proxy = proxy
@@ -65,6 +91,9 @@ final class KeyboardModel {
         self.answerTimeout = answerTimeout
         self.openStore = openStore
         self.post = post
+        self.interfaceLanguage = interfaceLanguage
+        self.preferredLanguages = preferredLanguages
+        markRows = KeyboardMarks.rows(interface: interfaceLanguage, preferred: preferredLanguages, field: .text)
         listener.observe(.state) { [weak self] in self?.refresh() }
     }
 
@@ -102,6 +131,8 @@ final class KeyboardModel {
                 message = String(localized: "Glyvox stopped answering, so this dictation may be lost.")
             }
         }
+        // Also for a recording started elsewhere, such as from Control Center.
+        if !canShowNumbers { page = .microphone }
         insertDeliveryIfOurs(store)
     }
 
@@ -195,17 +226,65 @@ final class KeyboardModel {
         post(.consumed)
     }
 
+    // MARK: - Pages
+
+    /// The keyboard opened: on the microphone, or on the digits where only numbers fit.
+    func appear() {
+        refresh()
+        useField(currentFieldKind)
+    }
+
+    /// The keyboard may stay open while the user moves to another kind of field.
+    func fieldChanged() {
+        let kind = currentFieldKind
+        if kind != fieldKind { useField(kind) }
+    }
+
+    private var currentFieldKind: KeyboardField { KeyboardField(proxy()?.keyboardType ?? .default) }
+
+    private func useField(_ kind: KeyboardField) {
+        fieldKind = kind
+        markRows = KeyboardMarks.rows(interface: interfaceLanguage, preferred: preferredLanguages, field: kind)
+        markRowIndex = 0
+        page = kind == .digits && canShowNumbers ? .numbers : .microphone
+    }
+
+    func numbersTapped() {
+        guard canShowNumbers else { return }
+        page = page == .numbers ? .microphone : .numbers
+        markRowIndex = 0
+        UIDevice.current.playInputClick()
+    }
+
+    func moreMarksTapped() {
+        markRowIndex = (markRowIndex + 1) % markRows.count
+        UIDevice.current.playInputClick()
+    }
+
+    /// The microphone beside the digits: shows the microphone page, then acts as its key does.
+    func numbersMicrophoneTapped() {
+        page = .microphone
+        refresh()
+        // A kept recording says first what the next one may replace, and a recording found only
+        // now is shown; this press was not meant to end it.
+        guard !canRetry, canShowNumbers else {
+            UIDevice.current.playInputClick()
+            return
+        }
+        microphoneTapped()
+    }
+
     // MARK: - Keys
 
-    func insertSpace() {
-        proxy()?.insertText(" ")
+    /// Types what the key shows, with or without Full Access.
+    func insert(_ text: String) {
+        proxy()?.insertText(text)
         UIDevice.current.playInputClick()
     }
 
-    func insertReturn() {
-        proxy()?.insertText("\n")
-        UIDevice.current.playInputClick()
-    }
+    func insertSpace() { insert(" ") }
+
+    func insertReturn() { insert("\n") }
 
     func deleteBackward() {
         proxy()?.deleteBackward()
