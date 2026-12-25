@@ -151,6 +151,35 @@ written to a temporary sibling and renamed; an existing file is refused unless
 - Names are accepted where IDs are (profiles, models, providers, devices). More
   than one match is `ambiguous` with the candidates, never a guess.
 
+### Exit codes that changed in 0.38.2
+
+No exit code, error code or JSON field was renamed or removed (AD-359, AD-360). These
+situations now end with the code that describes them:
+
+| Situation | Before | Now |
+| --- | --- | --- |
+| The result cannot be written to standard output | 0 | 1 |
+| `transcribe`, `jobs wait` or `jobs export`: a finished result no longer exists or cannot be read | 0 | 7 |
+| `jobs retry` or `jobs resume`: none of the failed or cancelled files can start again | 0 | 4 `not_found` |
+| `transcripts edit`, `rename`, `speakers`, `summarize` or `delete`: the transcript is open in Glyvox with unsaved changes | 0 | 6 `busy` |
+| `open`, `cleanup request` or `record start`: another page would close those unsaved changes | 0 | 6 `busy` |
+| `settings set` without `--yes`: the first choice of how long to keep recordings, while History cannot be read | 0 | 8 `confirmation_required` |
+| `dictate cancel`: no dictation, while Glyvox is busy with something else | 0 | 4 `not_found` |
+| `dictate stop --detach`: no sound was recorded yet, so the dictation is cancelled | 0 | 130 `cancelled` |
+| `dictate cancel`: the text is pasted and Return is still pending. `state` is `sendCancelled` | 1 `internal` | 0 |
+| `dictate stop`: the text was delivered, but History cannot be read | 1 `internal` | 0 |
+| `models download`: the download was stopped in the app | 1 `internal` | 130 `cancelled` |
+| `dictate stop` or `record stop`: the text or recording is still being processed. The command waits for it | 4 `not_found` | 0 |
+| A file cannot be passed to Glyvox because the disk is full | 4 `not_found` | 1 `internal` |
+| `keys set` or `keys remove`: the Keychain refuses the key for a reason nobody can approve | 5 `setup_required` | 1 `internal` |
+| `dictate start`: the speech model is still loading when the wait ends | 5 `setup_required` | 6 `busy` |
+| `jobs remove` without `--yes`: the job is unfinished, or the provider still has its audio | 8 `confirmation_required` | 6 `busy` |
+| A result is larger than 64 MB | 9 `app_unavailable` | 1 `unsupported` |
+| Too many commands run at once | 9 `app_unavailable` | 6 `busy` |
+
+An output folder that cannot be written to now ends with 2 `invalid_argument` before
+transcription starts, instead of failing after it.
+
 ## Commands
 
 | Group | Commands |
