@@ -163,7 +163,16 @@ const voiceRows = [
       </li>
       <li>
         Terminal 與 iTerm2 會提供游標與文字，Glyvox
-        和在其他編輯器一樣，讀回剛貼上的內容確認送達。
+        會讀回剛貼上的內容確認送達。從 0.38.4
+        起，如果裡面的程式用別的方式顯示文字，例如 Claude Code
+        把長內容收合成一行，「記錄」會標為「已貼上，未確認」，不顯示錯誤。
+      </li>
+      <li>
+        VS Code 與 Cursor 的內建終端機不會留下貼上的文字，Glyvox
+        沒有內容可讀回。從 0.38.4 起，Glyvox
+        會從輸入欄位認出這種終端機，只貼上一次，「記錄」標為「已貼上，未確認」，不顯示錯誤。同一個
+        App 的編輯器仍會讀回確認。在 JetBrains IDE
+        的內建終端機，文字已經送達時仍可能顯示「聽寫內容已拷貝」，再貼一次之前請先看看終端機。
       </li>
       <li>
         Warp、Ghostty、kitty、Alacritty、WezTerm 與 Zed

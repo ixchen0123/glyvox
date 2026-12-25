@@ -5,6 +5,31 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-38-4": {
+    title: "在終端機裡，更少誤報「聽寫內容已拷貝」",
+    changes: [
+      {
+        title: "在終端機裡，更少誤報「聽寫內容已拷貝」",
+        description:
+          "在 VS Code 和 Cursor 的內建終端機裡，Glyvox 看不到自己貼上的文字，所以就算文字已經送達，仍會顯示「聽寫內容已拷貝」。在「終端機」和 iTerm2 裡，如果執行的程式用別的方式顯示文字，例如把長內容收合成一行，也可能這樣。現在這四種終端機無法確認時，不會顯示訊息，「記錄」會標為「已貼上，未確認」，剪貼簿也會換回你原本拷貝的內容，和 Warp、Ghostty 一樣。VS Code 和 Cursor 的編輯器沒有改變，Glyvox 仍會確認文字已經送達。如果你開了「在無法確認的終端機中也送出」，在這些終端機按 Shift 送出，現在也會按下 Return。如果終端機裡沒有出現文字，可以從「記錄」拷貝。",
+      },
+      {
+        title: "設定導覽會告訴你什麼時候可以試聽寫",
+        description:
+          "以前語音模型還在下載時，練習的步驟就請你按快速鍵，但這時按了不會有反應。現在會說明模型準備好就能試；能從下載速度估算時，也會寫出大約還要多久。如果要先處理別的事，例如下載失敗，會請你先完成那個步驟。可以開始時，會換回快速鍵的說明，「旁白」也會念出來。",
+      },
+      {
+        title: "練習時太早放開，會說明該怎麼做",
+        description:
+          "以前練習時只輕按一下快速鍵，Glyvox 不會有任何說明，或請你靠近麥克風一點。現在會提醒你說話時要一直按住。如果快速鍵設為「切換」，會提醒你先說話，說完再按一次。語音模型還在載入時，也會告訴你。",
+      },
+      {
+        title: "設定完成後，知道去哪裡找 Glyvox",
+        description:
+          "最後一步現在會說明，關掉視窗後 Glyvox 會留在選單列。設定導覽和「設定」裡的「在登入時打開」，也會說明沒開啟的話會怎樣：每次重新開機後，要先打開 Glyvox，快速鍵才有反應。你原本的選擇不會改變。",
+      },
+    ],
+  },
   "0-38-3": {
     title: "離開編輯畫面，逐字稿的修改也會留著",
     changes: [
