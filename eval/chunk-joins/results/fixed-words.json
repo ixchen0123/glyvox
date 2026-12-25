@@ -1,0 +1,546 @@
+{
+ "parakeet": {
+  "spans all": {
+   "fixed": {
+    "heard": 1906,
+    "ms": 22002,
+    "seams": 39,
+    "wrong": 70,
+    "missing": 279,
+    "extra": 39,
+    "edits": 388,
+    "words": 2146,
+    "places": 39,
+    "right": 1797,
+    "lost": 237,
+    "gained": 70,
+    "added": 181,
+    "added_extra": 14,
+    "better": 10,
+    "worse": 21,
+    "per_seam": 2.31,
+    "interval": [
+     -2.0,
+     7.54
+    ]
+   },
+   "now": {
+    "heard": 1982,
+    "ms": 21837,
+    "seams": 39,
+    "wrong": 82,
+    "missing": 190,
+    "extra": 26,
+    "edits": 298,
+    "words": 2146,
+    "places": 39,
+    "right": 1874,
+    "lost": 177,
+    "gained": 87,
+    "added": 91,
+    "added_extra": 1
+   },
+   "uncut": {
+    "heard": 2030,
+    "ms": 21126,
+    "seams": 0,
+    "wrong": 41,
+    "missing": 141,
+    "extra": 25,
+    "edits": 207,
+    "words": 2146,
+    "places": 39,
+    "right": 1964,
+    "lost": 0,
+    "gained": 0,
+    "added": 0,
+    "added_extra": 0
+   }
+  },
+  "spans en": {
+   "fixed": {
+    "heard": 944,
+    "ms": 13812,
+    "seams": 23,
+    "wrong": 42,
+    "missing": 208,
+    "extra": 22,
+    "edits": 272,
+    "words": 1130,
+    "places": 23,
+    "right": 880,
+    "lost": 177,
+    "gained": 57,
+    "added": 127,
+    "added_extra": 7,
+    "better": 7,
+    "worse": 13,
+    "per_seam": 3.39,
+    "interval": [
+     -3.7,
+     11.56
+    ]
+   },
+   "now": {
+    "heard": 1007,
+    "ms": 13569,
+    "seams": 23,
+    "wrong": 43,
+    "missing": 137,
+    "extra": 14,
+    "edits": 194,
+    "words": 1130,
+    "places": 23,
+    "right": 950,
+    "lost": 124,
+    "gained": 74,
+    "added": 49,
+    "added_extra": -1
+   },
+   "uncut": {
+    "heard": 1044,
+    "ms": 13110,
+    "seams": 0,
+    "wrong": 29,
+    "missing": 101,
+    "extra": 15,
+    "edits": 145,
+    "words": 1130,
+    "places": 23,
+    "right": 1000,
+    "lost": 0,
+    "gained": 0,
+    "added": 0,
+    "added_extra": 0
+   }
+  },
+  "spans es": {
+   "fixed": {
+    "heard": 962,
+    "ms": 8190,
+    "seams": 16,
+    "wrong": 28,
+    "missing": 71,
+    "extra": 17,
+    "edits": 116,
+    "words": 1016,
+    "places": 16,
+    "right": 917,
+    "lost": 60,
+    "gained": 13,
+    "added": 54,
+    "added_extra": 7,
+    "better": 3,
+    "worse": 8,
+    "per_seam": 0.75,
+    "interval": [
+     -0.75,
+     2.0
+    ]
+   },
+   "now": {
+    "heard": 975,
+    "ms": 8268,
+    "seams": 16,
+    "wrong": 39,
+    "missing": 53,
+    "extra": 12,
+    "edits": 104,
+    "words": 1016,
+    "places": 16,
+    "right": 924,
+    "lost": 53,
+    "gained": 13,
+    "added": 42,
+    "added_extra": 2
+   },
+   "uncut": {
+    "heard": 986,
+    "ms": 8016,
+    "seams": 0,
+    "wrong": 12,
+    "missing": 40,
+    "extra": 10,
+    "edits": 62,
+    "words": 1016,
+    "places": 16,
+    "right": 964,
+    "lost": 0,
+    "gained": 0,
+    "added": 0,
+    "added_extra": 0
+   }
+  },
+  "whole all": {
+   "fixed": {
+    "heard": 1807,
+    "ms": 19982,
+    "seams": 23,
+    "wrong": 42,
+    "missing": 120,
+    "extra": 20,
+    "edits": 182,
+    "words": 1907,
+    "places": 22,
+    "right": 1745,
+    "better": 5,
+    "worse": 9,
+    "per_seam": 2.08,
+    "interval": [
+     0.12,
+     4.61
+    ]
+   },
+   "now": {
+    "heard": 1852,
+    "ms": 21981,
+    "seams": 24,
+    "wrong": 41,
+    "missing": 73,
+    "extra": 18,
+    "edits": 132,
+    "words": 1907,
+    "places": 22,
+    "right": 1793
+   }
+  },
+  "whole en": {
+   "fixed": {
+    "heard": 824,
+    "ms": 11862,
+    "seams": 12,
+    "wrong": 31,
+    "missing": 99,
+    "extra": 10,
+    "edits": 140,
+    "words": 913,
+    "places": 11,
+    "right": 783,
+    "better": 3,
+    "worse": 5,
+    "per_seam": 3.69,
+    "interval": [
+     0.2,
+     6.8
+    ]
+   },
+   "now": {
+    "heard": 867,
+    "ms": 14015,
+    "seams": 13,
+    "wrong": 28,
+    "missing": 55,
+    "extra": 9,
+    "edits": 92,
+    "words": 913,
+    "places": 11,
+    "right": 830
+   }
+  },
+  "whole es": {
+   "fixed": {
+    "heard": 983,
+    "ms": 8120,
+    "seams": 11,
+    "wrong": 11,
+    "missing": 21,
+    "extra": 10,
+    "edits": 42,
+    "words": 994,
+    "places": 11,
+    "right": 962,
+    "better": 2,
+    "worse": 4,
+    "per_seam": 0.18,
+    "interval": [
+     -0.25,
+     0.67
+    ]
+   },
+   "now": {
+    "heard": 985,
+    "ms": 7966,
+    "seams": 11,
+    "wrong": 13,
+    "missing": 18,
+    "extra": 9,
+    "edits": 40,
+    "words": 994,
+    "places": 11,
+    "right": 963
+   }
+  }
+ },
+ "sensevoice": {
+  "spans all": {
+   "fixed": {
+    "heard": 3392,
+    "ms": 15506,
+    "seams": 55,
+    "wrong": 137,
+    "missing": 135,
+    "extra": 37,
+    "edits": 309,
+    "words": 3490,
+    "places": 55,
+    "right": 3218,
+    "lost": 44,
+    "gained": 27,
+    "added": 18,
+    "added_extra": 1,
+    "better": 16,
+    "worse": 14,
+    "per_seam": 0.05,
+    "interval": [
+     -0.2,
+     0.19
+    ]
+   },
+   "now": {
+    "heard": 3381,
+    "ms": 14932,
+    "seams": 55,
+    "wrong": 137,
+    "missing": 139,
+    "extra": 30,
+    "edits": 306,
+    "words": 3490,
+    "places": 55,
+    "right": 3214,
+    "lost": 41,
+    "gained": 20,
+    "added": 15,
+    "added_extra": -6
+   },
+   "uncut": {
+    "heard": 3390,
+    "ms": 14540,
+    "seams": 0,
+    "wrong": 119,
+    "missing": 136,
+    "extra": 36,
+    "edits": 291,
+    "words": 3490,
+    "places": 55,
+    "right": 3235,
+    "lost": 0,
+    "gained": 0,
+    "added": 0,
+    "added_extra": 0
+   }
+  },
+  "spans en": {
+   "fixed": {
+    "heard": 1133,
+    "ms": 7394,
+    "seams": 23,
+    "wrong": 53,
+    "missing": 18,
+    "extra": 10,
+    "edits": 81,
+    "words": 1141,
+    "places": 23,
+    "right": 1070,
+    "lost": 11,
+    "gained": 10,
+    "added": 2,
+    "added_extra": 1,
+    "better": 4,
+    "worse": 5,
+    "per_seam": 0.09,
+    "interval": [
+     -0.11,
+     0.3
+    ]
+   },
+   "now": {
+    "heard": 1125,
+    "ms": 7454,
+    "seams": 23,
+    "wrong": 51,
+    "missing": 22,
+    "extra": 6,
+    "edits": 79,
+    "words": 1141,
+    "places": 23,
+    "right": 1068,
+    "lost": 8,
+    "gained": 5,
+    "added": 0,
+    "added_extra": -3
+   },
+   "uncut": {
+    "heard": 1129,
+    "ms": 7029,
+    "seams": 0,
+    "wrong": 49,
+    "missing": 21,
+    "extra": 9,
+    "edits": 79,
+    "words": 1141,
+    "places": 23,
+    "right": 1071,
+    "lost": 0,
+    "gained": 0,
+    "added": 0,
+    "added_extra": 0
+   }
+  },
+  "spans zh": {
+   "fixed": {
+    "heard": 2259,
+    "ms": 8112,
+    "seams": 32,
+    "wrong": 84,
+    "missing": 117,
+    "extra": 27,
+    "edits": 228,
+    "words": 2349,
+    "places": 32,
+    "right": 2148,
+    "lost": 33,
+    "gained": 17,
+    "added": 16,
+    "added_extra": 0,
+    "better": 12,
+    "worse": 9,
+    "per_seam": 0.03,
+    "interval": [
+     -0.75,
+     0.17
+    ]
+   },
+   "now": {
+    "heard": 2256,
+    "ms": 7478,
+    "seams": 32,
+    "wrong": 86,
+    "missing": 117,
+    "extra": 24,
+    "edits": 227,
+    "words": 2349,
+    "places": 32,
+    "right": 2146,
+    "lost": 33,
+    "gained": 15,
+    "added": 15,
+    "added_extra": -3
+   },
+   "uncut": {
+    "heard": 2261,
+    "ms": 7511,
+    "seams": 0,
+    "wrong": 70,
+    "missing": 115,
+    "extra": 27,
+    "edits": 212,
+    "words": 2349,
+    "places": 32,
+    "right": 2164,
+    "lost": 0,
+    "gained": 0,
+    "added": 0,
+    "added_extra": 0
+   }
+  },
+  "whole all": {
+   "fixed": {
+    "heard": 2669,
+    "ms": 12065,
+    "seams": 31,
+    "wrong": 109,
+    "missing": 114,
+    "extra": 32,
+    "edits": 255,
+    "words": 2751,
+    "places": 22,
+    "right": 2528,
+    "better": 3,
+    "worse": 12,
+    "per_seam": 0.53,
+    "interval": [
+     0.43,
+     0.65
+    ]
+   },
+   "now": {
+    "heard": 2677,
+    "ms": 13668,
+    "seams": 34,
+    "wrong": 97,
+    "missing": 107,
+    "extra": 33,
+    "edits": 237,
+    "words": 2751,
+    "places": 22,
+    "right": 2547
+   }
+  },
+  "whole en": {
+   "fixed": {
+    "heard": 905,
+    "ms": 6216,
+    "seams": 12,
+    "wrong": 38,
+    "missing": 24,
+    "extra": 5,
+    "edits": 67,
+    "words": 924,
+    "places": 11,
+    "right": 862,
+    "better": 1,
+    "worse": 6,
+    "per_seam": 0.54,
+    "interval": [
+     0.33,
+     0.8
+    ]
+   },
+   "now": {
+    "heard": 909,
+    "ms": 8144,
+    "seams": 13,
+    "wrong": 33,
+    "missing": 21,
+    "extra": 6,
+    "edits": 60,
+    "words": 924,
+    "places": 11,
+    "right": 870
+   }
+  },
+  "whole zh": {
+   "fixed": {
+    "heard": 1764,
+    "ms": 5849,
+    "seams": 19,
+    "wrong": 71,
+    "missing": 90,
+    "extra": 27,
+    "edits": 188,
+    "words": 1827,
+    "places": 11,
+    "right": 1666,
+    "better": 2,
+    "worse": 6,
+    "per_seam": 0.52,
+    "interval": [
+     0.5,
+     0.67
+    ]
+   },
+   "now": {
+    "heard": 1768,
+    "ms": 5524,
+    "seams": 21,
+    "wrong": 64,
+    "missing": 86,
+    "extra": 27,
+    "edits": 177,
+    "words": 1827,
+    "places": 11,
+    "right": 1677
+   }
+  }
+ }
+}
