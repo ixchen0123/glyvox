@@ -359,7 +359,7 @@ public final class DictationPipeline {
               app.bundleIdentifier != Bundle.main.bundleIdentifier else { return nil }
         return app.bundleIdentifier
     }
-    /// The name History shows for a destination's bundle ID (AD-159): the running
+    /// The name History and a file path's `{app}` show for a bundle ID (AD-159): the running
     /// app's own name, else its bundle's. Read locally; never part of a prompt.
     public var applicationName: @MainActor (String) -> String? = { bundleID in
         NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first?.localizedName

@@ -281,7 +281,7 @@ extension DictationPipeline {
         guard let report = await deliver(final, output: snapshot.output, target: target, token: token,
                                          delivery: delivery, stopRequested: stopRequested, speed: speed,
                                          isEdit: snapshot.request.intent == .editSelection,
-                                         keptSelection: keptSelection, timings: &timings) else {
+                                         keptSelection: keptSelection, app: snapshot.profileApp, timings: &timings) else {
             holdsRecordingWindow = false
             return
         }

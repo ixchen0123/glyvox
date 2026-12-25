@@ -51,7 +51,10 @@ enum CLIProcess {
     /// refused request would otherwise hold the dictation until the deadline.
     /// `tools` keeps track of a subscription tool, so quitting can stop it, and ends whatever
     /// the tool started along with it. Without it only the process itself is stopped.
+    /// Something the process started can hold its output open after it has ended. `outputGrace`
+    /// is how long that output is still read; nil reads it to its end.
     static func run(_ process: Process, input: String, timeout: TimeInterval, tools: CLIToolProcesses? = nil,
+                    outputGrace: TimeInterval? = nil,
                     watchLine: (@Sendable (_ line: Data, _ fromStderr: Bool) throws -> Void)? = nil) async throws -> Output {
         try Task.checkCancellation()
         guard timeout.isFinite, timeout > 0 else { throw RefinerError.timeout }
@@ -90,7 +93,7 @@ enum CLIProcess {
                 defer { if let tools { tools.stop(process) } else { stop(process) } }
                 return try pump(process, stdin: stdin.fileHandleForWriting,
                                 stdout: outputFD, stderr: errorFD, input: Data(input.utf8),
-                                deadline: deadline, control: control, watchLine: watchLine)
+                                deadline: deadline, control: control, outputGrace: outputGrace, watchLine: watchLine)
             }
         } onCancel: {
             control.cancel()
@@ -124,6 +127,7 @@ enum CLIProcess {
     /// threads when an exited child leaves its pipes open in a descendant.
     private static func pump(_ process: Process, stdin: FileHandle, stdout: Int32, stderr: Int32,
                              input: Data, deadline: TimeInterval, control: RunCancellation,
+                             outputGrace: TimeInterval? = nil,
                              consumeLine: ((Data) throws -> Bool)? = nil,
                              watchLine: ((Data, Bool) throws -> Void)? = nil) throws -> Output {
         var inputOpen = true, outputOpen = true, errorOpen = stderr >= 0
@@ -132,6 +136,7 @@ enum CLIProcess {
         var lineScan = 0
         var out = BoundedOutput(), err = BoundedOutput()
         var outWatch = LineScanner(), errWatch = LineScanner()
+        var readsOutputUntil = TimeInterval.infinity
         while true {
             try checkDeadline(deadline, control: control)
             let running = process.isRunning
@@ -139,7 +144,9 @@ enum CLIProcess {
                 try? stdin.close()
                 inputOpen = false
             }
-            if !running && !outputOpen && !errorOpen {
+            let now = ProcessInfo.processInfo.systemUptime
+            if !running, let outputGrace { readsOutputUntil = min(readsOutputUntil, now + outputGrace) }
+            if !running && (!outputOpen && !errorOpen || now >= readsOutputUntil) {
                 if sent != input.count && process.terminationStatus == 0 { throw Failure.incompleteInput }
                 return Output(status: process.terminationStatus,
                               stdout: String(decoding: out.data, as: UTF8.self),

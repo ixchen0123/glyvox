@@ -91,9 +91,10 @@ extension DictationPipeline {
     /// another attempt. An edited retry must preserve the user's text as well.
     /// `isEdit` pastes only where the edit's selection was read.
     /// `keptSelection` copies instead of pasting over the text the user selected.
+    /// `app` was in front when recording started. It names a file's `{app}`, since only a paste has a target.
     func deliver(_ final: String, output: OutputSnapshot, target: InsertionTarget?, token: UUID,
                  delivery: DeliveryPolicy, stopRequested: TimeInterval?, speed: SpeedPlan = .none,
-                 isEdit: Bool = false, keptSelection: KeptSelection? = nil, timings: inout DictationTimings) async -> DeliveryReport? {
+                 isEdit: Bool = false, keptSelection: KeptSelection? = nil, app: String? = nil, timings: inout DictationTimings) async -> DeliveryReport? {
         set(.inserting)
         let deliveryStarted = ProcessInfo.processInfo.systemUptime
         if insertionEnabled, delivery == .copyOnly || output.target == .cursor || output.target == .copy {
@@ -212,8 +213,11 @@ extension DictationPipeline {
                 if result.noticeRequiresAttention { report.deliveryError = result.notice }
             case .file(let path):
                 do {
-                    try await appendToFile(final, path, target?.bundleID.flatMap(Self.appName(bundleID:)))
+                    try await appendToFile(final, path, (target?.bundleID ?? app).flatMap { applicationName($0) })
                     report.outputSucceeded = true
+                } catch FileAppendDelivery.Failure.uncertain {
+                    report.fail(String(localized: "The text may already be in the file, in full or in part.", bundle: .module),
+                                FileAppendDelivery.Failure.uncertain)
                 } catch {
                     report.fail(String(localized: "The text could not be added to the file.", bundle: .module), error)
                 }
@@ -357,7 +361,7 @@ extension DictationPipeline {
         return AppContext(bundleId: bundleID, appName: applicationName(bundleID))
     }
 
-    /// The destination app's name for a file path's `{app}` field.
+    /// An app's name from its bundle, when it is not running.
     static func appName(bundleID: String) -> String? {
         NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID).map {
             FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "")

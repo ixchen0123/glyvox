@@ -189,7 +189,7 @@ extension DictationPipeline {
                 throw RecordingPrerequisiteError(FailureText.sentences(String(localized: "Recording did not start.", bundle: .module), reason))
             }
             if insertionEnabled, case .file(let path) = output.target,
-               let reason = FileAppendDelivery.unavailableReason(template: path) {
+               let reason = FileAppendDelivery.unavailableReason(template: path, app: profileApp.flatMap { applicationName($0) }) {
                 throw RecordingPrerequisiteError(FailureText.sentences(String(localized: "Recording did not start.", bundle: .module), reason), kind: .setup)
             }
             if request.intent == .editSelection, llm.kind == .none {

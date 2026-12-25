@@ -476,6 +476,113 @@ final class FileAppendDeliveryTests: XCTestCase {
         try await FileAppendDelivery.append("Only", template: fresh.path, app: "Journal")
         XCTAssertEqual(try String(contentsOf: directory.appendingPathComponent("Journal.md"), encoding: .utf8), "Only\n")
     }
+
+    /// AD-360: a folder named after the app is unknown until recording starts, so Settings and
+    /// Home check only the folders before it.
+    func testSettingsDoNotRefuseAFolderNamedAfterTheApp() throws {
+        let directory = TestScratch.directory.appendingPathComponent("append-template-\(UUID())")
+        try FileManager.default.createDirectory(at: directory.appendingPathComponent("Journal"), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let template = directory.path + "/{app}/{date}.md"
+        XCTAssertNil(FileAppendDelivery.templateIssue(template))
+        XCTAssertNil(FileAppendDelivery.unavailableReason(template: template, app: "Journal"))
+        XCTAssertNotNil(FileAppendDelivery.unavailableReason(template: template, app: "Mail"), "Recording knows the app")
+        XCTAssertNil(FileAppendDelivery.templateIssue(directory.path + "/{app}.md"))
+        for wrong in ["", "{app}/x.md", "notes/{app}/x.md", directory.path + "/missing/{app}/x.md", directory.path + "/missing/x.md", directory.path] {
+            XCTAssertNotNil(FileAppendDelivery.templateIssue(wrong), wrong)
+        }
+    }
+
+    /// AD-360: another program can hold a file for as long as it likes. At the deadline, or when
+    /// Glyvox quits, the wait ends, and the text is not added behind the person's back later.
+    func testABusyFileEndsTheWaitAndIsNeverWrittenLater() async throws {
+        let directory = TestScratch.directory.appendingPathComponent("append-busy-\(UUID())")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("log.md"), path = file.path
+        try Data("Before\n".utf8).write(to: file)
+        let isHeld = Locked(false), release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+        DispatchQueue(label: "test.file-holder").async {
+            NSFileCoordinator().coordinate(writingItemAt: file, options: [], error: nil) { _ in
+                isHeld.value = true
+                _ = release.wait(timeout: .now() + 60)
+            }
+        }
+        try await waitUntil("the file is held") { isHeld.value }
+
+        let writes = FileWrites()
+        do {
+            try await FileAppendDelivery.append("Late", template: path, app: nil, timeout: 0.2, writes: writes)
+            XCTFail("The file is still held")
+        } catch FileAppendDelivery.Failure.busy {}
+        XCTAssertEqual(writes.count, 0)
+
+        let quitting = Task { try await FileAppendDelivery.append("Quit", template: path, app: nil, timeout: 300, writes: writes) }
+        try await waitUntil("the write waits") { writes.count == 1 }
+        writes.giveUpAll()
+        do {
+            try await quitting.value
+            XCTFail("The file is still held")
+        } catch FileAppendDelivery.Failure.busy {}
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "Before\n")
+
+        release.signal()
+        try await FileAppendDelivery.append("After", template: path, app: nil, timeout: 300, writes: writes)
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "Before\nAfter\n")
+    }
+
+    /// AD-360: once writing began, nobody can say that nothing was added.
+    func testAWriteThatBeganAndDoesNotEndIsUncertain() async throws {
+        let directory = TestScratch.directory.appendingPathComponent("append-uncertain-\(UUID())")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let path = directory.appendingPathComponent("log.md").path
+        let hasBegun = Locked(false), release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+        let writes = FileWrites()
+        let task = Task {
+            try await FileAppendDelivery.append("Text", template: path, app: nil, timeout: 300, writes: writes) { _, _ in
+                hasBegun.value = true
+                _ = release.wait(timeout: .now() + 60)
+            }
+        }
+        try await waitUntil("writing begins") { hasBegun.value }
+        writes.giveUpAll()
+        do {
+            try await task.value
+            XCTFail("The write has not ended")
+        } catch FileAppendDelivery.Failure.uncertain {}
+    }
+
+    /// AD-360: a disk that fills up halfway leaves no half line and no empty file, and what
+    /// another program added meanwhile stays.
+    func testAFailedWriteLeavesTheFileAsItWas() throws {
+        let directory = TestScratch.directory.appendingPathComponent("append-failed-\(UUID())")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let half: (FileHandle, Data) throws -> Void = { handle, line in
+            try handle.write(contentsOf: line.prefix(line.count / 2))
+            throw CocoaError(.fileWriteOutOfSpace)
+        }
+        func isDiskFull(_ error: any Error) -> Bool { (error as? CocoaError)?.code == .fileWriteOutOfSpace }
+        let file = directory.appendingPathComponent("log.md")
+        try Data("Existing".utf8).write(to: file)
+        XCTAssertThrowsError(try FileAppendDelivery.appendLine("A longer line", to: file, write: half)) { XCTAssertTrue(isDiskFull($0), "\($0)") }
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "Existing")
+
+        let fresh = directory.appendingPathComponent("fresh.md")
+        XCTAssertThrowsError(try FileAppendDelivery.appendLine("A longer line", to: fresh, write: half)) { XCTAssertTrue(isDiskFull($0), "\($0)") }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fresh.path))
+
+        XCTAssertThrowsError(try FileAppendDelivery.appendLine("Mine", to: file, write: { handle, line in
+            try handle.write(contentsOf: line.prefix(3) + Data("Theirs".utf8))
+            throw CocoaError(.fileWriteOutOfSpace)
+        })) { error in
+            guard case FileAppendDelivery.Failure.uncertain = error else { return XCTFail("\(error)") }
+        }
+        XCTAssertTrue(try String(contentsOf: file, encoding: .utf8).hasSuffix("Theirs"))
+    }
 }
 
 final class SpeedMetricsStoreTests: XCTestCase {
@@ -1229,6 +1336,45 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertEqual(fixture.probe.returns, 0)
     }
 
+    /// AD-360: `{app}` is the app in front when recording started, both before the microphone
+    /// opens and when the text is added.
+    func testAFileNamedAfterTheAppGetsItsName() async throws {
+        let fixture = try SpeedFixture(speech: "Buy milk")
+        defer { fixture.cleanUp() }
+        fixture.pipeline.applicationName = { $0 == "com.openai.chat" ? "ChatGPT" : nil }
+        fixture.setActiveProfile(output: ProfileOutput(kind: .file, filePath: fixture.directory.path + "/{app}/{app}.md"), sendsAutomatically: false)
+        fixture.pipeline.startRecording()
+        try await waitUntil("blocked") { fixture.probe.blocked == 1 }
+        XCTAssertEqual(fixture.recorder.startCount, 0, "The app's folder does not exist")
+
+        let folder = fixture.directory.appendingPathComponent("ChatGPT")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try await fixture.dictate()
+        XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("ChatGPT.md"), encoding: .utf8), "Buy milk\n")
+    }
+
+    /// AD-360: text that was not added and text that may have been are told apart, in the notice and in History.
+    func testAFileThatStaysBusySaysWhetherTheTextMayBeThere() async throws {
+        let fixture = try SpeedFixture(speech: "Buy milk")
+        defer { fixture.cleanUp() }
+        let file = fixture.directory.appendingPathComponent("today.md")
+        fixture.setActiveProfile(output: ProfileOutput(kind: .file, filePath: file.path), sendsAutomatically: false)
+        let kept = "Your text is kept in History."
+        for (failure, summary, reason) in [
+            (.busy, "The text could not be added to the file.", "The file was busy, for example syncing or in use by another app."),
+            (.uncertain, "The text may already be in the file, in full or in part.", "Check the file before you add the text again."),
+        ] as [(FileAppendDelivery.Failure, String, String)] {
+            fixture.fileFailure.value = failure
+            try await fixture.dictate()
+            guard case .notice(let text, _) = fixture.pipeline.state else { return XCTFail("The failure must be explained") }
+            XCTAssertEqual(text, "\(summary) \(kept) \(reason)")
+            let saved = try XCTUnwrap(fixture.history.recent().first)
+            XCTAssertEqual(saved.error, "\(summary) \(reason)")
+            XCTAssertEqual(saved.deliveryStatus, .notDelivered)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+
     /// A copy-only profile copies without pasting, a file profile appends and a missing
     /// folder blocks recording, and a profile shortcut uses its own profile.
     func testProfileOutputsCopyOrAppendAndProfileShortcutsUseTheirProfile() async throws {
@@ -1675,6 +1821,8 @@ private struct SpeedFixture {
     let probe: SpeedProbe
     let metrics: SpeedMetricsStore
     let speech: SpeedSpeech
+    /// Adding to a file fails with this instead of writing.
+    let fileFailure = Locked<FileAppendDelivery.Failure?>(nil)
     let keyboard = Locked<UInt64>(0)
     let context = Locked(AppContext.empty)
     /// Disposable: copy-only delivery never touches the user's clipboard.
@@ -1696,6 +1844,7 @@ private struct SpeedFixture {
         recorder = SpeedTestRecorder()
         let probe = SpeedProbe()
         self.probe = probe
+        let fileFailure = self.fileFailure
         let transcriber = SpeedSpeech(text: speech, delay: speechDelay)
         self.speech = transcriber
         var refinerBuilder: (@Sendable (LLMConfig) -> (any Refiner)?)?
@@ -1723,6 +1872,7 @@ private struct SpeedFixture {
             // pipeline's deadline wait on filecoordinationd, which a loaded CI runner
             // served more than 8 s late (AD-221); the routing under test is the same.
             appendToFile: { text, template, app in
+                if let failure = fileFailure.value { throw failure }
                 if let reason = FileAppendDelivery.unavailableReason(template: template, app: app) {
                     throw FileAppendDelivery.Failure.unavailable(reason)
                 }

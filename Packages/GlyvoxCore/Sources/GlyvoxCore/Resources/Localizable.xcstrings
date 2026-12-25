@@ -95,6 +95,34 @@
         }
       }
     },
+    "Check the file before you add the text again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa el archivo antes de volver a añadir el texto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テキストをもう一度追加する前に、ファイルを確認してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次添加文本前，请先查看文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次加入文字前，請先查看檔案。"
+          }
+        }
+      }
+    },
     "The file still can’t be read." : {
       "localizations" : {
         "es" : {
@@ -6099,34 +6127,6 @@
         }
       }
     },
-    "Couldn't add the text to the file: %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo añadir el texto al archivo: %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ファイルにテキストを追加できませんでした：%@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法将文本添加到文件：%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法將文字加入檔案：%@"
-          }
-        }
-      }
-    },
     "Couldn’t copy or paste. Copy your text from History." : {
       "localizations" : {
         "es" : {
@@ -8468,6 +8468,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選取的文字沒有修改，請在「模型」選擇其他潤稿模型。"
+          }
+        }
+      }
+    },
+    "The file was busy, for example syncing or in use by another app." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo estaba ocupado, por ejemplo sincronizándose o en uso por otra app."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルが同期中か、ほかのアプリで使用中でした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件正忙，例如正在同步或被其他 App 占用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案忙碌中，例如正在同步，或其他 App 正在使用。"
           }
         }
       }
@@ -16875,6 +16903,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法將文字加入檔案。"
+          }
+        }
+      }
+    },
+    "The text may already be in the file, in full or in part." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puede que el texto ya esté en el archivo, completo o en parte."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テキストの全部または一部が、すでにファイルに追加されている可能性があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文本可能已全部或部分写入文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字可能已全部或部分寫入檔案。"
           }
         }
       }

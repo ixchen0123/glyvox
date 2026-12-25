@@ -541,13 +541,14 @@ final class AppContainer {
     @discardableResult func finishShutdown() async -> Bool {
         // Words that are already known reach History before anything they need is stopped (AD-327).
         try? await OperationDeadline.run(seconds: quitSaveSeconds.first) { @MainActor [pipeline] in await pipeline.finishDeliveryForQuit() }
+        FileAppendDelivery.stopForQuit()
         await ScriptDelivery.stopForQuit()
         // Stops at a checkpoint; the next launch goes on from there.
         await mediaQueue?.suspendWork()
         await meeting?.prepareForQuit()
         await models.shutdown()
         guard pipeline.hasWordsToSave else { return true }
-        // A script that was still running has been stopped above, so its text can be saved now.
+        // A script or a wait for a busy file has been stopped above, so its text can be saved now.
         try? await OperationDeadline.run(seconds: quitSaveSeconds.last) { @MainActor [pipeline] in await pipeline.finishDeliveryForQuit() }
         guard pipeline.hasWordsToSave else { return true }
         Self.log.error("Quit before a dictation was saved in History")

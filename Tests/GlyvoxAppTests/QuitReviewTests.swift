@@ -412,6 +412,40 @@ final class QuitReviewTests: XCTestCase {
         XCTAssertFalse(isLost)
     }
 
+    /// AD-360: quitting ends the wait for a file another program holds, so the words reach History.
+    @MainActor func testAFileThatStaysBusyDoesNotHoldBackTheWords() async throws {
+        let isolated = IsolatedContainer()
+        defer { isolated.tearDown() }
+        let app = isolated.container
+        app.quitSaveSeconds = (0, 30)
+        let file = isolated.root.appendingPathComponent("log.md"), path = file.path
+        try Data("Before\n".utf8).write(to: file)
+        let held = AsyncStream.makeStream(of: Void.self), release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+        DispatchQueue(label: "test.file-holder").async {
+            NSFileCoordinator().coordinate(writingItemAt: file, options: [], error: nil) { _ in
+                held.continuation.yield()
+                _ = release.wait(timeout: .now() + 60)
+            }
+        }
+        for await _ in held.stream { break }
+        app.pipeline.set(.inserting)
+        app.pipeline.processingTask = Task { @MainActor in
+            var reason: String?
+            do { try await FileAppendDelivery.append("Kept.", template: path, app: nil) } catch { reason = error.localizedDescription }
+            app.pipeline.unsavedHistory.append(.init(DictationRecord(mode: "Clean", family: "other", rawTranscript: "Kept.", refinedText: "Kept.", finalText: "Kept.", asrEngine: "fixture", audioSeconds: 1, asrMs: 0, llmMs: 0, inserted: false, error: reason), samples: nil))
+            app.pipeline.set(.idle)
+        }
+        try await waitUntil("the write waits") { FileAppendDelivery.running.count == 1 }
+        app.beginShutdown()
+        let isSaved = await app.finishShutdown()
+        XCTAssertTrue(isSaved)
+        let saved = try XCTUnwrap(app.pipeline.history?.recent(limit: 5).first)
+        XCTAssertEqual(saved.finalText, "Kept.")
+        XCTAssertNotNil(saved.error)
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "Before\n")
+    }
+
     func testUnrelatedWorkKeepsTheOrdinaryConfirmation() {
         let other = QuitReview(work: [.unsavedChanges], wait: .initial)
         XCTAssertFalse(other.shouldWait)

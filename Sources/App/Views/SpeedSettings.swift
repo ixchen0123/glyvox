@@ -226,7 +226,7 @@ struct ProfileOutputSettings: View {
                 if choice == .file {
                     RowDivider()
                     SettingRow(title: "File",
-                               detail: FileAppendDelivery.unavailableReason(template: output?.filePath ?? "")
+                               detail: FileAppendDelivery.templateIssue(output?.filePath ?? "")
                                 ?? String(localized: "Each dictation is added as a new line. {date}, {time} and {app} are filled in.")) {
                         HStack(spacing: 8) {
                             TextField("File path", text: Binding(
