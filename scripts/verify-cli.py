@@ -37,6 +37,9 @@ SENTENCE = "Please send the report to the design team before noon tomorrow."
 # Long enough that a fast model is still working when the app is interrupted.
 LONG_SECONDS = 900
 REFINED = "Refined by the fixture server."
+# The app discards an answer that lost most of a longer text, as REFINED would.
+SAMPLE = "um so please send the report to the design team before noon tomorrow and uh ask them to reply by Friday"
+SAMPLE_REFINED = "Please send the report to the design team before noon tomorrow, and ask them to reply by Friday."
 BACKGROUND = "--background"
 
 # Commands this run never sends, and why. Each has a router test in GlyvoxAppTests.
@@ -58,6 +61,8 @@ class Failure(Exception):
 class Provider(BaseHTTPRequestHandler):
     """An OpenAI-compatible server on loopback that answers with fixed text."""
 
+    answer = REFINED
+
     def log_message(self, *_):
         pass
 
@@ -75,7 +80,7 @@ class Provider(BaseHTTPRequestHandler):
     def do_POST(self):
         self.rfile.read(int(self.headers.get("Content-Length", 0)))
         self.reply({"id": "fixture", "object": "chat.completion", "model": "fixture-model", "choices": [
-            {"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": REFINED}}]})
+            {"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": Provider.answer}}]})
 
 
 class Session:
@@ -332,7 +337,13 @@ def refinement(s, port):
     expect(custom["model"] == "fixture-model", f"The custom server was not saved: {custom}")
     s.run("refinement", "show")
     s.run("refinement", "models")
-    expect(s.run("refinement", "test")["ok"], "The fixture server did not answer")
+    Provider.answer = SAMPLE_REFINED
+    try:
+        expect(s.run("refinement", "test", "--text", SAMPLE)["text"] == SAMPLE_REFINED, "refinement test returned something else")
+    finally:
+        Provider.answer = REFINED
+    lost = s.run("refinement", "test", "--text", SAMPLE, code=1, error="internal")
+    expect("left out most of the text" in lost["message"], f"A lost text was not explained: {lost}")
     expect(s.run("refine", "-", "--profile", "Interviews", stdin="um hello there everyone")["text"] == REFINED, "refine returned something else")
     s.run("refinement", "load", code=1, error="unsupported")
     s.run("refinement", "unload", code=1, error="unsupported")

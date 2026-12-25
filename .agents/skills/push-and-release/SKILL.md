@@ -40,6 +40,8 @@ Mac 發版前依 `docs/feature-flags.md` 逐項決定保留、轉正或下架，
 
 測試失敗、環境缺失與選配測試略過要分開記錄。不能把略過當成通過，或在驗收缺失時宣稱全部驗證通過。長工作期間提供簡短進度，說明已通過、正在處理與下一步。
 
+本次有 App、Core 或 `scripts/` 的改動時（只改 iPhone 版除外），準備前先把要發布的提交推到暫時分支，用 `gh workflow run ci.yml --ref <分支>` 跑完 `macOS CI`，結束後刪除該分支。`scripts/verify-cli.py` 只在那裡執行，`release.py` 不包含它；等推送 main 才發現就太晚了。GitHub 一直沒有分到機器時記為未驗證，不阻擋發布。
+
 ## 3. 提交並驗證已提交版本
 
 1. 可執行的檢查與修正完成、未驗證項目記錄後，更新受影響的文件。依 vault 的 `Knowledge Architecture.md` 改寫受影響的 Product 主題，不追加日期段落；在本次包含的 Work 項目紀錄表追加一列。確認所有專案擁有的 `AGENTS.md`／`CLAUDE.md` 配對一致。
