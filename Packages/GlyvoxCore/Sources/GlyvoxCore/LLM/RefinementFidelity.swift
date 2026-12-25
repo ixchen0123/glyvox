@@ -126,6 +126,14 @@ public enum RefinementFidelity {
 
     static func languageChanged(from spoken: String, to output: String) -> Bool {
         let transcript = withoutSpokenForms(spoken, for: output)
+        if languageChanged(from: spoken, heard: transcript, to: output) { return true }
+        // Only the numbers and signs left out make this the same language, so nothing else speaks for the
+        // answer: 百分之五十 must not come back as 80%.
+        return transcript != spoken && !hasSameNumbers(spoken, output) && languageChanged(from: spoken, heard: spoken, to: output)
+    }
+
+    /// `transcript` is `spoken` without its spoken forms.
+    private static func languageChanged(from spoken: String, heard transcript: String, to output: String) -> Bool {
         let heardMarks = scriptMarks(transcript), producedMarks = scriptMarks(output)
         if heardMarks.kana >= 3 && producedMarks.kana == 0 { return true }
         if heardMarks.hangul >= 2 && producedMarks.hangul == 0 { return true }

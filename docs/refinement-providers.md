@@ -48,6 +48,9 @@ instructions are held to that (`RefineRequest.keepsLength`): Concise, Summary an
 instructions, rules or language notes someone edited may ask for less.
 Numbers written as digits, spoken web and email addresses and dropped fillers do not count as
 another language (`RefinementFidelity.withoutSpokenForms`); a unit or month in another language does.
+Where only that leaves an answer in the same language, as when someone says just a number, every number
+also has to match (`SpokenNumbers.match`), and one that cannot be read counts as different. 下午三點半 may
+become 15:30, not 3:30. In a sentence with other words, a different number is only flagged for review.
 Selecting a provider sets `provider.order`, which takes precedence over the
 automatic sorting of `:nitro` and `:floor` model variants.
 
