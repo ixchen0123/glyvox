@@ -157,7 +157,7 @@ struct MeetingsPage: View {
         #if DEBUG
         if let state = RenderMode.value("MEDIA_JOB") { return MeetingJobStatus.Job(preview: state) }
         #endif
-        return container.media.flatMap { $0.isBusy ? MeetingJobStatus.Job($0, asset: $0.document?.recordingID.flatMap { asset($0) }) : nil }
+        return container.media.flatMap { $0.isBusy && !$0.isPreparingCleanup ? MeetingJobStatus.Job($0, asset: $0.document?.recordingID.flatMap { asset($0) }) : nil }
     }
     /// One press starts the recording; the setup sheet opens only when it has something to ask.
     private func start(_ asset: RecordingAsset) {

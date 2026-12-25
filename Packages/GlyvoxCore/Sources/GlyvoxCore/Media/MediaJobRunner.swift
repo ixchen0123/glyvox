@@ -26,7 +26,9 @@ public final class MediaJobRunner {
     public private(set) var isImporting = false
     /// Whether `cancel()` leaves something that Resume continues. A file that is still being read is
     /// not kept yet, and a summary is saved only once all of it is written (AD-409).
-    public var canPause: Bool { isBusy && !isImporting && !isSummarizing }
+    public var canPause: Bool { isBusy && !isImporting && !isSummarizing && !isPreparingCleanup }
+    /// A cleanup deletes the providers' copies first. It is no job of Transcribe: `cancel()` does nothing.
+    public private(set) var isPreparingCleanup = false
     public private(set) var progress: Double?
     /// Nil until this run has measured its speed, and while a later stage of
     /// unknown length (refinement, speaker detection) still follows.
@@ -719,7 +721,8 @@ public final class MediaJobRunner {
         guard !isBusy else { throw MediaError.busy }
         cleanupKeyReferences = []
         if !resuming { remoteCopyMayRemain = false }
-        begin(keepsAwake: false); defer { end() }
+        begin(keepsAwake: false); isPreparingCleanup = true
+        defer { isPreparingCleanup = false; end() }
         func skips(_ error: any Error) -> Bool {
             guard removesDatabase, HistoryStore.isDamage(error) else { return false }
             remoteCopyMayRemain = remoteCopyMayRemain || HistoryStore.mayNameRemoteCopies(in: directory)

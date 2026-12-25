@@ -206,11 +206,17 @@ final class MediaDocumentTests: XCTestCase {
             try history.dbQueue.write { try $0.execute(sql: "UPDATE mediaDocument SET payload = ? WHERE id = ?", arguments: [Data(text.utf8), id]) }
             return id
         }
-        let refuses = Locked(false), cleaned = Locked<[String?]>([])
+        let refuses = Locked(false), cleaned = Locked<[String?]>([]), offered = Locked<[Bool]>([])
+        let current = Locked<MediaJobRunner?>(nil)
+        defer { current.value = nil }
         let runner = MediaJobRunner(history: history, directory: root, factory: EngineFactory(status: EngineStatus()), remoteCleanup: { document in
+            // AD-409: a cleanup cannot be paused, so nothing may offer it.
+            let state = await MainActor.run { current.value.map { [$0.isBusy, $0.isPreparingCleanup, $0.canPause] } ?? [] }
+            offered.withLock { $0 = state }
             if refuses.withLock({ $0 }) { throw Refused() }
             cleaned.withLock { $0 += [document.remoteFileID, document.remoteJobID] }
         })
+        current.value = runner
         func takeCleaned() -> [String?] { cleaned.withLock { let ids = $0; $0 = []; return ids } }
 
         // Nothing at a provider, past a whole page of them, then one that can be read.
@@ -221,6 +227,8 @@ final class MediaDocumentTests: XCTestCase {
         cloud = try history.updateDocument(cloud)
         try await runner.prepareCleanup()
         XCTAssertEqual(takeCleaned(), ["file-cloud", nil])
+        XCTAssertEqual(offered.value, [true, true, false])
+        XCTAssertFalse(runner.isPreparingCleanup)
         XCTAssertNil(try history.document(id: cloud.id)?.remoteFileID)
         XCTAssertFalse(runner.remoteCopyMayRemain)
 

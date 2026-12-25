@@ -6,7 +6,7 @@ struct MenuView: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        if container.pipeline.isMaintainingData {
+        if container.pipeline.isMaintainingData || container.media?.isPreparingCleanup == true {
             Text(String(localized: "Data Cleanup"))
             waitingUpdate
             Button(String(localized: "Open Glyvox…")) { container.showMainWindow(openWindow) }
