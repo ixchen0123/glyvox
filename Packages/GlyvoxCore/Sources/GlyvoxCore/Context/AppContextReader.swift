@@ -82,21 +82,17 @@ public final class AppContextReader {
         return ctx
     }
 
-    /// Only the frontmost app and the focused field's selection, for the Edit
-    /// shortcut (AD-104): no window title, URL or surrounding text. Password
-    /// fields and managers report no selection.
+    /// Only the focused field's selection, for the Edit shortcut (AD-104): no window
+    /// title, URL or surrounding text, and not which app it is in (AD-361), since what
+    /// this returns goes to refinement. Password fields and managers report no selection.
     public func readSelection() -> AppContext {
         if let override {
-            let full = override()
-            var ctx = AppContext(bundleId: full.bundleId, appName: full.appName, processID: full.processID)
-            if let selected = full.selectedText { ctx.setSelection(selected) }
+            var ctx = AppContext()
+            if let selected = override().selectedText { ctx.setSelection(selected) }
             return ctx
         }
         var ctx = AppContext()
         guard let app = NSWorkspace.shared.frontmostApplication else { return ctx }
-        ctx.bundleId = app.bundleIdentifier
-        ctx.appName = app.localizedName
-        ctx.processID = app.processIdentifier
         guard AccessibilityAccess.current != .none, !Self.privateApps.contains(app.bundleIdentifier ?? "") else { return ctx }
         let appElement = AXUIElementCreateApplication(app.processIdentifier)
         AXUIElementSetMessagingTimeout(appElement, 0.3)

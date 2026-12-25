@@ -341,13 +341,13 @@ public final class TextInserter {
     private static var keptDraft: InsertionResult {
         InsertionResult(method: .clipboardOnly,
             notice: refusedPasteNotice,
-            detail: String(localized: "Destination changed.", bundle: .module))
+            detail: String(localized: "Destination changed.", bundle: .module), pointsToHistory: true)
     }
 
     private static var clipboardChanged: InsertionResult {
         InsertionResult(method: .clipboardOnly,
             notice: String(localized: "Not pasted: the clipboard changed. Copy your text from History.", bundle: .module),
-            failure: .clipboard)
+            failure: .clipboard, pointsToHistory: true)
     }
 
     private func matchesReview(_ target: InsertionTarget) -> Bool {
@@ -446,15 +446,28 @@ public final class TextInserter {
     /// the same element (its caret has moved by the paste). Waits briefly for
     /// held modifiers so Shift cannot turn Return into a new line; the posted
     /// event also carries no modifier flags. Never retried.
-    public func pressReturn(target: InsertionTarget?) async -> Bool {
+    ///
+    /// `isWithdrawn` ends that wait at once and is asked again as the last thing before Return.
+    /// `willPress` runs in the same step as that answer and the key, so nobody can take the send
+    /// back once it is on its way (AD-360).
+    public func pressReturn(target: InsertionTarget?, isWithdrawn: () -> Bool = { false },
+                            willPress: () -> Void = {}) async -> Bool {
         guard let target, !Task.isCancelled, environment.isTrusted(), !isRefused(target) else { return false }
         _ = await Self.waitForMatch(timeout: .seconds(1)) {
-            self.environment.modifierFlags() & Hotkey.relevantModifierMask == 0
+            isWithdrawn() || self.environment.modifierFlags() & Hotkey.relevantModifierMask == 0
         }
-        guard !Task.isCancelled, stillFocused(on: target) else {
+        // Asking the app for its focus takes time, so the send can still be withdrawn after it.
+        let focused = !isWithdrawn() && stillFocused(on: target)
+        guard !Task.isCancelled, !isWithdrawn() else {
+            Self.log.notice("send: cancelled before Return")
+            return false
+        }
+        guard focused else {
             Self.log.notice("send: destination changed before Return")
             return false
         }
+        // No await from the check above to the key.
+        willPress()
         let posted = environment.postReturn()
         Self.log.notice("send: Return posted=\(posted, privacy: .public)")
         return posted
@@ -588,7 +601,8 @@ public final class TextInserter {
     }
 
     /// Records which verification a destination gets, so a caretless editor
-    /// can be diagnosed from the log. Contains no text or field values.
+    /// can be diagnosed from the log. Contains no text or field values, and names
+    /// the kind of app rather than the app.
     private func logCapture(_ target: InsertionTarget, webAccessibility: Bool?) {
         guard target.selection == nil else {
             Self.log.notice("capture: field and caret")
@@ -598,7 +612,9 @@ public final class TextInserter {
         let role = focus.flatMap { environment.readAttribute($0, kAXRoleAttribute as CFString).1 as? String } ?? "none"
         let selectionStatus = focus.map { environment.readAttribute($0, kAXSelectedTextRangeAttribute as CFString).0.rawValue }
         Self.log.notice("""
-            capture: app window app=\(target.bundleID ?? "?", privacy: .public) role=\(role, privacy: .public) \
+            capture: app window app=\(target.bundleID ?? "?", privacy: .private) \
+            family=\(AppFamily.classify(bundleID: target.bundleID).rawValue, privacy: .public) \
+            drawsOwnText=\(Self.drawsOwnText(bundleID: target.bundleID), privacy: .public) role=\(role, privacy: .public) \
             selectionStatus=\(selectionStatus.map(String.init) ?? "none", privacy: .public) \
             window=\(target.window != nil, privacy: .public) web=\(webAccessibility.map(String.init) ?? "none", privacy: .public)
             """)
@@ -859,7 +875,7 @@ public final class TextInserter {
             Self.log.error("insert: clipboard write failed; paste not posted")
             return InsertionResult(method: .clipboardOnly,
                 notice: String(localized: "Couldn’t copy or paste. Copy your text from History.", bundle: .module),
-                failure: .clipboard)
+                failure: .clipboard, pointsToHistory: true)
         }
         let ourChange = pasteboard.changeCount
         guard pasteboard.string(forType: .string) == text, pasteboard.changeCount == ourChange else {
@@ -880,7 +896,7 @@ public final class TextInserter {
                 if pasteboard.changeCount == ourChange { restore(pasteboard, items: saved) }
                 return InsertionResult(method: .clipboardOnly,
                     notice: String(localized: "Couldn’t copy or paste. Copy your text from History.", bundle: .module),
-                    failure: .pasteNotPosted)
+                    failure: .pasteNotPosted, pointsToHistory: true)
             }
             return InsertionResult(method: .clipboardOnly, notice: Self.copiedNotice,
                                    detail: String(localized: "Couldn't paste.", bundle: .module), failure: .pasteNotPosted)
@@ -927,7 +943,7 @@ public final class TextInserter {
                 guard kept else {
                     return InsertionResult(method: .clipboardOnly,
                         notice: String(localized: "Paste couldn’t be confirmed, and the clipboard changed. If the text is missing, copy it from History.", bundle: .module),
-                        failure: reason)
+                        failure: reason, pointsToHistory: true)
                 }
                 if reviewedTarget != nil {
                     // A slow receiver may still read the paste. Give it the
@@ -938,7 +954,7 @@ public final class TextInserter {
                                              waitsForReceiver: true)
                     return InsertionResult(method: .clipboardOnly,
                         notice: String(localized: "Paste couldn’t be confirmed. If the text is missing, copy it from History.", bundle: .module),
-                        detail: String(localized: "Paste couldn't be confirmed.", bundle: .module), failure: reason)
+                        detail: String(localized: "Paste couldn't be confirmed.", bundle: .module), failure: reason, pointsToHistory: true)
                 }
                 return InsertionResult(method: .clipboardOnly, notice: Self.unconfirmedNotice,
                                        detail: String(localized: "Paste couldn't be confirmed.", bundle: .module), failure: reason)
@@ -1029,7 +1045,7 @@ public final class TextInserter {
         guard environment.pasteboard.setString(text, forType: .string),
               environment.pasteboard.string(forType: .string) == text else {
             return InsertionResult(method: .clipboardOnly, notice: String(localized: "Couldn’t copy. Copy your text from History.", bundle: .module),
-                                   failure: failure ?? .clipboard)
+                                   failure: failure ?? .clipboard, pointsToHistory: true)
         }
         return InsertionResult(method: .clipboardOnly, notice: notice, noticeRequiresAttention: requiresAttention, detail: detail,
                                failure: failure)

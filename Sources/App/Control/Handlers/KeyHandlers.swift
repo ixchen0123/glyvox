@@ -77,14 +77,21 @@ enum KeyHandlers {
         let value = try context.arguments.required(CommandValidator.secretKey)
         let account = slot.id
         // A key that cannot be read without asking is never replaced.
-        let state = await Task.detached { () -> ControlKeychain.State in
-            guard keychain.state(account) != .locked else { return .locked }
-            do { _ = try keychain.read(account) } catch { return .locked }
-            return keychain.write(value, account) ? keychain.state(account) : .locked
+        let problem = await Task.detached { () -> ControlError? in
+            guard keychain.state(account) != .locked else { return locked(slot) }
+            do { _ = try keychain.read(account) } catch Keychain.AccessError.authorizationRequired { return locked(slot) } catch {
+                return unchanged(slot, "saved")
+            }
+            let written = keychain.write(value, account)
+            switch keychain.state(account) {
+            case .saved where written: return nil
+            case .locked: return locked(slot)
+            default: return unchanged(slot, "saved")
+            }
         }.value
-        guard state == .saved else { throw locked(slot) }
+        if let problem { throw problem }
         await refresh(context.container)
-        return ControlResult(["id": .string(slot.id), "provider": .string(slot.provider), "state": .string(state.rawValue)])
+        return ControlResult(["id": .string(slot.id), "provider": .string(slot.provider), "state": .string(ControlKeychain.State.saved.rawValue)])
     }
 
     private static func remove(_ context: ControlContext) async throws -> ControlResult {
@@ -93,16 +100,24 @@ enum KeyHandlers {
         let account = slot.id
         let state = await Task.detached { keychain.state(account) }.value
         if state != .missing, !context.isDryRun {
-            let removed = await Task.detached { keychain.write("", account) }.value
-            guard removed else { throw locked(slot) }
+            let problem = await Task.detached { () -> ControlError? in
+                if keychain.write("", account) { return nil }
+                return keychain.state(account) == .locked ? locked(slot) : unchanged(slot, "removed")
+            }.value
+            if let problem { throw problem }
             await refresh(context.container)
         }
         return ControlResult(["removed": .array(state == .missing ? [] : [slot.reference])])
     }
 
-    private static func locked(_ slot: Slot) -> ControlError {
+    nonisolated private static func locked(_ slot: Slot) -> ControlError {
         ControlError(.setupRequired, "macOS wants a person to allow access to the saved \(slot.name) key, so it was not changed.",
                      next: "Settings > Models")
+    }
+
+    /// The Keychain refused although nobody has to allow anything, so approval would not help.
+    nonisolated private static func unchanged(_ slot: Slot, _ action: String) -> ControlError {
+        ControlError(.internal, "The Keychain did not let the \(slot.name) key be \(action). A key saved before is unchanged.", next: "glyvox keys list")
     }
 
     private static func refresh(_ container: AppContainer) async {

@@ -106,7 +106,7 @@ public struct PreferenceReset {
     nonisolated static func namesInFile(of domain: String) -> Set<String> {
         let file = domain.hasPrefix("/") ? URL(fileURLWithPath: domain + ".plist")
             : FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Preferences/\(domain).plist")
-        guard FileManager.default.fileExists(atPath: file.path) else { return [] }
+        guard !UnreadableFile.isMissing(file) else { return [] }
         guard let data = try? Data(contentsOf: file),
               let settings = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else {
             // Clearing writes a readable file, so this one was not written.

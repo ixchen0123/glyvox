@@ -157,8 +157,9 @@ container without selection attributes, or a text role without a readable
 range. Such destinations are verified at the app level: the same process must be
 frontmost, keyboard focus must not belong to another process, and the focused
 window must match when the app reports one. Then they receive the same single
-paste. Capture logs `capture: app window` with the focused role, selection
-status, window availability and web attribute result, never field contents.
+paste. Capture logs `capture: app window` with the kind of app, whether it draws
+its own text, the focused role, selection status, window availability and web
+attribute result, never field contents. The app's own identifier is private.
 
 Target capture also checks system-wide focus, verifying that the field belongs
 to the original process, and accepts one valid `AXSelectedTextRanges` entry when

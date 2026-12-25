@@ -19,13 +19,19 @@ final class RunnerTests: XCTestCase {
         var json: JSONValue? { output.withLock { try? JSONDecoder().decode(JSONValue.self, from: $0) } }
     }
 
-    /// Runs the tool against a scripted app.
+    /// Runs the tool against a scripted app, which first sends `events` and then answers or,
+    /// with `hangsUp`, ends the connection as a crash would.
     private func run(_ words: [String], input: String? = nil, secret: String = "", terminal: Bool = false, recorder: Recorder = Recorder(),
+                     events: [ControlEvent] = [], hangsUp: Bool = false, printsNothing: Bool = false,
                      reply: @escaping @Sendable (ControlRequest) -> ControlReply = { _ in .result(ControlResult()) })
         -> (ControlExitCode, Recorder) {
         let environment = CommandEnvironment(
             currentDirectory: folder, version: "1.0",
-            writeOutput: { data in recorder.output.withLock { $0 += data } },
+            writeOutput: { data in
+                guard !printsNothing else { return false }
+                recorder.output.withLock { $0 += data }
+                return true
+            },
             writeError: { data in recorder.error.withLock { $0 += data } },
             readInput: { Data((input ?? "").utf8) }, readSecret: { secret },
             inputIsTerminal: input == nil, errorIsTerminal: terminal,
@@ -36,6 +42,10 @@ final class RunnerTests: XCTestCase {
                     while let line = try? far.readLine(maximumBytes: 1 << 20),
                           let request = try? ControlLine.decode(ControlRequest.self, from: line) {
                         recorder.requests.withLock { $0.append(request) }
+                        for event in events {
+                            if let data = try? ControlLine.encode(ControlReplyLine(id: request.id, reply: .event(event))) { try? far.send(data) }
+                        }
+                        guard !hangsUp else { return far.finish() }
                         if let data = try? ControlLine.encode(ControlReplyLine(id: request.id, reply: reply(request))) { try? far.send(data) }
                     }
                 }
@@ -124,6 +134,148 @@ final class RunnerTests: XCTestCase {
         (_, recorder) = run(["transcribe", "a.mp3"], reply: answer)
         XCTAssertEqual(recorder.text, "text of a.mp3\n")
         XCTAssertEqual(run(["transcribe", "a.mp3", "--detach", "--output-dir", "z"], reply: answer).0, .usage)
+    }
+
+    /// The job goes on, or can be continued, whatever ended the command. Without its ID the
+    /// caller would send the file again and pay twice (AD-359).
+    func testAnInterruptedTranscriptionNamesItsJob() throws {
+        try Data("a".utf8).write(to: folder.appendingPathComponent("a.mp3"))
+        let named = ControlEvent(event: "notice", message: "Job j-1", data: ["job": "j-1"])
+        let words = ["transcribe", "a.mp3", "--format", "txt,srt", "--output-dir", "my results", "--json", "--progress", "none"]
+        let collect = "glyvox jobs wait j-1 --format txt,srt --output-dir 'my results'"
+        let quitting: @Sendable (ControlRequest) -> ControlReply = { _ in
+            .failure(ControlError(.appUnavailable, "Glyvox is quitting.", details: ["mayHaveRun": true]))
+        }
+
+        var (code, recorder) = run(words, events: [named], reply: quitting)
+        XCTAssertEqual(code, .appUnavailable)
+        XCTAssertEqual(recorder.json?["error"]?["details"]?["job"]?["id"], "j-1")
+        XCTAssertEqual(recorder.json?["error"]?["details"]?["mayHaveRun"], true)
+        XCTAssertEqual(recorder.json?["error"]?["details"]?["next"], .string(collect))
+        XCTAssertTrue(recorder.errorText.contains("Job j-1"), "The ID shows even without progress")
+
+        (code, recorder) = run(words, events: [named], hangsUp: true)
+        XCTAssertEqual(code, .appUnavailable)
+        XCTAssertEqual(recorder.json?["error"]?["details"]?["job"]?["id"], "j-1")
+        XCTAssertEqual(recorder.json?["error"]?["details"]?["mayHaveRun"], true)
+        XCTAssertEqual(recorder.json?["error"]?["details"]?["next"], .string(collect))
+
+        // Cut off before the job had a name: look before sending the file again.
+        (code, recorder) = run(words, hangsUp: true)
+        XCTAssertEqual(code, .appUnavailable)
+        XCTAssertNil(recorder.json?["error"]?["details"]?["job"])
+        XCTAssertEqual(recorder.json?["error"]?["details"]?["mayHaveRun"], true)
+        XCTAssertEqual(recorder.json?["error"]?["details"]?["next"], "glyvox jobs list")
+
+        (code, recorder) = run(words, events: [named]) { _ in .failure(ControlError(.cancelled, "Stopped.")) }
+        XCTAssertEqual(code, .interrupted)
+        XCTAssertEqual(recorder.json?["error"]?["details"]?["job"]?["id"], "j-1")
+
+        // Waiting never cancels the job, so the same wait can be repeated.
+        (_, recorder) = run(["jobs", "wait", "j-2", "--json"], hangsUp: true)
+        XCTAssertEqual(recorder.json?["error"]?["details"]?["next"], "glyvox jobs wait j-2")
+
+        // A refusal before the request was read ran nothing.
+        (code, recorder) = run(["status", "--json"]) { _ in .failure(ControlError(.busy, "Too many commands.")) }
+        XCTAssertEqual(code, .busy)
+        XCTAssertNil(recorder.json?["error"]?["details"]?["mayHaveRun"])
+    }
+
+    /// Control-C keeps what the app said about the work, and names the way on.
+    func testControlCKeepsTheDetails() throws {
+        try Data("a".utf8).write(to: folder.appendingPathComponent("a.mp3"))
+        for (words, next) in [(["transcribe", "a.mp3", "--json"], "glyvox jobs resume j-1"), (["jobs", "wait", "j-1", "--json"], "glyvox jobs wait j-1")] {
+            let running = Mutex<CommandRunner?>(nil)
+            let output = Mutex(Data())
+            let environment = CommandEnvironment(
+                currentDirectory: folder, version: "1.0",
+                writeOutput: { data in output.withLock { $0 += data }; return true }, writeError: { _ in },
+                readInput: { Data() }, readSecret: { "" }, inputIsTerminal: true, errorIsTerminal: false,
+                connect: { () throws(ControlError) in
+                    guard let (near, far) = try? ControlConnection.pair() else { throw ControlError(.internal, "pair") }
+                    DispatchQueue.global().async {
+                        guard let line = try? far.readLine(maximumBytes: 1 << 20),
+                              let request = try? ControlLine.decode(ControlRequest.self, from: line) else { return }
+                        func send(_ reply: ControlReply) {
+                            if let data = try? ControlLine.encode(ControlReplyLine(id: request.id, reply: reply)) { try? far.send(data) }
+                        }
+                        send(.event(ControlEvent(event: "notice", message: "Job j-1", data: ["job": "j-1"])))
+                        _ = running.withLock { $0 }?.interrupt()
+                        _ = try? far.readLine(maximumBytes: 1 << 20)
+                        send(.failure(ControlError(.busy, "Half done.", details: ["removed": ["x"]])))
+                    }
+                    return near
+                },
+                staging: ControlStaging(directory: paths.staging),
+                runLocally: { _ throws(ControlError) in ControlResult() }, describeClient: { [:] })
+            let runner = CommandRunner(environment: environment)
+            running.withLock { $0 = runner }
+            XCTAssertEqual(runner.run(words), .interrupted)
+            let details = try JSONDecoder().decode(JSONValue.self, from: output.withLock { $0 })["error"]?["details"]
+            XCTAssertEqual(details?["removed"], ["x"])
+            XCTAssertEqual(details?["job"]?["id"], "j-1")
+            XCTAssertEqual(details?["next"], .string(next))
+        }
+    }
+
+    func testAFailedWriteNeverAsksForAnotherTranscription() throws {
+        try Data("a".utf8).write(to: folder.appendingPathComponent("a.mp3"))
+        let folder = folder!
+        // Someone else's file takes the place of the second result while the job runs.
+        let answer: @Sendable (ControlRequest) -> ControlReply = { _ in
+            let out = folder.appendingPathComponent("out")
+            try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+            try? Data("mine".utf8).write(to: out.appendingPathComponent("a.srt"))
+            return .result(ControlResult(["job": ["id": "j-1"]], artifacts: [ControlArtifact(name: "a.txt", text: "text"),
+                                                                               ControlArtifact(name: "a.srt", text: "times")]))
+        }
+        let (code, recorder) = run(["transcribe", "a.mp3", "--format", "txt,srt", "--output-dir", "out", "--json"], reply: answer)
+        XCTAssertEqual(code, .usage)
+        let error = recorder.json?["error"]
+        XCTAssertEqual(error?["message"]?.stringValue?.contains("do not run it again"), true)
+        let details = error?["details"]
+        XCTAssertEqual(details?["job"]?["id"], "j-1")
+        XCTAssertEqual(details?["written"]?.arrayValue?.count, 1)
+        XCTAssertEqual(details?["unwritten"]?.arrayValue?.compactMap { $0["code"] }, ["invalid_argument"])
+        XCTAssertEqual(details?["unwritten"]?[0]?["path"]?.stringValue?.hasSuffix("out/a.srt"), true)
+        // Replacing a file the command did not write is the caller's decision.
+        XCTAssertEqual(details?["next"], "glyvox jobs export j-1 --format txt,srt --output-dir out")
+        XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("out/a.srt"), encoding: .utf8), "mine")
+    }
+
+    /// Every result gone is not an empty success: the list says that no file came.
+    /// A full disk behind `> file` must not look like success, nor lead to the same work again.
+    func testAnAnswerThatCannotBePrintedIsAFailure() throws {
+        try Data("a".utf8).write(to: folder.appendingPathComponent("a.mp3"))
+        let done: @Sendable (ControlRequest) -> ControlReply = { _ in
+            .result(ControlResult(["job": ["id": "j-1"]], artifacts: [ControlArtifact(name: "a.txt", text: "words")]))
+        }
+        for json in [[], ["--json"]] {
+            var (code, recorder) = run(["transcribe", "a.mp3"] + json, printsNothing: true, reply: done)
+            XCTAssertEqual(code, .failure)
+            XCTAssertTrue(recorder.errorText.contains("has finished"))
+            XCTAssertTrue(recorder.errorText.contains("Next: glyvox jobs wait j-1\n"), recorder.errorText)
+            // The files are written, so only the list of them is lost.
+            (code, recorder) = run(["transcribe", "a.mp3", "--output-dir", "out", "--overwrite"] + json, printsNothing: true, reply: done)
+            XCTAssertEqual(code, .failure)
+            XCTAssertTrue(recorder.errorText.contains("Next: glyvox jobs show j-1\n"), recorder.errorText)
+            (code, recorder) = run(["profiles", "list"] + json, printsNothing: true)
+            XCTAssertEqual(code, .failure)
+            XCTAssertFalse(recorder.errorText.contains("Next:"))
+            XCTAssertEqual(run(["help", "status"] + json, printsNothing: true).0, .failure)
+        }
+        // An error keeps its own code, and its message still arrives.
+        let (code, recorder) = run(["profiles", "show", "x", "--json"], printsNothing: true) { _ in .failure(.notFound("profile", "x")) }
+        XCTAssertEqual(code, .notFound)
+        XCTAssertTrue(recorder.errorText.contains("No profile matches"))
+    }
+
+    func testMissingResultsLeaveAnEmptyFileList() {
+        let (code, recorder) = run(["jobs", "export", "j-1", "--json"]) { _ in
+            .result(ControlResult(["job": ["id": "j-1"]], partial: true))
+        }
+        XCTAssertEqual(code, .partialFailure)
+        XCTAssertEqual(recorder.json?["data"]?["files"], [])
     }
 
     func testHumanOutput() {

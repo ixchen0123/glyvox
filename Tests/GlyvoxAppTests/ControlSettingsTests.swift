@@ -151,6 +151,31 @@ final class ControlSettingsTests: ControlTestCase {
         XCTAssertEqual(container.settings.audioRetention, .forever)
     }
 
+    /// Without History nobody knows what a shorter retention deletes, and zero would say nothing.
+    func testAnUncountedRetentionChangeStillAsks() async throws {
+        fixture.tearDown()
+        fixture = IsolatedContainer(seed: { data in
+            try FileManager.default.createDirectory(at: data.appendingPathComponent("history.sqlite"), withIntermediateDirectories: true)
+        })
+        container.settings.commandLineEnabled = true
+        XCTAssertNil(container.history)
+        container.settings.audioRetention = .forever
+        let refusal = await error("settings set", ["key": "audio.keep", "value": "week"])
+        XCTAssertEqual(refusal?.code, .confirmationRequired)
+        let removes = refusal?.details["preview"]?["settings"]?[0]?["removes"]
+        XCTAssertEqual(removes?["recordings"], .null)
+        XCTAssertNotNil(removes?["notice"]?.stringValue)
+        XCTAssertEqual(container.settings.audioRetention, .forever)
+
+        // Reset App counts what it can and says that the rest is unknown.
+        let preview = try await data("cleanup preview", ["scope": "reset-app"])
+        XCTAssertEqual(preview["countsAvailable"], false)
+        XCTAssertNotNil(preview["notice"]?.stringValue)
+        let items = preview["items"]?.arrayValue ?? []
+        XCTAssertEqual(items.compactMap { $0["kind"] }, ["history", "audio", "app-data"])
+        XCTAssertEqual(items.first?["count"], .null)
+    }
+
     /// AD-319: recordings without a saved choice are kept, so choosing Off is what deletes them.
     func testChoosingOffWithoutASavedChoiceCountsAsDeleting() async throws {
         let history = try XCTUnwrap(container.history)

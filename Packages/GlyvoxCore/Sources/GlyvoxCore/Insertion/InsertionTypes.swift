@@ -76,6 +76,8 @@ public struct InsertionResult: Sendable, Equatable {
     public var isVerified = true
     /// Why the text was not delivered, for the local counters; nil when it was.
     public var failure: InsertionFailure?
+    /// `notice` tells people to copy the text from History, which holds only once it is saved there (AD-358).
+    var pointsToHistory = false
     public var delivery: TextDeliveryStatus {
         method == .clipboardOnly ? .notDelivered : (isVerified ? .delivered : .sentUnverified)
     }

@@ -293,10 +293,10 @@ struct MediaImportSheet: View {
     }
     private func installModels() {
         guard !container.pipeline.isBusy else { return }
-        installing = true; issue = nil; progress = nil; container.pipeline.isProcessingMedia = true
+        installing = true; issue = nil; progress = nil; container.isInstallingMediaModels = true
         let config = speech
         installTask = Task {
-            defer { installing = false; container.pipeline.isProcessingMedia = false }
+            defer { installing = false; container.isInstallingMediaModels = false }
             do {
                 if !speechInstalled {
                     if config.kind == .apple { try await AppleSpeechTranscriber(locale: config.effectiveAppleLocale).prepare() }

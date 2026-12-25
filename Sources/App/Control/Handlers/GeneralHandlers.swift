@@ -32,15 +32,16 @@ enum GeneralHandlers {
                            "connected": .bool(device != nil)],
             "permissions": ["microphone": .string(permissions.microphone), "accessibility": .string(permissions.accessibility)],
             "recordingAllowed": .bool(container.settings.commandLineMayRecord),
-            "unsaved": .strings(unsaved(container)),
+            // `doctor` leaves the transcript out: nothing failed, the person is still typing.
+            "unsaved": .strings(unsaved(container) + (container.navigation.drafts.editedTranscript == nil ? [] : ["transcript"])),
         ])
     }
 
     /// What is in use but not on disk.
     static func unsaved(_ container: AppContainer) -> [String] {
         var names: [String] = []
-        if container.profiles.persistenceError != nil { names.append("profiles") }
-        if container.dictionary.persistenceError != nil { names.append("dictionary") }
+        if container.profiles.hasUnsavedChanges { names.append("profiles") }
+        if container.dictionary.hasUnsavedChanges { names.append("dictionary") }
         if container.pipeline.hasUnsavedDictations || container.pipeline.historyStorageError != nil { names.append("history") }
         return names
     }

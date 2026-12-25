@@ -219,7 +219,7 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         do {
             try startCapture(on: device)
         } catch {
-            Self.log.error("recorder: starting device=\(device.name, privacy: .public) id=\(device.id) failed: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("recorder: starting device=\(device.logText, privacy: .public) name=\(device.name, privacy: .private) failed: \(LogText.code(error), privacy: .public)")
             throw error
         }
         lock.lock(); recording = true; lock.unlock()
@@ -227,7 +227,7 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         restartsWithoutAudio = 0
         restarts = 0
         startStallChecks()
-        Self.log.notice("recorder: started device=\(device.name, privacy: .public) requested=\(device.id) route=\(self.inputRouteID ?? 0) systemDefault=\(preference.uid == nil) input=\(self.inputChannelIndex + 1) channels=\(format?.channelCount ?? 0) rate=\(format?.sampleRate ?? 0)")
+        Self.log.notice("recorder: started device=\(device.logText, privacy: .public) name=\(device.name, privacy: .private) route=\(self.inputRouteID ?? 0) systemDefault=\(preference.uid == nil) input=\(self.inputChannelIndex + 1) channels=\(format?.channelCount ?? 0) rate=\(format?.sampleRate ?? 0)")
     }
 
     /// Opens a fresh unit on `device` and starts it, replacing the current one.
@@ -269,7 +269,7 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
                 return try surroundings.open(device, inputChannelIndex, self)
             } catch {
                 let code = (error as NSError).code
-                Self.log.error("recorder: opening device=\(device.name, privacy: .public) id=\(device.id) attempt=\(attempt) failed code=\(AudioErrorCode.text(code), privacy: .public)")
+                Self.log.error("recorder: opening device=\(device.logText, privacy: .public) attempt=\(attempt) failed code=\(AudioErrorCode.text(code), privacy: .public)")
                 throw error
             }
         } failure: { error in
@@ -314,7 +314,7 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
             restartsWithoutAudio += 1
             restarts += 1
             let silence = now - (last ?? engineStartedAt)
-            Self.log.error("recorder: no audio for \(silence, format: .fixed(precision: 2))s device=\(device.name, privacy: .public) firstBuffer=\(last != nil); restarting attempt=\(self.restartsWithoutAudio)")
+            Self.log.error("recorder: no audio for \(silence, format: .fixed(precision: 2))s device=\(device.logText, privacy: .public) firstBuffer=\(last != nil); restarting attempt=\(self.restartsWithoutAudio)")
             restartInput()
         case .giveUp:
             reportInterruption(.noAudio(device.name))
@@ -337,7 +337,7 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         do {
             try startCapture(on: device)
             engineStartedAt = surroundings.uptime()
-            Self.log.notice("recorder: restarted input device=\(device.name, privacy: .public) route=\(self.inputRouteID ?? 0)")
+            Self.log.notice("recorder: restarted input device=\(device.logText, privacy: .public) route=\(self.inputRouteID ?? 0)")
         } catch {
             let reason = (error as? AudioRecorderError) ?? .deviceSetupFailed(device.name, (error as NSError).code)
             reportInterruption(reason)
@@ -437,7 +437,7 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
             return
         }
         if capture.isRunning, capture.matchesHardware {
-            Self.log.notice("recorder: configuration notification ignored; input is healthy device=\(device.name, privacy: .public)")
+            Self.log.notice("recorder: configuration notification ignored; input is healthy device=\(device.logText, privacy: .public)")
             return
         }
         closeCapture()
@@ -446,7 +446,7 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
             try startCapture(on: device)
             engineStartedAt = surroundings.uptime()
             let format = self.capture?.format
-            Self.log.notice("recorder: resumed after configuration change device=\(device.name, privacy: .public) rate=\(format?.sampleRate ?? 0) channels=\(format?.channelCount ?? 0)")
+            Self.log.notice("recorder: resumed after configuration change device=\(device.logText, privacy: .public) rate=\(format?.sampleRate ?? 0) channels=\(format?.channelCount ?? 0)")
         } catch {
             let reason = (error as? AudioRecorderError)
                 ?? .deviceSetupFailed(device.name, (error as NSError).code)
@@ -456,7 +456,7 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
 
     private func reportInterruption(_ reason: AudioRecorderError) {
         stopStallChecks()
-        Self.log.error("recorder: input interrupted: \(reason.localizedDescription, privacy: .public)")
+        Self.log.error("recorder: input interrupted: \(LogText.code(reason), privacy: .public)")
         interruptionHandler?(reason)
     }
 

@@ -176,7 +176,9 @@ enum ProfileHandlers {
         }
         let removed: [JSONValue] = targets.map { profile in
             ["id": .string(profile.id.uuidString), "name": .string(profile.displayName),
-             "rules": .int(store.appRules.filter { $0.profileID == profile.id }.count)]
+             "rules": .int(store.appRules.filter { $0.profileID == profile.id }.count),
+             "wasActive": .bool(store.activeProfileID == profile.id),
+             "shortcuts": .int(context.container.settings.profileHotkeys.filter { $0.profileID == profile.id }.count)]
         }
         if !context.isDryRun {
             for profile in targets { store.remove(id: profile.id) }
@@ -248,7 +250,7 @@ enum ProfileHandlers {
     static func checkSaved(_ context: ControlContext) throws(ControlError) {
         guard context.container.profiles.persistenceError == nil else {
             throw ControlError(.internal, "The change is in use but could not be saved to disk. Check free space and folder access.",
-                               next: "glyvox doctor")
+                               next: "glyvox doctor --retry")
         }
     }
 

@@ -56,7 +56,8 @@ command, fails a test.
   `{"error":{"code","message","details"}}`. Unknown fields are ignored; another
   major version returns `version_mismatch` with both versions.
 - Requests are bounded (1 MiB; text input 200,000 characters), as are concurrent
-  connections. A malformed request closes only its own connection. Payloads,
+  connections (16). One too many is told `busy`, with an empty `id`, before its
+  request is read. A malformed request closes only its own connection. Payloads,
   keys and transcripts are never logged; the log has command names, codes and
   durations.
 
@@ -122,18 +123,62 @@ written to a temporary sibling and renamed; an existing file is refused unless
 - CLI text is English. Dates are ISO 8601 UTC, durations seconds.
 - Exit codes: 0 success; 1 failure; 2 usage; 3 command-line control is off;
   4 not found; 5 setup needed (model, key, permission); 6 busy; 7 some items
-  failed; 8 confirmation required; 9 the app could not be reached; 130
+  failed or have no result any more; 8 confirmation required; 9 the app could not be reached; 130
   interrupted.
 - Error codes are stable strings (`cli_disabled`, `recording_disabled`,
   `not_found`, `ambiguous`, `invalid_argument`, `setup_required`, `busy`,
   `confirmation_required`, `confirm_in_app`, `unsupported`, `version_mismatch`,
   `app_unavailable`, `cancelled`, `user_away`, `internal`). `details.next` names a command or
-  Settings page that resolves it, when one exists.
+  Settings page that resolves it, when one exists. It never names a command that opens
+  the microphone, and never carries `--yes`.
+- `details.mayHaveRun` is true when the request was sent and the answer never came
+  (AD-359). Without it nothing ran, so repeating the command is safe. Every error keeps
+  the `details` the app sent, Control-C included.
+- An error of `transcribe`, `transcripts transcribe` or `jobs wait` has `details.job.id`
+  once the job exists, whatever ended the command, and `next` collects or continues it.
+- A result that cannot be written to stdout, such as on a full disk, ends with 1 and says
+  on stderr that the command itself finished; `Next:` reads a job's result again. A reader
+  that closes the pipe early is no failure. An error that cannot be written keeps its code.
+- One reply holds at most 64 MB. A larger result is `unsupported` and says to ask for less
+  at a time; the connection is not dropped.
+- An output folder is checked before the job starts: permissions and kind only, nothing
+  is created. A write that still fails reports `details.written`, `details.unwritten`
+  (`path`, `code`, `message`) and `details.job`, and `next` is `jobs export`. It never adds
+  `--overwrite` when a file that was already there is in the way.
 - A sandboxed shell, such as Codex's default one, may not connect to the app's
   socket or start the app. The command then returns `app_unavailable` at once and
   says to run it outside the sandbox; it never starts a second copy.
 - Names are accepted where IDs are (profiles, models, providers, devices). More
   than one match is `ambiguous` with the candidates, never a guess.
+
+### Exit codes that changed in 0.38.2
+
+No exit code, error code or JSON field was renamed or removed (AD-359, AD-360). These
+situations now end with the code that describes them:
+
+| Situation | Before | Now |
+| --- | --- | --- |
+| The result cannot be written to standard output | 0 | 1 |
+| `transcribe`, `jobs wait` or `jobs export`: a finished result no longer exists or cannot be read | 0 | 7 |
+| `jobs retry` or `jobs resume`: none of the failed or cancelled files can start again | 0 | 4 `not_found` |
+| `transcripts edit`, `rename`, `speakers`, `summarize` or `delete`: the transcript is open in Glyvox with unsaved changes | 0 | 6 `busy` |
+| `open`, `cleanup request` or `record start`: another page would close those unsaved changes | 0 | 6 `busy` |
+| `settings set` without `--yes`: the first choice of how long to keep recordings, while History cannot be read | 0 | 8 `confirmation_required` |
+| `dictate cancel`: no dictation, while Glyvox is busy with something else | 0 | 4 `not_found` |
+| `dictate stop --detach`: no sound was recorded yet, so the dictation is cancelled | 0 | 130 `cancelled` |
+| `dictate cancel`: the text is pasted and Return is still pending. `state` is `sendCancelled` | 1 `internal` | 0 |
+| `dictate stop`: the text was delivered, but History cannot be read | 1 `internal` | 0 |
+| `models download`: the download was stopped in the app | 1 `internal` | 130 `cancelled` |
+| `dictate stop` or `record stop`: the text or recording is still being processed. The command waits for it | 4 `not_found` | 0 |
+| A file cannot be passed to Glyvox because the disk is full | 4 `not_found` | 1 `internal` |
+| `keys set` or `keys remove`: the Keychain refuses the key for a reason nobody can approve | 5 `setup_required` | 1 `internal` |
+| `dictate start`: the speech model is still loading when the wait ends | 5 `setup_required` | 6 `busy` |
+| `jobs remove` without `--yes`: the job is unfinished, or the provider still has its audio | 8 `confirmation_required` | 6 `busy` |
+| A result is larger than 64 MB | 9 `app_unavailable` | 1 `unsupported` |
+| Too many commands run at once | 9 `app_unavailable` | 6 `busy` |
+
+An output folder that cannot be written to now ends with 2 `invalid_argument` before
+transcription starts, instead of failing after it.
 
 ## Commands
 
@@ -159,9 +204,51 @@ written to a temporary sibling and renamed; an existing file is refused unless
   the retry when the audio was kept. `record drafts` and `record recover` save an
   interrupted Transcribe recording. One that holds no audio is removed instead and
   answers `not_found`.
+- `dictate stop` waits for a dictation that is starting or already being processed, and
+  `record stop` for a recording being saved. Without one, `next` names where the text or
+  recording is, and `record stop` and `record status` give `lastRecording`. Once the text
+  is delivered, `dictate stop` succeeds even when History cannot be read back. `issue`
+  says what went wrong with a saved recording.
+- `dictate cancel` pastes nothing. Words already recognized stay in History as not
+  delivered, and `keptInHistory` says so. Once the text is pasted and only Return is
+  pending, it stops Return as Esc does and `state` is `sendCancelled`.
+- `delivered` is also true for a paste the app in front could not confirm.
+  `deliveryStatus` tells them apart: `delivered`, `sentUnverified` or `notDelivered`.
+- `dictate start` reports the profile the recording uses, which an app rule may have chosen.
+- `record stop --transcribe` keeps the recording when its transcription cannot be queued:
+  it exits with 7 and `transcribeError` has the `code`, `message` and `next`.
+- `scriptMayHaveRun` (`dictate stop` and a retry) is true when the script failed after it
+  could have started, so running it again may act twice.
+- `dictate start` waits 15 seconds. A speech model that needs longer goes on loading, and
+  the command answers `busy`: try again in a moment.
+- `jobs wait`, `export` and `transcribe` give each finished file whose text is gone an
+  `error` with a `reason` (`expired`, `deleted`, `unreadable`) and exit with 7; `jobs show`
+  has the same `error`. `jobs retry` and `jobs resume` return `requeued` and answer
+  `not_found` only when files failed or were cancelled and none can start again.
+  `jobs remove` lists `results`, `retryFiles` and `kept.transcripts`, and is refused as
+  `busy`, preview included, while the job is unfinished.
+- `transcripts delete` and `history delete` look for every ID first and delete nothing
+  when one is missing (`details.missing`). They stop at the first failure and report
+  `removed`, `failed` and `remaining`.
 - `jobs cancel` keeps the last checkpoint and `jobs resume` continues from it, so
-  there is no separate pause. `jobs retry --without-speakers` finishes a file
+  there is no separate pause. With `--keep none` a cancelled file leaves no partial text,
+  and resuming starts it from the beginning. A `notice` says when the job was still
+  stopping as the command answered. `jobs retry --without-speakers` finishes a file
   whose speaker identification failed.
+- `models download --use` says in `notice` why a finished download did not become the
+  default: another model was chosen meanwhile, or it lacks the current speech language.
+  A download stopped in the app answers `cancelled`.
+- `rules add` changes the rule an app or family already has; `replaced` names its former
+  profile. `profiles delete` previews `wasActive` and `shortcuts` beside `rules`.
+- A transcript open in the app with changes that are not saved is left alone:
+  `transcripts edit`, `rename`, `speakers`, `summarize` and `delete` answer `busy`, and
+  `status` lists `transcript` in `unsaved`. `open`, `cleanup request` and `record start`
+  answer `busy` too when they would show another page, which closes that editor.
+- `transcripts rename` changes the recording and every version together, or none of them.
+- `cleanup preview` has `countsAvailable`. When it is false the counts are null, not zero,
+  and `notice` says why. `settings set audio.keep` does the same in `removes`.
+- `keys set` and `keys remove` answer `setup_required` when a person has to allow access
+  and `internal` when the Keychain refused for another reason; the saved key is unchanged.
 - `models download` also takes `speakers` (while that experiment is on) and
   `apple-speech --language <code>`. `models test` checks a cloud speech provider's
   connection. `models list` gives `default` and `active` as null while the chosen
@@ -198,7 +285,9 @@ written to a temporary sibling and renamed; an existing file is refused unless
   `refinement-retirement` says the same of the refinement model, while the chosen
   profile or an app rule refines.
 - `status` reports anything that could not be saved and `doctor --retry` tries
-  again. `doctor` also names a profiles or vocabulary file that could not be read
+  again. It also reads a profiles or vocabulary file again that could not be read,
+  unless that would replace changes made since: then `next` names the page whose
+  Reload button asks first. `doctor` also names a profiles or vocabulary file that could not be read
   and was kept under another name. After Reset App every other command answers
   `busy` until Glyvox is opened again. A setting that applies at the next launch
   says `restartRequired`.
@@ -242,8 +331,8 @@ setup, quitting and relaunching, and buttons that only open another window.
   their existing exclusion: the queue waits for them, and they can pause it.
   Cleanup is never refused because files are queued: the queue stops at a
   checkpoint first, then gives up what the chosen scope removes.
-- `transcribe` waits by default and prints the job ID to stderr first. Losing the
-  connection does not cancel the job; Control-C does. `--detach` returns the ID;
+- `transcribe` waits by default and prints the job ID to stderr first, also with
+  `--progress none`. Losing the connection does not cancel the job; Control-C does. `--detach` returns the ID;
   `jobs wait <id> --output-dir …` collects the results later.
 - `--keep` decides what stays in the app afterwards: `all` (default, transcript
   and audio, as in the app), `text`, or `none`. With `none`, results stay with

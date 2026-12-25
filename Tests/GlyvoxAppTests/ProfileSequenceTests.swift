@@ -249,6 +249,20 @@ final class ProfileSequenceTests: XCTestCase {
         await assertHolds([.step(.damageProfiles), .step(.crash), .step(.commandRetry)])
     }
 
+    /// Trying to save again could never help, and quitting warned about changes that nobody had made (AD-358).
+    func testAFileThatCouldNotBeReadIsReadAgain() async {
+        await assertHolds([.step(.commandCreate), .step(.commandSetBase), .step(.blockProfiles), .step(.quit), .step(.reload), .step(.unblock), .step(.reload), .step(.crash)])
+        await assertHolds([.step(.commandAddWord), .step(.blockVocabulary), .step(.quit), .step(.reload), .step(.unblock), .step(.commandRetry), .step(.commandAddWord), .step(.crash)])
+        // What was changed meanwhile goes only when the person says so.
+        await assertHolds([.step(.commandCreate), .step(.blockProfiles), .step(.typeInstructions), .step(.quit), .step(.unblock), .step(.commandRetry), .step(.reload),
+                           .step(.reloadAnyway), .step(.typeInstructions), .step(.crash)])
+        await assertHolds([.step(.commandAddWord), .step(.blockVocabulary), .step(.typeWord), .step(.addWord), .step(.removeWord), .step(.unblock), .step(.reload),
+                           .step(.reloadAnyway), .step(.commandAddWord), .step(.crash)])
+        await assertHolds([.step(.blockVocabulary), .step(.commandAddWord), .step(.unblock), .step(.quitAnyway), .step(.commandAddWord)])
+        // Nothing comes back after a reset.
+        await assertHolds([.step(.commandCreate), .step(.blockProfiles), .step(.reset), .step(.commandRetry), .step(.quit)])
+    }
+
     func testAFullDiskIsToldAndTriedAgain() async {
         await assertHolds([.step(.diskFails), .step(.typeInstructions), .step(.commandAddWord), .step(.diskWorks), .step(.retrySave), .step(.crash)])
     }
@@ -324,7 +338,7 @@ struct EditSequenceGenerator: RandomNumberGenerator {
     /// In the first scene of a seed: how often that scene has come round. Its choices follow it,
     /// so few seeds already reach them all.
     private var round: Int?
-    private static let scenes = 22
+    private static let scenes = 23
 
     /// Never a multiple of the step below: seed 6 would then be seed 5 without its first number.
     init(seed: UInt64) { state = seed }
@@ -377,7 +391,8 @@ struct EditSequenceGenerator: RandomNumberGenerator {
             return [step(.newProfile), step(.typeName), step(.finishName), step(.typeInstructions), one(.toggleRefine, .sendToCopy, .bindSpeech),
                     step(.useProfile), step(.duplicateProfile), one(.deleteProfile, .resetProfile)]
         case 2: // The base prompt, changed by the command meanwhile.
-            return steps(.openBase, .typeBase, .commandSetBase) + [one(.loadSavedBase, .saveBase, .leavePage), step(.typeBase), step(.restoreBase), one(.saveBase, .cancelBase)]
+            return steps(.openBase, .typeBase, .commandSetBase) + [one(.loadSavedBase, .saveBase, .leavePage), step(.openBase), step(.typeBase),
+                    step(.restoreBase), one(.saveBase, .cancelBase)]
         case 3: // A note, changed by the command meanwhile.
             let language = item()
             return [step(.openNotes), .step(.typeNote, language, text()), step(.typeNote), .step(.commandSetNote, language), .step(.loadSavedNote, language),
@@ -394,6 +409,9 @@ struct EditSequenceGenerator: RandomNumberGenerator {
         case 21: // The setup itself, then the same again after a restart.
             return [step(.newProfile), step(.sendToCopy), step(.bindSpeech), step(.toggleRefine), step(.useProfile), one(.quit, .crash),
                     step(.startDictation), one(.sendToCopy, .bindSpeech, .toggleRefine), step(.finishDictation)]
+        case 22: // A file that cannot be read, then can again.
+            return [one(.blockProfiles, .blockVocabulary), one(.typeInstructions, .commandAddWord, .leavePage, .commandSetBase), one(.reload, .quit, .crash, .commandRetry),
+                    step(.unblock), one(.reload, .commandRetry, .crash), step(.reloadAnyway), one(.commandSetBase, .commandAddWord)]
         case 4: // Rules.
             return steps(.toggleRules, .addRule, .addRule) + [one(.pointRule, .removeRule, .deleteProfile), one(.commandPointRule, .commandRemoveRule)]
         case 5: // Words, some of them known already.

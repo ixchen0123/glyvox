@@ -1986,70 +1986,70 @@
         }
       }
     },
-    "%@. Streams audio to %@ while you speak, then sends the recording again for the transcript, so it’s billed twice." : {
+    "%@. Streams audio to %@ while you speak, even if you then cancel; the recording is sent again for the transcript, so it’s billed twice." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@. Streams audio to %2$@ while you speak, then sends the recording again for the transcript, so it’s billed twice."
+            "value" : "%1$@. Streams audio to %2$@ while you speak, even if you then cancel; the recording is sent again for the transcript, so it’s billed twice."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@. Envía el audio a %2$@ mientras hablas y después vuelve a enviar la grabación para la transcripción, así que se cobra dos veces."
+            "value" : "%1$@. Envía el audio a %2$@ mientras hablas, aunque después canceles; al terminar vuelve a enviar la grabación para la transcripción, así que se cobra dos veces."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@。話している間に音声を %2$@ へ送信し、文字起こしのために録音をもう一度送信するため、料金が 2 回かかります。"
+            "value" : "%1$@。話している間に音声を %2$@ へ送信します。あとでキャンセルしても同じです。文字起こしのために録音をもう一度送信するため、料金が 2 回かかります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@。说话时会把音频实时发送到 %2$@，之后再发送一次录音以获得转录文本，因此会计费两次。"
+            "value" : "%1$@。说话时会把音频实时发送到 %2$@，即使之后取消也一样；完成后会再发送一次录音以获得转录文本，因此会计费两次。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@。說話時會把音訊串流到 %2$@，之後再傳送一次錄音以取得逐字稿，因此會計費兩次。"
+            "value" : "%1$@。說話時會把音訊串流到 %2$@，即使之後取消也一樣；完成後會再傳送一次錄音以取得逐字稿，因此會計費兩次。"
           }
         }
       }
     },
-    "%@. Streams audio to %@ while you speak; live text becomes the transcript." : {
+    "%@. Streams audio to %@ while you speak, even if you then cancel; live text becomes the transcript." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@. Streams audio to %2$@ while you speak; live text becomes the transcript."
+            "value" : "%1$@. Streams audio to %2$@ while you speak, even if you then cancel; live text becomes the transcript."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@. Envía el audio a %2$@ mientras hablas; el texto en directo pasa a ser la transcripción."
+            "value" : "%1$@. Envía el audio a %2$@ mientras hablas, aunque después canceles; el texto en directo pasa a ser la transcripción."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@。話している間に音声を %2$@ へ送信し、ライブテキストがそのまま文字起こしになります。"
+            "value" : "%1$@。話している間に音声を %2$@ へ送信します。あとでキャンセルしても同じです。ライブテキストがそのまま文字起こしになります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@。说话时会把音频实时发送到 %2$@，实时文字会直接成为转录文本。"
+            "value" : "%1$@。说话时会把音频实时发送到 %2$@，即使之后取消也一样；实时文字会直接成为转录文本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@。說話時會把音訊串流到 %2$@，即時文字直接成為逐字稿。"
+            "value" : "%1$@。說話時會把音訊串流到 %2$@，即使之後取消也一樣；即時文字直接成為逐字稿。"
           }
         }
       }
@@ -3295,6 +3295,90 @@
         }
       }
     },
+    "Cancel Dictation Result" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resultado de cancelar dictado"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力キャンセルの結果"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消听写的结果"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消聽寫的結果"
+          }
+        }
+      }
+    },
+    "Cancel the current dictation and discard its unsaved audio. Words already recognized stay in History. Once the text is pasted, only a Return that hasn’t been pressed yet can be cancelled." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancela el dictado actual y descarta su audio sin guardar. Las palabras ya reconocidas quedan en Historial. Una vez pegado el texto, solo se puede cancelar la pulsación de Retorno que aún no se ha hecho."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在の音声入力をキャンセルし、保存されていない音声を破棄します。認識済みのテキストは履歴に残ります。テキストをペーストした後にキャンセルできるのは、まだ押されていない Return だけです。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消当前听写并丢弃未保存的音频。已识别的文字会留在历史记录。文字粘贴后，只能取消尚未按下的 Return。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消目前的聽寫並捨棄未儲存的音訊。已辨識的文字會留在「記錄」。文字貼上後，只能取消還沒按下的 Return。"
+          }
+        }
+      }
+    },
+    "Cancelled Before Recording" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelado antes de grabar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音開始前にキャンセル"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始录音前已取消"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始錄音前已取消"
+          }
+        }
+      }
+    },
     "Can’t find that switch? Select Glyvox, click − to remove it, then add it again and click “Override System Protections”." : {
       "localizations" : {
         "es" : {
@@ -3991,6 +4075,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "裝置控制和資料取用"
+          }
+        }
+      }
+    },
+    "Dictation Cancelled" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictado cancelado"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力をキャンセルしました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消听写"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消聽寫"
           }
         }
       }
@@ -7890,34 +8002,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取消錄製%@"
-          }
-        }
-      }
-    },
-    "Cancel the current dictation and discard its unsaved audio. Words already recognized stay in History. Text delivery cannot be cancelled once it begins." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cancela el dictado actual y descarta su audio sin guardar. Las palabras ya reconocidas quedan en Historial. Una vez que el texto empieza a insertarse, ya no se puede cancelar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現在の音声入力をキャンセルし、保存されていない音声を破棄します。認識済みのテキストは履歴に残ります。テキストの入力が始まった後はキャンセルできません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "取消当前听写并丢弃未保存的音频。已识别的文字会留在历史记录。文字开始输出后就无法取消。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "取消目前的聽寫並捨棄未儲存的音訊。已辨識的文字會留在「記錄」。文字開始輸出後就無法取消。"
           }
         }
       }
@@ -14657,34 +14741,6 @@
         }
       }
     },
-    "For AI chats and agents: presses Return when nothing needs a look. Never in browsers, email or chat apps." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para chats de IA y agentes: pulsa Return si no hay nada que revisar. Nunca en navegadores, correo o apps de chat."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI チャットとエージェント向け：確認が必要な語がなければ Return を押します。ブラウザ、メール、チャットアプリでは送信しません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "适用于 AI 聊天和智能体：没有需留意的词时按下 Return。浏览器、邮件和即时通讯 App 中从不发送。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "適用於 AI 聊天與代理程式：沒有需留意的字時按下 Return。瀏覽器、郵件與聊天 App 中一律不送出。"
-          }
-        }
-      }
-    },
     "Forget Recent Names" : {
       "localizations" : {
         "es" : {
@@ -15666,6 +15722,62 @@
         }
       }
     },
+    "Not Recording" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se estaba grabando"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音していません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有在录音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有在錄音"
+          }
+        }
+      }
+    },
+    "Nothing to Cancel" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada que cancelar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャンセルするものがありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可取消的听写"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有可取消的聽寫"
+          }
+        }
+      }
+    },
     "Off · %@ is installed and can be used" : {
       "localizations" : {
         "es" : {
@@ -15974,6 +16086,34 @@
         }
       }
     },
+    "Pasted, Not Sent" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pegado, sin enviar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ペースト済み、未送信"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已粘贴，未发送"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已貼上，未送出"
+          }
+        }
+      }
+    },
     "Paused at %@" : {
       "comment" : "An unfinished model download that can continue, such as Paused at 42.0%",
       "localizations" : {
@@ -16115,6 +16255,34 @@
         }
       }
     },
+    "Recording Stopped" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabación detenida"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音を停止しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已停止录音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已停止錄音"
+          }
+        }
+      }
+    },
     "Recording stopped because disk space is low." : {
       "localizations" : {
         "es" : {
@@ -16199,6 +16367,34 @@
         }
       }
     },
+    "Reload" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a cargar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再読み込み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新加载"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新載入"
+          }
+        }
+      }
+    },
     "Removing login item" : {
       "localizations" : {
         "es" : {
@@ -16251,6 +16447,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新打開 Glyvox"
+          }
+        }
+      }
+    },
+    "Replace Changes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reemplazar cambios"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更を置き換える"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "替换更改"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取代變更"
+          }
+        }
+      }
+    },
+    "Replace your changes with the saved file?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Reemplazar tus cambios con el archivo guardado?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更を保存済みのファイルで置き換えますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要用已保存的文件替换你的更改吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要用已儲存的檔案取代你的變更嗎？"
           }
         }
       }
@@ -16564,6 +16816,34 @@
         }
       }
     },
+    "Stop Dictation Result" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resultado de detener dictado"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力停止の結果"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止听写的结果"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止聽寫的結果"
+          }
+        }
+      }
+    },
     "Stops working on %@. Dictation will then use raw text." : {
       "localizations" : {
         "es" : {
@@ -16616,6 +16896,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「系統設定」裡可能還留著舊的 Glyvox 權限項目，需要你自己移除。"
+          }
+        }
+      }
+    },
+    "The file can be read again. Loading it replaces the changes made here since Glyvox opened." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo ya se puede leer. Al cargarlo, se reemplazan los cambios hechos aquí desde que se abrió Glyvox."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルを再び読み込めるようになりました。読み込むと、Glyvox を開いてからここで行った変更は置き換えられます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件现在可以读取了。加载后，会替换自打开 Glyvox 以来在这里所做的更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案現在可以讀取了。載入後，會取代 Glyvox 打開後在這裡所做的變更。"
+          }
+        }
+      }
+    },
+    "The file you are adding is not in Glyvox yet. If you quit now, add it again later. The original file does not change." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo que estás añadiendo todavía no está en Glyvox. Si sales ahora, añádelo de nuevo más tarde. El archivo original no cambia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加中のファイルは、まだ Glyvox に保存されていません。今すぐ終了した場合は、あとでもう一度追加してください。元のファイルは変更されません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在添加的文件还没有存入 Glyvox。如果现在退出，请之后重新添加。原始文件不会改变。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加入的檔案還沒存進 Glyvox，現在結束的話，之後要重新加入。原始檔案不會改變。"
           }
         }
       }
@@ -16756,6 +17092,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你編輯期間，已儲存的「%@」有了改動。儲存會蓋過這些改動。"
+          }
+        }
+      }
+    },
+    "The summary in progress will stop, and you can create it again later. The transcript is unchanged." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El resumen en curso se detendrá y podrás volver a crearlo más tarde. La transcripción no cambia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作成中の要約は中止されます。あとでもう一度作成できます。文字起こしは変更されません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在生成的摘要将会停止，之后可以重新生成。转录文本不会更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在產生的摘要會停止，之後可以重新產生。逐字稿不會變更。"
           }
         }
       }
@@ -26262,6 +26626,34 @@
         }
       }
     },
+    "Presses Return after a confirmed paste in AI apps, code editors, terminals and apps with their own rule, never in browsers, email or chat apps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulsa Return tras un pegado confirmado en apps de IA, editores de código, terminales y apps con su propia regla, nunca en navegadores ni en apps de correo o chat"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ペーストを確認できたら、AI アプリ、コードエディタ、ターミナル、個別のルールがあるアプリで Return を押します（ブラウザ、メール、チャットアプリでは押しません）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认粘贴后，在 AI App、代码编辑器、终端和有专属规则的 App 中按下 Return；浏览器、邮件和即时通讯 App 中从不发送"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認貼上後，在 AI App、程式碼編輯器、終端機和有專屬規則的 App 中按下 Return；瀏覽器、郵件與聊天 App 中一律不送出"
+          }
+        }
+      }
+    },
     "Presses while busy: %lld per 100" : {
       "localizations" : {
         "es" : {
@@ -32625,30 +33017,30 @@
         }
       }
     },
-    "Sends window title, nearby text and selection to AI. Skips password fields and managers." : {
+    "Sends AI the app, website, window title, nearby and selected text, and recent names and terms; doesn’t read password fields or managers." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envía a la IA el título de la ventana, el texto cercano y la selección. Omite los campos de contraseña y los gestores de contraseñas."
+            "value" : "Envía a la IA la app, el sitio web, el título de la ventana, el texto cercano y el seleccionado, y nombres y términos recientes; no lee los campos ni los gestores de contraseñas."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ウインドウのタイトル、周辺のテキスト、選択範囲を AI に送信します。パスワード欄とパスワード管理アプリは除外されます。"
+            "value" : "アプリ名、サイト、ウインドウのタイトル、周辺と選択中のテキスト、最近入力した名前や用語を AI に送信します。パスワード欄と管理アプリは読み取りません。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "会将窗口标题、附近的文本和所选内容发送给 AI。会跳过密码字段和密码管理器。"
+            "value" : "会将 App 名称、网站、窗口标题、附近的文本、所选内容，以及最近听写的名称和术语发送给 AI；不会读取密码字段和密码管理器。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "會將視窗標題、鄰近文字與選取內容傳送給 AI。會略過密碼欄位與密碼管理工具。"
+            "value" : "會將 App 名稱、網站、視窗標題、鄰近文字、選取內容，以及最近聽寫的名稱與術語傳送給 AI；不會讀取密碼欄位與密碼管理工具。"
           }
         }
       }

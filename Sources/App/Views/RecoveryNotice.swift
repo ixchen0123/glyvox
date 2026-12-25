@@ -63,6 +63,31 @@ struct StorageNotice: View {
     }
 }
 
+/// Profiles or Vocabulary is not on disk. A file that could not be read is read again, which asks
+/// first when it would replace changes made meanwhile; anything else is saved again (AD-358).
+struct SavedFileNotice: View {
+    let message: String
+    let needsReload: Bool
+    let retrySaving: () -> Void
+    /// Called with true once replacing the changes was confirmed.
+    let reload: (Bool) -> FileReload
+    @State private var confirming = false
+
+    var body: some View {
+        if needsReload {
+            StorageNotice(message: message, actionTitle: "Reload") { confirming = reload(false) == .wouldReplaceChanges }
+                .confirmationDialog("Replace your changes with the saved file?", isPresented: $confirming, titleVisibility: .visible) {
+                    Button("Replace Changes", role: .destructive) { _ = reload(true) }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("The file can be read again. Loading it replaces the changes made here since Glyvox opened.")
+                }
+        } else {
+            StorageNotice(message: message, retry: retrySaving)
+        }
+    }
+}
+
 /// Shown until the person has read it: the saved file was replaced by a new one.
 struct SetAsideNotice: View {
     let message: String

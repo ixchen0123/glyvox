@@ -128,6 +128,7 @@ enum DeviceHandlers {
     private static func open(_ context: ControlContext) async throws -> ControlResult {
         let name = try context.arguments.required("page")
         guard let page = pages[name] else { throw ControlError.notFound("page", name) }
+        try CommandFailure.checkMayOpen(page, context.container)
         context.container.selectPage(page)
         context.container.showMainWindow()
         return ControlResult(["page": .string(name)])

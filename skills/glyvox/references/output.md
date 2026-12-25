@@ -18,6 +18,9 @@ With `--json`, stdout holds exactly one object:
 
 - A `notice` in `data` or in a job's item says the result differs from what was
   asked, for example the recognized words because refinement failed. Pass it on.
+- `delivered` is also true for a paste that could not be confirmed; `deliveryStatus` is
+  then `sentUnverified`. Say so instead of promising that the text is there.
+- `countsAvailable: false` from `cleanup preview` means that the counts are unknown, not zero.
 - `gaps` in a job's item or a transcript lists speech the model could not transcribe,
   as `start` and `end` in seconds; it is absent when there is none. The text and the
   txt and JSON files mark those places, VTT names them in a comment and SRT leaves
@@ -37,13 +40,47 @@ Keep output small: `--limit`, `--offset` and `--since` on lists, `--output-dir` 
 | 3 | `cli_disabled`, `recording_disabled` | The user has not allowed this | Ask them to turn the switch on in Settings > Command line and AI agents |
 | 4 | `not_found` | No such item | List the items; don't guess a name |
 | 5 | `setup_required` | A model, key or permission is missing | Follow `details.next`; keys and permissions need the user |
-| 6 | `busy` | Dictation, a recording or cleanup is running | Wait, then try again a few times at most |
-| 7 | | Some files of a job failed | Read `items[].error`; offer `jobs retry` |
+| 6 | `busy` | Dictation, a recording or cleanup is running, or the user is editing that transcript | Wait, then try again a few times at most. If the message names unsaved changes, ask the user to save or discard them |
+| 7 | | Some files of a job have no result | Read `items[].error`; see Files without a result |
 | 8 | `confirmation_required`, `confirm_in_app` | A person has to agree | Show what would happen; add `--yes` only after they agree, or let them confirm in the app |
-| 9 | `app_unavailable`, `version_mismatch` | The app could not be reached, or tool and app differ | In a sandbox, run the command outside it. Otherwise check that Glyvox is installed and can open; after an update, reopen it. Never switch to another tool |
+| 9 | `app_unavailable`, `version_mismatch` | The app could not be reached, or tool and app differ | With `details.mayHaveRun`, see below. Otherwise nothing ran: in a sandbox, run the command outside it, or check that Glyvox is installed and can open; after an update, reopen it. Never switch to another tool |
 | 130 | `cancelled` | Interrupted | |
 
 `details.next` names the command or page that solves the problem, when there is one.
+
+## When a command ends early
+
+- `details.mayHaveRun: true` means that the connection was lost after the app had the
+  command. It may have run, so don't repeat it. Look first: `details.next` says where.
+  Without the field, nothing ran.
+- `transcribe` names its job as soon as there is one: `Job <id>` on stderr, and
+  `details.job.id` in the error, whether the app quit, the connection was lost or the
+  command was interrupted. Collect it with `glyvox jobs wait <id>`.
+- Control-C cancels the job of `transcribe`; `glyvox jobs resume <id>` continues it.
+  It starts from the beginning when the job had `--keep none`.
+  Control-C on `jobs wait` only stops waiting.
+- Exit code 1 with "could not be written to stdout" means that the command finished and only
+  its answer is lost. Make room or fix the redirection, then run the `Next:` command, never
+  the same one again.
+- When a result file cannot be written, the transcription itself is finished.
+  `details.written` and `details.unwritten` list the files, and `details.next` writes
+  them again without another transcription. If a file of the user's has the same name,
+  choose another folder; add `--overwrite` only if they agree.
+
+## Files without a result
+
+Exit code 7 comes with an `error` on each item that has no result.
+
+| Item | Meaning | What to do |
+| --- | --- | --- |
+| `state` is `failed` | It was not transcribed | Offer `glyvox jobs retry <id>` |
+| `reason` is `expired` | Its text was kept for 24 hours only (`--keep none`) | Transcribe the file again only if the user agrees |
+| `reason` is `deleted` | Its transcript was deleted in the app | The same |
+| `reason` is `unreadable` | The saved text is damaged | Report it |
+
+`jobs retry` and `jobs resume` return `requeued`, the number of files that start again.
+When files failed but none can start, because their audio was kept for 24 hours only,
+they answer `not_found`. `files` is empty when no file was written.
 
 ## Names and IDs
 
@@ -56,6 +93,32 @@ names and the IDs always work.
 
 A deleting command without `--yes` changes nothing, prints what it would remove and
 exits with 8. `--dry-run` prints the same and exits with 0.
+
+- One ID that does not exist stops the command before anything is deleted;
+  `details.missing` lists every such ID.
+- A deletion that fails partway stops there. `details.removed` is gone, `failed` is the
+  one it stopped at and `remaining` is still there, the failed one included. Tell the
+  user; `details.next` names only what remains and asks for confirmation again.
+- `jobs remove` lists what goes with the job: `results`, texts that only the job holds,
+  and `retryFiles`, audio kept for a retry. `kept.transcripts` stay in the app.
+
+## Stopping a dictation or recording
+
+- `dictate stop` waits for a dictation that is already being processed. `not_found`
+  means none is in progress: its text may already be pasted, so look with
+  `glyvox dictate last`. Never start another one to replace it.
+- `record stop` waits for a recording that is being saved. If it ended by itself
+  earlier, `details.lastRecording` names the saved one. `issue` says what went wrong
+  with a recording that was saved. With `--transcribe`, `transcribeError` means that the
+  recording is safe but was not queued; follow its `next`, then use `transcripts transcribe`.
+- `dictate cancel` returns `keptInHistory`: `true` when words were already recognized.
+  They are then in History as not delivered; tell a user who wanted them gone.
+  `state` is `sendCancelled` when the text was already pasted and only Return was stopped:
+  the text is still in the user's app, unsent.
+- `scriptMayHaveRun` is `true` when the user's script failed after it could have started.
+  Never dictate or run it again without asking: it may already have acted.
+- `dictate start` answers `busy` while a large speech model loads. Loading goes on, so
+  try again in a moment.
 
 ## Text input
 

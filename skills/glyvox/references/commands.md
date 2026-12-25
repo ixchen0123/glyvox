@@ -163,7 +163,7 @@ Show a job and each of its files.
 
 - `<job>`: Job ID, or its first characters. Required.
 
-Returns `job: id, state, createdAt, profile, items[]`
+Returns `job: id, state, createdAt, profile, items[]: id, name, state, transcript, error (code, message, reason)`
 
 ### `glyvox jobs wait <job> [options]`
 
@@ -184,7 +184,7 @@ Stop a job. Finished files keep their results.
 
 - `<job>`: Job ID, or its first characters. Required.
 
-Returns `job`
+Returns `job, notice`
 
 ### `glyvox jobs resume <job>`
 
@@ -192,7 +192,7 @@ Continue a cancelled job. A paused one goes on by itself.
 
 - `<job>`: Job ID, or its first characters. Required.
 
-Returns `job`
+Returns `job, requeued`
 
 ### `glyvox jobs retry <job> [options]`
 
@@ -201,7 +201,7 @@ Queue a job's failed and cancelled files again.
 - `<job>`: Job ID, or its first characters. Required.
 - `--without-speakers`: Finish files whose speaker identification failed, without speakers.
 
-Returns `job`
+Returns `job, requeued`
 
 ### `glyvox jobs export <job> [options]`
 
@@ -221,7 +221,7 @@ Forget a job and any results only it holds. Transcripts stay. Needs `--yes`; `--
 
 - `<job>`: Job ID, or its first characters. Required.
 
-Returns `removed[]: id, itemCount`
+Returns `removed[]: id, itemCount, results, retryFiles, kept`
 
 ## Profiles and prompts
 
@@ -334,7 +334,7 @@ Delete a profile and its app rules. Built-in profiles stay. Needs `--yes`; `--dr
 
 - `<profile>`: Profile names or IDs. Required.
 
-Returns `removed[]: id, name, rules`
+Returns `removed[]: id, name, rules, wasActive, shortcuts`
 
 ### `glyvox profiles export [<profile>…] [options]`
 
@@ -373,7 +373,7 @@ Choose a profile for an app or a kind of app.
 - `--family <choice>`: Kind of app. One of: code, terminal, email, work-chat, personal-chat, document.
 - `--profile <string>`: Profile name or ID. Required.
 
-Returns `rule`
+Returns `rule, replaced: id, name`
 
 ```sh
 glyvox rules add --app com.apple.mail --profile Email
@@ -522,7 +522,7 @@ List dictations, newest first.
 - `--limit <integer>`: Most entries to return. 1 to 1000. Default: 50.
 - `--offset <integer>`: Entries to skip. 0 to 10000000. Default: 0.
 
-Returns `total, dictations[]: id, createdAt, text, app, profile, durationSeconds, delivered, hasAudio`
+Returns `total, dictations[]: id, createdAt, text, app, profile, durationSeconds, delivered, deliveryStatus, hasAudio`
 
 ### `glyvox history search <query> [options]`
 
@@ -543,7 +543,7 @@ Show one dictation with its raw transcript.
 
 - `<id>`: Dictation ID, or the recording ID of an entry without text. Required.
 
-Returns `dictation: id, createdAt, text, rawText, app, profile, speechModel, refinementModel, durationSeconds, delivered, hasAudio`
+Returns `dictation: id, createdAt, text, rawText, app, profile, speechModel, refinementModel, durationSeconds, delivered, deliveryStatus, hasAudio`
 
 ### `glyvox history export [<id>…] [options]`
 
@@ -745,7 +745,7 @@ Download a local model and wait for it. Control-C stops waiting and cancels the 
 - `--use`: Make it the default when it is ready.
 - `--language <string>`: Language and region for apple-speech, such as fr-FR.
 
-Returns `model`
+Returns `model, notice`
 
 ### `glyvox models cancel <model>`
 
@@ -921,7 +921,7 @@ Returns `removed[]: id, provider, name, uses[]`
 
 Start dictating, as the shortcut does. The text goes to the app in front, like any dictation. The recording window always shows. Needs Allow starting recordings.
 
-- `--profile <string>`: Profile for this dictation only. Default: the active profile.
+- `--profile <string>`: Profile for this dictation only. Default: the app rule's profile, or the active profile.
 
 Returns `state, profile`
 
@@ -931,19 +931,19 @@ Stop dictating and wait for the text.
 
 - `--detach`: Return without waiting for the text.
 
-Returns `state, text, delivered`
+Returns `state, text, delivered, deliveryStatus (delivered, sentUnverified, notDelivered), scriptMayHaveRun`
 
 ### `glyvox dictate cancel`
 
-Discard the dictation in progress.
+Stop the dictation in progress without pasting it. Words already recognized stay in History. While Return is pending, the pasted text stays and Return is not pressed.
 
-Returns `state`
+Returns `state, keptInHistory`
 
 ### `glyvox dictate last`
 
 Show the last completed dictation.
 
-Returns `text, createdAt, delivered`
+Returns `text, createdAt, delivered, deliveryStatus`
 
 ### `glyvox dictate recordings list`
 
@@ -957,7 +957,7 @@ Transcribe a kept dictation again and wait for the text. Delivers the text as Re
 
 - `<recording>`: Recording ID. Default: the newest.
 
-Returns `state, text, delivered`
+Returns `state, text, delivered, deliveryStatus, scriptMayHaveRun`
 
 ### `glyvox dictate recordings discard <recording>… [options]`
 
@@ -983,13 +983,13 @@ Stop and save the recording.
 
 - `--transcribe`: Queue it for transcription and return the job.
 
-Returns `transcript: id, title, durationSeconds; job`
+Returns `transcript: id, title, durationSeconds; issue; job, or transcribeError: code, message, next`
 
 ### `glyvox record status`
 
 Show the recording in progress.
 
-Returns `state, title, startedAt, elapsedSeconds, sources[]`
+Returns `state, title, startedAt, elapsedSeconds, sources[], lastRecording: id, title, durationSeconds, reason`
 
 ### `glyvox record sources`
 
@@ -1009,7 +1009,7 @@ Save an interrupted recording in Transcribe.
 
 - `<draft>`: Draft ID from record drafts. Default: the only one.
 
-Returns `transcript: id, title, durationSeconds`
+Returns `transcript: id, title, durationSeconds; issue`
 
 ## Settings
 
@@ -1091,7 +1091,7 @@ Report what a cleanup would remove.
 
 - `<scope>`: What to clean up. Required.
 
-Returns `scope, items[]: kind, count, bytes`
+Returns `scope, items[]: kind, count, bytes, countsAvailable, notice`
 
 ### `glyvox cleanup request <scope>`
 

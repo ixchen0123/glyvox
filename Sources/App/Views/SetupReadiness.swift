@@ -215,7 +215,7 @@ final class SetupFacts {
         values.speechInstalled = !inputs.speech.kind.isLocal || LocalModels.isInstalled(inputs.speech)
         if !values.speechInstalled { values.speechSavedFraction = ModelDownloader.savedFraction(of: inputs.speech) }
         values.scriptIssue = inputs.scriptPath.flatMap { ScriptDelivery.unavailableReason(path: $0) }
-        values.files = inputs.files.map { OutputFile(path: $0, issue: FileAppendDelivery.unavailableReason(template: $0)) }
+        values.files = inputs.files.map { OutputFile(path: $0, issue: FileAppendDelivery.templateIssue($0)) }
         if inputs.llm.kind == .appleIntelligence { values.appleIntelligenceIssue = AppleIntelligenceRefiner.unavailableReason }
         values.cliMissing = inputs.llm.kind.isCLI && inputs.llm.cliExecutable == nil
         if inputs.llm.kind == .none { values.subscriptionTools = SubscriptionTools.installed(inputs.llm) }

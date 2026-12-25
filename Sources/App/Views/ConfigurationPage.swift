@@ -140,7 +140,7 @@ struct ConfigurationPage: View {
                     LoginItemRow(item: container.loginItem)
                     RowDivider()
                     SettingRow(title: "Read app context",
-                               subtitle: "Sends window title, nearby text and selection to AI. Skips password fields and managers.") {
+                               subtitle: "Sends AI the app, website, window title, nearby and selected text, and recent names and terms; doesn’t read password fields or managers.") {
                         Toggle("Read app context", isOn: $settings.useAppContext).labelsHidden().toggleStyle(.softSwitch)
                     }
                     RowDivider()
@@ -425,9 +425,9 @@ extension ConfigurationPage {
             }
             let provider = speech.kind.preset?.name ?? speech.kind.rawValue
             if ModelSpeechPreview.liveTextBecomesTranscript(speech) {
-                return String(localized: "\(name). Streams audio to \(provider) while you speak; live text becomes the transcript.")
+                return String(localized: "\(name). Streams audio to \(provider) while you speak, even if you then cancel; live text becomes the transcript.")
             }
-            return String(localized: "\(name). Streams audio to \(provider) while you speak, then sends the recording again for the transcript, so it’s billed twice.")
+            return String(localized: "\(name). Streams audio to \(provider) while you speak, even if you then cancel; the recording is sent again for the transcript, so it’s billed twice.")
         }
     }
 }

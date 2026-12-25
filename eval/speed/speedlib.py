@@ -21,10 +21,23 @@ READBACK_SINCE = datetime.datetime(2026, 10, 7, tzinfo=datetime.timezone.utc)
 FLAG_KINDS = ("number", "negation", "newTerm", "identifier", "recognition")
 CAPTURE_TRANSPORTS = ("builtIn", "bluetooth", "usb", "continuity", "virtual", "other", "unknown")
 
-# Desktop AI apps (bundle ID prefix -> label).
+# AI apps (bundle ID prefix -> label): copy of the listed IDs in
+# SpeedMetricsSnapshot.aiDestinationPrefixes (SpeedMetrics.swift).
 AI_APP_PREFIXES = (
     ("com.openai.chat", "ChatGPT"),
+    ("com.openai.codex", "ChatGPT"),
     ("com.anthropic.claudefordesktop", "Claude"),
+    ("com.google.GeminiMacOS", "Gemini"),
+    ("com.google.antigravity", "Antigravity"),
+    ("ai.perplexity.macv3", "Perplexity"),
+    ("ai.elementlabs.lmstudio", "LM Studio"),
+    ("com.electron.ollama", "Ollama"),
+    ("ai.opencode.desktop", "OpenCode"),
+    ("jan.ai.app", "Jan"),
+    ("app.msty.app", "Msty"),
+    ("dev.kiro.desktop", "Kiro"),
+    ("com.trae.app", "Trae"),
+    ("com.vscodium", "VSCodium"),
 )
 # Copy of the code and terminal rows of AppFamily.table (AppFamily.swift).
 CODE_TERMINAL_PREFIXES = (

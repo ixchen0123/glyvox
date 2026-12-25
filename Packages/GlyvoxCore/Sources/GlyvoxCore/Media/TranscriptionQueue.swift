@@ -61,7 +61,7 @@ public final class TranscriptionQueue {
     /// Saved jobs this version cannot read. They never run here and are saved again unchanged.
     @ObservationIgnored private var unknownJobs: [RawJSON] = []
     /// The saved list is still in place but was not read, so nothing may replace it and the
-    /// files its jobs wait for must stay.
+    /// files its jobs wait for must stay. `jobs` is empty until it is read again or set aside.
     @ObservationIgnored private var hasUnreadList = false
     /// The saved list is behind, because the last attempt to save it failed.
     @ObservationIgnored private var isUnsaved = false
@@ -133,7 +133,8 @@ public final class TranscriptionQueue {
         await pump?.value
         // The last chance before quitting: a file that finished while the list could not be
         // saved would otherwise be transcribed again.
-        if isUnsaved { persist() }
+        // Beside a list that was not read there is no job to save.
+        if isUnsaved, !hasUnreadList { persist() }
     }
     public func resumeWork() {
         suspensions = max(0, suspensions - 1)
@@ -208,6 +209,8 @@ public final class TranscriptionQueue {
     public func submit(_ inputs: [Input], options: TranscriptionJobOptions) throws -> TranscriptionJob {
         guard started, !isMaintainingData else { throw TranscriptionQueueError.unavailable }
         guard !inputs.isEmpty else { throw TranscriptionQueueError.invalidInput }
+        // What stood in the way of reading the saved list may be over: its jobs go on beside this one.
+        if hasUnreadList { load(); scheduleExpiry(); kick() }
         var options = options
         let items = try inputs.map { input in
             switch input {
@@ -244,36 +247,51 @@ public final class TranscriptionQueue {
         persist()
     }
 
-    /// Continues cancelled files from their last checkpoint.
-    public func resume(jobID: String) throws { try requeue(jobID, from: .cancelled) }
+    /// Continues cancelled files from their last checkpoint. Returns how many.
+    @discardableResult
+    public func resume(jobID: String) throws -> Int { try requeue(jobID, from: .cancelled) }
     /// Tries failed files again, from their last checkpoint when they have one.
     /// `withoutSpeakers` finishes a file whose speaker identification failed, from
-    /// its last checkpoint and without telling speakers apart.
-    public func retry(jobID: String, withoutSpeakers: Bool = false) throws {
+    /// its last checkpoint and without telling speakers apart. Returns how many files run again.
+    @discardableResult
+    public func retry(jobID: String, withoutSpeakers: Bool = false) throws -> Int {
         try requeue(jobID, from: .failed, withoutSpeakers: withoutSpeakers)
     }
 
     /// Forgets a finished job, with its held results and staged files.
     /// Transcripts and recordings in Transcribe stay.
     public func remove(jobID: String) throws {
-        guard let job = job(jobID) else { throw TranscriptionQueueError.notFound }
-        guard job.isFinished, running?.jobID != jobID else { throw TranscriptionQueueError.unfinished }
-        guard !keepsProviderCopy(job) else { throw TranscriptionQueueError.copyRemains }
+        let job = try checkRemovable(jobID: jobID)
         for item in job.items { try removeFiles(of: item) }
         jobs.removeAll { $0.id == jobID }
         try save()
     }
 
-    /// A finished file's transcript, from Transcribe or held by the queue.
+    /// The job, when `remove` would accept it. A preview asks the same question.
+    @discardableResult
+    public func checkRemovable(jobID: String) throws -> TranscriptionJob {
+        guard let job = job(jobID) else { throw TranscriptionQueueError.notFound }
+        guard job.isFinished, running?.jobID != jobID else { throw TranscriptionQueueError.unfinished }
+        guard !keepsProviderCopy(job) else { throw TranscriptionQueueError.copyRemains }
+        return job
+    }
+
+    /// A finished file's transcript, from Transcribe or held by the queue. Throws
+    /// `MissingTranscriptionResult` when the file finished but its text cannot be had.
     public func document(jobID: String, itemID: String) throws -> TranscriptDocument {
-        guard let item = job(jobID)?.items.first(where: { $0.id == itemID }), item.state == .done else {
+        guard let job = job(jobID), let item = job.items.first(where: { $0.id == itemID }), item.state == .done else {
             throw TranscriptionQueueError.notFound
         }
         if item.holdsResult {
-            return try JSONDecoder().decode(TranscriptDocument.self, from: Data(contentsOf: resultURL(item.id)))
+            guard !UnreadableFile.isMissing(resultURL(item.id)) else { throw MissingTranscriptionResult.expired }
+            do { return try JSONDecoder().decode(TranscriptDocument.self, from: Data(contentsOf: resultURL(item.id))) } catch {
+                throw MissingTranscriptionResult.unreadable
+            }
         }
-        guard let id = item.documentID, let document = try history.document(id: id) else { throw TranscriptionQueueError.notFound }
-        return document
+        let saved: TranscriptDocument?
+        do { saved = try item.documentID.flatMap { try history.document(id: $0) } } catch { throw MissingTranscriptionResult.unreadable }
+        guard let saved else { throw job.options.keep == .none ? MissingTranscriptionResult.expired : .deleted }
+        return saved
     }
 
     /// Drops results a `none` job held, once the caller has written them.
@@ -503,10 +521,12 @@ public final class TranscriptionQueue {
         applyKeep(job, item, document)
     }
 
-    private func requeue(_ jobID: String, from state: TranscriptionItem.State, withoutSpeakers: Bool = false) throws {
+    private func requeue(_ jobID: String, from state: TranscriptionItem.State, withoutSpeakers: Bool = false) throws -> Int {
         guard let job = job(jobID) else { throw TranscriptionQueueError.notFound }
         let before = jobs
-        for item in job.items where item.state == state && (item.input != nil || item.recordingID != nil || item.documentID != nil || item.importedID != nil) {
+        var requeued = 0
+        for item in job.items where item.state == state && item.hasSource {
+            requeued += 1
             edit(jobID, item.id) {
                 $0.state = $0.documentID == nil ? .queued : .paused; $0.error = nil; $0.finishedAt = nil
                 if withoutSpeakers, job.options.identifySpeakers { $0.withoutSpeakers = true }
@@ -514,6 +534,7 @@ public final class TranscriptionQueue {
         }
         do { try save() } catch { jobs = before; throw error }
         kick()
+        return requeued
     }
 
     // MARK: - Storage
@@ -551,16 +572,19 @@ public final class TranscriptionQueue {
     private var retiredUnreadableFile: URL { file.deletingPathExtension().appendingPathExtension("unreadable.json") }
 
     private func load() {
-        guard !loaded else { return }
+        guard !loaded || hasUnreadList else { return }
         loaded = true
-        guard FileManager.default.fileExists(atPath: file.path) else { return }
+        guard !UnreadableFile.isMissing(file) else {
+            if hasUnreadList { hasUnreadList = false; isUnsaved = false; issue = nil }
+            return
+        }
         do {
             hasUnreadList = true
             let data = try Data(contentsOf: file)
             do {
                 let saved = try JSONDecoder().decode(Saved.self, from: data)
                 jobs = saved.jobs; unknownJobs = saved.unknown
-                hasUnreadList = false
+                hasUnreadList = false; isUnsaved = false
             } catch {
                 // Kept for inspection beside any earlier one; transcripts are in History.
                 hasUnreadList = UnreadableFile.setAside(file) == nil
@@ -618,7 +642,7 @@ public final class TranscriptionQueue {
     }
     private func persist() {
         do { try save() } catch {
-            Self.log.error("queue save failed: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("queue save failed: \(LogText.code(error), privacy: .public)")
             issue = FailureText.sentences(String(localized: "The list of queued files could not be saved. Keep Glyvox open until they finish.", bundle: .module), FailureText.reason(error))
         }
     }
@@ -687,7 +711,7 @@ public final class TranscriptionQueue {
         if item.holdsResult { try remove(resultURL(item.id)) }
     }
     private func remove(_ url: URL) throws {
-        if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+        if !UnreadableFile.isMissing(url) { try FileManager.default.removeItem(at: url) }
     }
     private func resultURL(_ itemID: String) -> URL { resultsDirectory.appendingPathComponent(itemID + ".json") }
     private static func identifier() -> String { UUID().uuidString.lowercased() }
@@ -712,4 +736,18 @@ private extension RawJSON {
         case .null, .bool, .integer, .number: []
         }
     }
+}
+
+/// Why a finished file has no text to give. The job still lists the file as done (AD-359).
+public enum MissingTranscriptionResult: Error, Equatable, Sendable {
+    /// The job was to keep nothing, and its copy was collected or is more than a day old.
+    case expired
+    /// Its transcript was deleted in Transcribe.
+    case deleted
+    case unreadable
+}
+
+extension TranscriptionItem {
+    /// False once the staged copy of a failed or cancelled file is gone, so it cannot run again.
+    public var hasSource: Bool { input != nil || recordingID != nil || documentID != nil || importedID != nil }
 }

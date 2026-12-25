@@ -58,5 +58,8 @@ body:
     attributes:
       label: Logs or screenshots
       description: |
-        Optional. Logs: /usr/bin/log show --last 10m --predicate 'subsystem == "com.ixchen.glyvox"' --style compact
+        Optional. A log can contain your microphone's name, file paths with your macOS account name,
+        and the identifiers of apps you dictated into. Read it and delete those before you paste it.
+
+        Logs: /usr/bin/log show --last 10m --predicate 'subsystem == "com.ixchen.glyvox"' --style compact
       render: text

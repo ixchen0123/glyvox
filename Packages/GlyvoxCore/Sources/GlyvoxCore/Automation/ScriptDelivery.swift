@@ -50,7 +50,8 @@ public enum ScriptDelivery {
         process.currentDirectoryURL = executable.deletingLastPathComponent()
         let output: CLIProcess.Output
         do {
-            output = try await CLIProcess.run(process, input: text, timeout: timeout, tools: scripts)
+            // A child left running with the script's output is no reason to call its work failed (AD-360).
+            output = try await CLIProcess.run(process, input: text, timeout: timeout, tools: scripts, outputGrace: 0.5)
         } catch is CancellationError {
             throw CancellationError()
         } catch RefinerError.timeout {

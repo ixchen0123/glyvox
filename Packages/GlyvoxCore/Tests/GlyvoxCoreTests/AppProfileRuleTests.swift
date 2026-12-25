@@ -223,6 +223,7 @@ final class AppProfileRuleTests: XCTestCase {
             try await fixture.pipeline.startFromAutomation()
             XCTAssertEqual(fixture.preflightASR?.kind, .parakeet, "An automatic profile's speech binding applies")
             XCTAssertEqual(fixture.preflightUsesLLM, true)
+            XCTAssertEqual(fixture.pipeline.recordingProfile?.id, RefinementProfile.summaryID, "What `dictate start` reports")
             // Rule, profile and frontmost changes during recording apply to the next one.
             fixture.profiles.setProfile(RefinementProfile.verbatimID, forRule: rule.id)
             fixture.frontmost = "com.apple.mail"

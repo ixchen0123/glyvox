@@ -11,6 +11,8 @@ struct QuitReview {
         /// The dictation in progress: not recognized yet, on its way to History, or known while History cannot be saved.
         case speech, text, unsavableText
         case meeting, keptRecordings, unsavedChanges, media, downloads
+        /// Transcribe reads a file that Glyvox does not hold yet, or writes a summary (AD-358).
+        case importing, summary
     }
     let work: Set<Work>
     let wait: Wait
@@ -24,6 +26,11 @@ struct QuitReview {
         app.navigation.drafts.commitName(in: app.profiles)
     }
 
+    /// What stops in Transcribe. The queue has a runner of its own and keeps its files itself.
+    @MainActor static func work(of window: MediaJobRunner?) -> Work {
+        window?.isImporting == true ? .importing : window?.isSummarizing == true ? .summary : .media
+    }
+
     @MainActor static func pending(in app: AppContainer) -> Set<Work> {
         // A blocked copy or a completed reset has no open store to save.
         guard app.dataLease != nil, !app.cleanup.needsReopening else { return [] }
@@ -35,17 +42,26 @@ struct QuitReview {
         // History still has the audio of a review.
         let keepsRecordings = pipeline.latestPendingDictation != nil
         if keepsRecordings { pending.insert(.keptRecordings) }
-        if app.meeting?.isBusy == true {
-            pending.insert(.meeting)
+        if let meeting = app.meeting, meeting.isBusy {
+            // Nothing is recorded while it starts, and quitting cancels that.
+            if meeting.state != .starting { pending.insert(.meeting) }
         } else if pipeline.isBusy && !pipeline.isMaintainingData {
             switch pipeline.dictationAtQuit {
             case .speech: pending.insert(.speech)
             case .text: pending.insert(pipeline.historyStorageError == nil ? .text : .unsavableText)
             // A retry is one of the kept recordings.
-            case nil: if pipeline.isProcessingMedia || !keepsRecordings { pending.insert(.media) }
+            case nil:
+                if app.isInstallingMediaModels {
+                    pending.insert(.downloads)
+                } else if pipeline.isProcessingMedia {
+                    pending.insert(work(of: app.media))
+                } else if !keepsRecordings {
+                    pending.insert(.media)
+                }
             }
         }
-        if app.dictionary.persistenceError != nil || app.profiles.persistenceError != nil ||
+        // A file that cannot be read is no change of the person's own.
+        if app.dictionary.hasUnsavedChanges || app.profiles.hasUnsavedChanges ||
             app.navigation.drafts.hasUnsavedText(in: app.profiles) {
             pending.insert(.unsavedChanges)
         }
@@ -101,6 +117,12 @@ struct QuitReview {
         if work.contains(.media) {
             parts.append(String(localized: "Processing of a recording or file will stop. Its audio is kept, and you can continue later."))
         }
+        if work.contains(.importing) {
+            parts.append(String(localized: "The file you are adding is not in Glyvox yet. If you quit now, add it again later. The original file does not change."))
+        }
+        if work.contains(.summary) {
+            parts.append(String(localized: "The summary in progress will stop, and you can create it again later. The transcript is unchanged."))
+        }
         if work.contains(.downloads) {
             parts.append(String(localized: "Model downloads will stop. What is already downloaded is kept, and you can continue later."))
         }
@@ -122,7 +144,7 @@ struct QuitReview {
     /// though, and `isSameDictation` says that no other one has begun (AD-329).
     func news(in current: Set<Work>, isSameDictation: Bool = true, wait: Wait = .initial) -> Set<Work> {
         // Stopping these loses nothing, and the queue goes on when a dictation ends.
-        var approved = work.union([.media, .downloads])
+        var approved = work.union([.media, .importing, .summary, .downloads])
         if !isSameDictation {
             approved.subtract([.speech, .unsavableText])
         } else if !work.isDisjoint(with: [.speech, .unsavableText]) {

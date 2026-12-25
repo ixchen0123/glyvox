@@ -36,6 +36,23 @@ public struct DictationOutcome: Sendable, Equatable {
     public var llmMs: Int
     public var llmSkippedReason: String?
     public var timings: DictationTimings = .init()
+    /// Its script failed or was interrupted after it could have started, so running it again may act twice (AD-360).
+    public var scriptMayHaveRun = false
+}
+
+/// What stopping from Shortcuts or a command did. None of these is an error, so a shortcut
+/// can always stop first (AD-360).
+public enum DictationStopResult: Sendable, Equatable {
+    case stopped, notRecording
+    /// The microphone had captured nothing worth keeping yet.
+    case cancelledBeforeRecording
+}
+
+/// What cancelling from Shortcuts or a command did (AD-360).
+public enum DictationCancelResult: Sendable, Equatable {
+    case cancelled, nothingToCancel
+    /// The text was already pasted; Return is not pressed.
+    case sendCancelled
 }
 
 /// Wall-clock stages, in milliseconds. Preparation can overlap recording/ASR;
@@ -342,7 +359,7 @@ public final class DictationPipeline {
               app.bundleIdentifier != Bundle.main.bundleIdentifier else { return nil }
         return app.bundleIdentifier
     }
-    /// The name History shows for a destination's bundle ID (AD-159): the running
+    /// The name History and a file path's `{app}` show for a bundle ID (AD-159): the running
     /// app's own name, else its bundle's. Read locally; never part of a prompt.
     public var applicationName: @MainActor (String) -> String? = { bundleID in
         NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first?.localizedName
@@ -433,6 +450,8 @@ public final class DictationPipeline {
     @ObservationIgnored public var hasPersonLeft: @MainActor () -> Bool = { false }
     /// The session that was under way when the person last left the Mac. It never sends.
     @ObservationIgnored var sessionLeft: UUID?
+    /// Apps where a missing automatic send was already explained since launch (AD-360).
+    @ObservationIgnored var explainedUnsentApps: Set<String> = []
     /// The session whose microphone fell silent for a while, with the notice to show (AD-298).
     var captureGap: (token: UUID, notice: String)?
 
@@ -494,6 +513,12 @@ public final class DictationPipeline {
     var autoStopTask: Task<Void, Never>?
     var stopping = false
     var recordingRequest: Task<Void, Never>?
+    /// The start that waits for its speech model. `state` still says so afterwards, until recording begins.
+    var loadingModelFor: UUID?
+    /// Starts that gave up waiting while their model goes on loading (AD-360).
+    var continuedModelLoads: [UUID: Task<Void, Never>] = [:]
+    /// Bounds a start from Shortcuts or a command; tests decide when it runs out.
+    @ObservationIgnored var automationStartSleep: @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
     /// Stays the same from the press until the dictation ends; cancelling or a new one changes it.
     public internal(set) var recordingRequestID = UUID()
     let recordingPreflight: (@MainActor (ASRConfig, LLMConfig, Bool, MicrophonePreference, Bool) async throws -> Void)?

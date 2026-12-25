@@ -5,7 +5,9 @@ import Synchronization
 public struct CommandEnvironment: Sendable {
     public var currentDirectory: URL
     public var version: String
-    public var writeOutput: @Sendable (Data) -> Void
+    /// False when the text did not get out, such as on a full disk. A reader that has seen
+    /// enough and closed the pipe is no failure.
+    public var writeOutput: @Sendable (Data) -> Bool
     public var writeError: @Sendable (Data) -> Void
     public var readInput: @Sendable () throws -> Data
     public var readSecret: @Sendable () throws -> String
@@ -19,7 +21,7 @@ public struct CommandEnvironment: Sendable {
     /// What only the tool knows, added to `doctor`.
     public var describeClient: @Sendable () -> JSONValue
 
-    public init(currentDirectory: URL, version: String, writeOutput: @escaping @Sendable (Data) -> Void,
+    public init(currentDirectory: URL, version: String, writeOutput: @escaping @Sendable (Data) -> Bool,
                 writeError: @escaping @Sendable (Data) -> Void, readInput: @escaping @Sendable () throws -> Data,
                 readSecret: @escaping @Sendable () throws -> String, inputIsTerminal: Bool, errorIsTerminal: Bool,
                 connect: @escaping @Sendable () throws(ControlError) -> ControlConnection, staging: ControlStaging,
@@ -46,6 +48,8 @@ public final class CommandRunner: Sendable {
         var client: ControlClient?
         var interrupted = false
         var staged: [String] = []
+        /// The transcription job this command works on, once the app has named it.
+        var job: String?
     }
 
     private let environment: CommandEnvironment
@@ -62,22 +66,57 @@ public final class CommandRunner: Sendable {
         }
         switch invocation {
         case .help(let path, let global):
-            if global.json {
-                let commands = CommandCatalog.commands(under: path).map(CommandCatalog.json)
-                print(envelope("commands", data: ["commands": .array(commands)]))
-            } else {
-                print(HelpText.text(for: path))
+            let commands = CommandCatalog.commands(under: path).map(CommandCatalog.json)
+            guard print(global.json ? envelope("commands", data: ["commands": .array(commands)]) : HelpText.text(for: path)) else {
+                return unprinted(next: nil)
             }
             return .success
         case .command(let command):
             do throws(ControlError) {
                 return try run(command)
             } catch {
-                let interrupted = state.withLock { $0.interrupted }
-                return report(interrupted ? ControlError(.cancelled, "Interrupted.", details: error.code == .cancelled ? error.details : [:]) : error,
-                              command: command.spec.id, global: command.global)
+                return report(explained(error, command: command), command: command.spec.id, global: command.global)
             }
         }
+    }
+
+    /// What the caller can still do. A job outlives the command that waits for it, so an
+    /// error names the job and never leads to a second transcription (AD-359).
+    private func explained(_ error: ControlError, command: ParsedCommand) -> ControlError {
+        let (interrupted, job) = state.withLock { ($0.interrupted, $0.job) }
+        var error = error
+        if interrupted, error.code != .cancelled { (error.code, error.message) = (.cancelled, "Interrupted.") }
+        if let job, error.details["job"] == nil { error.details["job"] = ["id": .string(job)] }
+        let mayHaveRun = error.details[ControlError.mayHaveRun] == true
+        // While the switch is off, no other command would be answered either.
+        guard interrupted || mayHaveRun, error.code != .cliDisabled else { return error }
+        let transcribes = command.spec.id == "transcribe" || command.spec.id == "transcripts transcribe"
+        let given = command.spec.id == "jobs wait" ? command.values["job"]?.stringValue : nil
+        if let id = job ?? given {
+            // Control-C cancels the job only for the command that started it.
+            error.details["next"] = .string(interrupted && transcribes ? "glyvox jobs resume \(id)"
+                : collecting(id, with: "wait", for: command, overwrite: command.flag("overwrite")))
+        } else if transcribes, mayHaveRun {
+            error.details["next"] = "glyvox jobs list"
+        }
+        return error
+    }
+
+    /// `jobs wait` or `jobs export` for this job, with the output options this command was given.
+    private func collecting(_ job: String, with verb: String, for command: ParsedCommand, overwrite: Bool) -> String {
+        var words = ["glyvox jobs", verb, Self.quoted(job)]
+        let formats = command.strings("format")
+        if !formats.isEmpty { words.append("--format \(formats.joined(separator: ","))") }
+        if command.flag("timestamps") { words.append("--timestamps") }
+        if let folder = command.values["output-dir"]?.stringValue { words.append("--output-dir \(Self.quoted(folder))") }
+        if overwrite { words.append("--overwrite") }
+        return words.joined(separator: " ")
+    }
+
+    /// One shell word, in quotes only where the shell would read it as something else.
+    static func quoted(_ word: String) -> String {
+        let plain = !word.isEmpty && word.allSatisfy { $0.isLetter || $0.isNumber || "/._-+@%,:".contains($0) }
+        return plain ? word : "'" + word.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 
     /// Control-C. Returns false when there is nothing to stop, so the caller may exit at once.
@@ -117,6 +156,7 @@ public final class CommandRunner: Sendable {
         guard !stopped else { throw ControlError(.cancelled, "Interrupted.") }
         defer { client.close() }
         var result = try client.perform(command: spec.id, args: args, version: environment.version) { event in
+            if let job = event.data?["job"]?.stringValue { state.withLock { $0.job = $0.job ?? job } }
             show(event, style: command.global.progress)
         }
         if spec.id == "doctor" { result.data["client"] = environment.describeClient() }
@@ -134,7 +174,10 @@ public final class CommandRunner: Sendable {
             inputs[parameter.key] = try InputExpansion.expand(paths, recursive: command.flag("recursive"),
                                                               currentDirectory: environment.currentDirectory)
         }
-        if let file = outputFile(command) { try writer.check(file) }
+        if let file = outputFile(command) {
+            try writer.check(file)
+            try OutputWriter.checkFolder(file.deletingLastPathComponent())
+        }
         if let folder = outputFolder(command) {
             if command.flag("detach") {
                 throw .invalid("--detach returns before there are results. Collect them with “jobs wait <job> --output-dir”.")
@@ -143,6 +186,7 @@ public final class CommandRunner: Sendable {
             for item in inputs.values.joined() {
                 for format in formats { try writer.check(OutputWriter.destination("\(item.output).\(format)", in: folder)) }
             }
+            try OutputWriter.checkFolder(folder)
         }
         return inputs
     }
@@ -221,6 +265,10 @@ public final class CommandRunner: Sendable {
                 staged.append(try JSONValue(encoding: StagedInput(staged: name, name: item.file.lastPathComponent,
                                                                   output: item.output, bytes: bytes)))
             } catch {
+                guard !FileCloner.isDiskFull(error) else {
+                    throw ControlError(.internal, "The disk has no room for a copy of “\(item.file.lastPathComponent)”. Free some space, then try again.",
+                                       details: ["path": .string(item.file.path)])
+                }
                 throw ControlError(.notFound, "“\(item.file.lastPathComponent)” could not be read.",
                                    details: ["path": .string(item.file.path)])
             }
@@ -242,7 +290,7 @@ public final class CommandRunner: Sendable {
         var text = result.text
         if !result.artifacts.isEmpty {
             defer { for name in result.artifacts.compactMap(\.staged) { environment.staging.remove(name) } }
-            let written = try write(result.artifacts, command: command)
+            let written = try write(result.artifacts, command: command, job: result.data["job"]?["id"]?.stringValue)
             if let written {
                 data["files"] = .array(written.map { ["path": .string($0.path)] })
                 text = written.map(\.path).joined(separator: "\n")
@@ -250,17 +298,36 @@ public final class CommandRunner: Sendable {
                 data["files"] = .array(result.artifacts.map { ["name": .string($0.name), "text": .optional($0.text)] })
                 text = text ?? inline(result.artifacts)
             }
+        } else if result.partial, command.spec.parameters.contains(where: { $0.kind == .outputFolder }) {
+            // Files were asked for and none came.
+            data["files"] = []
         }
-        if command.global.json {
-            print(envelope(command.spec.id, data: data))
-        } else {
-            print(text ?? HumanOutput.text(data))
+        guard print(command.global.json ? envelope(command.spec.id, data: data) : text ?? HumanOutput.text(data)) else {
+            return unprinted(next: again(result, command: command))
         }
         return result.partial ? .partialFailure : .success
     }
 
-    /// Nil when the caller named no place, so texts go to stdout.
-    private func write(_ artifacts: [ControlArtifact], command: ParsedCommand) throws(ControlError) -> [URL]? {
+    /// The command did its work and only its answer is lost, so success would hide that and
+    /// repeating the command could do the work twice (AD-359).
+    private func unprinted(next: String?) -> ControlExitCode {
+        let lines = ["glyvox: The result could not be written to stdout. The command itself has finished, so check before repeating it."]
+            + (next.map { ["Next: \($0)"] } ?? [])
+        environment.writeError(Data((lines.joined(separator: "\n") + "\n").utf8))
+        return .failure
+    }
+
+    /// The command that reads a job's result again, for a command that has one.
+    private func again(_ result: ControlResult, command: ParsedCommand) -> String? {
+        guard let job = result.data["job"]?["id"]?.stringValue else { return nil }
+        let returnsTexts = ["transcribe", "transcripts transcribe", "jobs wait", "jobs export"].contains(command.spec.id)
+        guard returnsTexts, !command.flag("detach"), outputFolder(command) == nil else { return "glyvox jobs show \(Self.quoted(job))" }
+        return collecting(job, with: "wait", for: command, overwrite: false)
+    }
+
+    /// Nil when the caller named no place, so texts go to stdout. `job` holds these results,
+    /// so a failure points to them instead of to another transcription.
+    private func write(_ artifacts: [ControlArtifact], command: ParsedCommand, job: String?) throws(ControlError) -> [URL]? {
         let writer = OutputWriter(overwrite: command.flag("overwrite"))
         let targets: [(ControlArtifact, URL)]
         if let file = outputFile(command) {
@@ -273,7 +340,7 @@ public final class CommandRunner: Sendable {
             return nil
         }
         var written: [URL] = []
-        var failure: ControlError?
+        var failures: [(file: URL, error: ControlError)] = []
         for (artifact, file) in targets {
             do throws(ControlError) {
                 if let staged = artifact.staged {
@@ -283,14 +350,26 @@ public final class CommandRunner: Sendable {
                 }
                 written.append(file)
             } catch {
-                failure = failure ?? error
+                failures.append((file, error))
             }
         }
-        if var failure {
-            failure.details["written"] = .strings(written.map(\.path))
-            throw failure
+        guard var failure = failures.first?.error else { return written }
+        failure.details["written"] = .strings(written.map(\.path))
+        failure.details["unwritten"] = .array(failures.map {
+            ["path": .string($0.file.path), "code": .string($0.error.code.rawValue), "message": .string($0.error.message)]
+        })
+        if let job {
+            // Only a file that was already there is refused as an invalid argument.
+            let isInTheWay = failures.contains { $0.error.code == .invalidArgument }
+            failure.message = "The transcription is finished, so do not run it again. " + (isInTheWay
+                ? "A file or folder with the name of a result already exists. Write the results to another folder, or add --overwrite if that file may be replaced."
+                : failure.message)
+            failure.details["job"] = ["id": .string(job)]
+            // The files written just now may be replaced; one from before is the caller's to judge.
+            failure.details["next"] = .string(collecting(job, with: "export", for: command,
+                                                         overwrite: command.flag("overwrite") || !isInTheWay && !written.isEmpty))
         }
-        return written
+        throw failure
     }
 
     private func inline(_ artifacts: [ControlArtifact]) -> String {
@@ -319,16 +398,17 @@ public final class CommandRunner: Sendable {
             .text(pretty: true)
     }
 
-    private func print(_ text: String) {
+    private func print(_ text: String) -> Bool {
         if environment.errorIsTerminal { environment.writeError(Data("\r\u{1B}[K".utf8)) }
-        environment.writeOutput(Data((text.hasSuffix("\n") ? text : text + "\n").utf8))
+        return environment.writeOutput(Data((text.hasSuffix("\n") ? text : text + "\n").utf8))
     }
 
     private func report(_ error: ControlError, command: String, global: GlobalOptions) -> ControlExitCode {
         if global.json {
             let value = (try? JSONValue(encoding: error)) ?? .null
-            print(JSONValue.object(["schema": .int(ControlProtocol.outputSchema), "command": .string(command), "error": value])
+            let printed = print(JSONValue.object(["schema": .int(ControlProtocol.outputSchema), "command": .string(command), "error": value])
                 .text(pretty: true))
+            if !printed { environment.writeError(Data("glyvox: \(error.message)\n".utf8)) }
         } else {
             var lines = ["glyvox: \(error.message)"]
             for candidate in error.details["candidates"]?.arrayValue ?? [] {

@@ -79,9 +79,30 @@ public struct SpeedMetricsSnapshot: Codable, Sendable, Equatable {
         }
     }
 
-    /// AI chats and agents whose read-back rate decides automatic sending (gate 5).
-    public static let aiDestinationPrefixes = ["com.openai.chat", "com.anthropic.claudefordesktop"]
-        + AppFamily.bundlePrefixes(for: [.code, .terminal])
+    /// The only apps a profile sends to automatically, besides one with its own rule, and the
+    /// ones whose read-back rate is counted. Each bundle ID comes from the app itself or its
+    /// Homebrew cask (AD-360); `eval/speed/speedlib.py` keeps a copy that a test compares.
+    public static let aiDestinationPrefixes = [
+        "com.openai.chat",                 // ChatGPT Classic
+        "com.openai.codex",                // ChatGPT, formerly Codex
+        "com.anthropic.claudefordesktop",  // Claude
+        "com.google.GeminiMacOS",          // Gemini
+        "com.google.antigravity",          // Antigravity and its IDE
+        "ai.perplexity.macv3",             // Perplexity
+        "ai.elementlabs.lmstudio",         // LM Studio
+        "com.electron.ollama",             // Ollama
+        "ai.opencode.desktop",             // OpenCode
+        "jan.ai.app",                      // Jan
+        "app.msty.app",                    // Msty
+        "dev.kiro.desktop",                // Kiro
+        "com.trae.app",                    // Trae
+        "com.vscodium",                    // VSCodium
+    ] + AppFamily.bundlePrefixes(for: [.code, .terminal])
+
+    public static func isAIDestination(_ bundleID: String?) -> Bool {
+        guard let bundleID else { return false }
+        return aiDestinationPrefixes.contains { bundleID.hasPrefix($0) }
+    }
 
     /// Ignored presses per 100 accepted ones; nil before any press.
     public var ignoredPerHundred: Double? {
@@ -112,7 +133,7 @@ public actor SpeedMetricsStore {
     public func snapshot() -> SpeedMetricsSnapshot {
         if let cached { return cached }
         var value = SpeedMetricsSnapshot()
-        if let url, FileManager.default.fileExists(atPath: url.path) {
+        if let url, !UnreadableFile.isMissing(url) {
             let data = try? Data(contentsOf: url)
             if let saved = data.flatMap({ try? Self.decoder.decode(SpeedMetricsSnapshot.self, from: $0) }) { value = saved }
             else { unreadableOriginal = data == nil || UnreadableFile.setAside(url) == nil }
@@ -153,7 +174,7 @@ public actor SpeedMetricsStore {
     /// without writing until the next count.
     public func clear() throws {
         if let url {
-            if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+            if !UnreadableFile.isMissing(url) { try FileManager.default.removeItem(at: url) }
             try UnreadableFile.removeCopies(of: url)
         }
         cached = SpeedMetricsSnapshot()
@@ -203,6 +224,12 @@ public actor SpeedMetricsStore {
         let device = preference.resolve(in: MicrophoneDevices.available(), systemDefaultID: MicrophoneDevices.systemDefaultID)
         return transportName(device?.transportType)
     }
+}
+
+extension Microphone {
+    /// Tells inputs apart in the log without their names, which often hold a person's: `bluetooth id=57`.
+    /// macOS keeps the number until the device is connected again.
+    var logText: String { "\(SpeedMetricsStore.transportName(transportType)) id=\(id)" }
 }
 
 #endif

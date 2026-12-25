@@ -16,7 +16,9 @@ struct ProfilesPage: View {
     var body: some View {
         PageScaffold(.profiles) {
             if let error = container.profiles.persistenceError {
-                StorageNotice(message: error) { container.profiles.retrySave() }
+                SavedFileNotice(message: error, needsReload: container.profiles.unreadableOriginal) {
+                    container.profiles.retrySave()
+                } reload: { container.profiles.reload(replacingChanges: $0) }
             }
             if let notice = container.profiles.setAsideNotice {
                 SetAsideNotice(message: notice) { container.profiles.dismissSetAsideNotice() }

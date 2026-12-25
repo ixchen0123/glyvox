@@ -598,6 +598,7 @@ final class TranscribeSequenceWorld {
         case cleanupCut = "cleanup cut short", quitWhileWorking = "quit while working", crashedWhileWorking = "crashed while working"
         case dayPassed = "day passed", audioMissing = "audio missing"
         case copyListed = "copy left to the list", copyRemained = "finished, copy not deleted"
+        case askedWhileAdding = "quit question while adding a file", askedWhileSummarizing = "quit question while summarizing"
         case jobCancelled = "job cancelled", jobResumed = "job resumed", jobRetried = "job retried", jobRemoved = "job removed"
     }
 
@@ -764,6 +765,7 @@ final class TranscribeSequenceWorld {
             let url = root.appendingPathComponent("original-\(lastNumber + 1).wav")
             try newSound().write(to: url)
             launch.media.importFile(url, configuration: configuration(mode), dictation: dictation(mode))
+            try checkQuitQuestion()
         case .transcribe(let pick, let mode):
             guard !pipeline.isBusy, let asset = try choose(pick, from: recordings().filter { !isQueued($0) }) else { return skip() }
             launch.media.transcribeRecording(asset, configuration: configuration(mode), dictation: dictation(mode))
@@ -790,11 +792,11 @@ final class TranscribeSequenceWorld {
             guard let asset = try choose(pick, from: recordings().filter { !isQueued($0) }) else { return skip() }
             if (try? queue.submit([.recording(id: asset.id, name: "Recording")], options: options(mode, keep: .all))) != nil { usedAgain.insert(asset.id) }
         case .cancelJob(let pick): if let job = choose(pick, from: queue.jobs.filter { !$0.isFinished }) { try? queue.cancel(jobID: job.id); reached.insert(.jobCancelled) } else { skip() }
-        case .resumeJob(let pick): if let job = choose(pick, from: queue.jobs.filter { $0.count(.cancelled) > 0 }) { try? queue.resume(jobID: job.id); reached.insert(.jobResumed) } else { skip() }
+        case .resumeJob(let pick): if let job = choose(pick, from: queue.jobs.filter { $0.count(.cancelled) > 0 }) { _ = try? queue.resume(jobID: job.id); reached.insert(.jobResumed) } else { skip() }
         case .retryJob(let pick):
-            if let job = choose(pick, from: queue.jobs.filter { $0.count(.failed) > 0 }) { try? queue.retry(jobID: job.id); reached.insert(.jobRetried) } else { skip() }
+            if let job = choose(pick, from: queue.jobs.filter { $0.count(.failed) > 0 }) { _ = try? queue.retry(jobID: job.id); reached.insert(.jobRetried) } else { skip() }
         case .retryWithoutSpeakers(let pick):
-            if let job = choose(pick, from: queue.jobs.filter { $0.count(.failed) > 0 }) { try? queue.retry(jobID: job.id, withoutSpeakers: true) } else { skip() }
+            if let job = choose(pick, from: queue.jobs.filter { $0.count(.failed) > 0 }) { _ = try? queue.retry(jobID: job.id, withoutSpeakers: true) } else { skip() }
         case .removeJob(let pick):
             guard let job = choose(pick, from: queue.jobs.filter(\.isFinished)) else { return skip() }
             mayBeMissing.insert(job.id)
@@ -1147,7 +1149,27 @@ final class TranscribeSequenceWorld {
 
     private func fail(_ rule: TranscribeViolation.Rule, _ detail: String) -> TranscribeViolation { .init(rule: rule, detail: detail + "\n  " + state) }
 
+    /// What quitting would say now: only audio that Glyvox holds can be kept (AD-358). A cleanup
+    /// also keeps this runner busy, from its preparation on, and the app does not quit during one.
+    private func checkQuitQuestion() throws {
+        guard launch.media.isBusy, !launch.cleanup.isRunning else { return }
+        let work = QuitReview.work(of: launch.media)
+        if launch.media.isImporting != (work == .importing) || launch.media.isSummarizing != (work == .summary) {
+            throw fail(.messagesAreTrue, "Quitting speaks of \(work)")
+        }
+        switch work {
+        case .importing:
+            if launch.media.document != nil { throw fail(.messagesAreTrue, "The file is in Glyvox already") }
+            reached.insert(.askedWhileAdding)
+        case .summary: reached.insert(.askedWhileSummarizing)
+        default:
+            // A recording is there before its transcript.
+            if launch.media.document == nil, try recordings().isEmpty { throw fail(.messagesAreTrue, "Quitting promises to keep audio that is not there") }
+        }
+    }
+
     private func check() throws {
+        try checkQuitQuestion()
         let entries = try entries()
         let documents = entries.flatMap(\.documents)
         let assets = Dictionary(uniqueKeysWithValues: entries.compactMap(\.asset).map { ($0.id, $0) })
@@ -1396,8 +1418,8 @@ final class TranscribeSequenceWorld {
             }.map(\.id)
             // Its setup may have changed: then it starts over, and `check` sees only the new transcript.
             discardable.formUnion(job.items.filter { $0.state != .done }.compactMap(\.documentID))
-            if job.count(.failed) > 0 { try? queue.retry(jobID: job.id) }
-            if job.count(.cancelled) > 0 { try? queue.resume(jobID: job.id) }
+            if job.count(.failed) > 0 { _ = try? queue.retry(jobID: job.id) }
+            if job.count(.cancelled) > 0 { _ = try? queue.resume(jobID: job.id) }
             for _ in 0..<20 where queue.remainingCount > 0 { try await run(.wait(4)) }
             if let item = queue.job(job.id)?.items.first(where: { ids.contains($0.id) && $0.state != .done }) {
                 throw fail(.continues, "\(item.name) cannot be finished")

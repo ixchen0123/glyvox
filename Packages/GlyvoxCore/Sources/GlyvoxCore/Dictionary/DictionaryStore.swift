@@ -12,7 +12,11 @@ public final class DictionaryStore {
     /// The saved file could not be read and is kept under another name. Saving again does not
     /// hide this: it stays until the person dismisses it (AD-326).
     public private(set) var setAsideNotice: String?
-    private var unreadableOriginal = false
+    /// The saved file could not be read or moved, so nothing is written over it (AD-358).
+    /// `reload` reads it again; saving again cannot help.
+    public private(set) var unreadableOriginal = false
+    /// Something was changed since, or a save failed: quitting now would lose it.
+    public private(set) var hasUnsavedChanges = false
     private var newerFields = NewerFields()
     private let fileURL: URL
 
@@ -146,31 +150,73 @@ public final class DictionaryStore {
         String(localized: "Vocabulary could not be read. The original is preserved as \(copy.lastPathComponent) in the data folder. Recover that file before replacing it with an empty vocabulary.", bundle: .module)
     }
 
+    private static var blockedText: String {
+        String(localized: "Vocabulary could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions, then choose Reload.", bundle: .module)
+    }
+
+    private static func decode(_ data: Data) -> [DictionaryEntry]? { try? JSONDecoder().decode([DictionaryEntry].self, from: data) }
+
     private func load() {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else {
+        guard !UnreadableFile.isMissing(fileURL) else {
             // Nothing was saved since the file was set aside, so the empty list still needs an explanation.
             setAsideNotice = UnreadableFile.newestCopy(of: fileURL).map(Self.setAsideText)
             return
         }
         let data = try? Data(contentsOf: fileURL)
-        if let data, let saved = try? JSONDecoder().decode([DictionaryEntry].self, from: data) {
-            entries = saved
-            if let understood = try? JSONEncoder().encode(saved) { newerFields = NewerFields(saved: data, understood: understood) }
+        if let data, let saved = Self.decode(data) {
+            use(saved, from: data)
         } else {
             // A file that could not be opened may be intact, so it stays where it is.
             if data != nil, let backup = UnreadableFile.setAside(fileURL) {
                 setAsideNotice = Self.setAsideText(backup)
             } else {
                 unreadableOriginal = true
-                persistenceError = String(localized: "Vocabulary could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions and reopen Glyvox.", bundle: .module)
+                persistenceError = Self.blockedText
             }
         }
     }
 
-    public func retrySave() { save() }
+    /// Reads a file again that could not be read before. Changes made meanwhile are replaced only
+    /// when the person has agreed; without such changes there is nothing to ask.
+    @discardableResult
+    public func reload(replacingChanges: Bool = false) -> FileReload {
+        guard unreadableOriginal else { return .done }
+        if !UnreadableFile.isMissing(fileURL) {
+            let data = try? Data(contentsOf: fileURL)
+            if let data, let saved = Self.decode(data) {
+                guard replacingChanges || !hasUnsavedChanges else { return .wouldReplaceChanges }
+                use(saved, from: data)
+                hasUnsavedChanges = false
+                persistenceError = nil
+                unreadableOriginal = false
+                return .done
+            }
+            guard data != nil, let copy = UnreadableFile.setAside(fileURL) else {
+                persistenceError = FailureText.sentences(UnreadableFile.stillUnreadable, Self.blockedText)
+                return .stillUnreadable
+            }
+            setAsideNotice = Self.setAsideText(copy)
+        }
+        // Nothing is left to protect, so what is shown can be saved.
+        unreadableOriginal = false
+        persistenceError = nil
+        if hasUnsavedChanges { save() }
+        return .done
+    }
+
+    private func use(_ saved: [DictionaryEntry], from data: Data) {
+        entries = saved
+        if let understood = try? JSONEncoder().encode(saved) { newerFields = NewerFields(saved: data, understood: understood) }
+    }
+
+    /// A blocked file is read again instead, and changes made meanwhile stay until `reload` may replace them.
+    public func retrySave() {
+        if unreadableOriginal { reload() } else { save() }
+    }
 
     @discardableResult
     private func save() -> Bool {
+        hasUnsavedChanges = true
         guard !unreadableOriginal else { return false }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -179,6 +225,7 @@ public final class DictionaryStore {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try data.write(to: fileURL, options: .atomic)
             persistenceError = nil
+            hasUnsavedChanges = false
             return true
         } catch {
             persistenceError = FailureText.sentences(String(localized: "Changes are not saved. Keep Glyvox open and retry after checking storage.", bundle: .module), error.localizedDescription)

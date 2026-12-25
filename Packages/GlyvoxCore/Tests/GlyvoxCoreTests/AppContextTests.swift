@@ -62,9 +62,11 @@ final class AppContextTests: XCTestCase {
             var blankStart = AppContext()
             blankStart.setSelection(String(repeating: " ", count: limit) + "text")
             XCTAssertTrue(blankStart.hasSelection)
-            let read = AppContextReader(reading: { AppContext(selectedText: String(repeating: "字", count: limit + 1)) }).readSelection()
+            let read = AppContextReader(reading: { AppContext(bundleId: "com.apple.mail", appName: "Mail", selectedText: String(repeating: "字", count: limit + 1)) }).readSelection()
             XCTAssertEqual(read.selectedText?.count, limit)
             XCTAssertTrue(read.exceedsSelectionLimit)
+            XCTAssertNil(read.bundleId, "What the Edit shortcut reads goes to refinement (AD-361)")
+            XCTAssertNil(read.appName)
             // A request carries exactly as much as the reader keeps. PromptBuilder holds its own
             // number because its source is bound to the prompt evaluation.
             for (count, isWhole) in [(limit, true), (limit + 1, false)] {

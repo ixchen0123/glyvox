@@ -110,7 +110,8 @@ public final class DataCleanupCoordinator {
 
     public init(directory: URL) {
         journalURL = directory.appendingPathComponent("cleanup.json")
-        guard FileManager.default.fileExists(atPath: journalURL.path) else { return }
+        // One that cannot be reached may be unfinished, so it blocks work like one that cannot be read.
+        guard !UnreadableFile.isMissing(journalURL) else { return }
         do {
             let attributes = try FileManager.default.attributesOfItem(atPath: journalURL.path)
             guard attributes[.type] as? FileAttributeType == .typeRegular,
@@ -169,7 +170,7 @@ public final class DataCleanupCoordinator {
     public func stop() {
         guard canStop else { return }
         do {
-            if FileManager.default.fileExists(atPath: journalURL.path) { try FileManager.default.removeItem(at: journalURL) }
+            if !UnreadableFile.isMissing(journalURL) { try FileManager.default.removeItem(at: journalURL) }
         } catch { self.error = error.localizedDescription; return }
         stopped = Stopped(scope: pendingScope, completedSteps: completedSteps)
         pendingScope = nil; invalidJournal = false; completedSteps = []; error = nil

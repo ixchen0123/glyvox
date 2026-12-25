@@ -18,11 +18,17 @@ extension DictationPipeline {
         /// That draft was meant to be pasted (AD-278).
         var refusedPaste = false
         var deliveryError: String?
+        /// `notice` sends people to History, which holds only once the text is saved there (AD-358).
+        var pointsToHistory = false
+        /// What is still true of that notice when saving failed.
+        var unsavedNotice: String?
         /// The destination confirmed the text.
         var inserted = false
         /// Output reached its destination, confirmed or sent unverified.
         var outputSucceeded = false
         var sentUnverified = false
+        /// See `DictationOutcome.scriptMayHaveRun`.
+        var scriptMayHaveRun = false
         /// Cancelled during refinement, or while an earlier unverified paste still
         /// owned the clipboard: nothing was written, the session no longer owns the
         /// pipeline, and the text goes to History as not delivered.
@@ -36,8 +42,9 @@ extension DictationPipeline {
         /// Adding to a file or running a script failed. Whether History has the text is
         /// known only after saving, so the notice waits for it (AD-299).
         var failure: (summary: String, reason: String)?
-        /// The recording may miss words, so Return did not follow the paste (AD-265, AD-298).
-        var unsentIncomplete = false
+        /// Why Return did not follow the paste, said beside any other notice: the recording may
+        /// miss words (AD-265, AD-298), or the profile does not send in this app (AD-360).
+        var unsentNotice: String?
 
         mutating func fail(_ summary: String, _ error: any Error) {
             failure = (summary, error.localizedDescription)
@@ -85,9 +92,10 @@ extension DictationPipeline {
     /// another attempt. An edited retry must preserve the user's text as well.
     /// `isEdit` pastes only where the edit's selection was read.
     /// `keptSelection` copies instead of pasting over the text the user selected.
+    /// `app` was in front when recording started. It names a file's `{app}`, since only a paste has a target.
     func deliver(_ final: String, output: OutputSnapshot, target: InsertionTarget?, token: UUID,
                  delivery: DeliveryPolicy, stopRequested: TimeInterval?, speed: SpeedPlan = .none,
-                 isEdit: Bool = false, keptSelection: KeptSelection? = nil, timings: inout DictationTimings) async -> DeliveryReport? {
+                 isEdit: Bool = false, keptSelection: KeptSelection? = nil, app: String? = nil, timings: inout DictationTimings) async -> DeliveryReport? {
         set(.inserting)
         let deliveryStarted = ProcessInfo.processInfo.systemUptime
         if insertionEnabled, delivery == .copyOnly || output.target == .cursor || output.target == .copy {
@@ -139,6 +147,7 @@ extension DictationPipeline {
             }
             let result = inserter.copyOnly(final, notice: notice, requiresAttention: false)
             report.notice = result.notice
+            report.pointsToHistory = result.pointsToHistory
             // A retry during practice only ever copies.
             report.noticeRequiresAttention = result.noticeRequiresAttention || (keptSelection != nil && delivery != .copyOnly)
             if result.noticeRequiresAttention { report.deliveryError = result.notice }
@@ -175,6 +184,7 @@ extension DictationPipeline {
                 report.inserted = result.didInsert
                 report.outputSucceeded = result.wasSent
                 report.notice = result.notice
+                report.pointsToHistory = result.pointsToHistory
                 // Copied for a reason, such as Glyvox itself being in front. Practice happens in Glyvox.
                 report.noticeRequiresAttention = result.noticeRequiresAttention
                     || (!result.wasSent && result.failure != nil && !settings.isOnboardingPractice)
@@ -199,12 +209,16 @@ extension DictationPipeline {
                 let result = inserter.copyOnly(final, notice: TextInserter.unconfirmedNotice, requiresAttention: false)
                 report.outputSucceeded = result.noticeRequiresAttention == false
                 report.notice = result.notice
+                report.pointsToHistory = result.pointsToHistory
                 report.noticeRequiresAttention = result.noticeRequiresAttention
                 if result.noticeRequiresAttention { report.deliveryError = result.notice }
             case .file(let path):
                 do {
-                    try await appendToFile(final, path, target?.bundleID.flatMap(Self.appName(bundleID:)))
+                    try await appendToFile(final, path, (target?.bundleID ?? app).flatMap { applicationName($0) })
                     report.outputSucceeded = true
+                } catch FileAppendDelivery.Failure.uncertain {
+                    report.fail(String(localized: "The text may already be in the file, in full or in part.", bundle: .module),
+                                FileAppendDelivery.Failure.uncertain)
                 } catch {
                     report.fail(String(localized: "The text could not be added to the file.", bundle: .module), error)
                 }
@@ -213,6 +227,7 @@ extension DictationPipeline {
                     try await sendScript(final, output.scriptPath)
                     report.outputSucceeded = true
                 } catch {
+                    if case ScriptDelivery.Failure.unavailable = error {} else { report.scriptMayHaveRun = true }
                     report.fail(String(localized: "Script delivery failed or was interrupted. It may already have acted; it was not retried.", bundle: .module), error)
                 }
             }
@@ -267,7 +282,12 @@ extension DictationPipeline {
     /// it was; the provider's own message can be long and goes to History only.
     static func unchangedSelection(_ refinement: RefinementStage, tooLong: Bool = false) -> DeliveryReport {
         let notice = tooLong ? selectionLimitNotice : unchangedSelectionNotice(refinement.failure)
-        return DeliveryReport(notice: notice, deliveryError: refinement.llmError == nil ? notice : nil)
+        var report = DeliveryReport(notice: notice, deliveryError: refinement.llmError == nil ? notice : nil)
+        if !tooLong, refinement.failure == .other {
+            report.pointsToHistory = true
+            report.unsavedNotice = RefinementFailure.other.reason
+        }
+        return report
     }
 
     /// Nil when no provider was asked.
@@ -293,8 +313,16 @@ extension DictationPipeline {
                    stopRequested: TimeInterval?, token: UUID, report: inout DeliveryReport,
                    timings: inout DictationTimings) async {
         let flags = speed.flags ?? []
-        let decision = Self.sendDecision(request: speed.request, delivered: delivered, bundleID: target?.bundleID,
+        var decision = Self.sendDecision(request: speed.request, delivered: delivered, bundleID: target?.bundleID,
                                          flags: flags, options: speed.options)
+        if speed.request == .auto, case .blocked(let reason) = decision {
+            decision = .none
+            // The profile asks every time, so an app is mentioned once until Glyvox quits, and
+            // not while nobody is there to read it (AD-360).
+            if sessionLeft != token, explainedUnsentApps.insert(target?.bundleID ?? "").inserted {
+                report.unsentNotice = reason
+            }
+        }
         switch decision {
         case .none:
             if speed.request != nil { report.submitted = false }
@@ -304,7 +332,7 @@ extension DictationPipeline {
             }
         case .send where speed.isIncomplete || sessionLeft == token:
             report.submitted = false
-            report.unsentIncomplete = true
+            report.unsentNotice = String(localized: "Pasted, not sent.", bundle: .module)
         case .send(let window):
             switch await performSend(window: window, target: target, stopRequested: stopRequested, token: token) {
             case true?:
@@ -329,6 +357,7 @@ extension DictationPipeline {
             report.submitted = false
             report.notice = reason
         }
+        if report.unsentNotice != nil { report.noticeRequiresAttention = true }
     }
 
     /// Where History says a dictation went (AD-159). Read app context only
@@ -342,7 +371,7 @@ extension DictationPipeline {
         return AppContext(bundleId: bundleID, appName: applicationName(bundleID))
     }
 
-    /// The destination app's name for a file path's `{app}` field.
+    /// An app's name from its bundle, when it is not running.
     static func appName(bundleID: String) -> String? {
         NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID).map {
             FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "")
@@ -359,6 +388,8 @@ extension DictationPipeline {
                         timings: DictationTimings) {
         let output = snapshot.output
         var notice = report.notice
+        // Shown with why History could not be saved, so it never sends anyone there (AD-358).
+        var unsavedNotice = report.pointsToHistory ? report.unsavedNotice : notice
         var noticeRequiresAttention = report.noticeRequiresAttention
         holdsRecordingWindow = false
         defer { clearRecordingNotice(for: token) }
@@ -370,10 +401,13 @@ extension DictationPipeline {
                     : report.sentUnverified ? String(localized: "\(reason); raw text pasted.", bundle: .module)
                     : String(localized: "\(reason); raw text inserted.", bundle: .module))
                 : String(localized: "\(reason); copy the raw text from History.", bundle: .module)
+            unsavedNotice = report.outputSucceeded ? notice : reason
         }
-        if report.unsentIncomplete {
+        func joined(_ first: String?, _ second: String?) -> String { [first, second].compactMap { $0 }.joined(separator: "\n") }
+        if let unsent = report.unsentNotice {
             // Added to why the text is raw, never instead of it.
-            notice = [notice, String(localized: "Pasted, not sent.", bundle: .module)].compactMap { $0 }.joined(separator: "\n")
+            notice = joined(notice, unsent)
+            unsavedNotice = joined(unsavedNotice, unsent)
         }
 
         // The removed History must not name this recording's app again.
@@ -430,7 +464,8 @@ extension DictationPipeline {
         // Speech is missing: say so before any delivery notice.
         let recordingNotice = recordingNotice(for: token)
         if let recordingNotice {
-            notice = [recordingNotice, notice].compactMap { $0 }.joined(separator: "\n")
+            notice = joined(recordingNotice, notice)
+            unsavedNotice = joined(recordingNotice, unsavedNotice)
             noticeRequiresAttention = true
         }
         let historyStarted = ProcessInfo.processInfo.systemUptime
@@ -441,14 +476,14 @@ extension DictationPipeline {
         let refined = refinement.refined
         let llmMs = refinement.llmMs
         let skipReason = refinement.skipReason
-        deliveryTail = Task { @MainActor [timings, notice, noticeRequiresAttention] in
+        deliveryTail = Task { @MainActor [timings, unsavedNotice, noticeRequiresAttention] in
             var timings = timings
             await previousTail?.value
             if savesHistory { await self.retryHistorySave() }
             if ownsState {
                 // The next recording can start while this tail runs. Never
                 // overwrite its HUD or announce a memory-only text as saved.
-                self.explainSaving(report, notice: notice, recordingNotice: recordingNotice, savesHistory: savesHistory,
+                self.explainSaving(report, notice: unsavedNotice, recordingNotice: recordingNotice, savesHistory: savesHistory,
                                    dictation: pending, requiresAttention: noticeRequiresAttention,
                                    isLatest: self.generation == token && !self.state.isBusy)
             }
@@ -456,7 +491,8 @@ extension DictationPipeline {
             timings.processingMs = Self.elapsed(since: processingStarted)
             let outcome = DictationOutcome(
                 raw: transcript.text, refined: refined, final: final,
-                asrMs: transcript.latencyMs, llmMs: llmMs, llmSkippedReason: skipReason, timings: timings
+                asrMs: transcript.latencyMs, llmMs: llmMs, llmSkippedReason: skipReason, timings: timings,
+                scriptMayHaveRun: report.scriptMayHaveRun
             )
             Self.log.notice("delivery tail historyMs=\(timings.historyMs) processingMs=\(timings.processingMs)")
             // Never an earlier dictation's row when this one could not be saved.
@@ -479,6 +515,7 @@ extension DictationPipeline {
     /// What only the finished save can tell: where a text that waited for it is, and, once
     /// until saving works again, that History cannot be saved (AD-299). A text that is
     /// nowhere else is mentioned every time, after a newer session if one has begun.
+    /// `notice` is what else to say, without the part that relies on History.
     private func explainSaving(_ report: DeliveryReport, notice: String?, recordingNotice: String?, savesHistory: Bool,
                                dictation: UnsavedDictation, requiresAttention: Bool, isLatest: Bool) {
         defer { explainsAfterSaving = false }

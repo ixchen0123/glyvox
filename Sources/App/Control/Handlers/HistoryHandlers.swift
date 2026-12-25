@@ -92,35 +92,46 @@ enum HistoryHandlers {
         // Every ID is checked before anything goes.
         var records: [DictationRecord] = []
         var bare: [RecordingAsset] = []
+        var missing: [String] = []
         for id in context.arguments.strings("id") {
-            switch try await entry(id, in: history, context) {
-            case .dictation(let record): if !records.contains(where: { $0.id == record.id }) { records.append(record) }
-            case .recording(let asset): if !bare.contains(where: { $0.id == asset.id }) { bare.append(asset) }
-            }
+            do {
+                switch try await entry(id, in: history, context) {
+                case .dictation(let record): if !records.contains(where: { $0.id == record.id }) { records.append(record) }
+                case .recording(let asset): if !bare.contains(where: { $0.id == asset.id }) { bare.append(asset) }
+                }
+            } catch let error as ControlError where error.code == .notFound { missing.append(id) }
         }
+        guard missing.isEmpty else { throw DeletionProgress.missing("dictation", missing, next: "glyvox history list") }
         guard context.isDryRun || (!pipeline.isBusy && !pipeline.isSavingHistory) else { throw CommandFailure.busyDictating }
-        var removed: [JSONValue] = []
-        for record in records {
+        var deletion = DeletionProgress(context, options: audioOnly ? "--audio-only" : "")
+        let bareIDs = bare.map(\.id)
+        for (index, record) in records.enumerated() {
             guard let id = record.id else { continue }
             let recording = record.recordingID
             let hasAudio = recording != nil || record.audioFilename != nil
             if audioOnly, recording == nil { continue }
             if !context.isDryRun {
-                try await context.offMain {
-                    // Deleting the entry takes its audio along.
-                    if audioOnly, let recording { try history.deleteRecording(id: recording) } else { try history.delete(id: id) }
+                try await deletion.step(["id": .string(String(id))],
+                                        remaining: records[index...].compactMap { $0.id.map { String($0) } } + bareIDs) {
+                    try await context.offMain {
+                        // Deleting the entry takes its audio along.
+                        if audioOnly, let recording { try history.deleteRecording(id: recording) } else { try history.delete(id: id) }
+                    }
                 }
                 if !audioOnly { pipeline.didDeleteDictation(id) }
             }
-            removed.append(["id": .string(String(id)), "createdAt": .date(record.createdAt), "audio": .bool(hasAudio),
+            deletion.add(["id": .string(String(id)), "createdAt": .date(record.createdAt), "audio": .bool(hasAudio),
                             "kept": ["text": .bool(audioOnly)]])
         }
-        for asset in bare {
-            if !context.isDryRun { try await context.offMain { try history.deleteRecording(id: asset.id) } }
-            removed.append(["id": .string(asset.id), "createdAt": .date(asset.createdAt), "audio": true, "kept": ["text": false]])
+        for (index, asset) in bare.enumerated() {
+            if !context.isDryRun {
+                try await deletion.step(["id": .string(asset.id)], remaining: Array(bareIDs[index...])) {
+                    try await context.offMain { try history.deleteRecording(id: asset.id) }
+                }
+            }
+            deletion.add(["id": .string(asset.id), "createdAt": .date(asset.createdAt), "audio": true, "kept": ["text": false]])
         }
-        if !context.isDryRun, !removed.isEmpty { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
-        return ControlResult(["removed": .array(removed)])
+        return deletion.finish()
     }
 
     private static func audio(_ context: ControlContext) async throws -> ControlResult {
@@ -201,16 +212,30 @@ enum HistoryHandlers {
 
     // MARK: - Shape
 
+    /// Whether a dictation's text arrived. `delivered` is also true for a paste the app in front
+    /// could not confirm, which only `deliveryStatus` tells apart. Both are null for no entry.
+    nonisolated static func delivery(_ record: DictationRecord?) -> [String: JSONValue] {
+        ["delivered": .optional(record.map { $0.deliveryStatus != .notDelivered }),
+         "deliveryStatus": .optional(record?.deliveryStatus.rawValue)]
+    }
+
     nonisolated private static func describe(_ record: DictationRecord, in history: HistoryStore) -> [String: JSONValue] {
-        ["id": .string(record.id.map(String.init) ?? ""), "createdAt": .date(record.createdAt), "text": .string(record.finalText),
-         "app": .optional(record.appName ?? record.appBundleId), "profile": .string(RefinementProfile.displayName(forSavedName: record.mode)),
-         "durationSeconds": .number(record.audioSeconds), "delivered": .bool(record.deliveryStatus != .notDelivered),
-         "hasAudio": .bool(history.audioURL(for: record) != nil)]
+        var value: [String: JSONValue] = [
+            "id": .string(record.id.map(String.init) ?? ""), "createdAt": .date(record.createdAt), "text": .string(record.finalText),
+            "app": .optional(record.appName ?? record.appBundleId), "profile": .string(RefinementProfile.displayName(forSavedName: record.mode)),
+            "durationSeconds": .number(record.audioSeconds), "hasAudio": .bool(history.audioURL(for: record) != nil),
+        ]
+        value.merge(delivery(record)) { $1 }
+        return value
     }
 
     nonisolated private static func describe(_ asset: RecordingAsset) -> [String: JSONValue] {
-        ["id": .string(asset.id), "createdAt": .date(asset.createdAt), "text": .null, "app": .null, "profile": .null,
-         "durationSeconds": .number(asset.duration), "delivered": .null, "hasAudio": true]
+        var value: [String: JSONValue] = [
+            "id": .string(asset.id), "createdAt": .date(asset.createdAt), "text": .null, "app": .null, "profile": .null,
+            "durationSeconds": .number(asset.duration), "hasAudio": true,
+        ]
+        value.merge(delivery(nil)) { $1 }
+        return value
     }
 
     nonisolated private static func detail(_ record: DictationRecord, in history: HistoryStore) -> [String: JSONValue] {
@@ -225,7 +250,7 @@ enum HistoryHandlers {
         switch format {
         case "csv":
             let columns = ["id", "createdAt", "app", "profile", "durationSeconds", "delivered", "hasAudio", "speechModel",
-                           "refinementModel", "text", "rawText"]
+                           "refinementModel", "text", "rawText", "deliveryStatus"]
             let rows = records.map { record in
                 let value = detail(record, in: history)
                 return columns.map { csvField(value[$0] ?? .null) }.joined(separator: ",")

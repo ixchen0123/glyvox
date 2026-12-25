@@ -172,16 +172,17 @@ enum ModelHandlers {
         }
         let installed = await files([choice])[0].installed
         let chosen = arguments.flag("use") ? container.settings.noteSpeechChoice() : nil
+        var notice: String?
         if isApple || !installed {
             let config = choice.config
             container.downloads.start(config)
-            let follow = Task { @MainActor in
+            let follow = Task { @MainActor () throws -> String? in
                 try await wait(for: config, in: container, report: context)
-                finish(choice, chosen: chosen, container)
+                return finish(choice, chosen: chosen, container)
             }
             if !arguments.flag("detach") {
                 do {
-                    try await withTaskCancellationHandler { try await follow.value } onCancel: { [cancellation = context.cancellation] in
+                    notice = try await withTaskCancellationHandler { try await follow.value } onCancel: { [cancellation = context.cancellation] in
                         // A closed connection leaves the download running in the app.
                         if cancellation.reason != .disconnected { Task { @MainActor in container.downloads.cancel(config) } }
                     }
@@ -189,9 +190,14 @@ enum ModelHandlers {
                 await container.setupFacts.refresh(container.setupFactsInputs)
             }
         } else {
-            finish(choice, chosen: chosen, container)
+            notice = finish(choice, chosen: chosen, container)
         }
-        return await result(choice, context)
+        var outcome = await result(choice, context)
+        if let notice {
+            context.notice(notice)
+            outcome.data["notice"] = .string(notice)
+        }
+        return outcome
     }
 
     /// Follows one download in the app's own list until it ends.
@@ -202,7 +208,8 @@ enum ModelHandlers {
             cancelling = cancelling || job.cancelling
             guard let progress = job.progress else {
                 guard let problem = job.error else { return }
-                if cancelling { throw ControlError(.cancelled, "The download was cancelled.", next: "glyvox models download \(SpeechModelResolver.id(of: config))") }
+                // Stopped in Models or by another command, which may be over between two looks.
+                if cancelling || job.isCancelled { throw ControlError(.cancelled, "The download was cancelled.", next: "glyvox models download \(SpeechModelResolver.id(of: config))") }
                 throw ControlError(.internal, "The download failed: \(problem)",
                                    next: job.canRetry ? "glyvox models download \(SpeechModelResolver.id(of: config))" : "glyvox models list")
             }
@@ -211,15 +218,27 @@ enum ModelHandlers {
         }
     }
 
-    /// Makes a finished download the default when `--use` asked for it.
-    private static func finish(_ choice: Choice, chosen: SpeechChoice?, _ container: AppContainer) {
+    /// Makes a finished download the default when `--use` asked for it. Returns why it is not, if so.
+    private static func finish(_ choice: Choice, chosen: SpeechChoice?, _ container: AppContainer) -> String? {
+        var notice: String?
         if let chosen {
+            let isNewest = container.settings.isNewest(chosen)
+            var wanted = container.settings.asr
             container.useDownloaded(chosen) { config in
                 select(choice, &config)
                 if choice.config.kind == .apple { config.appleLocale = choice.config.appleLocale }
+                wanted = config
+            }
+            if !selects(choice, container.settings.asr) {
+                let name = choice.config.displayName
+                notice = isNewest
+                    ? "\(name) is downloaded but not the default. \(languageProblem(wanted)?.message ?? "It cannot be used now.") "
+                        + "To switch, give a language it supports: glyvox models use \(choice.id) --language <code>"
+                    : "\(name) is downloaded but not the default, because another model was chosen meanwhile. To switch: glyvox models use \(choice.id)"
             }
         }
         if container.speechConfig.engineID == choice.config.engineID { container.models.loadSpeechModel() }
+        return notice
     }
 
     private static func downloadSpeakers(_ context: ControlContext) async throws -> ControlResult {

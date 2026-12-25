@@ -24,6 +24,8 @@ struct EditStep: Equatable, Sendable, CustomStringConvertible {
         case commandAddWord, commandEditWord, commandRemoveWord, commandImportWords, commandSetNumber, commandRetry
         // The Mac
         case leavePage, quit, quitAnyway, crash, diskFails, diskWorks, retrySave, dismissNotices
+        /// A file that is there but cannot be read, until `unblock`. `reloadAnyway` agrees to replace changes.
+        case blockProfiles, blockVocabulary, unblock, reload, reloadAnyway
         case damageProfiles, damageVocabulary, newerProfiles, newerVocabulary, cleanUpHistory, reset
         case startDictation, finishDictation
     }
@@ -54,6 +56,7 @@ struct EditViolation: Error {
         case newerFieldsStay = "Fields of a newer version stay"
         case failuresTold = "What was not saved says so"
         case setAsideTold = "A file that could not be read is kept and explained"
+        case blockedStays = "A file that cannot be read is never replaced, and reading it again works"
         case dictationKeepsItsSetup = "A dictation uses the setup it began with"
         case stepsEnd = "Every step ends"
     }
@@ -185,6 +188,7 @@ final class ProfileSequenceWorld {
     private var refinement: LLMProviderKind
     private var deleted: Set<UUID> = []
     private var newer = Newer()
+    private var blockedProfiles: Blocked?, blockedWords: Blocked?
     private var profilesSetAside: Data?, wordsSetAside: Data?
     private var explainsProfiles = false, explainsWords = false
     private var diskWorks = true
@@ -198,6 +202,13 @@ final class ProfileSequenceWorld {
         var profiles: Set<UUID> = [], words: Set<UUID> = []
         /// The profiles named by rules this version cannot read.
         var rules: [UUID] = []
+    }
+
+    /// What a file held that cannot be read, and what must be true of it once it is.
+    private struct Blocked {
+        let bytes: Data
+        let newer: Newer, deleted: Set<UUID>, resetIDs: Set<UUID>
+        var isReadable = false
     }
 
     init() throws {
@@ -547,7 +558,13 @@ final class ProfileSequenceWorld {
             let value = step.item == .first ? 120 : 300
             if try await command("settings set", ["key": "behavior.maximum-recording", "value": .string(String(value))]).changed { seconds = value }
         case .commandRetry:
+            // It reads a file again, but nobody could agree to replace a change there.
+            let readsProfiles = blockedProfiles?.isReadable == true && !profiles.hasUnsavedChanges
+            let readsWords = blockedWords?.isReadable == true && !words.hasUnsavedChanges
             _ = try await command("doctor", ["retry": true])
+            guard !isReset else { break }
+            if readsProfiles { expectReloaded(profiles: true) }
+            if readsWords { expectReloaded(profiles: false) }
 
         // MARK: The Mac
         case .leavePage:
@@ -563,18 +580,48 @@ final class ProfileSequenceWorld {
             setDisk(works: step.kind == .diskWorks)
         case .retrySave:
             // After a reset the sheet that asks to quit covers both pages.
-            guard !isReset, profiles.persistenceError != nil || words.persistenceError != nil else { return false }
-            if profiles.persistenceError != nil { profiles.retrySave() }
-            if words.persistenceError != nil { words.retrySave() }
-            if diskWorks, profiles.persistenceError != nil || words.persistenceError != nil { throw broken(.failuresTold, "Trying again did not save") }
+            // A file that cannot be read has another button.
+            let savesProfiles = profiles.persistenceError != nil && !profiles.unreadableOriginal, savesWords = words.persistenceError != nil && !words.unreadableOriginal
+            guard !isReset, savesProfiles || savesWords else { return false }
+            if savesProfiles { profiles.retrySave() }
+            if savesWords { words.retrySave() }
+            if diskWorks, savesProfiles && profiles.persistenceError != nil || savesWords && words.persistenceError != nil { throw broken(.failuresTold, "Trying again did not save") }
         case .dismissNotices:
             guard !isReset, explainsProfiles || explainsWords else { return false }
             profiles.dismissSetAsideNotice()
             words.dismissSetAsideNotice()
             explainsProfiles = false
             explainsWords = false
+        case .blockProfiles, .blockVocabulary:
+            let isProfiles = step.kind == .blockProfiles
+            guard !isReset, (isProfiles ? blockedProfiles : blockedWords) == nil else { return false }
+            try await quit(discarding: true)
+            // So that there is a file.
+            if isProfiles { profiles.retrySave() } else { words.retrySave() }
+            let bytes = try Data(contentsOf: folder.appendingPathComponent(Self.file(profiles: isProfiles)))
+            let blocked = Blocked(bytes: bytes, newer: newer, deleted: deleted, resetIDs: resetIDs)
+            if isProfiles { blockedProfiles = blocked } else { blockedWords = blocked }
+            try relaunch()
+            if isProfiles ? profiles.hasUnsavedChanges : words.hasUnsavedChanges { throw broken(.typedSurvives, "Nothing was changed, but Glyvox says that something is not saved") }
+        case .unblock:
+            guard !isReset, blockedProfiles?.isReadable == false || blockedWords?.isReadable == false else { return false }
+            try setPermissions(0o644)
+            blockedProfiles?.isReadable = true
+            blockedWords?.isReadable = true
+        case .reload, .reloadAnyway:
+            var isDone = false
+            if blockedProfiles != nil, try open(.profiles) {
+                _ = try commitName()
+                try reload(profiles: true, agrees: step.kind == .reloadAnyway)
+                isDone = true
+            }
+            if blockedWords != nil, try open(.vocabulary) {
+                try reload(profiles: false, agrees: step.kind == .reloadAnyway)
+                isDone = true
+            }
+            return isDone
         case .damageProfiles, .damageVocabulary:
-            guard !isReset else { return false }
+            guard !isReset, (step.kind == .damageProfiles ? blockedProfiles : blockedWords) == nil else { return false }
             try await quit(discarding: true)
             let isProfiles = step.kind == .damageProfiles
             let bytes = Data("{\"damaged\": \"\(text(.fresh))\"".utf8)
@@ -590,7 +637,7 @@ final class ProfileSequenceWorld {
             try relaunch { try bytes.write(to: $0.appendingPathComponent(isProfiles ? "profiles.json" : "dictionary.json")) }
             if isProfiles { explainsProfiles = true } else { explainsWords = true }
         case .newerProfiles, .newerVocabulary:
-            guard !isReset else { return false }
+            guard !isReset, (step.kind == .newerProfiles ? blockedProfiles : blockedWords) == nil else { return false }
             try await quit(discarding: true)
             // So that there is a file for the newer version to write.
             if step.kind == .newerProfiles { profiles.retrySave() } else { words.retrySave() }
@@ -611,6 +658,7 @@ final class ProfileSequenceWorld {
             savedWords = [:]
             typed = Typed()
             newer = Newer()
+            blockedProfiles = nil; blockedWords = nil
             profilesSetAside = nil; wordsSetAside = nil
             explainsProfiles = false; explainsWords = false
 
@@ -710,6 +758,23 @@ final class ProfileSequenceWorld {
         return true
     }
 
+    /// The Reload button, and the answer to its question.
+    private func reload(profiles isProfiles: Bool, agrees: Bool) throws {
+        func press(_ replacing: Bool) -> FileReload { isProfiles ? profiles.reload(replacingChanges: replacing) : words.reload(replacingChanges: replacing) }
+        let isReadable = (isProfiles ? blockedProfiles : blockedWords)?.isReadable == true
+        let hasChanges = isProfiles ? profiles.hasUnsavedChanges : words.hasUnsavedChanges
+        var result = press(false)
+        let wanted: FileReload = !isReadable ? .stillUnreadable : hasChanges ? .wouldReplaceChanges : .done
+        if result != wanted { throw broken(.blockedStays, "Reload answered \(result), not \(wanted)") }
+        if agrees, result == .wouldReplaceChanges {
+            result = press(true)
+            if result != .done { throw broken(.blockedStays, "Reload answered \(result) after the question") }
+        }
+        let error = isProfiles ? profiles.persistenceError : words.persistenceError
+        if result == .stillUnreadable, error?.contains("still") != true { throw broken(.failuresTold, "Reload did nothing that anyone can see") }
+        if result == .done { expectReloaded(profiles: isProfiles) }
+    }
+
     private func cancelNameForAction() {
         drafts.cancelRename()
         typed.name = nil
@@ -798,6 +863,23 @@ final class ProfileSequenceWorld {
     /// Kept until the reset is on disk: without room there, that is a later step.
     private var resetIDs: Set<UUID> = []
 
+    /// The file is in use again, as it was before it could not be read.
+    private func expectReloaded(profiles isProfiles: Bool) {
+        if isProfiles, let blocked = blockedProfiles {
+            let words = expected.words
+            expected = savedProfiles
+            expected.words = words
+            (newer.root, newer.profiles, newer.rules) = (blocked.newer.root, blocked.newer.profiles, blocked.newer.rules)
+            (deleted, resetIDs) = (blocked.deleted, blocked.resetIDs)
+            blockedProfiles = nil
+        } else if !isProfiles, let blocked = blockedWords {
+            expected.words = savedWords
+            newer.words = blocked.newer.words
+            removal = nil
+            blockedWords = nil
+        }
+    }
+
     private func expectNoProfiles() {
         deleted.formUnion(expected.profiles.keys.filter { RefinementProfile.defaultProfile(id: $0) == nil })
         expected.forgetProfiles()
@@ -817,7 +899,8 @@ final class ProfileSequenceWorld {
             QuitReview.finishEditing(in: container)
         }
         let asks = !QuitReview.pending(in: container).isEmpty
-        let unsaved = !isReset && (profiles.persistenceError != nil || words.persistenceError != nil)
+        // A file that cannot be read is nobody's change.
+        let unsaved = !isReset && (profiles.hasUnsavedChanges || words.hasUnsavedChanges)
         let holdsText = typed.name != nil && typed.name?.text != typed.name?.original
             || typed.base.map { $0.text != expected.base } ?? false
             || typed.notes.contains { $0.value.text != expected.notes[$0.key] }
@@ -855,6 +938,10 @@ final class ProfileSequenceWorld {
         dictation?.close()
         dictation = nil
         setDisk(works: true)
+        // A file that can be read by now is read at launch.
+        if blockedProfiles?.isReadable == true { expectReloaded(profiles: true) }
+        if blockedWords?.isReadable == true { expectReloaded(profiles: false) }
+        try setPermissions(0o644)
         let old = fixture
         let files = try jsonFiles(in: folder)
         let kept = old.defaults.dictionaryRepresentation().filter { key, _ in
@@ -865,6 +952,7 @@ final class ProfileSequenceWorld {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             for file in files { try FileManager.default.copyItem(at: file, to: folder.appendingPathComponent(file.lastPathComponent)) }
             try change(folder)
+            try self.setPermissions(0, in: folder)
         }, preferences: { defaults in for (key, value) in kept { defaults.set(value, forKey: key) } },
            transcriber: { FixtureSpeech(id: $0.engineID) })
         old.tearDown()
@@ -875,6 +963,14 @@ final class ProfileSequenceWorld {
         expected.words = words
         newer.words.formIntersection(words.keys)
         newer.profiles.formIntersection(expected.profiles.keys)
+        if blockedProfiles != nil {
+            expected.forgetProfiles()
+            newer.root = false; newer.profiles = []; newer.rules = []
+        }
+        if blockedWords != nil {
+            expected.words = [:]
+            newer.words = []
+        }
         explainsProfiles = explainsProfiles && !files.contains { $0.lastPathComponent == "profiles.json" }
         explainsWords = explainsWords && !files.contains { $0.lastPathComponent == "dictionary.json" }
         page = .home
@@ -892,6 +988,15 @@ final class ProfileSequenceWorld {
     private func jsonFiles(in folder: URL) throws -> [URL] {
         try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
             .filter { $0.lastPathComponent.hasPrefix("profiles.") || $0.lastPathComponent.hasPrefix("dictionary.") }
+    }
+
+    private static func file(profiles isProfiles: Bool) -> String { isProfiles ? "profiles.json" : "dictionary.json" }
+
+    /// Of the files that cannot be read at the moment.
+    private func setPermissions(_ mode: Int, in folder: URL? = nil) throws {
+        for (blocked, isProfiles) in [(blockedProfiles, true), (blockedWords, false)] where blocked?.isReadable == false {
+            try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: (folder ?? self.folder).appendingPathComponent(Self.file(profiles: isProfiles)).path)
+        }
     }
 
     private func setDisk(works: Bool) {
@@ -989,6 +1094,21 @@ final class ProfileSequenceWorld {
 
     /// Reads the files as the next launch would.
     private func checkFiles() throws {
+        // The test may look into a file that Glyvox cannot read.
+        try setPermissions(0o644)
+        defer { try? setPermissions(0) }
+        for (blocked, isProfiles) in [(blockedProfiles, true), (blockedWords, false)] {
+            guard let blocked else { continue }
+            if try Data(contentsOf: folder.appendingPathComponent(Self.file(profiles: isProfiles))) != blocked.bytes { throw broken(.blockedStays, "The file was replaced") }
+            guard isProfiles ? profiles.unreadableOriginal && profiles.persistenceError != nil : words.unreadableOriginal && words.persistenceError != nil else {
+                throw broken(.failuresTold, "Nothing says that the file could not be read")
+            }
+        }
+        let isDefault = { var defaults = self.expected; defaults.forgetProfiles(); return defaults == self.expected }()
+        for (needsReload, error, unsaved, differs) in [(profiles.unreadableOriginal, profiles.persistenceError, profiles.hasUnsavedChanges, !isDefault),
+                                                       (words.unreadableOriginal, words.persistenceError, words.hasUnsavedChanges, !expected.words.isEmpty)] {
+            if needsReload ? differs && !unsaved : unsaved != (error != nil) { throw broken(.failuresTold, "Unsaved changes: \(unsaved), error: \(error ?? "none")") }
+        }
         let copy = fixture.root.appendingPathComponent("check")
         try? FileManager.default.removeItem(at: copy)
         try FileManager.default.createDirectory(at: copy, withIntermediateDirectories: true)

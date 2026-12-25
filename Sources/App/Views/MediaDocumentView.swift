@@ -299,7 +299,7 @@ struct MediaDocumentEditor: View {
         .frame(width: 680, height: RenderMode.value("HEIGHT").flatMap(Double.init) ?? 580)
         .background { PageSurface() }
         .interactiveDismissDisabled(dirty)
-        .onChange(of: document.title) { _, _ in otherChanges = true }
+        .onChange(of: dirty, initial: true) { _, dirty in container.navigation.drafts.noteTranscript(document.id, isEdited: dirty) }
         .onChange(of: container.pipeline.isBusy) { _, busy in if busy { playback.stop() } }
         .onReceive(NotificationCenter.default.publisher(for: .historyEntriesChanged)) { _ in
             guard !dirty, let saved = try? container.history?.document(id: document.id) else { return }
@@ -315,7 +315,10 @@ struct MediaDocumentEditor: View {
         }
         // A sheet otherwise opens with the title as first responder and a blinking caret.
         .task { titleFocused = false }
-        .onDisappear { playback.stop() }
+        .onDisappear {
+            playback.stop()
+            container.navigation.drafts.noteTranscript(document.id, isEdited: false)
+        }
         .confirmationDialog("Delete this transcript?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete Transcript", role: .destructive) {
                 Task {
@@ -341,6 +344,16 @@ struct MediaDocumentEditor: View {
             Button("Discard Changes", role: .destructive) { dismiss() }
         }
     }
+    /// A field that gets the focus reports its text again, and a command may change the shown text.
+    /// Only typing is an unsaved change.
+    private func typed(_ text: @autoclosure @escaping @MainActor () -> String, change: @escaping @MainActor (String) -> Void) -> Binding<String> {
+        Binding(get: { text() }, set: { new in
+            guard new != text() else { return }
+            change(new)
+            otherChanges = true
+        })
+    }
+
     private var metadata: String {
         var parts = [ClockTime.dateTime(document.createdAt)]
         if let duration { parts.append(HistoryRecordingControls.time(duration)) }
@@ -354,7 +367,7 @@ struct MediaDocumentEditor: View {
         VStack(alignment: .leading, spacing: Theme.controlSpacing) {
             HStack(alignment: .top, spacing: Theme.controlSpacing) {
                 VStack(alignment: .leading, spacing: 3) {
-                    TextField("Title", text: $document.title)
+                    TextField("Title", text: typed(document.title) { document.title = $0 })
                         .appFont(.title).textFieldStyle(.plain)
                         .focused($titleFocused).onSubmit { titleFocused = false }
                         .disabled(!editable).help("Rename transcript")
@@ -403,7 +416,7 @@ struct MediaDocumentEditor: View {
                         SettingRow(title: Self.speakerLabel(id)) {
                             HStack(spacing: 8) {
                                 // One name per speaker ID renames every passage assigned to it.
-                                TextField("Name", text: Binding(get: { document.speakerNames[id] ?? "" }, set: { document.setSpeakerName($0, for: id); otherChanges = true }))
+                                TextField("Name", text: typed(document.speakerNames[id] ?? "") { document.setSpeakerName($0, for: id) })
                                     .softField().frame(width: Theme.fieldWidth).disabled(!editable)
                                     .accessibilityLabel(Text(Self.speakerNameLabel(id)))
                                 recentNamesMenu(for: id)
@@ -528,7 +541,7 @@ struct MediaDocumentEditor: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .naturalAlignment(for: turn.originalText)
             } else {
-                TextField("Transcript", text: Binding(get: { document.turns[index].text }, set: { document.turns[index].editedText = $0; otherChanges = true }), axis: .vertical)
+                TextField("Transcript", text: typed(document.turns[index].text) { document.turns[index].editedText = $0 }, axis: .vertical)
                     .appFont(.body).textFieldStyle(.plain).disabled(!editable)
                     .accessibilityLabel(document.configuration.dictation == nil ? Text("Transcript at \(HistoryRecordingControls.time(turn.start))") : Text("Transcript"))
             }

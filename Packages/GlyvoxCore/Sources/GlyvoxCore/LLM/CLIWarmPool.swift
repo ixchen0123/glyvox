@@ -9,15 +9,18 @@ import os
 /// recording and transcription instead of being paid after them.
 final class CLISession: Sendable {
     let key: String
+    /// The tool, model and speed for the log. The key holds the path of the tool.
+    let label: String
     private let process = Process()
     private let stdin = Pipe(), stdout = Pipe()
     private let control = RunCancellation()
     private let tools: CLIToolProcesses
     private let log = Logger(subsystem: AppIdentity.logSubsystem, category: "cli")
 
-    init(key: String, executable: String, arguments: [String], environment: [String: String], workDir: URL,
+    init(key: String, label: String = "", executable: String, arguments: [String], environment: [String: String], workDir: URL,
          tools: CLIToolProcesses = .shared) throws {
         self.key = key
+        self.label = label
         self.tools = tools
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
@@ -104,16 +107,17 @@ public actor CLIWarmPool {
             session = pending
             owner = requestedOwner
             startedAt = now()
-            log.notice("warm: session started key=\(key, privacy: .public)")
+            log.notice("warm: session started \(pending.label, privacy: .public)")
         } catch {
-            log.error("warm: could not start session: \(error.localizedDescription, privacy: .public)")
+            log.error("warm: could not start session: \(LogText.code(error), privacy: .public)")
         }
     }
 
-    func take(key: String, owner requestedOwner: UUID? = nil) -> CLISession? {
+    func take(key: String, label: String = "", owner requestedOwner: UUID? = nil) -> CLISession? {
         discardIfStale()
         guard let current = session, current.key == key, owner == requestedOwner, current.isAlive else {
-            log.notice("warm: miss (have=\(self.session?.key ?? "none", privacy: .public) alive=\(self.session?.isAlive ?? false, privacy: .public) want=\(key, privacy: .public))")
+            let sameKey = session?.key == key
+            log.notice("warm: miss (have=\(self.session?.label ?? "none", privacy: .public) alive=\(self.session?.isAlive ?? false, privacy: .public) want=\(label, privacy: .public) sameKey=\(sameKey, privacy: .public))")
             return nil
         }
         log.notice("warm: hit")

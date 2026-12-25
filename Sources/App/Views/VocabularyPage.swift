@@ -12,7 +12,14 @@ struct VocabularyPage: View {
     var body: some View {
         PageScaffold(.vocabulary) {
             if let error = container.dictionary.persistenceError {
-                StorageNotice(message: error) { container.dictionary.retrySave() }
+                SavedFileNotice(message: error, needsReload: container.dictionary.unreadableOriginal) {
+                    container.dictionary.retrySave()
+                } reload: { replacing in
+                    let result = container.dictionary.reload(replacingChanges: replacing)
+                    // Undo belongs to the words that were just replaced.
+                    if result == .done { removal = nil }
+                    return result
+                }
             }
             if let notice = container.dictionary.setAsideNotice {
                 SetAsideNotice(message: notice) { container.dictionary.dismissSetAsideNotice() }
