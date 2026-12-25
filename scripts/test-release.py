@@ -1369,6 +1369,13 @@ class DisposableSettingsTests(unittest.TestCase):
                  if '/.build/' not in str(path) and 'defaultsOnDisk(' in path.read_text()}
         self.assertEqual(users, self.ON_DISK, 'Use TestScratch.defaults, or list the file with its reason')
 
+    def test_only_phone_tests_about_sharing_open_a_settings_file(self):
+        # AD-382: the rest use PhoneScratch.defaults. These look for the cause of a state that stayed old.
+        tests = self.ROOT / 'apps/ios/Tests'
+        self.assertEqual({path.name for path in tests.rglob('*.swift') if 'UserDefaults(suiteName:' in path.read_text()},
+                         {'BackgroundTimeTests.swift', 'KeyboardBridgeTests.swift', 'SharedSettingsTests.swift'},
+                         'Use PhoneScratch.defaults')
+
     def test_debug_tools_keep_their_files_where_they_are_removed(self):
         # AD-343: renders left more than a thousand folders of sample data.
         folder = self.ROOT / 'Sources/App/Debug'
