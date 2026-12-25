@@ -31,6 +31,36 @@ final class ControlOptionHotkeyTests: XCTestCase {
         }
     }
 
+    /// What Esc arrives as while each kind of shortcut is held (AD-399).
+    func testEscKeepsTheModifiersOfAHeldShortcut() {
+        let control = Hotkey.maskControl, option = Hotkey.maskAlternate, shift = Hotkey.maskShift
+        let command = Hotkey.maskCommand, fn = Hotkey.maskSecondaryFn
+        let taken: [(Hotkey, UInt64)] = [
+            (.controlOption, control | option), (.optionSpace, option),
+            (Hotkey(keyCode: 0, modifiers: control | option | shift, isModifierOnly: true), control | option | shift),
+            (Hotkey(keyCode: 14, modifiers: control | option), control | option),
+            (Hotkey(keyCode: 58, isModifierOnly: true), option), (Hotkey(keyCode: 61, isModifierOnly: true), option),
+            (Hotkey(keyCode: 59, isModifierOnly: true), control), (Hotkey(keyCode: 62, isModifierOnly: true), control),
+            (Hotkey(keyCode: 56, isModifierOnly: true), shift), (Hotkey(keyCode: 60, isModifierOnly: true), shift),
+            // F5 is saved with fn, which nobody holds.
+            (Hotkey(keyCode: 96, modifiers: fn), 0), (Hotkey(keyCode: 96, modifiers: fn | control), control),
+        ]
+        for (shortcut, modifiers) in taken {
+            XCTAssertEqual(shortcut.cancelKey(), Hotkey(keyCode: 53, modifiers: modifiers), shortcut.displayString)
+        }
+        let left: [Hotkey] = [
+            Hotkey(keyCode: 54, isModifierOnly: true), Hotkey(keyCode: 55, isModifierOnly: true), Hotkey(keyCode: 63, isModifierOnly: true),
+            Hotkey(keyCode: 0, modifiers: command | option, isModifierOnly: true), Hotkey(keyCode: 0, modifiers: fn | control, isModifierOnly: true),
+            Hotkey(keyCode: 14, modifiers: command | shift), Hotkey(keyCode: 49, modifiers: fn), Hotkey(keyCode: 96, modifiers: fn | command),
+            Hotkey(keyCode: 53, modifiers: control | option),
+        ]
+        for shortcut in left { XCTAssertNil(shortcut.cancelKey(), shortcut.displayString) }
+        // The person's own shortcut comes first.
+        let own = Hotkey(keyCode: 53, modifiers: control | option)
+        XCTAssertNil(Hotkey.controlOption.cancelKey(beside: [.optionSpace, own]))
+        XCTAssertNotNil(Hotkey.optionSpace.cancelKey(beside: [.optionSpace, own]))
+    }
+
     /// Either press/release order on either side, unrelated keys and extra modifiers, other modifiers during a hold, interruption recovery.
     func testPressStateHandlesEitherSideOrderOtherKeysAndInterruptions() {
         // EitherPressAndReleaseOrderOnEitherSide

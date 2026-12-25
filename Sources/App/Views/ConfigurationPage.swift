@@ -121,9 +121,12 @@ struct ConfigurationPage: View {
                         SettingsNumberStepper(title: "Trigger Delay", value: $settings.triggerDelayMilliseconds,
                                               in: HotkeyTriggerState.delayRange, step: 50, unit: "ms")
                     }
-                    RowDivider()
-                    SettingRow(title: "Cancel recording", subtitle: "Hold to discard the active recording") {
-                        KeyCap(text: "esc")
+                    if container.escapeCancelsDictation || search.isSearching {
+                        RowDivider()
+                        SettingRow(title: "Cancel recording", detail: container.escapeCancelsDictation
+                                   ? String(localized: "Hold to discard the active recording") : String(localized: "Choose Toggle")) {
+                            KeyCap(text: "esc")
+                        }
                     }
                     ExtraShortcutRows()
                 }

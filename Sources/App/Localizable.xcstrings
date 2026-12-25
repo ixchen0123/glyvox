@@ -4054,6 +4054,34 @@
         }
       }
     },
+    "Choose Toggle" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige “Alternar”"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「切り替え」を選択してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择“切换”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請選擇「切換」"
+          }
+        }
+      }
+    },
     "Claude or ChatGPT subscription" : {
       "localizations" : {
         "es" : {

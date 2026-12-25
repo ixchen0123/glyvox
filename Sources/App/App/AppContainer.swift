@@ -505,6 +505,12 @@ final class AppContainer {
         escapeKey.onPress = { [weak self] in self?.pipeline.pressCancelKey() }
         escapeKey.onRelease = { [weak self] in self?.pipeline.releaseCancelKey() }
         escapeKey.onInterruption = { [weak self] in self?.pipeline.interruptCancelKey() }
+        // Someone who holds the shortcut to talk presses Esc together with its modifiers (AD-399).
+        hotkeys.onHoldChange = { [weak self] in
+            guard let self else { return }
+            let held = self.settings.hotkeyBehavior == .hold ? self.hotkeys.heldShortcut : nil
+            self.escapeKey.hold(held.flatMap { self.cancelKey(whileHolding: $0) })
+        }
         pipeline.cancelKeyIsDown = { [weak self] in self?.escapeKey.isDown == true }
         pipeline.onCancelHintChange = { [weak self] in self?.indicator?.cancelHintChanged() }
         // A recording request is busy before its first state change: between the
@@ -559,7 +565,19 @@ final class AppContainer {
 
     /// Esc cancels only while recording or waiting to send, so it never steals Esc elsewhere.
     private func updateEscapeKey() {
-        escapeKey.listen(pipeline.state == .recording || pipeline.isSendPending)
+        let isRecording = pipeline.state == .recording
+        escapeKey.listen(isRecording || pipeline.isSendPending, isRecording: isRecording)
+    }
+
+    private var shortcuts: [Hotkey] { [settings.hotkey] + extraHotkeyBindings.map(\.hotkey) }
+
+    private func cancelKey(whileHolding shortcut: Hotkey) -> Hotkey? {
+        hotkeys.cancelKey(whileHolding: shortcut, among: shortcuts)
+    }
+
+    /// Whether holding Esc cancels what the dictation shortcut records, for the rows that say so.
+    var escapeCancelsDictation: Bool {
+        settings.hotkeyBehavior == .toggle || cancelKey(whileHolding: settings.hotkey) != nil
     }
 
     /// Background intents can arrive during launch. Wait for the delegate's normal
@@ -915,6 +933,7 @@ final class AppContainer {
             _ = self?.settings.editHotkey
         }) { [weak self] in
             guard let self else { return }
+            self.escapeKey.yield(to: self.shortcuts)
             self.hotkeys.applyExtras(self.extraHotkeyBindings)
             self.hotkeys.apply(self.settings.hotkey, triggerDelayMilliseconds: self.settings.triggerDelayMilliseconds)
         }

@@ -357,8 +357,10 @@ struct OnboardingShortcutStep: View {
                                             options: [(.hold, String(localized: "Hold to talk")),
                                                       (.toggle, String(localized: "Toggle"))], width: 200)
                     }
-                    RowDivider()
-                    SettingRow(title: "Hold to cancel a recording") { KeyCap(text: "esc") }
+                    if container.escapeCancelsDictation {
+                        RowDivider()
+                        SettingRow(title: "Hold to cancel a recording") { KeyCap(text: "esc") }
+                    }
                 }
             }
             if FnKeyUsage.conflicts(with: hotkey) {

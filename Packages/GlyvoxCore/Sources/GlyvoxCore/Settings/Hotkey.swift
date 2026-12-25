@@ -34,6 +34,27 @@ public struct Hotkey: Codable, Sendable, Equatable, Hashable {
         modifiers & Self.maskShift != 0 || (isModifierOnly && Self.modifierFlag(for: keyCode) == Self.maskShift)
     }
 
+    /// macOS reports fn with these keys, held or not, so it is saved with them too.
+    public static let functionKeys: Set<UInt16> = [
+        122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111, 115, 116, 117, 119, 121, 123, 124, 125, 126,
+    ]
+
+    /// What Esc arrives as while this shortcut is held (AD-399): its modifiers stay down. Nil when
+    /// Glyvox cannot take Esc then: fn cannot be registered, ⌘ with Esc belongs to macOS (Force
+    /// Quit), Esc may be part of the shortcut itself, and `others` can use the same keys.
+    public func cancelKey(beside others: [Hotkey] = []) -> Hotkey? {
+        var held = modifiers
+        if isModifierOnly {
+            if held == 0 { held = Self.modifierFlag(for: keyCode) ?? 0 }
+        } else {
+            if Self.functionKeys.contains(keyCode) { held &= ~Self.maskSecondaryFn }
+            if keyCode == Self.escape.keyCode { return nil }
+        }
+        guard held & (Self.maskCommand | Self.maskSecondaryFn) == 0 else { return nil }
+        let key = Hotkey(keyCode: Self.escape.keyCode, modifiers: held)
+        return others.contains(key) ? nil : key
+    }
+
     /// Pressing these keys can complete `shorter` on the way, which then starts first (AD-330):
     /// ⌃⌥E holds ⌃⌥ before E goes down. Only ⇧⌃⌥ begun with ⇧ gets past ⌃⌥. A key on one side,
     /// such as Right ⌥, is left out, since the other side does not start it.
