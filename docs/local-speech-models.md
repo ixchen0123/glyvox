@@ -298,6 +298,27 @@ own stores, over tiny files and fake engines. `GLYVOX_LONG_TESTS=1` runs 500 of 
 factory whether a request is still on its way: a load changes nothing that people see until it
 reaches its model, and on a busy Mac a wait that only looks for changes ends before that.
 
+## Time limits for Apple Speech
+
+macOS runs Apple Speech, and it can stop answering, even when cancelled. `AppleSpeechDeadline`
+bounds every wait for it (AD-407):
+
+| Wait | Limit | When it passes |
+|---|---|---|
+| Finishing live text after release | 10 s plus a tenth of the recording | The whole recording is transcribed again |
+| A whole transcription | 60 s plus the length of the recording | It fails, and the audio is kept for retry |
+| Whether the language is installed | 10 s | It counts as installed; transcribing checks again and gives the reason |
+
+`OperationDeadline` lets go at once and drops a late answer, so the engine lease is free for a
+retry or another model. Every transcription has an analyzer of its own, so nothing has to be
+retired as a stopped model load is. Time asleep does not count. Installing a language is a
+download and has no limit here.
+
+The numbers are estimates from one Mac, not measurements of a slow one: finishing took 0.04 to
+0.12 s for a few seconds of speech and 0.76 s for 85 s. Carried on in a straight line, ten
+minutes would take about 5.4 s, against a limit of 70 s. A whole transcription may take as long as
+the recording itself. Both stay below the limits Transcribe sets for a section and a window.
+
 ## SenseVoice artifacts
 
 Two sherpa-onnx SenseVoice models exist, each pinned by revision, bytes and SHA-256:

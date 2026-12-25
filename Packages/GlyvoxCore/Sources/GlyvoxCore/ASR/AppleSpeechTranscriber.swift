@@ -9,6 +9,10 @@ public actor AppleSpeechTranscriber: Transcriber {
     private let localeIdentifier: String
 
     private let readsConfidence: Bool
+    private let sleep: @Sendable (TimeInterval) async throws -> Void
+    /// Stand-ins for the system in tests.
+    private let isInstalled: (@Sendable () async -> Bool)?
+    private let recognizer: (@Sendable ([Float]) async throws -> Transcript)?
 
     public init(locale: String) {
         self.init(locale: locale, readsConfidence: false)
@@ -18,9 +22,15 @@ public actor AppleSpeechTranscriber: Transcriber {
     /// `.transcription` preset (AD-190). It stays off in dictation until
     /// eval/asr-confidence measures it on a Mac with the language installed:
     /// that measurement also checks the text is unchanged.
-    init(locale: String, readsConfidence: Bool) {
+    init(locale: String, readsConfidence: Bool = false,
+         sleep: @escaping @Sendable (TimeInterval) async throws -> Void = AppleSpeechDeadline.sleep,
+         isInstalled: (@Sendable () async -> Bool)? = nil,
+         recognizer: (@Sendable ([Float]) async throws -> Transcript)? = nil) {
         self.localeIdentifier = locale
         self.readsConfidence = readsConfidence
+        self.sleep = sleep
+        self.isInstalled = isInstalled
+        self.recognizer = recognizer
         self.id = "apple-speech:\(locale)"
     }
 
@@ -59,7 +69,24 @@ public actor AppleSpeechTranscriber: Transcriber {
         return candidates.first
     }
 
+    /// A check without an answer says nothing about the language, so it does not count as missing:
+    /// transcribing asks again, within its own limit, and gives the reason (AD-407).
     public func isReady() async -> Bool {
+        // As before, a cancelled caller still gets the real answer.
+        await Task { [sleep] in
+            do {
+                return try await OperationDeadline.run(seconds: AppleSpeechDeadline.readiness, sleep: sleep) {
+                    if let isInstalled = self.isInstalled { return await isInstalled() }
+                    return await self.languageIsInstalled()
+                }
+            } catch {
+                AppleSpeechDeadline.log.error("readiness check gave no answer")
+                return true
+            }
+        }.value
+    }
+
+    private nonisolated func languageIsInstalled() async -> Bool {
         guard #available(macOS 26, *) else { return false }
         guard let locale = await Self.resolvedLocale(for: localeIdentifier) else { return false }
         let transcriber = SpeechTranscriber(locale: locale, preset: .transcription)
@@ -78,6 +105,20 @@ public actor AppleSpeechTranscriber: Transcriber {
     public func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         try Task.checkCancellation()
         guard !samples.isEmpty else { throw TranscriberError.emptyAudio }
+        let recorded = Double(samples.count) / 16_000
+        do {
+            // Each call has an analyzer of its own, so one that never ends holds up nothing after it.
+            return try await OperationDeadline.run(seconds: AppleSpeechDeadline.transcribing(recordedSeconds: recorded), sleep: sleep) {
+                if let recognizer = self.recognizer { return try await recognizer(samples) }
+                return try await self.recognize(samples)
+            }
+        } catch RefinerError.timeout {
+            AppleSpeechDeadline.log.error("transcription gave no result, audioSeconds=\(recorded, privacy: .public)")
+            throw TranscriberError.appleSpeechTimedOut
+        }
+    }
+
+    private nonisolated func recognize(_ samples: [Float]) async throws -> Transcript {
         guard #available(macOS 26, *) else { throw TranscriberError.appleUnavailable }
         let started = Date()
         let locale = try await supportedLocale()
@@ -213,7 +254,7 @@ public actor AppleSpeechTranscriber: Transcriber {
     private static let regionalLocales = Set(Locale.availableIdentifiers)
 
     @available(macOS 26, *)
-    private func supportedLocale() async throws -> Locale {
+    private nonisolated func supportedLocale() async throws -> Locale {
         guard let locale = await Self.resolvedLocale(for: localeIdentifier) else {
             throw TranscriberError.providerFailure("Apple Speech", String(localized: "\(SpeechLanguagePolicy.localeName(localeIdentifier)) is unavailable on this Mac. Choose a supported locale in Models.", bundle: .module))
         }
