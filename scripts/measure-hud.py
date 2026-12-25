@@ -56,6 +56,10 @@ enum HUDStyle: String, CaseIterable {
     var limitStopNotice: String?
     var reopensRecordingWindow: Bool { limitStopNotice != nil }
     var requiresRecordingWindow = false
+    enum IgnoredPressEvent { case notRecording, reviewWaits(String), explained(String) }
+    var hasIgnoredPress = false
+    var isStartingDictation = false
+    var showsIgnoredPress: Bool { hasIgnoredPress && state.isBusy && !isRecording }
 }
 
 enum RenderMode { static let isActive = false }
