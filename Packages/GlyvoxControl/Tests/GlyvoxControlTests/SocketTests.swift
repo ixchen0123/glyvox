@@ -117,9 +117,12 @@ final class SocketTests: XCTestCase {
         XCTAssertThrowsError(try client.perform(command: "status", args: [:], version: "1") { _ in }) {
             XCTAssertEqual(($0 as? ControlError)?.code, .appUnavailable)
         }
-        // Whether the request reached an end that stopped listening is not known. Here it cannot leave.
-        near.finish()
-        XCTAssertThrowsError(try client.perform(command: "status", args: [:], version: "1") { _ in }) {
+        // An end that stopped listening still takes the request, so nobody knows. Once the tool's own end
+        // is closed, nothing can leave.
+        let (closed, other) = try ControlConnection.pair()
+        closed.finish()
+        defer { other.finish() }
+        XCTAssertThrowsError(try ControlClient(connection: closed).perform(command: "status", args: [:], version: "1") { _ in }) {
             XCTAssertEqual(($0 as? ControlError)?.code, .appUnavailable)
             XCTAssertNil(($0 as? ControlError)?.details["mayHaveRun"], "The request never left")
         }
