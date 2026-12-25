@@ -144,3 +144,39 @@ Overlap also decodes 11 to 17% longer and needs the two texts aligned, which fai
 seams there. These recordings can show a difference of about half an error a cut, not a smaller one,
 and they are meetings, calls and speeches, not dictation. Do not judge a new rule by words beside the
 seam alone, nor let the reference be trimmed at the ends: that hid the words Qwen3-ASR left out.
+
+## Cutting at a fixed time (AD-392)
+
+Until 0.38.8 timed transcripts of every local model but Whisper were cut every 25 seconds, whatever
+was said there. `fixed` in `real.py` cuts that way. `real.py pauses` says where the cuts fall and loads
+no model:
+
+```bash
+uv run --with numpy python -I eval/chunk-joins/real.py pauses <work> 25 --rules now,fixed
+```
+
+Measured on 2026-12-25 over the recordings above without the talk (815 s), each started 0, 4, 8 and
+12 seconds in, so the same speech counts more than once (`results/fixed-pauses.json`):
+
+| Way | Cuts | In speech | Pause under 0.2 s | 0.2 to 0.5 s | 0.5 s or more |
+|---|---|---|---|---|---|
+| Quietest point (now) | 76 | 0 | 9 | 26 | 41 |
+| Every 25 seconds | 71 | 49 | 3 | 6 | 13 |
+
+Where other people spoke, `prepare_real.py` puts a pause of its own, so real recordings of one person
+may offer fewer long ones.
+
+What a fixed cut costs in words is not measured yet. The cutting rule itself was measured above, so this
+only checks that timed transcripts did not get worse, with a fixed sample: the check recordings alone
+(452 s without the talk), both ways on the same stretches, 525 decodes and 8,127 s of audio. It runs
+with Parakeet v3, which knows only the English and Spanish ones, and SenseVoice, one after the other:
+
+```bash
+uv run --with numpy python -I eval/chunk-joins/real.py jobs <work> 25 <work>/fixed.jsonl --rules now,fixed --group check
+<binary> sherpa:parakeet <work>/fixed.jsonl <work>/parakeet.jsonl
+<binary> sherpa:senseVoiceMultilingual <work>/fixed.jsonl <work>/sensevoice.jsonl
+uv run --with numpy python -I eval/chunk-joins/real.py score <work> 25 <work>/parakeet.jsonl <work>/sensevoice.jsonl --rules now,fixed --group check
+```
+
+`--step 6` on `jobs` and `score` leaves 345 decodes and 5,535 s, should a model need over 20 minutes.
+Compare `now` with `fixed` in both parts: `per_seam` is the difference in errors, with its 95% interval.

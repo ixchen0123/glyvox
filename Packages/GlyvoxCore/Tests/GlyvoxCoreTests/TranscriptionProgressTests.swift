@@ -259,9 +259,11 @@ final class TranscriptionProgressTests: XCTestCase {
         XCTAssertEqual(runner.progress, 0.25)
         XCTAssertNil(runner.secondsRemaining)
         await gate.open()
-        try await until("one window") { runner.document?.completedSeconds == 50 && runner.progress == 0.5 }
-        XCTAssertEqual(try XCTUnwrap(runner.secondsRemaining), 20, accuracy: 0.001)
-        await gate.open(); await gate.open()
+        try await until("one window") { (runner.document?.completedSeconds ?? 0) > 25 }
+        let done = try XCTUnwrap(runner.document?.completedSeconds)
+        try await until("its progress") { abs((runner.progress ?? 0) - done / 100) < 0.0001 }
+        XCTAssertEqual(try XCTUnwrap(runner.secondsRemaining), (100 - done) / 2.5, accuracy: 0.001)
+        for _ in 0..<4 { await gate.open() }
         await runner.finished()
         XCTAssertEqual(runner.document?.stage, .completed, runner.issue ?? "")
     }

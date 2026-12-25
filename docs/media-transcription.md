@@ -85,7 +85,8 @@ measured, the time left.
 
 The worker receives one recording up to ten minutes. Longer inputs use bounded
 reads and quiet cuts, checkpointing each completed section with its exact frame
-offset. Each section has a five-minute processing deadline. Resume requires
+offset. A section may take 120 seconds plus one and a half times its length, and at
+least five minutes, with loading and refinement (AD-396). Resume requires
 matching profile ID, speech engine, language, script and refinement selection.
 The profile contents and dictionary are read anew on resume. Uploads and
 refinement require confirmation again. Unfinished sections can be sent again.
@@ -172,7 +173,10 @@ Whisper reads at most 31 seconds to select a quiet boundary and decodes at most
 25 seconds, retaining native word timestamps. Optional SpeakerKit runs afterwards,
 unloading speech models and clustering the whole session. Other engines identify
 speakers first and checkpoint those intervals before ASR. `MediaSegmentPlan`
-builds speech turns of at most 25 seconds with integer-frame offsets. It keeps
+builds whole speech turns with integer-frame offsets. The worker cuts them, or the
+whole recording without speakers, like Whisper's windows: it reads up to 31 seconds,
+never past the turn, and cuts at the quietest point of the last six seconds before 25
+(AD-392). The last window of a turn over 25 seconds keeps at least one second. The plan keeps
 the longest active utterance as the estimated primary speaker, retains an overlap
 warning, and joins same-speaker pauses up to 0.5 seconds without crossing another
 speaker turn. Tiny overlap edges therefore stay in their utterance context.

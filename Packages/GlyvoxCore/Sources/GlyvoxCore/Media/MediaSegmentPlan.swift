@@ -2,20 +2,24 @@ import Foundation
 
 /// Disjoint, frame-aligned coverage of a recording. Overlap is decoded once and
 /// retained as ambiguous, while unlabelled audio remains available to ASR.
+/// Segments may be long: `MediaJobRunner` cuts them into windows at pauses (AD-392).
 public enum MediaSegmentPlan {
     public struct Segment: Sendable, Equatable {
         public let startFrame: Int
         public let endFrame: Int
         public let speaker: String?
-        public let overlapping: Bool
+        /// Frames where someone else speaks too.
+        public let overlaps: [Range<Int>]
+        public var overlapping: Bool { !overlaps.isEmpty }
         public var start: Double { Double(startFrame) / 16_000 }
         public var end: Double { Double(endFrame) / 16_000 }
+
+        /// One interjection does not mark every window of a long monologue.
+        public func overlaps(in window: Range<Int>) -> Bool { overlaps.contains { $0.overlaps(window) } }
     }
 
-    public static func make(duration: Double, speakers: [SpeakerInterval], maximumSeconds: Double = 25) -> [Segment] {
-        guard maximumSeconds.isFinite, maximumSeconds > 0 else { return [] }
-        return bounded(partition(duration: duration, speakers: speakers, primarySpeaker: false),
-                       maximum: max(1, Int(min(25, maximumSeconds) * 16_000)))
+    public static func make(duration: Double, speakers: [SpeakerInterval]) -> [Segment] {
+        partition(duration: duration, speakers: speakers, primarySpeaker: false)
     }
 
     /// ASR needs a speech turn, not a separate request for every overlap edge.
@@ -23,44 +27,15 @@ public enum MediaSegmentPlan {
     /// overlap warnings, and bridge only short pauses by that same speaker.
     /// Uncovered audio is excluded only when callers explicitly use diarization.
     public static func speechTurns(duration: Double, speakers: [SpeakerInterval]) -> [Segment] {
-        let pieces = partition(duration: duration, speakers: speakers, primarySpeaker: true)
         var turns: [Segment] = []
-        for piece in pieces where piece.speaker != nil {
+        for piece in partition(duration: duration, speakers: speakers, primarySpeaker: true) where piece.speaker != nil {
             if let previous = turns.last, previous.speaker == piece.speaker,
                piece.startFrame - previous.endFrame <= 8_000 {
                 turns[turns.count - 1] = Segment(startFrame: previous.startFrame, endFrame: piece.endFrame,
-                    speaker: piece.speaker, overlapping: previous.overlapping || piece.overlapping)
+                    speaker: piece.speaker, overlaps: previous.overlaps + piece.overlaps)
             } else { turns.append(piece) }
         }
-        // A single interjection should not mark every 25-second window of
-        // a long monologue. Intersect the final windows with the original
-        // half-open overlaps, keeping ASR boundaries and pause joins intact.
-        let overlaps = pieces.filter(\.overlapping)
-        var cursor = 0
-        return bounded(turns, maximum: 400_000).map { window in
-            guard window.overlapping else { return window }
-            while cursor < overlaps.count && overlaps[cursor].endFrame <= window.startFrame { cursor += 1 }
-            let intersects = cursor < overlaps.count && overlaps[cursor].startFrame < window.endFrame
-            return Segment(startFrame: window.startFrame, endFrame: window.endFrame,
-                           speaker: window.speaker, overlapping: intersects)
-        }
-    }
-
-    /// Rebalance an artificial sub-second remainder with its preceding window.
-    /// A real standalone short speaker turn is kept intact.
-    private static func bounded(_ segments: [Segment], maximum: Int) -> [Segment] {
-        segments.flatMap { segment in
-            var result: [Segment] = [], position = segment.startFrame
-            while position < segment.endFrame {
-                let remaining = segment.endFrame - position
-                let count = remaining > maximum && remaining - maximum < min(16_000, maximum)
-                    ? remaining / 2 : min(maximum, remaining)
-                result.append(Segment(startFrame: position, endFrame: position + count,
-                                      speaker: segment.speaker, overlapping: segment.overlapping))
-                position += count
-            }
-            return result
-        }
+        return turns
     }
 
     private static func partition(duration: Double, speakers: [SpeakerInterval], primarySpeaker: Bool) -> [Segment] {
@@ -96,12 +71,11 @@ public enum MediaSegmentPlan {
                     }.first?.speaker
             } else { speaker = identities.count == 1 ? identities.first : nil }
             let overlapping = identities.count > 1
-            // Preserve whole turns before selecting bounded ASR windows.
             if let last = result.last, last.endFrame == start, last.speaker == speaker,
                last.overlapping == overlapping {
                 result[result.count - 1] = Segment(startFrame: last.startFrame, endFrame: end,
-                                                   speaker: speaker, overlapping: overlapping)
-            } else { result.append(Segment(startFrame: start, endFrame: end, speaker: speaker, overlapping: overlapping)) }
+                                                   speaker: speaker, overlaps: overlapping ? [last.startFrame..<end] : [])
+            } else { result.append(Segment(startFrame: start, endFrame: end, speaker: speaker, overlaps: overlapping ? [start..<end] : [])) }
         }
         return result
     }

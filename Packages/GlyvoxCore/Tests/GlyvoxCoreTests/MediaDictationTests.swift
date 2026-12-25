@@ -248,6 +248,52 @@ final class MediaDictationTests: XCTestCase {
         XCTAssertEqual(completed.text, "First.\nSecond.")
     }
 
+    /// AD-396: every section had five minutes, however much speech it held, and started over on Resume.
+    func testALongSectionGetsTimeByItsLengthAndATimeoutKeepsWhatIsDone() async throws {
+        for (seconds, limit) in [(0.0, 300.0), (30, 300), (120, 300), (400, 720), (600, 1_020)] {
+            XCTAssertEqual(MediaJobRunner.sectionTimeout(seconds: seconds), limit)
+        }
+        let (root, settings, history) = try fixture()
+        let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in XCTFail(); return nil })
+        let pipeline = DictationPipeline(settings: settings, dictionary: DictionaryStore(directory: root),
+            profiles: ProfileStore(directory: root), history: nil, factory: factory)
+        let count = 625 * 16_000
+        let asset = try history.saveRecording(samples: Array(repeating: 0.1, count: count), source: .imported)
+        /// Seconds the fake engine takes for a section, and the limits it was given.
+        let takes = Locked(900.0), limits = Locked<[Double]>([]), sections = Locked<[Int]>([])
+        let request = MediaDictationRequest(selection: pipeline.mediaDictation(refine: false).selection) { samples, _ in
+            sections.withLock { $0.append(samples.count) }
+            let number = sections.value.count
+            while limits.value.count < number { try await Task.sleep(for: .milliseconds(5)) }
+            // Too slow: only the deadline ends it.
+            if takes.value > limits.value[number - 1] { try await Task.sleep(for: .seconds(3600)) }
+            return .init(raw: "Section \(number)", final: "Section \(number)", notice: nil)
+        }
+        let runner = MediaJobRunner(history: history, directory: root, factory: factory)
+        runner.sectionSleep = { limit in
+            limits.withLock { $0.append(limit) }
+            if takes.value <= limit { try await Task.sleep(for: .seconds(3600)) }
+        }
+        runner.transcribeRecording(asset, configuration: .init(), dictation: request)
+        let partial = try await wait(runner)
+        // The first section takes 15 minutes and is kept; half a minute of speech may not take as long.
+        XCTAssertGreaterThan(try XCTUnwrap(limits.value.first), 900)
+        XCTAssertEqual(limits.value.last, 300)
+        XCTAssertEqual(partial.stage, .failed)
+        XCTAssertEqual(partial.issue, TranscriberError.timedOut.localizedDescription)
+        XCTAssertEqual(partial.originalText, "Section 1")
+        XCTAssertNotNil(history.audioURL(for: asset))
+
+        takes.withLock { $0 = 200 }
+        runner.resume(id: partial.id, dictation: request)
+        let completed = try await wait(runner)
+        XCTAssertEqual(completed.stage, .completed)
+        XCTAssertEqual(completed.originalText, "Section 1\nSection 3")
+        XCTAssertEqual(sections.value.count, 3)
+        XCTAssertEqual(sections.value[1], sections.value[2], "Resume starts the same section over")
+        XCTAssertEqual(sections.value[0] + sections.value[1], count)
+    }
+
     /// A very quiet source may fall below the dictation silence threshold.
     /// Keep the source available for a separate, explicitly requested timed version.
     func testQuietTextOnlyImportRetainsRecordingForTimedRetry() async throws {
