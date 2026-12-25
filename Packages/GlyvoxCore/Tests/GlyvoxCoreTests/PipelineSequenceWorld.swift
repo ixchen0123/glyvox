@@ -160,6 +160,8 @@ struct SequenceViolation: Error, Equatable {
         case keptAudioIsBounded
         /// A recording that did not do what was asked says why.
         case failureIsExplained
+        /// A press that a dictation still being processed ignored is explained once, and only that (AD-378).
+        case ignoredPressIsExplained
         /// A message stays for its five seconds unless the person does something.
         case messagesCanBeRead
         /// Where a message says the text is, that very text is.
@@ -490,6 +492,7 @@ final class PipelineSequenceWorld {
         case unsaved, unsavedAndNowhereElse, savedLater, recordedWhileSaving, waitedForClipboard
         case cancelledStarting, cancelledRecording, cancelledRecognizing, cancelledRefining, cancelledWaiting, cancelledSend
         case leftStarting, leftRecording, leftProcessing, leftSending, copiedAway, pressedAway
+        case ignoredPress, ignoredTap, ignoredInGrace, ignoredBesideMessage, ignoredPastTheEnd, ignoredAfterLimit
         case quitIdle, quitStarting, quitRecording, quitRecognizing, quitRefining, quitDelivering
     }
     private(set) var reached: Set<Situation> = []
@@ -558,6 +561,13 @@ final class PipelineSequenceWorld {
     private var replaced: String?
     /// Messages of this step, with the records that existed when each appeared.
     private var unchecked: [(text: String, records: [(record: DictationRecord, isSaved: Bool)])] = []
+    /// Every message that explained an ignored press. `messages` leaves that line out.
+    private(set) var explanations: [String] = []
+    /// A shortcut that an earlier dictation ignores and that is held, but not yet as long as a recording needs.
+    private var ignoredHold: (since: TimeInterval, inGrace: Bool, isCovered: Bool, dictationEnded: Bool)?
+    private var owesExplanation = false
+    private var explainedAt: TimeInterval?
+    private var wronglyExplained: String?
     private var hasQuit = false
     private var shiftIsDown = false
     private var reviews = 0
@@ -613,17 +623,84 @@ final class PipelineSequenceWorld {
                 self?.noteMessage(text)
             default: break
             }
+            if let self, !state.isBusy, let hold = self.ignoredHold, self.clock.now - hold.since < 0.3 { self.ignoredHold?.dictationEnded = true }
         }
     }
 
-    private func noteMessage(_ text: String) {
+    /// Counts a held press that the earlier dictation ignored, once it lasted as long as a recording needs.
+    private func countIgnoredHold() {
+        guard let hold = ignoredHold, clock.now - hold.since >= 0.3 - 1e-6 else { return }
+        ignoredHold = nil
+        if hold.isCovered { reached.insert(.ignoredAfterLimit); return }
+        // Another press during the same dictation was explained meanwhile.
+        if let explainedAt, explainedAt >= hold.since { return }
+        owesExplanation = true
+        if hold.inGrace { reached.insert(.ignoredInGrace) }
+        if hold.dictationEnded { reached.insert(.ignoredPastTheEnd) }
+    }
+
+    private func noteExplanation(beside own: String) {
+        countIgnoredHold()
+        explanations.append(own)
+        // A later message about the same dictation keeps the explanation it replaces.
+        if !owesExplanation, !own.isEmpty, let explainedAt, clock.now - explainedAt < DictationPipeline.messageSeconds { return }
+        if !owesExplanation { wronglyExplained = "Explained a press that nobody made, or explained it again" }
+        owesExplanation = false
+        explainedAt = clock.now
+        reached.insert(own.isEmpty ? .ignoredPress : .ignoredBesideMessage)
+    }
+
+    /// Follows what `step` does to a press that the earlier dictation ignores.
+    private func noteIgnoredPress(_ step: SequenceStep) {
+        countIgnoredHold()
+        let isStarting = pipeline.recordingRequest != nil && !pipeline.isRecording
+        let inGrace = pipeline.isRecording && pipeline.stopping || isStarting && pipeline.pendingStartupStop != nil
+        let isProcessing = pipeline.state.isBusy && !pipeline.isRecording && !isStarting
+        let isCovered = pipeline.limitStop?.token == pipeline.generation && pipeline.limitNoticeCoversSpeech == pipeline.generation
+        switch step {
+        case .press, .toggle:
+            guard !desktop.isAway else { return }
+            if !pipeline.isBusy || step == .toggle && isStarting { (owesExplanation, ignoredHold) = (false, nil) }
+            else if step == .press, isProcessing || inGrace { ignoredHold = (clock.now, inGrace, isCovered, false) }
+            else if step == .toggle {
+                ignoredHold = nil
+                if isProcessing, !isCovered { owesExplanation = true }
+            }
+        case .release:
+            if ignoredHold != nil { reached.insert(.ignoredTap) }
+            ignoredHold = nil
+        case .sleeps: if isStarting { ignoredHold = nil }
+        case .cancel: if !pipeline.isSendPending, !pipeline.deliveryCommitted { (owesExplanation, ignoredHold) = (false, nil) }
+        default: break
+        }
+    }
+
+    private func checkIgnoredPress() throws {
+        countIgnoredHold()
+        let text = DictationPipeline.ignoredPressNotice
+        if let wronglyExplained { throw SequenceViolation(rule: .ignoredPressIsExplained, detail: wronglyExplained) }
+        if owesExplanation, !pipeline.isBusy, pipeline.ignoredPress?.waitsForSave != true {
+            throw SequenceViolation(rule: .ignoredPressIsExplained, detail: "A press was ignored, and nothing said so: \(pipeline.state)")
+        }
+        if [pipeline.lastIssue, pipeline.lastFailure?.message].contains(where: { $0?.contains(text) == true }) {
+            throw SequenceViolation(rule: .ignoredPressIsExplained, detail: "An ignored press counts as a problem of the earlier dictation")
+        }
+    }
+
+    private func noteMessage(_ shown: String) {
+        let lines = shown.components(separatedBy: "\n")
+        let text = lines.filter { $0 != DictationPipeline.ignoredPressNotice }.joined(separator: "\n")
+        let before = unread
+        if text != shown { noteExplanation(beside: text) }
         // A longer version of the same message replaces it, and so does the news that a text said
         // to be in History could not be saved there.
         let isCorrection = unread.map { Self.pointsToHistory($0.text) && Self.saysUnsaved(text) } ?? false
-        if let unread, clock.now - unread.since < 5, !text.contains(unread.text), !isCorrection {
+        if let unread, clock.now - unread.since < 5, !unread.text.components(separatedBy: "\n").allSatisfy(shown.contains), !isCorrection {
             replaced = "“\(unread.text)” was replaced after \(clock.now - unread.since) s by “\(text)”"
         }
-        unread = (text, clock.now)
+        unread = (shown, clock.now)
+        // The explanation is no message of a dictation, nor is the same message with it added.
+        if text != shown, text.isEmpty || before?.text == text { return }
         unchecked.append((text, savedOrWaiting()))
         messages.append(text)
         messageTimes.append(clock.now)
@@ -652,6 +729,7 @@ final class PipelineSequenceWorld {
         let recordingsBefore = recorder.number
         let wasBusy = pipeline.isBusy
         if !Self.happensByItself(step) { unread = nil }
+        noteIgnoredPress(step)
         if !isFinishing, acts(step) { acted[step.kind, default: 0] += 1 }
         try await perform(step)
         try await settle()
@@ -659,6 +737,7 @@ final class PipelineSequenceWorld {
         defer { unchecked = [] }
         for message in unchecked { try checkGuidance(message.text, message.records) }
         try checkWhatStaysOnScreen()
+        try checkIgnoredPress()
         do { try check() } catch {
             // Give a slow machine one more chance before calling anything lost.
             try await Task.sleep(for: .milliseconds(80))
@@ -1107,6 +1186,7 @@ final class PipelineSequenceWorld {
                 ("cancelled words", pipeline.keepCancelledText != nil), ("send", pipeline.isSendPending), ("clipboard wait", pipeline.deliveryAwaitingClipboard),
                 ("recording window", pipeline.holdsRecordingWindow), ("recording notice", pipeline.limitStop != nil || pipeline.captureGap != nil),
                 ("explanation", !pipeline.unsaidNotices.isEmpty && pipeline.state == .idle && clock.next == nil), ("badge", pipeline.recordingBadge != nil),
+                ("ignored press", pipeline.ignoredPress != nil || pipeline.ignoredHold != nil && ignoredHold == nil),
             ]
             let names = left.filter(\.1).map(\.0)
             try require(names.isEmpty, .leavesNothingBehind, "Idle, but still holds: \(names.joined(separator: ", "))")
@@ -1278,6 +1358,7 @@ final class PipelineSequenceWorld {
         }
         let promise = pipeline.dictationAtQuit
         pipeline.beginQuitting()
+        (owesExplanation, ignoredHold) = (false, nil)
         try await bounded("Quitting") { await self.pipeline.finishDeliveryForQuit() }
         hasQuit = true
         unexplained = []

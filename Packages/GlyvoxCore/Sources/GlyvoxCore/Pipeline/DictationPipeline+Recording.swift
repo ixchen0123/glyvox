@@ -11,21 +11,25 @@ extension DictationPipeline {
 
     public func toggle(_ request: RecordingRequest = RecordingRequest()) {
         if recordingRequest != nil && !isRecording { cancelStart() }
-        else if isRecording { stopAndProcess() } else { startRecording(request) }
+        else if isRecording { stopAndProcess() } else { startRecording(request, isHeld: false) }
     }
 
     /// Every way of starting a dictation comes through here: the shortcuts, the menu, setup and commands.
-    public func startRecording(_ request: RecordingRequest = RecordingRequest()) {
+    /// `isHeld` tells a shortcut that `stopAndProcess` follows from one press in Toggle.
+    public func startRecording(_ request: RecordingRequest = RecordingRequest(), isHeld: Bool = true) {
         // Behind the lock screen or another user nobody means to dictate or could read why not (AD-339).
         guard !hasPersonLeft() else {
             Self.log.notice("Dictation not started: the Mac is locked, asleep or shows another user")
             return
         }
-        // Recording, startup and processing are already visible in the HUD.
+        // Recording and startup are already visible in the HUD.
         guard !state.isBusy, recordingRequest == nil else {
-            noteIgnoredPressIfProcessing()
+            ignorePress(isHeld: isHeld)
             return
         }
+        // Whatever this press leads to replaces the explanation of an earlier one.
+        forgetIgnoredPress()
+        ignoredPress = nil
         if let reason = exclusiveWorkReason {
             // Never drop a shortcut press silently while nothing else is shown.
             fail(reason)
@@ -52,7 +56,7 @@ extension DictationPipeline {
                 if startingCapture == token, generation == token { abandonStartingCapture() }
                 releaseSpeechSessionPin(for: token)
             }
-            if recordingRequestID == token { recordingRequest = nil; sayUnsaidNotices() }
+            if recordingRequestID == token { recordingRequest = nil; settleIgnoredPress(); sayUnsaidNotices() }
             continuedModelLoads[token] = nil
         }
     }
@@ -342,7 +346,10 @@ extension DictationPipeline {
             await clock.sleep(remaining)
             guard let self, self.isCurrent(token) else { return }
             // A release just before the limit already ended the speech: nothing is missing.
-            if !self.stopping { self.limitStop = (token, limitNotice) }
+            if !self.stopping {
+                self.limitStop = (token, limitNotice)
+                self.limitNoticeCoversSpeech = allowedSeconds < limit ? nil : token
+            }
             self.finishRecording()
         }
         if let pending = pendingStartupStop, pending.token == token {
@@ -406,6 +413,7 @@ extension DictationPipeline {
     static let practiceTooShortSeconds: Double = 1 + releaseGraceSeconds
 
     public func stopAndProcess() {
+        releaseIgnoredPress()
         if recordingRequest != nil && !isRecording {
             // Released while the microphone was already open but the destination
             // was still being captured (an Electron editor can take 1.5 s). Speech
@@ -529,9 +537,10 @@ extension DictationPipeline {
     public func cancel() {
         // An interactive review already has a complete transcript. Close it as a
         // draft through the normal history path, without cancelling that writer.
-        if keepPendingReview() != nil { return }
+        if keepPendingReview() != nil { forgetIgnoredPress(); return }
         // Once a write begins, finish recording its outcome before accepting a new session.
         guard !deliveryCommitted else { return }
+        forgetIgnoredPress()
         if let kept = keepCancelledText {
             keepCancelledText = nil
             kept.save()
@@ -606,7 +615,11 @@ extension DictationPipeline {
                 let output = self.recordingAtStart?.output
                 let profileApp = self.recordingAtStart?.profileApp
                 let request = self.recordingAtStart?.request ?? RecordingRequest()
+                // Nobody chose to cancel: what a press during the release grace has to say follows the failure.
+                let (press, hold) = (self.ignoredPress, self.ignoredHold)
+                (self.ignoredPress, self.ignoredHold) = (nil, nil)
                 self.cancel()
+                (self.ignoredPress, self.ignoredHold) = (press, hold)
                 let message = reason.localizedDescription + (samples.isEmpty ? "" : " " + String(localized: "Captured audio is kept for retry.", bundle: .module))
                 if !samples.isEmpty { self.retain(samples, context: context, target: target, output: output, profileApp: profileApp, request: request, issue: message, isCutShort: true) }
                 self.fail(message, openRecovery: !samples.isEmpty)
