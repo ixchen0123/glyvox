@@ -1066,7 +1066,8 @@ and Local releases below.
   be the silence inside a word. Re-measure changes with `eval/chunk-joins`. On real speech
   most errors in a cut recording are there without the cut, and longer searches, longer windows
   and overlap did no better (AD-311): judge a new rule on whole recordings against the
-  reference, not on the words beside the seam.
+  reference, not on the words beside the seam. `MediaSegmentPlan` holds whole speaker turns;
+  `MediaJobRunner` alone cuts them into windows, and marks overlap only on a window that holds it (AD-392).
 - On-device vocabulary biasing goes only through `TranscriptionHints.onDeviceVocabulary`,
   controlled by Settings > Behavior > Vocabulary in speech recognition (default on)
   and captured at recording start. It sends preferred spellings only, never misheard
@@ -1431,7 +1432,14 @@ and Local releases below.
   downloads keep their separate CDN-capable transport.
 - `DictionaryPostProcessor.apply` runs last, after the LLM. Do not move it. The prompt
   lists only Vocabulary's preferred spellings (DICTIONARY); misheard aliases never enter
-  it (p20, AD-166), since `apply` replaces them after refinement.
+  it (p20, AD-166), since `apply` replaces them after refinement. It matches every entry in one
+  pass (AD-393): the longest spelling first, a preferred spelling holds its place, and replaced
+  text is never matched again. Scripts written with spaces match whole words, in any case unless the
+  entry is case-sensitive; Korean checks only the start of a word; Chinese, Japanese, Thai, Lao,
+  Khmer and Burmese match literally, and a single character of these or Korean is ignored. A name in
+  another script needs no space beside them. A word outside Vocabulary has no protection, so never
+  promise that a correct name stays. Any change to the file needs a new prompt evaluation, since its
+  digest is part of the evidence.
 - Refinement output passes `RefinementFidelity` before delivery. A result that
   repeats an earlier same-app dictation the new speech does not resemble, or that
   changes the transcript's language without a profile TASK or selected text (losing
@@ -2136,6 +2144,8 @@ scripts and docs cite.
   isolated store, so Settings shows the Language row's Relaunch state.
   `GLYVOX_RENDER_UNSAVED=1` with `--e2e-local` leaves text that cannot be saved as it is on
   `profiles`, `base-prompt`, `language-notes` or `vocabulary`, with its reason.
+  `GLYVOX_RENDER_SHORT_WORD=1` with `--e2e-local` types a misheard word on `vocabulary` that is
+  too short to be replaced, with the sentence that says so.
   `GLYVOX_RENDER_HUD_DISCO=1` with `GLYVOX_RENDER_HUD_DISCO_INTENSITY=<0…1>`
   renders the recording-window previews at that Disco intensity.
   `GLYVOX_RENDER_HUD_IGNORED_PRESS=states|styles` with `--render-hud <png>` draws the recording
@@ -2250,9 +2260,12 @@ scripts and docs cite.
   Glyvox only announces a cloud model's retirement (AD-269); it never blocks or hides the model
   or picks another. `SpeechModelRetirement.all` and, for refinement, `RefinementModelRetirement.all`
   (AD-342) alone hold the dates: check them against their sources before each release. A new default never changes an earlier saved choice.
-  OpenRouter's own dates (`OpenRouterDates`) never come from those tables. OpenRouter is asked without a
-  key, at most once a day per model and only after a dictation it refined was delivered; the text says
-  only that it may remove the model.
+  OpenRouter's own dates (`OpenRouterDates`), for speech and refinement models, never come from those
+  tables or enter them; for a speech model, a day it states replaces the maker's (AD-391). OpenRouter is
+  asked without a key, at most once a day per model and only after a dictation it transcribed or refined
+  was delivered; a date in the speech catalogue that Models and setup read anyway counts as an answer. The
+  text says only that it may remove the model, and nothing once that day is over; from then on a speech
+  request that finds no model says that it may have been retired.
   A model its provider replaces by itself is explained only in Models and `glyvox doctor`,
   never on Home; Glyvox accepts the announced replacement (AD-283). `RefinementModelRetirement` takes
   Google's replacements from `GeminiModelID.routed`; update both together. Home mentions a refinement
@@ -2818,6 +2831,9 @@ transcript, cleanup and Reset still stop when a provider refuses.
 A passage a local model could not finish becomes a gap with its times (`TranscriptGap`,
 AD-270) and the rest goes on. The editor, Copy, TXT, VTT and the command show it; `text` and
 `originalText` hold words only. A transcript of nothing but gaps fails.
+The time limit of a section of a Text only transcript follows its length
+(`MediaJobRunner.sectionTimeout`, AD-396), never `sessionPinProcessingSeconds`: a section that runs
+out of time starts over on Resume.
 Share visual and accessibility recovery actions. Test with direct files or injected
 PCM and silent transports; never make the system play sound for verification.
 A Transcribe card shows its title, one metadata line (date, duration, engine and
