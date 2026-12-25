@@ -120,6 +120,12 @@ enum LaunchOrigin {
     var shutdownCalls = 0
     func prepareForQuit() async { shutdownCalls += 1; await Task.yield() }
 }
+// No audio is being saved in these scenarios (AD-406); quitting still waits for copies to end.
+@MainActor final class AudioExportsFixture {
+    var waits = 0
+    func unfinished(in history: Int?) -> (kept: [String], last: [String]) { ([], []) }
+    func finishStopping(seconds: TimeInterval) async { waits += 1; await Task.yield() }
+}
 @MainActor final class ModelsFixture {
     var shutdownCalls = 0
     func shutdown() async { shutdownCalls += 1; await Task.yield() }
@@ -128,7 +134,10 @@ enum LaunchOrigin {
     static let shared = AppContainer()
     static let log = LogFixture()
     let quitSaveSeconds: (first: TimeInterval, last: TimeInterval) = (5, 2)
+    let quitExportSeconds: TimeInterval = 3
     var dataLease: Int? = 1
+    var history: Int?
+    let audioExports = AudioExportsFixture()
     let cleanup = CleanupFixture()
     let pipeline = PipelineFixture()
     let dictionary = StoreFixture()
@@ -228,8 +237,9 @@ enum LaunchOrigin {
         let expectedAttempts = CommandLine.arguments.contains("draft") ? 2 : 1
         guard app.pipeline.saveAttempts == expectedAttempts, !app.pipeline.hasUnsavedDictations,
               app.shutdownCalls == 1, app.models.shutdownCalls == 1, ScriptDelivery.stops == 1, FileAppendDelivery.stops == 1,
-              app.mediaQueue?.suspensions == 1, app.meeting?.shutdownCalls == 1 else {
-            print("FAIL: Quit must suspend the transcription queue and finish model and meeting shutdown exactly once")
+              app.mediaQueue?.suspensions == 1, app.meeting?.shutdownCalls == 1,
+              app.audioExports.waits == 1 else {
+            print("FAIL: Quit must suspend the transcription queue, finish model and meeting shutdown and wait for saved audio exactly once")
             exit(1)
         }
         // Saving after a reset or without the data lease would write what is not this app's to write.
