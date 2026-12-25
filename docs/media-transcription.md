@@ -46,8 +46,18 @@ the transcript editor show the same line.
 - Both source duration and decoded audio must be positive and at most two hours.
   Glyvox reads the file once for its exact length, since AVFoundation otherwise guesses
   it for an MP3 or AAC file that does not state one (AD-397). An MP4, M4A or MOV file cut
-  off before the end of its audio is refused as incomplete. A cut-off MP3, WAV, FLAC or
-  AAC file is still imported up to where it ends, without a sign.
+  off before the end of its audio is refused as incomplete. A cut-off MP3, WAV or FLAC
+  file is imported up to where it ends, and the transcript marks the missing end.
+- `StatedLength` reads what a file says about its own size: the `Xing` or `Info` header of
+  an MP3, the `data` size of a WAV, the sample count of a FLAC. A file counts as cut off
+  only when it is shorter than that size (FLAC states no size) and its decoded sound ends
+  at least one second before the stated length. A whole file must never be called
+  incomplete, so everything else says nothing: an MP3 without that header, a WAV size of
+  zero or near 2 or 4 GB, RF64, compressed WAV, AAC, AIFF and CAF. An editor that cuts an
+  MP3 without renewing its header leaves a wrong length, which Glyvox believes.
+- Several MP3 files joined into one are decoded one after the other, each with its own
+  rate and channels, since the system stops after the first. Tags and padding after the
+  sound are no further file.
   The decoder writes a managed 16 kHz mono, 16-bit PCM WAV through bounded buffers.
   It does not play the source or modify the original file.
 - `RecordingAsset.source == .imported` keeps this WAV independent of dictation's
@@ -288,6 +298,11 @@ on. `TranscriptionHints.marksGaps` asks for it, on both the text-only and the ti
   a gap as its own row that plays the audio there. Copy, TXT and the `glyvox` command
   write a mark with its times; JSON adds `gaps`. `text` and `originalText` stay the
   words alone, so search and previews never read a mark.
+- An imported file that was cut off begins with a gap from the end of its audio to the
+  length it states (AD-397). It is saved with the new document, stays apart from failed
+  passages, survives Resume, a queued file that starts over and further transcripts of the
+  same recording, and does not make a transcript without words fail. The editor does not
+  play it. Once the last transcript that held it is deleted, a new one cannot know.
 - Subtitles never show a mark as speech: VTT lists gaps in a `NOTE` comment, and SRT has
   no comments, so there only the app and the command report them.
 - A summary request marks the place and forbids guessing, and the saved summary ends

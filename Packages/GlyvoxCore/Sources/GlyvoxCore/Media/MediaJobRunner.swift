@@ -136,12 +136,13 @@ public final class MediaJobRunner {
                 try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
                 defer { try? FileManager.default.removeItem(at: normalized) }
                 let decoding = Task.detached { try await MediaAudioDecoder.normalize(url, to: normalized) }
-                _ = try await withTaskCancellationHandler { try await decoding.value } onCancel: { decoding.cancel() }
+                let decoded = try await withTaskCancellationHandler { try await decoding.value } onCancel: { decoding.cancel() }
                 try Task.checkCancellation()
                 let history = history
                 let asset = try await Task.detached { try history.importRecording(from: normalized) }.value
                 do {
-                    document = try history.createDocument(asset: asset, title: title ?? url.deletingPathExtension().lastPathComponent, configuration: configuration)
+                    document = try history.createDocument(asset: asset, title: title ?? url.deletingPathExtension().lastPathComponent, configuration: configuration,
+                                                          missingEnd: decoded.statedDuration.map { TranscriptGap(start: asset.duration, end: $0) })
                     isImporting = false
                 } catch {
                     // The original is unchanged. A copy without its document would only take up space.
@@ -153,7 +154,9 @@ public final class MediaJobRunner {
             } catch { await failed(error) }
         }
     }
-    public func transcribeRecording(_ asset: RecordingAsset, configuration: MediaConfiguration, dictation: MediaDictationRequest? = nil, title: String? = nil) {
+    /// Another transcript of a file that was cut off lacks the same end. `missingEnd` hands it over when
+    /// the transcript that knew is gone.
+    public func transcribeRecording(_ asset: RecordingAsset, configuration: MediaConfiguration, dictation: MediaDictationRequest? = nil, title: String? = nil, missingEnd: TranscriptGap? = nil) {
         guard !isBusy else { return }
         begin()
         vocabulary = TranscriptVocabulary(dictionary())
@@ -162,8 +165,9 @@ public final class MediaJobRunner {
             defer { end() }
             do {
                 let configuration = try Self.configured(configuration, dictation: dictation, chineseScript: script)
+                let missingEnd = try missingEnd ?? history.document(recordingID: asset.id)?.missingEnd(after: asset.duration)
                 document = try history.createDocument(asset: asset,
-                    title: title ?? asset.title ?? MeetingLibraryEntry.defaultTitle(for: asset.source), configuration: configuration)
+                    title: title ?? asset.title ?? MeetingLibraryEntry.defaultTitle(for: asset.source), configuration: configuration, missingEnd: missingEnd)
                 onChange?()
                 try await run(dictation: dictation)
             } catch { await failed(error) }
@@ -291,10 +295,13 @@ public final class MediaJobRunner {
             }
         }
     }
-    /// A transcript of nothing but gaps is a failure. It starts over on Resume.
+    /// A transcript of nothing but gaps is a failure. It starts over on Resume. The end that the file
+    /// itself lacks is no such gap: what there is may be silent, and Resume cannot bring it back.
     private func refuseOnlyGaps() async throws {
         guard let document, document.hasGaps, document.originalText.allSatisfy(\.isWhitespace) else { return }
-        try await persist { $0.gaps = nil; $0.words = []; $0.turns = []; $0.completedSeconds = 0 }
+        let missingEnd = document.missingEnd(after: document.completedSeconds).map { [$0] }
+        guard document.gaps != missingEnd else { return }
+        try await persist { $0.gaps = missingEnd; $0.words = []; $0.turns = []; $0.completedSeconds = 0 }
         throw LocalASRRecovery.incomplete
     }
     // Includes queueing and the existing 120-second model load budget. A late

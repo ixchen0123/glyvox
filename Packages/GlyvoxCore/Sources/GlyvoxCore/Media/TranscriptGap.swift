@@ -53,16 +53,35 @@ extension TranscriptDocument {
     mutating func addGaps(_ new: [TranscriptGap]) {
         guard !new.isEmpty else { return }
         var all = gaps ?? []
-        for gap in new { TranscriptGap.append(gap, to: &all) }
+        for gap in new {
+            // The end that an imported file lacks is marked before any of the rest is transcribed.
+            let later = all.firstIndex { $0.start >= gap.end - 0.001 } ?? all.endIndex
+            var before = Array(all[..<later])
+            TranscriptGap.append(gap, to: &before)
+            all = before + all[later...]
+        }
         gaps = all
     }
+
+    /// The end that an imported file states but does not hold: a gap that starts where its audio ends (AD-397).
+    func missingEnd(after duration: Double) -> TranscriptGap? {
+        gaps?.last.flatMap { duration > 0 && $0.start >= duration - 0.001 ? $0 : nil }
+    }
+
+    /// Nothing in the recording can be played there.
+    public func isMissingFromFile(_ gap: TranscriptGap) -> Bool { stage == .completed && gap == missingEnd(after: completedSeconds) }
 
     public var hasGaps: Bool { gaps?.isEmpty == false }
 
     /// For a finished transcript that misses something.
     public var gapNotice: String? {
-        guard hasGaps, stage == .completed else { return nil }
-        return String(localized: "Some parts couldn’t be transcribed. The transcript shows where.", bundle: .module)
+        guard let gaps, !gaps.isEmpty, stage == .completed else { return nil }
+        let end = missingEnd(after: completedSeconds).map { _ in
+            String(localized: "This file ends earlier than it says. The transcript shows what is missing. Import a complete copy to get the rest.", bundle: .module)
+        }
+        guard end == nil || gaps.count > 1 else { return end }
+        let parts = String(localized: "Some parts couldn’t be transcribed. The transcript shows where.", bundle: .module)
+        return FailureText.sentences([parts, end].compactMap(\.self))
     }
 
     /// `text` or `originalText` with a mark where speech is missing. Those two stay the

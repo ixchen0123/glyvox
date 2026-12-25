@@ -381,7 +381,7 @@ final class MediaDocumentTests: XCTestCase {
             try await ModelDownloader.shared.downloadSpeakerModel { _ in }
         }
         let normalized = root.appendingPathComponent("fixture.wav")
-        let duration = try await MediaAudioDecoder.normalize(URL(fileURLWithPath: fixturePath), to: normalized)
+        let duration = try await MediaAudioDecoder.normalize(URL(fileURLWithPath: fixturePath), to: normalized).duration
         let factory = await EngineFactory(status: EngineStatus(), credentialReader: { _ in nil })
         let samples = try MediaAudioWindow.read(normalized, from: 0)
         let rms = sqrt(samples.reduce(0.0) { $0 + Double($1 * $1) } / Double(samples.count))
@@ -485,7 +485,7 @@ final class MediaDocumentTests: XCTestCase {
             let source = root.appendingPathComponent("source.wav")
             try WAVEncoder.encode(samples: Array(repeating: 0.25, count: 40 * 16_000)).write(to: source)
             let target = root.appendingPathComponent("normalized.wav")
-            let duration = try await MediaAudioDecoder.normalize(source, to: target)
+            let duration = try await MediaAudioDecoder.normalize(source, to: target).duration
             XCTAssertEqual(duration, 40, accuracy: 0.01)
             XCTAssertEqual(try MediaAudioWindow.read(target, from: 25).count, 15 * 16_000)
             XCTAssertEqual(try MediaAudioWindow.read(target, from: 40).count, 0)

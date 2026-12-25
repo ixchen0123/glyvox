@@ -34,7 +34,9 @@ With `--json`, stdout holds exactly one object:
   Its `history` item counts dictations and transcripts together; name them apart with
   `dictations` and `transcripts`.
 - `gaps` in a job's item or a transcript lists speech the model could not transcribe,
-  as `start` and `end` in seconds; it is absent when there is none. The text and the
+  as `start` and `end` in seconds; it is absent when there is none. One that starts where
+  the recording ends (`durationSeconds` of a job's item) is missing from the file itself,
+  which was cut off: ask for a complete copy. The text and the
   txt and JSON files mark those places, VTT names them in a comment and SRT leaves
   them out. The exit code stays 0. Tell the user what is missing, and never fill it in.
 

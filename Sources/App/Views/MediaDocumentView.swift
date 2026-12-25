@@ -553,8 +553,8 @@ struct MediaDocumentEditor: View {
 
     /// Plays from that time. With nothing to play it is plain text, since a disabled button is too
     /// faint to read (AD-345).
-    @ViewBuilder private func timestamp(_ time: String, at start: Double) -> some View {
-        if audioURL != nil, editable {
+    @ViewBuilder private func timestamp(_ time: String, at start: Double?) -> some View {
+        if let start, audioURL != nil, editable {
             Button(time) { seek(start) }
                 .buttonStyle(.plain).appFont(.supporting).monospacedDigit().foregroundStyle(.secondary)
                 .fixedSize().help("Play from this timestamp")
@@ -567,7 +567,7 @@ struct MediaDocumentEditor: View {
     private func gap(_ gap: TranscriptGap) -> some View {
         HStack(spacing: 10) {
             Text("Couldn’t transcribe this part").supportingText()
-            timestamp(gap.timeRange, at: gap.start)
+            timestamp(gap.timeRange, at: document.isMissingFromFile(gap) ? nil : gap.start)
             Spacer(minLength: 0)
         }
     }

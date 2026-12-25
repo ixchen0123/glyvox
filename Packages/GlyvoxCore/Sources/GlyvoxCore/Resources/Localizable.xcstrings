@@ -17926,6 +17926,34 @@
         }
       }
     },
+    "This file ends earlier than it says. The transcript shows what is missing. Import a complete copy to get the rest." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este archivo termina antes de lo que indica. La transcripción muestra qué falta. Importa una copia completa para obtener el resto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルは、本来の長さより手前で終わっています。欠けている部分は文字起こしに表示されます。残りも文字起こしするには、完全なファイルを読み込んでください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件比它标明的长度短，缺少的部分已在转录文本中标出。如需其余内容，请导入完整的文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此檔案比它標示的長度短，缺少的部分已在逐字稿中標出。如需其餘內容，請匯入完整的檔案。"
+          }
+        }
+      }
+    },
     "This file has no decodable audio. Try a WAV, M4A, MP3, MP4 or MOV file." : {
       "localizations" : {
         "es" : {

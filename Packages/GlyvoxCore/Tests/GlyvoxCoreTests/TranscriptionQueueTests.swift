@@ -233,6 +233,34 @@ final class TranscriptionQueueTests: XCTestCase {
         XCTAssertEqual(try f.history.documents().count, 2)
     }
 
+    /// A changed setup starts the file over on its recording, which cannot say that the file was cut off (AD-397).
+    func testAFileThatStartsOverStillMarksItsMissingEnd() async throws {
+        let f = try fixture()
+        let offsets = Locked<[Double]>([])
+        let first = queue(f, decode: { _, offset, _ in
+            if offsets.withLock({ $0.append(offset); return $0.count }) == 2 { try await Task.sleep(for: .seconds(60)) }
+            return [.init(start: offset, end: offset + 1, text: " w")]
+        })
+        first.start()
+        let input = try stage(first, "Cut.wav", seconds: 60)
+        let staged = try XCTUnwrap(FileManager.default.contentsOfDirectory(at: first.inputsDirectory, includingPropertiesForKeys: nil).first)
+        try Data(contentsOf: staged).prefix(44 + 40 * 32_000).write(to: staged)
+        let job = try first.submit([input], options: options)
+        try await until("second window") { offsets.value.count == 2 }
+        await first.suspendWork()
+
+        let pipeline = DictationPipeline(settings: f.settings, dictionary: f.dictionary, profiles: f.profiles, history: f.history,
+            factory: f.factory, requestMicrophoneAccess: { XCTFail("Asked for the microphone"); return false })
+        let second = queue(f, resolve: { _ in MediaRequest(configuration: .init(identifySpeakers: false), dictation: pipeline.mediaDictation(refine: false)) })
+        second.start()
+        try await until("restart") { second.job(job.id)?.isFinished == true }
+        XCTAssertEqual(states(second, job.id), [.done], second.job(job.id)?.items[0].error?.message ?? "")
+        let saved = try XCTUnwrap(f.history.documents().first)
+        XCTAssertNotNil(saved.configuration.dictation)
+        XCTAssertEqual(saved.gaps, [.init(start: 40, end: 60)])
+        XCTAssertEqual(try f.history.documents().count, 1)
+    }
+
     func testCancelKeepsFinishedFilesAndResumeContinues() async throws {
         let f = try fixture()
         let calls = Locked(0)
