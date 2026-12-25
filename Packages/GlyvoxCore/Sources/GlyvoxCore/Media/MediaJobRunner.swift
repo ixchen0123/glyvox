@@ -2,6 +2,9 @@ import Foundation
 import Observation
 import os
 
+/// Keeps an untouched Mac from going to sleep, until what it returns is called.
+public typealias AwakeHold = @MainActor () -> @MainActor () -> Void
+
 @MainActor @Observable
 public final class MediaJobRunner {
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "media")
@@ -36,6 +39,10 @@ public final class MediaJobRunner {
     public private(set) var remoteCopyMayRemain = false
     public var onChange: (() -> Void)?
     public var onBusyChanged: ((Bool) -> Void)?
+    /// Held from the start of an import, a transcription or a summary to its end, however it ends
+    /// (AD-410). Nil holds nothing, as on iPhone and in the queue, which holds one for all its files.
+    @ObservationIgnored public var keepAwake: AwakeHold?
+    @ObservationIgnored private var letSleep: (@MainActor () -> Void)?
     @ObservationIgnored private var task: Task<Void, Never>?
     /// How the last job ended, for callers that wait on `finished()`.
     public enum Outcome: Sendable { case completed, cancelled, failed(any Error) }
@@ -57,12 +64,12 @@ public final class MediaJobRunner {
     @ObservationIgnored private let windowDecoder: WindowDecoder
     @ObservationIgnored private let windowTimeout: TimeInterval
     /// Tests decide when a section of a text-only transcript runs out of time.
-    @ObservationIgnored var sectionSleep: @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
+    @ObservationIgnored var sectionSleep: @Sendable (TimeInterval) async throws -> Void = OperationDeadline.sleep
     /// Loads the refinement model before a summary asks it anything, as a dictation does while it
     /// records (AD-405). Unset, a server is simply asked.
     @ObservationIgnored public var prepareRefinement: (@MainActor @Sendable (LLMConfig) async throws -> RefinementPreparationBackend)?
     /// Tests decide when a summary's model or one of its requests runs out of time.
-    @ObservationIgnored var summarySleep: @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
+    @ObservationIgnored var summarySleep: @Sendable (TimeInterval) async throws -> Void = OperationDeadline.sleep
     /// How many tokens the summary's model holds, where Glyvox knows it.
     @ObservationIgnored var summaryContextSize: @Sendable (LLMConfig) -> Int? = {
         $0.kind == .appleIntelligence ? AppleIntelligenceRefiner.contextSize : nil
@@ -314,14 +321,15 @@ public final class MediaJobRunner {
         }
     }
 
-    private func begin() {
+    private func begin(keepsAwake: Bool = true) {
         runID = UUID(); pace = TranscriptionPace(); secondsRemaining = nil
         activityLabel = String(localized: "Preparing Media", bundle: .module)
         isSummarizing = false; isRefining = false; isImporting = false
         document = nil; issue = nil; progress = nil; outcome = nil
+        if keepsAwake { letSleep = keepAwake?() }
         isBusy = true; onBusyChanged?(true)
     }
-    private func end() { if outcome == nil { outcome = .completed }; isRefining = false; isImporting = false; isBusy = false; progress = nil; secondsRemaining = nil; task = nil; vocabulary = TranscriptVocabulary(); onBusyChanged?(false); onChange?() }
+    private func end() { letSleep?(); letSleep = nil; if outcome == nil { outcome = .completed }; isRefining = false; isImporting = false; isBusy = false; progress = nil; secondsRemaining = nil; task = nil; vocabulary = TranscriptVocabulary(); onBusyChanged?(false); onChange?() }
     private func persist(_ edit: (inout TranscriptDocument) -> Void) async throws {
         guard var current = document else { throw MediaError.unavailable }
         edit(&current)
@@ -711,7 +719,7 @@ public final class MediaJobRunner {
         guard !isBusy else { throw MediaError.busy }
         cleanupKeyReferences = []
         if !resuming { remoteCopyMayRemain = false }
-        begin(); defer { end() }
+        begin(keepsAwake: false); defer { end() }
         func skips(_ error: any Error) -> Bool {
             guard removesDatabase, HistoryStore.isDamage(error) else { return false }
             remoteCopyMayRemain = remoteCopyMayRemain || HistoryStore.mayNameRemoteCopies(in: directory)

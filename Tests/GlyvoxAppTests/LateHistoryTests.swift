@@ -138,6 +138,7 @@ final class LateHistoryTests: ControlTestCase {
             XCTAssertTrue(container.pipeline.isProcessingMedia, way)
             media.onBusyChanged?(false)
             XCTAssertFalse(container.pipeline.isBusy, way)
+            XCTAssertTrue(media.keepAwake != nil && queue.keepAwake != nil, way)
             XCTAssertTrue(meeting.livePreviewStarter != nil && meeting.onUnexpectedStop != nil && queue.onChange != nil, way)
 
             // The other ways, and this one again, keep what a recording may be using.

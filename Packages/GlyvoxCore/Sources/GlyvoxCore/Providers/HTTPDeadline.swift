@@ -2,7 +2,8 @@ import Foundation
 
 enum HTTPDeadline {
     /// URLSession's request timeout is an inactivity timer. Race a wall-clock
-    /// deadline as well, so a slowly trickling response cannot wait forever.
+    /// deadline as well, so a slowly trickling response cannot wait forever. Time asleep counts:
+    /// the connection rarely survives it, and waiting on would only delay the next step.
     static func data(for request: URLRequest, session: URLSession, timeoutError: Error, invalidResponse: Error) async throws -> (Data, HTTPURLResponse) {
         try Task.checkCancellation()
         return try await withThrowingTaskGroup(of: (Data, HTTPURLResponse).self) { group in

@@ -41,6 +41,9 @@ public final class TranscriptionQueue {
 
     /// The transcript library changed, as with `MediaJobRunner.onChange`.
     @ObservationIgnored public var onChange: (() -> Void)?
+    /// Held while files are transcribed, also from one to the next, but not while the queue waits
+    /// for a dictation or has nothing to do (AD-410).
+    @ObservationIgnored public var keepAwake: AwakeHold?
 
     public let inputsDirectory: URL
     @ObservationIgnored private let resultsDirectory: URL
@@ -311,11 +314,13 @@ public final class TranscriptionQueue {
     private func kick() {
         guard pump == nil, canRun, next != nil else { return }
         resumption?.cancel(); resumption = nil
+        let letSleep = keepAwake?()
         pump = Task {
             while canRun, !backsOff, let next { await run(next.job, next.item) }
             // No suspension between the check above and here, so a later
             // submission or resumption always finds the pump stopped.
             pump = nil
+            letSleep?()
             if backsOff {
                 backsOff = false
                 if canRun { resumeLater() }

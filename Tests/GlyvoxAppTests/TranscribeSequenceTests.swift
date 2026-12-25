@@ -186,6 +186,20 @@ final class TranscribeSequenceTests: XCTestCase {
                            .summarize(.newest), .finishWork, .submit(2, .words, .all), .finishWork, .deleteRecording(.oldest), .quit])
     }
 
+    /// AD-410: every step checks that the Mac is kept awake exactly while something works.
+    func testTheMacStaysAwakeOnlyWhileSomethingWorks() async {
+        for start: TranscribeStep in [.importFile(.text), .importFile(.words), .importFile(.speakers), .importFile(.cloud), .submit(2, .text, .all)] {
+            for end: TranscribeStep in [.finishWork, .answer(.fails), .cancelWork, .cancelJob(.newest), .cleanUp(.historyAndAudio, stopsBefore: nil), .quit, .crash] {
+                await assertHolds([start, end, .finishWork])
+            }
+        }
+        for end: TranscribeStep in [.finishWork, .answer(.fails), .answer(.nothing), .cancelWork] {
+            await assertHolds([.importFile(.text), .finishWork, .summarize(.newest), end])
+        }
+        // The queue makes room for a dictation and goes on after it.
+        await assertHolds([.submit(2, .words, .all), .dictate, .wait(10), .finishWork, .wait(10), .finishWork])
+    }
+
     // MARK: - Found by random sequences
 
     func testACrashDuringAnImportLeavesNoWorkingCopy() async {

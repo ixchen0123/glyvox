@@ -307,6 +307,14 @@ final class AppContainer {
         observeChanges({ [weak self] in _ = self?.pipeline.isBusy }) { [weak self] in self?.updates.workChanged() }
     }
 
+    /// Work in Transcribe that a person started goes on when they leave the Mac, on battery too (AD-410).
+    /// Displays still go dark, and closing the lid or choosing Sleep still works.
+    @ObservationIgnored lazy var keepAwake: AwakeHold = { [isolatedData] in
+        guard !isolatedData else { return {} }
+        let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Working in Transcribe")
+        return { ProcessInfo.processInfo.endActivity(activity) }
+    }
+
     /// Makes what Transcribe works with, once: at launch, or as soon as History opens later, whichever
     /// way that happens (AD-345). It starts nothing; `startHistoryWork` does.
     private func setUpTranscription(with history: HistoryStore) {
@@ -325,6 +333,7 @@ final class AppContainer {
             self?.pipeline.isProcessingMedia = busy
             self?.refreshModelBusyState()
         }
+        media.keepAwake = { [weak self] in self?.keepAwake() ?? {} }
         media.onChange = { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
         media.prepareRefinement = { try await pipeline.prepareRefinement?($0) ?? .unmanaged }
         let runner = MediaJobRunner(history: history, directory: dataDirectory, factory: factory,
@@ -332,6 +341,7 @@ final class AppContainer {
                                     dictionary: { [dictionary] in dictionary.entries })
         let queue = TranscriptionQueue(history: history, directory: dataDirectory, runner: runner,
             resolve: { try await pipeline.mediaRequest(for: $0) }, allowed: { pipeline.allowsQueuedMedia })
+        queue.keepAwake = { [weak self] in self?.keepAwake() ?? {} }
         queue.onChange = { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
         let meeting = MeetingController(directory: dataDirectory, history: history,
             canStart: { !pipeline.isBusy && !pipeline.isSavingHistory && !pipeline.isFinishingDelivery })

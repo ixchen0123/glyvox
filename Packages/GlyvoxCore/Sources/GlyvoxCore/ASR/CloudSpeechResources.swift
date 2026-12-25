@@ -71,7 +71,7 @@ struct CloudSpeechReader: Sendable {
     let key: String
     var header = "Authorization"
     var prefix = "Bearer "
-    let deadline: Date
+    var deadline: Date
     /// The wait between the first checks. Later ones are further apart.
     var pollInterval: TimeInterval = 0.5
     /// One read that hangs, as after a silent disconnection, must leave time for another.
@@ -80,6 +80,8 @@ struct CloudSpeechReader: Sendable {
 
     /// Failures in a row that are tried again; the next one ends the transcription.
     static let maximumRetries = 4
+    /// No answer for this long means that the Mac slept: checks are at most two seconds apart.
+    private static let longestSilence: TimeInterval = 10
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "cloud-speech")
 
     /// Short recordings finish within the first, closely spaced checks. Repeated checks
@@ -126,11 +128,34 @@ struct CloudSpeechReader: Sendable {
                                 until isDone: (Reply) throws -> Bool) async throws -> Reply {
         if let first, try isDone(first) { return first }
         var checks = 0
-        while true {
-            if checks > 0 || first != nil { try await wait(Self.pollDelay(after: checks, interval: pollInterval)) }
-            let reply = try Self.reply(type, from: await data(url, checks: &checks))
-            if try isDone(reply) { return reply }
+        var answered = clock.now()
+        do {
+            while true {
+                if checks > 0 || first != nil { try await wait(Self.pollDelay(after: checks, interval: pollInterval)) }
+                let reply = try Self.reply(type, from: await data(url, checks: &checks))
+                answered = clock.now()
+                if try isDone(reply) { return reply }
+            }
+        } catch {
+            guard let late = afterSleep(error, since: answered) else { throw error }
+            let reply = try Self.reply(type, from: await late.data(url, checks: &checks))
+            guard try isDone(reply) else { throw TranscriberError.timedOut }
+            return reply
         }
+    }
+
+    /// The provider goes on while the Mac sleeps, so a deadline that passed then says nothing about
+    /// the job: it is asked once more, with time for the network to come back (AD-410). Nil when it
+    /// answered shortly before; then the deadline stands.
+    private func afterSleep(_ error: any Error, since answered: Date) -> Self? {
+        let now = clock.now()
+        guard Self.isTransient(error), now >= deadline, now.timeIntervalSince(answered) > Self.longestSilence else { return nil }
+        return extended
+    }
+    private var extended: Self {
+        var reader = self
+        reader.deadline = clock.now().addingTimeInterval(attemptTimeout)
+        return reader
     }
 
     func decode<Reply: Decodable>(_ type: Reply.Type, _ url: URL) async throws -> Reply {
@@ -139,7 +164,13 @@ struct CloudSpeechReader: Sendable {
 
     func data(_ url: URL) async throws -> Data {
         var checks = 0
-        return try await data(url, checks: &checks)
+        let asked = clock.now()
+        // Only a job that is finished has a result, so one found finished after the deadline is read too.
+        let reader = asked < deadline ? self : extended
+        do { return try await reader.data(url, checks: &checks) } catch {
+            guard let late = reader.afterSleep(error, since: asked) else { throw error }
+            return try await late.data(url, checks: &checks)
+        }
     }
 
     private static func reply<Reply: Decodable>(_ type: Reply.Type, from data: Data) throws -> Reply {
