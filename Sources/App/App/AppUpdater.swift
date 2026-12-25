@@ -169,10 +169,16 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
         let version = item.displayVersionString
         versionInSession = version
         finishLookup(.found(version: version))
-        if currentCheck == .updates {
+        switch currentCheck {
+        case .updates:
             // Its window is about to open in front.
             reminder = Reminder(version: version)
             seenVersion = version
+        case .updateInformation where reminder?.isDownloaded != true:
+            // `glyvox updates check` also puts off the daily check, so the person must see what it found.
+            // An update that is ready installs first, so its item stays.
+            reminder = Reminder(version: version)
+        default: break
         }
     }
 

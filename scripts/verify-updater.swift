@@ -141,6 +141,12 @@ final class Verification: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         _ = try check(.updatesInBackground, finds: nil)
         try require(service.reminder == nil, "A version that is gone stayed in the menu")
 
+        // `glyvox updates check` puts off the daily check, so what it finds shows as well.
+        goesOn = try check(.updateInformation, finds: "0.38.6")
+        try require(goesOn && service.reminder?.version == "0.38.6" && service.marksMenuBarIcon, "A version the command found was not offered")
+        _ = try check(.updateInformation, finds: nil)
+        try require(service.reminder == nil, "A version the command no longer finds stayed in the menu")
+
         service.setAutomaticDownloads(true)
         goesOn = try check(.updatesInBackground, finds: "0.38.6")
         try require(goesOn && service.reminder == nil, "The reminder kept an automatic download from starting")
@@ -148,7 +154,8 @@ final class Verification: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         try require(!installsNow && service.reminder == .init(version: "0.38.6", isDownloaded: true) && !service.marksMenuBarIcon,
                     "A downloaded update was not announced")
         _ = try check(.updatesInBackground, finds: nil)
-        try require(service.reminder?.isDownloaded == true, "An update that installs on quit left the menu")
+        _ = try check(.updateInformation, finds: "0.38.7")
+        try require(service.reminder == .init(version: "0.38.6", isDownloaded: true), "The menu no longer names the update that installs on quit")
         service.setAutomaticDownloads(false)
 
         // Sparkle leaves an update nobody asked for to the menu.
