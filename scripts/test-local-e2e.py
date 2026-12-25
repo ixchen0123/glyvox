@@ -49,7 +49,7 @@ TranscriptionQueueTests TranscriptRecordingsTests MediaDictationTests Microphone
 CaptureStallTests MicrophoneSequenceTests MeetingMicrophoneSequenceTests RecordingLimitStopTests MobileDictationTests MobileDictationFailureTests InternationalPipelineTextTests
 CLIRefinerIsolationTests CLIRefinerOutputTests RefinementReasoningTests RefinementTrialTests PromptLanguageNotesTests ReviewMarksTests
 HistoryAppTests HistoryFilterTests ProfileOutputTests FileAppendDeliveryTests SpeedMetricsStoreTests
-FailureTextTests NumberTextTests LiveTextOptionsTests LiveTextRevealTimelineTests
+FailureTextTests LogTextTests NumberTextTests LiveTextOptionsTests LiveTextRevealTimelineTests
 """.split()
 # Single tests of a class that also holds excluded ones.
 CASES = """

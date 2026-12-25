@@ -312,7 +312,7 @@ public actor CloudCopies {
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
         } catch {
             // Still in memory, and written with the next change.
-            Self.log.error("The list of copies at speech providers was not saved: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("The list of copies at speech providers was not saved: \(LogText.code(error), privacy: .public)")
         }
     }
 }

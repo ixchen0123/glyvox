@@ -1196,6 +1196,64 @@ class NoTelemetryTests(unittest.TestCase):
         self.assertNotIn('telemetry', (self.ROOT / 'scripts/release.py').read_text())
 
 
+class PublicLogTests(unittest.TestCase):
+    """AD-361: people paste their log into public reports, so its public parts name nobody."""
+    ROOT = Path(__file__).resolve().parents[1]
+    # Debug self-tests are not in any release and need the name of the microphone under test.
+    SKIPPED = ('Sources/App/Debug/', '/Tests/', '/.build/')
+    # Text of an error, names of devices, apps, profiles and people, paths, keys and addresses.
+    PRIVATE = re.compile(
+        r'localizedDescription|FailureText|NSUserName|NSHomeDirectory|userInfo'
+        r'|String\((?:describing|reflecting): *(?:\w+\.)?(?:error|reason|cause|failure|underlying)\b'
+        r'|\.(?:name|displayName|localizedName|title|uid|path|host|absoluteString|engine|text|transcript)\b(?!\()'
+        r'|(?i:executable|bundle_?id\w*|bundleURL|baseURL|endpoint|engineLabel|engineID|warmKey)|\b[kK]ey\b'
+        r'|^\s*(?:error|url|file|folder|directory|path)\b(?!\.(?:domain|code)\b)', re.M)
+    # These take such a value and give back what may be said about it.
+    SAFE = re.compile(r'LogText\.(?:code|engine)\(|AppFamily\.classify\(|Self\.drawsOwnText\(|String\(describing: type\(of: ')
+
+    @classmethod
+    def public_values(cls, source):
+        """Every value a log message marks as public, on one line or several."""
+        for mark in re.finditer(r'privacy:\s*\.public\b', source):
+            depth, start = 1, mark.start()
+            while start > 0 and depth:
+                start -= 1
+                depth += {')': 1, '(': -1}.get(source[start], 0)
+            yield source[start + 1:mark.start()].strip().rstrip(',')
+
+    @classmethod
+    def wrong(cls, source):
+        return [value for value in cls.public_values(source) if not cls.SAFE.match(value) and cls.PRIVATE.search(value)]
+
+    def test_public_log_values_name_no_device_file_or_person(self):
+        found, checked = [], 0
+        for folder in ('Sources', 'Packages', 'apps/ios'):
+            for path in sorted((self.ROOT / folder).rglob('*.swift')):
+                name = str(path.relative_to(self.ROOT))
+                if any(part in f'/{name}' if part.startswith('/') else name.startswith(part) for part in self.SKIPPED):
+                    continue
+                source = path.read_text()
+                checked += len(list(self.public_values(source)))
+                found += [f'{name}: {value}' for value in self.wrong(source)]
+                # These write everything in the open.
+                found += [f'{name}: {call}' for call in re.findall(r'\b(?:NSLog|os_log)\(', source)]
+        self.assertEqual(found, [], 'Use LogText, device.logText or privacy: .private')
+        self.assertGreater(checked, 50, 'The check no longer finds the log messages')
+
+    def test_the_check_refuses_what_the_log_once_said(self):
+        for value in ('device.name', 'error.localizedDescription', 'reason.localizedDescription', 'String(describing: error)',
+                      'key', 'self.session?.key ?? "none"', 'target.bundleID ?? "?"', 'executable', 'refiner.executable',
+                      'snapshot.profile.name', 'folder.path', 'device.uid', 'llmConfig.engineLabel', 'snapshot.asr.engineID',
+                      'result.engine', 'error', 'String(describing: failure.error)', 'url', 'config.baseURL'):
+            self.assertEqual(self.wrong(f'log.error("x=\\({value}, privacy: .public) y=\\(count)")'), [value])
+        self.assertEqual(self.wrong('log.notice("""\n  app=\\(target.bundleID ?? "?",\n  privacy: .public) \\\n  """)'), ['target.bundleID ?? "?"'])
+        for value in ('LogText.code(error)', 'device.logText', 'pending.label', 'LogText.engine(result.engine)', 'level.description',
+                      'String(describing: type(of: error))', 'hotkey.displayString', 'error.domain', 'copy.provider.rawValue',
+                      'AppFamily.classify(bundleID: target.bundleID).rawValue', 'Self.reason(error)'):
+            self.assertEqual(self.wrong(f'log.error("x=\\({value}, privacy: .public)")'), [])
+        self.assertEqual(self.wrong('log.error("name=\\(device.name, privacy: .private) id=\\(device.id)")'), [])
+
+
 class AccessibilityAccessTests(unittest.TestCase):
     ROOT = Path(__file__).resolve().parents[1]
 

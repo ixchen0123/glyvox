@@ -601,7 +601,8 @@ public final class TextInserter {
     }
 
     /// Records which verification a destination gets, so a caretless editor
-    /// can be diagnosed from the log. Contains no text or field values.
+    /// can be diagnosed from the log. Contains no text or field values, and names
+    /// the kind of app rather than the app.
     private func logCapture(_ target: InsertionTarget, webAccessibility: Bool?) {
         guard target.selection == nil else {
             Self.log.notice("capture: field and caret")
@@ -611,7 +612,9 @@ public final class TextInserter {
         let role = focus.flatMap { environment.readAttribute($0, kAXRoleAttribute as CFString).1 as? String } ?? "none"
         let selectionStatus = focus.map { environment.readAttribute($0, kAXSelectedTextRangeAttribute as CFString).0.rawValue }
         Self.log.notice("""
-            capture: app window app=\(target.bundleID ?? "?", privacy: .public) role=\(role, privacy: .public) \
+            capture: app window app=\(target.bundleID ?? "?", privacy: .private) \
+            family=\(AppFamily.classify(bundleID: target.bundleID).rawValue, privacy: .public) \
+            drawsOwnText=\(Self.drawsOwnText(bundleID: target.bundleID), privacy: .public) role=\(role, privacy: .public) \
             selectionStatus=\(selectionStatus.map(String.init) ?? "none", privacy: .public) \
             window=\(target.window != nil, privacy: .public) web=\(webAccessibility.map(String.init) ?? "none", privacy: .public)
             """)

@@ -226,4 +226,10 @@ public actor SpeedMetricsStore {
     }
 }
 
+extension Microphone {
+    /// Tells inputs apart in the log without their names, which often hold a person's: `bluetooth id=57`.
+    /// macOS keeps the number until the device is connected again.
+    var logText: String { "\(SpeedMetricsStore.transportName(transportType)) id=\(id)" }
+}
+
 #endif

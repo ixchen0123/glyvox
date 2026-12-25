@@ -68,6 +68,9 @@ public struct CLIRefiner: Refiner {
         "\(tool.rawValue)|\(executable)|\(model)|\(effectiveEffort?.rawValue ?? "default")|\(fastMode ? "fast" : "standard")|\(systemPrompt.hashValue)"
     }
 
+    /// What the log says about a warm session. The key itself holds the path of the tool.
+    var warmLabel: String { "\(tool.rawValue) \(model.isEmpty ? "default" : model) \(fastMode ? "fast" : "standard")" }
+
     /// Claude Code can wait on stdin, so the process can be started while the user
     /// is still speaking. Codex `exec` has no such mode and always runs cold.
     public var supportsWarmStart: Bool { tool == .claudeCode }
@@ -104,13 +107,14 @@ public struct CLIRefiner: Refiner {
         let systemPrompt = warmSystemPrompt
         let arguments = warmArguments(systemPrompt: systemPrompt)
         let key = warmKey(systemPrompt: systemPrompt)
+        let label = warmLabel
         let environment = self.environment
         let executable = self.executable
         let tools = self.tools
         await CLIWarmPool.shared.prewarm(key: key, owner: owner) {
             let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("glyvox-cli-warm")
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            return try CLISession(key: key, executable: executable, arguments: arguments, environment: environment, workDir: dir, tools: tools)
+            return try CLISession(key: key, label: label, executable: executable, arguments: arguments, environment: environment, workDir: dir, tools: tools)
         }
     }
 
@@ -191,7 +195,7 @@ public struct CLIRefiner: Refiner {
         let started = Date()
         let systemPrompt = PromptBuilder.systemPrompt(for: request)
         try Task.checkCancellation()
-        if supportsWarmStart, let session = await CLIWarmPool.shared.take(key: warmKey(systemPrompt: systemPrompt), owner: warmOwner) {
+        if supportsWarmStart, let session = await CLIWarmPool.shared.take(key: warmKey(systemPrompt: systemPrompt), label: warmLabel, owner: warmOwner) {
             let message = PromptBuilder.userMessage(for: request)
             let timeout = self.timeout
             let raw = try await withTaskCancellationHandler {

@@ -55,7 +55,7 @@ final class ControlServer {
             }
             Self.log.notice("command-line control: listening")
         } catch {
-            Self.log.error("command-line control could not start: \(String(describing: error), privacy: .public)")
+            Self.log.error("command-line control could not start: \(LogText.code(error), privacy: .public)")
         }
     }
 

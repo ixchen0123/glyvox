@@ -325,7 +325,7 @@ public actor EngineFactory {
             await self.markUsed(engine.id)
             let finished = ProcessInfo.processInfo.systemUptime
             result.latencyMs = Int((finished - started) * 1000)
-            Self.log.notice("engine=\(engine.id, privacy: .public) totalMs=\(result.latencyMs) preparationMs=\(Int((prepared - started) * 1000)) decodeMs=\(Int((finished - prepared) * 1000)) audioSeconds=\(Double(samples.count) / 16_000)")
+            Self.log.notice("engine=\(LogText.engine(engine.id), privacy: .public) totalMs=\(result.latencyMs) preparationMs=\(Int((prepared - started) * 1000)) decodeMs=\(Int((finished - prepared) * 1000)) audioSeconds=\(Double(samples.count) / 16_000)")
             return result
         }
     }

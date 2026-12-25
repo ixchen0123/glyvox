@@ -206,7 +206,7 @@ final class AppContainer {
             history = try HistoryStore(directory: dir)
         } catch {
             history = nil
-            Self.log.error("history unavailable: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("history unavailable: \(LogText.code(error), privacy: .public)")
         }
 
         #if DEBUG
@@ -425,7 +425,7 @@ final class AppContainer {
         let log = Self.log
         typedCharactersTask = Task.detached(priority: .utility) {
             do { try await history.countTypedCharacters() } catch is CancellationError {} catch {
-                log.error("dictations not counted: \(error.localizedDescription, privacy: .public)")
+                log.error("dictations not counted: \(LogText.code(error), privacy: .public)")
             }
         }
     }
@@ -709,7 +709,7 @@ final class AppContainer {
               missingSetupStep == .permissions else { return false }
         if settings.onboarding.isComplete { return true }
         do { return try history?.hasDeliveredDictation() ?? false } catch {
-            Self.log.error("launch: cannot read earlier dictations: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("launch: cannot read earlier dictations: \(LogText.code(error), privacy: .public)")
             return false
         }
     }

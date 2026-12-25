@@ -706,7 +706,7 @@ extension DictationPipeline {
         captureLatency = latency
         if let ms = latency.pressToCaptureMs { noteCaptureMetric(ms: ms, microphone: settings.microphone) }
         let engine = latency.engineID ?? "unknown"
-        Self.log.notice("recording timing pressToCaptureMs=\(latency.pressToCaptureMs ?? -1) asrEngine=\(engine, privacy: .public)")
+        Self.log.notice("recording timing pressToCaptureMs=\(latency.pressToCaptureMs ?? -1) asrEngine=\(LogText.engine(engine), privacy: .public)")
     }
 
     /// The session's press-to-capture duration, once its first buffer arrived.

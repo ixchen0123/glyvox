@@ -642,7 +642,7 @@ public final class TranscriptionQueue {
     }
     private func persist() {
         do { try save() } catch {
-            Self.log.error("queue save failed: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("queue save failed: \(LogText.code(error), privacy: .public)")
             issue = FailureText.sentences(String(localized: "The list of queued files could not be saved. Keep Glyvox open until they finish.", bundle: .module), FailureText.reason(error))
         }
     }
