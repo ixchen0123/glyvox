@@ -52,11 +52,13 @@ final class TranscribeModelsTests: XCTestCase {
     func testTheSpeakerDownloadCanBeCancelledAndTriedAgain() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Glyvox-Speakers-\(UUID())")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        // Without a History, Transcribe says so and `issue` is never nil.
+        let history = try HistoryStore(directory: folder)
+        addTeardownBlock { try? history.close(); try? FileManager.default.removeItem(at: folder) }
         let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
         let download = Download()
         let controller = TranscribeController(
-            history: nil, factory: EngineFactory(status: EngineStatus()), directory: folder, speech: ASRConfig(), defaults: defaults,
+            history: history, factory: EngineFactory(status: EngineStatus()), directory: folder, speech: ASRConfig(), defaults: defaults,
             requestMicrophone: { false }, activity: LiveActivityController(system: FixtureActivities()),
             speakerModel: .init(isInstalled: { download.isInstalled }, download: { try await download.run($0) }))
         XCTAssertFalse(controller.speakerModelInstalled)
