@@ -8,6 +8,8 @@ import GlyvoxCore
 @MainActor
 struct DeletionProgress {
     private(set) var removed: [JSONValue] = []
+    /// Named with `--audio-only`, but without a recording.
+    private var withoutAudio: [String] = []
     private let context: ControlContext
     /// The options to repeat the command with. Never `--yes`: what is left is asked about again.
     private let options: String
@@ -18,6 +20,7 @@ struct DeletionProgress {
     }
 
     mutating func add(_ item: JSONValue) { removed.append(item) }
+    mutating func hasNoAudio(_ id: String) { withoutAudio.append(id) }
 
     /// Deletes one item. `remaining` starts with its own ID. `partly` adds what of it was
     /// already gone when it failed.
@@ -52,7 +55,13 @@ struct DeletionProgress {
 
     func finish() -> ControlResult {
         if !context.isDryRun, !removed.isEmpty { announce() }
-        return ControlResult(["removed": .array(removed)])
+        var data: [String: JSONValue] = ["removed": .array(removed)]
+        if !withoutAudio.isEmpty {
+            let notice = "No recording to delete for: \(withoutAudio.joined(separator: ", "))."
+            context.notice(notice)
+            data["notice"] = .string(notice)
+        }
+        return ControlResult(data)
     }
 
     /// Every name that fits nothing, at once.

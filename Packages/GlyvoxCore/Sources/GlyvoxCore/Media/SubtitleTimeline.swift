@@ -42,32 +42,45 @@ struct SubtitleTimeline {
         settleSilentCharacters()
     }
 
-    /// Times for edited or converted text: what is unchanged at both ends keeps its
-    /// times and the rest takes the replaced text's time in proportion.
+    /// Times for edited or converted text: what is unchanged keeps its times, and each replaced
+    /// part takes the time of what it replaced in proportion.
     func mapped(to text: [Character]) -> SubtitleTimeline {
         guard text != characters, !characters.isEmpty, !text.isEmpty else { return self }
-        var result = self
-        result.characters = text
-        // Script conversion replaces characters one for one.
-        if text.count == characters.count { return result }
         var new = SubtitleText.characterWeights(text)
         if !new.contains(where: { $0 > 0 }) { new = new.map { _ in 1 } }
-        var prefix = 0, suffix = 0
-        let shortest = min(text.count, characters.count)
-        while prefix < shortest, text[prefix] == characters[prefix] { prefix += 1 }
-        while suffix < shortest - prefix, text[text.count - 1 - suffix] == characters[characters.count - 1 - suffix] { suffix += 1 }
-        // Inserted words need time from the text around them.
-        func room() -> Double { weights[prefix..<(characters.count - suffix)].reduce(0, +) }
-        func need() -> Double { new[prefix..<(text.count - suffix)].reduce(0, +) }
-        while prefix > 0 || suffix > 0, room() <= 0 || room() < need() / 2 {
-            prefix = max(0, prefix - 1); suffix = max(0, suffix - 1)
+        func room(_ change: Change) -> Double { weights[change.old].reduce(0, +) }
+        func need(_ change: Change) -> Double { new[change.new].reduce(0, +) }
+        var changes = Self.changes(from: characters, to: text)
+        for index in changes.indices {
+            let first = index > 0 ? changes[index - 1].old.upperBound : 0
+            let last = index + 1 < changes.count ? changes[index + 1].old.lowerBound : characters.count
+            // Inserted words need time from the text around them.
+            while changes[index].old.lowerBound > first || changes[index].old.upperBound < last,
+                  room(changes[index]) <= 0 || room(changes[index]) < need(changes[index]) / 2 {
+                changes[index].widen(within: first..<last)
+            }
         }
-        let old = prefix..<(characters.count - suffix)
-        let available = room(), wanted = need()
+        if changes.contains(where: { room($0) <= 0 }) { changes = [Change(old: characters.indices, new: text.indices)] }
+
+        var result = self
+        result.characters = text
+        // From the end, so that the earlier places stay where they are.
+        for change in changes.reversed() {
+            let times = times(of: change, weights: new)
+            result.starts.replaceSubrange(change.old, with: times.starts)
+            result.ends.replaceSubrange(change.old, with: times.ends)
+            result.weights.replaceSubrange(change.old, with: new[change.new])
+        }
+        if !changes.isEmpty { result.settleSilentCharacters() }
+        return result
+    }
+
+    private func times(of change: Change, weights new: [Double]) -> (starts: [Double], ends: [Double]) {
+        let available = weights[change.old].reduce(0, +), wanted = new[change.new].reduce(0, +)
         func time(_ share: Double, opening: Bool) -> Double {
             let target = share * available
-            var passed = 0.0, time = opening ? starts[old.lowerBound] : ends[old.lowerBound]
-            for index in old where weights[index] > 0 {
+            var passed = 0.0, time = opening ? starts[change.old.lowerBound] : ends[change.old.lowerBound]
+            for index in change.old where weights[index] > 0 {
                 let inside = opening ? target < passed + weights[index] - 1e-9 : target <= passed + weights[index] + 1e-9
                 time = inside ? starts[index] + (ends[index] - starts[index]) * max(0, target - passed) / weights[index] : ends[index]
                 if inside { break }
@@ -75,16 +88,75 @@ struct SubtitleTimeline {
             }
             return time
         }
-        var middleStarts: [Double] = [], middleEnds: [Double] = [], position = 0.0
-        for index in prefix..<(text.count - suffix) {
-            middleStarts.append(time(wanted > 0 ? position / wanted : 0, opening: true))
+        var result: (starts: [Double], ends: [Double]) = ([], []), position = 0.0
+        for index in change.new {
+            result.starts.append(time(wanted > 0 ? position / wanted : 0, opening: true))
             position += new[index]
-            middleEnds.append(time(wanted > 0 ? position / wanted : 1, opening: false))
+            result.ends.append(time(wanted > 0 ? position / wanted : 1, opening: false))
         }
-        result.starts.replaceSubrange(old, with: middleStarts)
-        result.ends.replaceSubrange(old, with: middleEnds)
-        result.weights.replaceSubrange(old, with: new[prefix..<(text.count - suffix)])
-        result.settleSilentCharacters()
+        return result
+    }
+
+    /// A part of the text that was replaced by one of another length.
+    private struct Change {
+        var old: Range<Int>, new: Range<Int>
+
+        /// One more unchanged character on each side that has one.
+        mutating func widen(within limits: Range<Int>) {
+            let before = old.lowerBound > limits.lowerBound ? 1 : 0, after = old.upperBound < limits.upperBound ? 1 : 0
+            old = old.lowerBound - before..<old.upperBound + after
+            new = new.lowerBound - before..<new.upperBound + after
+        }
+    }
+
+    /// About ten Latin or four wide characters. Shorter pieces also turn up in unrelated text.
+    private static let unchangedWidth = 10.0
+
+    /// What changed, in order. Vocabulary can replace several names in one turn, and the words
+    /// between them keep their times (AD-394). Parts of equal length, such as another Chinese
+    /// script, are left out: their characters stand for each other one by one.
+    private static func changes(from old: [Character], to new: [Character]) -> [Change] {
+        var numbers: [Character: Int] = [:]
+        func numbered(_ text: [Character]) -> [Int] {
+            let folded = Array(ChineseScriptConverter.convert(String(text), to: .simplified))
+            return (folded.count == text.count ? folded : text).map { character in
+                if let number = numbers[character] { return number }
+                numbers[character] = numbers.count
+                return numbers.count - 1
+            }
+        }
+        let from = numbered(old), to = numbered(new), widths = new.map(SubtitleText.width)
+        var result: [Change] = []
+        func compare(_ old: Range<Int>, _ new: Range<Int>) {
+            var (old, new) = (old, new)
+            while let first = old.first, let other = new.first, from[first] == to[other] { old.removeFirst(); new.removeFirst() }
+            while let last = old.last, let other = new.last, from[last] == to[other] { old.removeLast(); new.removeLast() }
+            if let same = longestRun(old, new) {
+                compare(old.lowerBound..<same.old.lowerBound, new.lowerBound..<same.new.lowerBound)
+                compare(same.old.upperBound..<old.upperBound, same.new.upperBound..<new.upperBound)
+            } else if old.count != new.count {
+                result.append(Change(old: old, new: new))
+            }
+        }
+        func longestRun(_ old: Range<Int>, _ new: Range<Int>) -> Change? {
+            guard !old.isEmpty, !new.isEmpty else { return nil }
+            var best: Change?, width = unchangedWidth
+            var lengths = [Int](repeating: 0, count: new.count + 1), sums = [Double](repeating: 0, count: new.count + 1)
+            for index in old {
+                for column in stride(from: new.count, to: 0, by: -1) {
+                    let place = new.lowerBound + column - 1
+                    guard from[index] == to[place] else { lengths[column] = 0; sums[column] = 0; continue }
+                    lengths[column] = lengths[column - 1] + 1
+                    sums[column] = sums[column - 1] + widths[place]
+                    if sums[column] > width || best == nil && sums[column] == width {
+                        width = sums[column]
+                        best = Change(old: index - lengths[column] + 1..<index + 1, new: place - lengths[column] + 1..<place + 1)
+                    }
+                }
+            }
+            return best
+        }
+        compare(old.indices, new.indices)
         return result
     }
 

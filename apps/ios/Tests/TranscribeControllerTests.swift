@@ -526,6 +526,23 @@ final class TranscribeControllerTests: XCTestCase {
         XCTAssertEqual(offered, ["soniox:stt-async-v6", "soniox:stt-async-v5"])
     }
 
+    /// AD-394: every transcript here is timed, so none of them used Vocabulary.
+    func testTranscriptsUseVocabulary() async throws {
+        let folder = try folder(), history = try HistoryStore(directory: folder)
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        let controller = TranscribeController(
+            history: history, factory: EngineFactory(status: EngineStatus()), directory: folder, speech: ASRConfig(),
+            dictionary: { [DictionaryEntry(term: "Glyvox", aliases: ["glide vox"])] }, defaults: defaults,
+            recorder: Recorder(), requestMicrophone: { false })
+        let runner = try XCTUnwrap(controller.runner)
+        runner.cloudTranscriber = { _, _, _ in [.init(start: 0, end: 1, text: "Open glide vox")] }
+        let asset = try history.saveRecording(samples: [Float](repeating: 0.1, count: 16_000), source: .meeting)
+        runner.transcribeRecording(asset, configuration: MediaConfiguration(engine: .soniox, identifySpeakers: false))
+        await runner.finished()
+        XCTAssertEqual(runner.document?.text, "Open Glyvox", runner.issue ?? "")
+        XCTAssertEqual(runner.document?.originalText, "Open glide vox")
+    }
+
     func testAnImportThatFailsSaysTheOriginalIsUnchanged() async throws {
         let folder = try folder(), launch = try Launch(folder)
         launch.controller.importFile(folder.appendingPathComponent("gone.m4a"))

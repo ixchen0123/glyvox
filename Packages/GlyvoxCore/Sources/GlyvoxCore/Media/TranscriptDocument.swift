@@ -163,19 +163,29 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
         let taken = Set(speakerNames.filter { $0.key != id }.compactMap { SpeakerNameLibrary.rememberableName($0.value) }.map(SpeakerNameLibrary.key))
         return recent.filter { !taken.contains(SpeakerNameLibrary.key($0)) }
     }
-    /// Groups the words again and writes each turn in the Chinese script this
-    /// transcription captured. A whole turn is converted at once, as its edited
-    /// text; words, times and the original text stay as recognized.
     public mutating func rebuildTurns() {
+        var none = TranscriptVocabulary()
+        rebuildTurns(vocabulary: &none)
+    }
+    /// Groups the words again, writes each turn in the Chinese script this transcription
+    /// captured, then applies Vocabulary, as dictation does. A whole turn changes at once, as its
+    /// edited text; words, times and the original text stay as recognized. This replaces every
+    /// edited text, so only a running transcription calls it, before anybody can edit.
+    mutating func rebuildTurns(vocabulary: inout TranscriptVocabulary) {
         turns = TranscriptTurn.group(words, gaps: gaps ?? [])
-        guard configuration.chineseScript != nil else { return }
+        let script = turnScript
+        for index in turns.indices {
+            let original = turns[index].originalText
+            let text = vocabulary.apply(to: script.map { ChineseScriptConverter.convert(original, to: $0) } ?? original)
+            if text != original { turns[index].editedText = text }
+        }
+    }
+    /// Nil leaves the turns in the script they were recognized in.
+    private var turnScript: ChineseScript? {
+        guard configuration.chineseScript != nil else { return nil }
         let speech = configuration.asr
         let script = speech.effectiveChineseScript
-        guard script != .auto, !(speech.detectsLanguage && isMostlyJapanese) else { return }
-        for index in turns.indices {
-            let text = ChineseScriptConverter.convert(turns[index].originalText, to: script)
-            if text != turns[index].originalText { turns[index].editedText = text }
-        }
+        return script == .auto || speech.detectsLanguage && isMostlyJapanese ? nil : script
     }
     /// A short reply can be all kanji, which no longer tells Japanese from Chinese.
     /// When the language was detected, the rest of the recording decides.

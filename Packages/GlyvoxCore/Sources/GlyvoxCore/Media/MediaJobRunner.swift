@@ -66,6 +66,10 @@ public final class MediaJobRunner {
     @ObservationIgnored private let refinerProvider: RefinerProvider?
     /// The script for a new timed transcription whose configuration names none.
     @ObservationIgnored private let chineseScript: @MainActor () -> ChineseScript?
+    /// Vocabulary for timed transcriptions, read when one starts or resumes. It is not saved with
+    /// them, and a finished transcript never changes with it (AD-394).
+    @ObservationIgnored private let dictionary: @MainActor () -> [DictionaryEntry]
+    @ObservationIgnored private var vocabulary = TranscriptVocabulary()
     @ObservationIgnored private let now: @Sendable () -> Double
     @ObservationIgnored private var pace = TranscriptionPace()
     /// Decoder reports arrive on their own task; one from an earlier run is ignored.
@@ -75,8 +79,10 @@ public final class MediaJobRunner {
                 windowDecoder: WindowDecoder? = nil, speakerDecoder: SpeakerDecoder? = nil,
                 remoteCleanup: RemoteCleanup? = nil, refinerProvider: RefinerProvider? = nil,
                 windowTimeout: TimeInterval = 180, chineseScript: @escaping @MainActor () -> ChineseScript? = { nil },
+                dictionary: @escaping @MainActor () -> [DictionaryEntry] = { [] },
                 now: @escaping @Sendable () -> Double = { ProcessInfo.processInfo.systemUptime }) {
         self.chineseScript = chineseScript
+        self.dictionary = dictionary
         self.now = now
         self.refinerProvider = refinerProvider
         self.windowTimeout = windowTimeout
@@ -386,6 +392,9 @@ public final class MediaJobRunner {
             return
         }
         try initial.configuration.validate()
+        // The whole transcript uses one vocabulary, also what was decoded before a pause.
+        vocabulary = TranscriptVocabulary(dictionary())
+        defer { vocabulary = TranscriptVocabulary() }
         let segmentTiming = initial.configuration.usesSegmentTiming
         let speechOnly = segmentTiming && initial.configuration.identifySpeakers
         var speechTurns: [MediaSegmentPlan.Segment] = []
@@ -424,7 +433,7 @@ public final class MediaJobRunner {
                 try Task.checkCancellation()
                 // One save, and nothing that follows it can fail the transcript (AD-353).
                 try await persist {
-                    $0.words = words; $0.completedSeconds = asset.duration; $0.transcriptionComplete = true; $0.rebuildTurns()
+                    $0.words = words; $0.completedSeconds = asset.duration; $0.transcriptionComplete = true; $0.rebuildTurns(vocabulary: &vocabulary)
                     $0.stage = .completed
                 }
                 await releaseRemote(documentID: initial.id)
@@ -470,7 +479,7 @@ public final class MediaJobRunner {
                             if text.gaps.isEmpty, let first = text.words.first { revised[index].text = first.text }
                         }
                         try Task.checkCancellation()
-                        try await persist { $0.words = TranscriptJoin.separated(revised); $0.rebuildTurns() }
+                        try await persist { $0.words = TranscriptJoin.separated(revised); $0.rebuildTurns(vocabulary: &vocabulary) }
                     }
                     if let segment {
                         let overlapping = segment.overlaps(in: frame..<frame + chunk.count)
@@ -488,12 +497,12 @@ public final class MediaJobRunner {
                         $0.words = TranscriptJoin.separated($0.words + words, from: $0.words.count)
                         $0.addGaps(window.gaps)
                         $0.completedSeconds = Double(frame + chunk.count) / 16_000
-                        $0.rebuildTurns()
+                        $0.rebuildTurns(vocabulary: &vocabulary)
                     }
                     advance(to: document?.completedSeconds ?? 0, of: asset.duration, at: now())
                 }
                 try await refuseOnlyGaps()
-                try await persist { $0.transcriptionComplete = true; $0.rebuildTurns() }
+                try await persist { $0.transcriptionComplete = true; $0.rebuildTurns(vocabulary: &vocabulary) }
             }
         }
         if !segmentTiming && !reusable && initial.configuration.identifySpeakers && initial.configuration.engine == .local {
@@ -502,7 +511,7 @@ public final class MediaJobRunner {
                 $0.speakerIntervals = speakers
                 $0.words = SpeakerReconciliation.align($0.words, speakers: speakers)
                 $0.diarizationComplete = true
-                $0.rebuildTurns()
+                $0.rebuildTurns(vocabulary: &vocabulary)
             }
         }
         try await persist { $0.stage = .completed }

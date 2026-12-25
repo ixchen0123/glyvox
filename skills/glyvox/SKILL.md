@@ -111,7 +111,8 @@ then run the rest.
 
 2. **Add names and terms** the speech model would miss, when you know them:
    `glyvox dictionary add "Kestrel" --misheard "kestral,castrol"`. The dictionary
-   applies to the whole app.
+   applies to the whole app, also to subtitles and transcripts with times. Add names
+   before you transcribe: finished transcripts do not change.
 
 3. **Choose the language.** Glyvox uses the app's speech language
    (`glyvox settings get speech.language`) unless you say otherwise. When the
