@@ -499,6 +499,7 @@ final class TranscribeLaunch {
             now: { clock.date }, sleep: { try await clock.sleep(Double($0.components.seconds)) })
         meeting = MeetingController(directory: directory, history: history, workspace: workspace,
             canStart: { !pipeline.isBusy && !pipeline.isSavingHistory && !pipeline.isFinishingDelivery })
+        meeting.readCallApps = { [] }
         meeting.onBusyChanged = { pipeline.isCapturingMeeting = $0 }
         media.onBusyChanged = { pipeline.isProcessingMedia = $0 }
         meeting.onUnexpectedStop = { [weak self] in self?.told.append($0) }

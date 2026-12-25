@@ -9938,6 +9938,34 @@
         }
       }
     },
+    "No call audio was received, so the other person may be missing from this recording." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se recibió audio de la llamada, así que es posible que falte la otra persona en esta grabación."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通話の音声を受信しませんでした。この録音には相手の声が入っていない可能性があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未收到通话的声音，这份录音可能没有对方说的话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未收到通話的聲音，這份錄音可能沒有對方說的話。"
+          }
+        }
+      }
+    },
     "No comparable file-transcription latency is published. Upload and network time affect your wait." : {
       "localizations" : {
         "es" : {

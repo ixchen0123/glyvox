@@ -137,12 +137,18 @@ enum RecordingHandlers {
         var app: MeetingAudioSource?
         if let query = context.arguments.string("app") { app = try await source(query, meeting) }
         let microphone = container.settings.microphone
-        meeting.start(applicationID: app?.id, microphoneID: microphone.uid, microphone: usesMicrophone,
+        meeting.start(applicationID: app?.id, bundleID: app?.bundleID, microphoneID: microphone.uid, microphone: usesMicrophone,
                       microphoneChannel: microphone.channelIndex ?? 0, sourceName: app?.name ?? String(localized: "All Apps"),
                       title: context.arguments.string("title") ?? "")
         container.navigation.page = .meetings
         do { try await meeting.started() } catch { throw TranscriptionHandlers.failure(error) }
-        return ControlResult(["state": .string(state(of: meeting)), "startedAt": .date(meeting.startedAt)])
+        var data: [String: JSONValue] = ["state": .string(state(of: meeting)), "startedAt": .date(meeting.startedAt)]
+        if meeting.mayMissCaller {
+            let notice = CallRecordingNotice.command()
+            context.notice(notice)
+            data["notice"] = .string(notice)
+        }
+        return ControlResult(data)
     }
 
     private static func stopRecording(_ context: ControlContext) async throws -> ControlResult {

@@ -173,10 +173,11 @@ final class IndicatorPanelController {
     }
 
     /// A message from work outside dictation, such as a recording in Transcribe that
-    /// ended by itself (AD-295). Looks and leaves like a dictation's notice, spoken once.
-    func present(_ message: String) {
+    /// ended by itself (AD-295). Looks and leaves like a dictation's notice, spoken once
+    /// unless a microphone is recording and would hear it.
+    func present(_ message: String, isSpoken: Bool = true) {
         showMessage(.notice(message))
-        announce(message, panel)
+        if isSpoken { announce(message, panel) }
     }
 
     private func showMessage(_ state: PipelineState) {

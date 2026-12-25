@@ -300,6 +300,8 @@ enum DebugRender {
             container.settings.livePreviewEnabled = true
             container.settings.livePreviewSource = source
         }
+        // AD-379: `meeting-setup` and `meeting-recording` as if FaceTime were open.
+        if env["GLYVOX_RENDER_CALL_APP"] == "1" { container.meeting?.readCallApps = { ["com.apple.FaceTime"] } }
         if pageName == "meeting-recording" {
             // AD-084: `text` or `issue` adds the display-only live transcript row.
             let chinese = SystemLanguages.preferred.first?.hasPrefix("zh") == true

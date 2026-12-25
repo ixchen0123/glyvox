@@ -94,6 +94,53 @@ final class MeetingCaptureTests: XCTestCase {
         }
     }
 
+    /// AD-379: what FaceTime and Phone did not deliver is the other person. Any sample that is not zero is audio.
+    func testSilentCallAppSaysThatTheOtherPersonMayBeMissing() throws {
+        let silence = [Float](repeating: 0, count: 32_000), speech = [Float](repeating: 0.2, count: 32_000)
+        var faint = silence; faint[31_999] = 2 / 32_767
+        func issue(app: [Float]?, microphone: [Float]?, isCallApp: Bool = true, finishes: Bool = true) throws -> String? {
+            let root = try directory(); let history = try HistoryStore(directory: root)
+            let writer = try MeetingAudioWriter(directory: root, microphone: microphone != nil)
+            try writer.noteChosenApplication(isCallApp: isCallApp)
+            if let app { try writer.append(app, track: .system, at: 0) }
+            if let microphone { try writer.append(microphone, track: .microphone, at: 0) }
+            if finishes { _ = try writer.finish() }
+            let draft = try XCTUnwrap(MeetingAudioStore.drafts(in: root).first)
+            return try MeetingAudioStore.recover(draft, directory: root, history: history, interrupted: !finishes).captureIssue
+        }
+        let missing = "No call audio was received, so the other person may be missing from this recording."
+        XCTAssertEqual(try issue(app: silence, microphone: speech), missing)
+        XCTAssertEqual(try issue(app: nil, microphone: speech), missing, "The writer's own note is replaced")
+        XCTAssertEqual(try issue(app: silence, microphone: nil), missing)
+        let recovered = try XCTUnwrap(issue(app: silence, microphone: speech, finishes: false))
+        XCTAssertTrue(recovered.contains(missing), "A recovered recording keeps what was chosen")
+        XCTAssertNil(try issue(app: faint, microphone: speech))
+        XCTAssertEqual(try issue(app: silence, microphone: silence), "No app or microphone audio was received.")
+        XCTAssertEqual(try issue(app: silence, microphone: speech, isCallApp: false), "No app audio was received.")
+    }
+
+    /// A draft from before AD-379 has no word about call apps and is still recovered.
+    func testDraftWithoutTheCallAppFieldIsRecovered() throws {
+        let root = try directory(); let history = try HistoryStore(directory: root)
+        let writer = try MeetingAudioWriter(directory: root, microphone: true)
+        try writer.noteChosenApplication()
+        try writer.append([Float](repeating: 0, count: 16_000), track: .system, at: 0)
+        try writer.append([Float](repeating: 0.2, count: 16_000), track: .microphone, at: 0)
+        _ = try writer.finish()
+        let session = root.appendingPathComponent("MeetingStaging/\(writer.id)/session.json")
+        XCTAssertFalse(try String(contentsOf: session, encoding: .utf8).contains("choseCallApp"))
+        let draft = try XCTUnwrap(MeetingAudioStore.drafts(in: root).first)
+        XCTAssertNil(draft.choseCallApp)
+        XCTAssertEqual(try MeetingAudioStore.recover(draft, directory: root, history: history, interrupted: false).captureIssue, "No app audio was received.")
+    }
+
+    func testCallAppsAreKnownByIdentifier() {
+        XCTAssertTrue(CallApp.matches("com.apple.FaceTime"))
+        XCTAssertTrue(CallApp.matches("com.apple.mobilephone"))
+        XCTAssertFalse(CallApp.matches("us.zoom.xos"))
+        XCTAssertFalse(CallApp.matches(nil))
+    }
+
     /// AD-300: a stream of nothing but zeros is said in the recording's details, like one that never arrived.
     /// AD-308: the same holds for the microphone, and one sentence covers both.
     func testAudioThatIsOnlyZerosIsNoted() throws {
