@@ -3,6 +3,41 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-38-11": {
+    title: "较长的转录和摘要会接着处理，不再从头开始",
+    changes: [
+      {
+        title: "较长的转录和摘要会接着处理，不再从头开始",
+        description:
+          "以前“仅文字”的转录文本在润色途中暂停或退出 App，继续时会重新转录那一段录音。现在 Glyvox 会先保留识别出的文字，只接着润色。较长的摘要失败或取消后，再试一次只会补上缺少的部分；退出 Glyvox 后则需要重新开始。Soniox 无法处理录音时，点按“继续”也会重新尝试，不再每次都显示同一个错误。",
+      },
+      {
+        title: "转录时，Mac 会保持唤醒",
+        description:
+          "Glyvox 转录文件或生成摘要时，Mac 不会再因闲置而睡眠，使用电池时也一样。屏幕仍会关闭，合上笔记本电脑也仍会睡眠。唤醒后，在这台 Mac 上进行的语音识别会继续；由在线服务处理的任务仍可能中断。",
+      },
+      {
+        title: "云端转录长录音时，有更多时间完成",
+        description:
+          "云端语音服务处理长录音时，现在有更多时间完成，网络较慢时不容易过早中断。如果服务收到整段录音后太久没有完成，提示会说明提供商可能已经计费。实时文字结束时，Glyvox 也会明确告知 AssemblyAI。",
+      },
+      {
+        title: "不再一直等待 Apple Speech",
+        description:
+          "以前 Apple Speech没有响应时，听写或转录可能会一直停在那里。现在 Glyvox 等待一段时间后就会停止，并保留录音，让你再试一次。",
+      },
+      {
+        title: "无法继续的任务，菜单会显示“取消”",
+        description:
+          "生成摘要或导入文件时，菜单栏以前显示“暂停”，但这两种任务都无法继续。现在会显示“取消摘要”或“取消导入”。",
+      },
+      {
+        title: "glyvox 命令可以存储到 U 盘",
+        description:
+          "以前这个命令无法把新文件存储到 FAT 或 exFAT 格式的 U 盘和存储卡，现在可以了。结果无法存储时，也会说明是磁盘已满、只读、已断开连接，还是没有权限。",
+      },
+    ],
+  },
   "0-38-10": {
     title: "较长的转录文本也能生成摘要，音频文件不完整时会告诉你",
     changes: [

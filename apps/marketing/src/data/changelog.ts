@@ -47,6 +47,55 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-38-11",
+    version: "0.38.11",
+    date: "2026-12-26",
+    title: "Long transcriptions and summaries pick up where they stopped",
+    changes: [
+      {
+        title:
+          "Long transcriptions and summaries continue instead of starting over",
+        description:
+          "If you paused or quit while a Text only transcript was being refined, that part of the recording was transcribed again. Glyvox now keeps its words and only finishes the refinement. When a long summary fails or you cancel it, trying again writes only the missing parts, until you quit Glyvox. And when Soniox could not process a recording, Resume tries again instead of showing the same error every time.",
+        kind: "fixed",
+      },
+      {
+        title: "Your Mac stays awake while Glyvox transcribes",
+        description:
+          "Your Mac no longer goes to sleep from inactivity while Glyvox transcribes a file or writes a summary, on battery too. The display can still turn off, and closing the lid still puts the Mac to sleep. Speech recognition on your Mac then goes on when it wakes; work done by an online service can still be interrupted.",
+        kind: "improved",
+      },
+      {
+        title: "More time for long recordings in the cloud",
+        description:
+          "Cloud speech services now get more time for a long recording, so a slow connection is less likely to end it early. When a service takes too long after it received everything, the message says that it may already have charged for the recording. Glyvox also tells AssemblyAI explicitly when live text has ended.",
+        kind: "fixed",
+      },
+      {
+        title: "Glyvox no longer waits forever for Apple Speech",
+        description:
+          "If Apple Speech stopped responding, a dictation or transcription could hang. Glyvox now stops waiting after a while and keeps your recording, so you can try again.",
+        kind: "fixed",
+      },
+      {
+        title: "The menu says Cancel when there is nothing to resume",
+        description:
+          "For a summary or an import, the menu bar offered Pause, although neither can be resumed. It now says Cancel Summary or Cancel Import.",
+        kind: "fixed",
+      },
+      {
+        title: "The glyvox command saves to USB drives",
+        description:
+          "The command could not save new files to a drive or memory card formatted as FAT or exFAT. Now it can. When a result can’t be saved, it says whether the disk is full, read-only or disconnected, or permission is missing.",
+        kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-38-10",
     version: "0.38.10",
     date: "2026-12-25",

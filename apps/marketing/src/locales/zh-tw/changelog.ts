@@ -5,6 +5,41 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-38-11": {
+    title: "較長的轉錄和摘要會接著做，不再從頭開始",
+    changes: [
+      {
+        title: "較長的轉錄和摘要會接著做，不再從頭開始",
+        description:
+          "以前「只轉文字」的逐字稿在潤稿途中暫停或結束 App，繼續時會重新轉錄那一段錄音。現在 Glyvox 會先保留辨識好的文字，只接著潤稿。較長的摘要失敗或取消後，再試一次只會補上缺少的部分；結束 Glyvox 後則要重新開始。Soniox 無法處理錄音時，按「繼續」也會重新嘗試，不再每次都顯示同一個錯誤。",
+      },
+      {
+        title: "轉錄時，Mac 會保持喚醒",
+        description:
+          "Glyvox 轉錄檔案或製作摘要時，Mac 不會再因閒置而睡眠，用電池時也一樣。螢幕仍會關閉，闔上筆電也仍會睡眠。醒來後，在這台 Mac 上進行的語音辨識會接著做；由線上服務處理的工作仍可能中斷。",
+      },
+      {
+        title: "雲端轉錄長錄音時，有更多時間完成",
+        description:
+          "雲端語音服務處理長錄音時，現在有更多時間完成，網路較慢時比較不會太早中斷。如果服務收到整段錄音後太久沒有完成，訊息會說明供應商可能已經計費。即時文字結束時，Glyvox 也會明確告訴 AssemblyAI。",
+      },
+      {
+        title: "不再一直等待 Apple Speech",
+        description:
+          "以前 Apple Speech沒有回應時，聽寫或轉錄可能會一直停在那裡。現在 Glyvox 等一段時間後就會停止，並保留錄音，讓你再試一次。",
+      },
+      {
+        title: "無法繼續的工作，選單會顯示「取消」",
+        description:
+          "製作摘要或匯入檔案時，選單列以前顯示「暫停」，但這兩種工作都無法繼續。現在會顯示「取消摘要」或「取消匯入」。",
+      },
+      {
+        title: "glyvox 指令可以存到隨身碟",
+        description:
+          "以前這個指令無法把新檔案存到 FAT 或 exFAT 格式的隨身碟和記憶卡，現在可以了。結果無法儲存時，也會說明是磁碟已滿、唯讀、已中斷連接，還是沒有權限。",
+      },
+    ],
+  },
   "0-38-10": {
     title: "較長的逐字稿也能製作摘要，音檔不完整時會告訴你",
     changes: [

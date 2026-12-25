@@ -3,6 +3,43 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-38-11": {
+    title:
+      "Las transcripciones y los resúmenes largos continúan donde se quedaron",
+    changes: [
+      {
+        title:
+          "Las transcripciones y los resúmenes largos ya no empiezan desde cero",
+        description:
+          "Si pausabas o cerrabas Glyvox mientras se refinaba una transcripción de Solo texto, esa parte de la grabación se transcribía otra vez. Ahora Glyvox conserva las palabras y solo termina el refinado. Si un resumen largo falla o lo cancelas, al intentarlo de nuevo solo se escriben las partes que faltan, hasta que cierres Glyvox. Y si Soniox no pudo procesar una grabación, Reanudar lo intenta de nuevo en lugar de mostrar siempre el mismo error.",
+      },
+      {
+        title: "Tu Mac no entra en reposo mientras Glyvox transcribe",
+        description:
+          "Tu Mac ya no entra en reposo por inactividad mientras Glyvox transcribe un archivo o prepara un resumen, tampoco con batería. La pantalla puede apagarse, y al cerrar la tapa el Mac sigue entrando en reposo. En ese caso, el reconocimiento de voz que se hace en tu Mac continúa al reactivarlo; el trabajo de un servicio en línea aún puede interrumpirse.",
+      },
+      {
+        title: "Más tiempo para las grabaciones largas en la nube",
+        description:
+          "Los servicios de voz en la nube tienen ahora más tiempo para una grabación larga, así que es menos probable que una conexión lenta la interrumpa. Si un servicio tarda demasiado después de recibirlo todo, el mensaje avisa de que puede que ya haya cobrado la grabación. Glyvox también avisa de forma explícita a AssemblyAI cuando termina el texto en directo.",
+      },
+      {
+        title: "Glyvox ya no espera sin fin a Apple Speech",
+        description:
+          "Si Apple Speech dejaba de responder, un dictado o una transcripción podía quedarse bloqueado. Ahora Glyvox deja de esperar al cabo de un tiempo y conserva la grabación para que puedas intentarlo de nuevo.",
+      },
+      {
+        title: "El menú dice Cancelar cuando no hay nada que reanudar",
+        description:
+          "Durante un resumen o una importación, la barra de menús ofrecía Pausar, aunque ninguno de los dos se puede reanudar. Ahora dice Cancelar resumen o Cancelar importación.",
+      },
+      {
+        title: "El comando glyvox guarda en memorias USB",
+        description:
+          "El comando no podía guardar archivos nuevos en unidades o tarjetas de memoria con formato FAT o exFAT. Ahora sí puede. Cuando no se puede guardar un resultado, indica si el disco está lleno, es de solo lectura o se ha desconectado, o si falta un permiso.",
+      },
+    ],
+  },
   "0-38-10": {
     title:
       "Resúmenes de transcripciones más largas y avisos de audio incompleto",
