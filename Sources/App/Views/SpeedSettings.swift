@@ -245,7 +245,7 @@ struct ProfileOutputSettings: View {
                 RowDivider()
                 SettingRow(title: "Send automatically",
                            detail: deliversToCursor
-                            ? String(localized: "For AI chats and agents: presses Return when nothing needs a look. Never in browsers, email or chat apps.")
+                            ? String(localized: "Presses Return after a confirmed paste in AI apps, code editors, terminals and apps with their own rule, never in browsers, email or chat apps")
                             : String(localized: "Choose Insert at Cursor to send automatically")) {
                     Toggle("Send automatically", isOn: $sendsAutomatically)
                         .labelsHidden().toggleStyle(.softSwitch)

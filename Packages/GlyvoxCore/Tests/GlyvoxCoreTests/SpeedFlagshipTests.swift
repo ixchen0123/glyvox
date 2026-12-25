@@ -299,20 +299,34 @@ final class HighRiskFlagsTests: XCTestCase {
 final class SendDecisionTests: XCTestCase {
     private let flag = DictationFlag(kind: .number, text: "50", snippet: "to 50 seconds")
 
-    /// Automatic send only for AI chats and agents; Shift waits longer and respects confirmation.
+    /// Automatic send only for AI apps, code editors, terminals and apps the user made a rule for
+    /// (AD-360); Shift waits longer and respects confirmation.
     func testAutomaticSendIsOnlyForAIChatsAndShiftSendRespectsConfirmation() {
-        let options = SpeedOptions()
-        XCTAssertEqual(DictationPipeline.sendDecision(request: .auto, delivered: .delivered, bundleID: "com.openai.chat",
-                                                      flags: [], options: options), .send(window: DictationPipeline.aiSendWindow))
-        for person in ["com.apple.mail", "com.tinyspeck.slackmacgap", "com.apple.MobileSMS", "com.apple.Safari", "com.google.Chrome"] {
-            XCTAssertEqual(DictationPipeline.sendDecision(request: .auto, delivered: .delivered, bundleID: person,
-                                                          flags: [], options: options), .none, person)
+        func automatic(_ bundleID: String?, _ delivered: TextDeliveryStatus = .delivered, rules: [String] = []) -> SendDecision {
+            DictationPipeline.sendDecision(request: .auto, delivered: delivered, bundleID: bundleID, flags: [],
+                                           options: SpeedOptions(ownRuleApps: rules))
         }
-        XCTAssertEqual(DictationPipeline.sendDecision(request: .auto, delivered: .delivered,
-                                                      bundleID: "com.google.Chrome.app.abcdef", flags: [], options: options),
-                       .send(window: DictationPipeline.aiSendWindow), "An installed web app has its own bundle ID")
-        XCTAssertEqual(DictationPipeline.sendDecision(request: .auto, delivered: .sentUnverified, bundleID: "dev.warp.Warp-Stable",
-                                                      flags: [], options: options), .none, "Never automatic without confirmation")
+        let send = SendDecision.send(window: DictationPipeline.aiSendWindow)
+        let unlisted = SendDecision.blocked("Pasted, not sent.")
+        for app in ["com.openai.chat", "com.openai.codex", "com.anthropic.claudefordesktop", "com.google.GeminiMacOS",
+                    "com.google.antigravity-ide", "com.microsoft.VSCode", "com.todesktop.230313mzl4w4u92", "com.apple.Terminal"] {
+            XCTAssertEqual(automatic(app), send, app)
+        }
+        // An installed web app can be Gmail as easily as ChatGPT, and an unknown app can be a chat.
+        for app in ["com.google.Chrome.app.abcdef", "com.apple.Safari.WebApp.1234", "com.apple.Notes", "example.new-chat"] {
+            XCTAssertEqual(automatic(app), unlisted, app)
+            XCTAssertEqual(automatic(app, rules: ["another.app"]), unlisted, app)
+            XCTAssertEqual(automatic(app, rules: ["another.app", app.uppercased()]), send, "\(app) has its own rule")
+        }
+        XCTAssertEqual(automatic(nil), unlisted)
+        for person in ["com.apple.mail", "com.tinyspeck.slackmacgap", "com.apple.MobileSMS", "com.apple.Safari", "com.google.Chrome",
+                       "com.tdesktop.Telegram", "org.mozilla.thunderbird", "us.zoom.xos"] {
+            for rules in [[], [person]] { XCTAssertEqual(automatic(person, rules: rules), .none, person) }
+        }
+        for rules in [[], ["dev.warp.Warp-Stable"]] {
+            XCTAssertEqual(automatic("dev.warp.Warp-Stable", .sentUnverified, rules: rules),
+                           .blocked("Pasted, not sent: this app can't confirm the paste."), "Never automatic without confirmation")
+        }
 
         var shiftOptions = SpeedOptions()
         XCTAssertEqual(DictationPipeline.sendDecision(request: .shift, delivered: .delivered, bundleID: "com.tinyspeck.slackmacgap",
@@ -328,6 +342,33 @@ final class SendDecisionTests: XCTestCase {
                                                       flags: [], options: shiftOptions), .none)
         XCTAssertEqual(DictationPipeline.sendDecision(request: nil, delivered: .delivered, bundleID: "com.openai.chat",
                                                       flags: [flag], options: shiftOptions), .none)
+    }
+
+    /// AD-360 only takes sends away: whatever is sent now was sent by the rule before it.
+    func testAutomaticSendReachesNoAppItDidNotReachBefore() {
+        func sentBefore(_ bundleID: String?, _ delivered: TextDeliveryStatus) -> Bool {
+            !DictationPipeline.isBrowser(bundleID) && delivered == .delivered
+                && ![.email, .workChat, .personalChat].contains(AppFamily.classify(bundleID: bundleID))
+        }
+        let apps: [String?] = [nil, "", "example.app", "com.google.Chrome.app.abcdef", "com.apple.Safari.WebApp.1234", "com.microsoft.edgemac.app.abcdef"]
+            + DictationPipeline.browserBundlePrefixes + DictationPipeline.otherPeopleAppPrefixes
+            + SpeedMetricsSnapshot.aiDestinationPrefixes + AppFamily.bundlePrefixes(for: Set(AppFamily.allCases))
+        var sent = 0
+        for app in apps {
+            for delivered in [TextDeliveryStatus.delivered, .sentUnverified, .notDelivered] {
+                for rules in [[], [app ?? ""]] {
+                    let decision = DictationPipeline.sendDecision(request: .auto, delivered: delivered, bundleID: app, flags: [],
+                                                                  options: SpeedOptions(ownRuleApps: rules))
+                    guard case .send = decision else { continue }
+                    sent += 1
+                    XCTAssertTrue(sentBefore(app, delivered), "\(app ?? "no app") \(delivered) \(rules)")
+                }
+            }
+        }
+        XCTAssertGreaterThan(sent, 2 * SpeedMetricsSnapshot.aiDestinationPrefixes.count)
+        for prefix in SpeedMetricsSnapshot.aiDestinationPrefixes {
+            XCTAssertFalse(DictationPipeline.neverSendsAutomatically(in: prefix), prefix)
+        }
     }
 
     func testAdvisoryIdentifiersCannotHideAnAutomaticSendHold() {
@@ -1179,6 +1220,85 @@ final class SpeedPipelineTests: XCTestCase {
         }
     }
 
+    /// AD-360: an app the profile does not send in says so once until Glyvox quits, beside any
+    /// other notice; known browsers, email and chat apps never do.
+    func testAnAppWithoutAutomaticSendIsExplainedOnce() async throws {
+        let fixture = try SpeedFixture(speech: "Message for the team")
+        defer { fixture.cleanUp() }
+        fixture.setActiveProfile(output: nil, sendsAutomatically: true)
+        var notices: [String] = []
+        fixture.pipeline.onStateChange = { if case .notice(let text, let attention) = $0 { notices.append(text); XCTAssertTrue(attention) } }
+        func dictate(into app: String, confirmed: Bool = true) async throws -> [String] {
+            notices = []
+            fixture.app.value = app
+            fixture.confirmsPaste.value = confirmed
+            try await fixture.dictate()
+            let saved = try XCTUnwrap(fixture.history.recent().first)
+            XCTAssertEqual(saved.sendRequest, SendRequest.auto.rawValue, app)
+            XCTAssertEqual(saved.submitted, false, app)
+            return notices
+        }
+        let unlisted = "Pasted, not sent.", unconfirmed = "Pasted, not sent: this app can't confirm the paste."
+        for (app, confirmed, expected) in [("example.chat", true, [unlisted]), ("example.chat", true, []), ("example.other", true, [unlisted]),
+                                           ("dev.warp.Warp-Stable", false, [unconfirmed]), ("dev.warp.Warp-Stable", false, []),
+                                           ("com.apple.Safari", true, []), ("com.apple.mail", true, []), ("com.tdesktop.Telegram", true, []),
+                                           ("example.chat", true, [])] as [(String, Bool, [String])] {
+            let shown = try await dictate(into: app, confirmed: confirmed)
+            XCTAssertEqual(shown, expected, app)
+        }
+        XCTAssertEqual(fixture.probe.insertedTexts.count, 9, "Every text is still pasted once")
+        XCTAssertEqual(fixture.probe.returns, 0)
+        fixture.app.value = "com.openai.codex"
+        fixture.confirmsPaste.value = true
+        try await fixture.dictate()
+        XCTAssertEqual(fixture.probe.returns, 1)
+
+        // Beside the reason the text is raw, never instead of it.
+        let speech = "Please tell the team that the meeting moved"
+        let offline = try SpeedFixture(speech: speech, refinement: ScriptedEditRefiner(failure: RefinerError.offline))
+        defer { offline.cleanUp() }
+        offline.setActiveProfile(output: nil, sendsAutomatically: true)
+        offline.app.value = "example.chat"
+        try await offline.dictate()
+        guard case .notice(let text, _) = offline.pipeline.state else { return XCTFail("Both reasons must be shown") }
+        XCTAssertEqual(text, "You’re offline; raw text inserted.\nPasted, not sent.")
+    }
+
+    /// AD-360: only the app's own rule for this profile allows Return there, captured when the
+    /// recording starts. A family's rule, another profile's or switched-off rules do not.
+    func testAnAppsOwnRuleAllowsAutomaticSend() async throws {
+        let fixture = try SpeedFixture(speech: "Message for the team")
+        defer { fixture.cleanUp() }
+        fixture.setActiveProfile(output: nil, sendsAutomatically: true)
+        let profiles = fixture.profiles, profile = profiles.activeProfileID
+        let app = "com.google.Chrome.app.abcdef"
+        fixture.app.value = app
+        profiles.setChoosesProfileByApp(true)
+        let rule = try XCTUnwrap(profiles.addAppRule(.app(bundleID: app), profileID: profile))
+        try await fixture.dictate()
+        XCTAssertEqual(fixture.probe.returns, 1)
+
+        profiles.setChoosesProfileByApp(false)
+        try await fixture.dictate()
+        XCTAssertEqual(fixture.probe.returns, 1, "Rules are off")
+
+        profiles.setChoosesProfileByApp(true)
+        profiles.setProfile(RefinementProfile.verbatimID, forRule: rule.id)
+        XCTAssertEqual(fixture.pipeline.recordingSnapshot(app: app, request: .init(profileID: profile)).speed.ownRuleApps, [],
+                       "A shortcut's profile is not the one the app's rule chose")
+
+        fixture.app.value = "com.apple.Notes"
+        _ = profiles.addAppRule(.family(.document), profileID: profile)
+        try await fixture.dictate()
+        XCTAssertEqual(fixture.probe.returns, 1, "A family's rule names no app")
+
+        fixture.app.value = "com.apple.mail"
+        _ = profiles.addAppRule(.app(bundleID: "com.apple.mail"), profileID: profile)
+        try await fixture.dictate()
+        XCTAssertEqual(fixture.probe.returns, 1, "Never in email, whatever the rule")
+        XCTAssertEqual(fixture.probe.insertedTexts.count, 4)
+    }
+
     /// AD-298: speech lost while the microphone was silent is mentioned after the paste, in one
     /// notice with a stop at the limit, and such a text is never sent. A short hiccup is not.
     func testAGapInTheRecordingIsExplainedAndNeverSent() async throws {
@@ -1825,6 +1945,9 @@ private struct SpeedFixture {
     let fileFailure = Locked<FileAppendDelivery.Failure?>(nil)
     let keyboard = Locked<UInt64>(0)
     let context = Locked(AppContext.empty)
+    /// The app in front: ChatGPT's desktop app unless a test changes it.
+    let app = Locked("com.openai.chat")
+    let confirmsPaste = Locked(true)
     /// Disposable: copy-only delivery never touches the user's clipboard.
     let clipboard = NSPasteboard.withUniqueName()
 
@@ -1853,10 +1976,11 @@ private struct SpeedFixture {
                                     transcriberBuilder: { _ in transcriber }, refinerBuilder: refinerBuilder)
         profiles = ProfileStore(directory: directory)
         let context = self.context
-        // An untrusted fake OS: the destination is ChatGPT's desktop app, with no field to read.
+        let app = self.app, confirmsPaste = self.confirmsPaste
+        // An untrusted fake OS whose app in front has no field to read.
         let environment = TextInserter.Environment(
-            frontmostApplication: { .init(processID: 101, bundleID: "com.openai.chat") },
-            application: { _ in .init(processID: 101, bundleID: "com.openai.chat") },
+            frontmostApplication: { .init(processID: 101, bundleID: app.value) },
+            application: { _ in .init(processID: 101, bundleID: app.value) },
             activate: { _ in true }, isTrusted: { false }, applicationFocus: { _ in nil }, systemFocus: { nil },
             focusedWindow: { _ in nil }, processID: { _ in nil }, readAttribute: { _, _ in (.failure, nil) },
             enableWebAccessibility: { _ in false }, postPaste: { false }, pasteboard: clipboard)
@@ -1866,7 +1990,9 @@ private struct SpeedFixture {
             inserter: TextInserter(environment: environment),
             insertText: { text, _, _ in
                 probe.insert(text)
-                return InsertionResult(method: .accessibility, notice: nil)
+                var result = InsertionResult(method: .accessibility, notice: nil)
+                result.isVerified = confirmsPaste.value
+                return result
             },
             // The coordinated write has its own test above. Here it would make the
             // pipeline's deadline wait on filecoordinationd, which a loaded CI runner
@@ -1886,7 +2012,7 @@ private struct SpeedFixture {
         pipeline.pressReturn = { _ in probe.pressReturn(); return true }
         metrics = SpeedMetricsStore(directory: directory)
         pipeline.metrics = metrics
-        pipeline.frontmostBundleID = { "com.openai.chat" }
+        pipeline.frontmostBundleID = { app.value }
         pipeline.onRecordingBlocked = { probe.block() }
     }
 

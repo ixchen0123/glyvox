@@ -14741,34 +14741,6 @@
         }
       }
     },
-    "For AI chats and agents: presses Return when nothing needs a look. Never in browsers, email or chat apps." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para chats de IA y agentes: pulsa Return si no hay nada que revisar. Nunca en navegadores, correo o apps de chat."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI チャットとエージェント向け：確認が必要な語がなければ Return を押します。ブラウザ、メール、チャットアプリでは送信しません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "适用于 AI 聊天和智能体：没有需留意的词时按下 Return。浏览器、邮件和即时通讯 App 中从不发送。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "適用於 AI 聊天與代理程式：沒有需留意的字時按下 Return。瀏覽器、郵件與聊天 App 中一律不送出。"
-          }
-        }
-      }
-    },
     "Forget Recent Names" : {
       "localizations" : {
         "es" : {
@@ -26650,6 +26622,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已按下"
+          }
+        }
+      }
+    },
+    "Presses Return after a confirmed paste in AI apps, code editors, terminals and apps with their own rule, never in browsers, email or chat apps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulsa Return tras un pegado confirmado en apps de IA, editores de código, terminales y apps con su propia regla, nunca en navegadores ni en apps de correo o chat"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ペーストを確認できたら、AI アプリ、コードエディタ、ターミナル、個別のルールがあるアプリで Return を押します（ブラウザ、メール、チャットアプリでは押しません）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认粘贴后，在 AI App、代码编辑器、终端和有专属规则的 App 中按下 Return；浏览器、邮件和即时通讯 App 中从不发送"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認貼上後，在 AI App、程式碼編輯器、終端機和有專屬規則的 App 中按下 Return；瀏覽器、郵件與聊天 App 中一律不送出"
           }
         }
       }

@@ -42,8 +42,9 @@ extension DictationPipeline {
         /// Adding to a file or running a script failed. Whether History has the text is
         /// known only after saving, so the notice waits for it (AD-299).
         var failure: (summary: String, reason: String)?
-        /// The recording may miss words, so Return did not follow the paste (AD-265, AD-298).
-        var unsentIncomplete = false
+        /// Why Return did not follow the paste, said beside any other notice: the recording may
+        /// miss words (AD-265, AD-298), or the profile does not send in this app (AD-360).
+        var unsentNotice: String?
 
         mutating func fail(_ summary: String, _ error: any Error) {
             failure = (summary, error.localizedDescription)
@@ -312,8 +313,16 @@ extension DictationPipeline {
                    stopRequested: TimeInterval?, token: UUID, report: inout DeliveryReport,
                    timings: inout DictationTimings) async {
         let flags = speed.flags ?? []
-        let decision = Self.sendDecision(request: speed.request, delivered: delivered, bundleID: target?.bundleID,
+        var decision = Self.sendDecision(request: speed.request, delivered: delivered, bundleID: target?.bundleID,
                                          flags: flags, options: speed.options)
+        if speed.request == .auto, case .blocked(let reason) = decision {
+            decision = .none
+            // The profile asks every time, so an app is mentioned once until Glyvox quits, and
+            // not while nobody is there to read it (AD-360).
+            if sessionLeft != token, explainedUnsentApps.insert(target?.bundleID ?? "").inserted {
+                report.unsentNotice = reason
+            }
+        }
         switch decision {
         case .none:
             if speed.request != nil { report.submitted = false }
@@ -323,7 +332,7 @@ extension DictationPipeline {
             }
         case .send where speed.isIncomplete || sessionLeft == token:
             report.submitted = false
-            report.unsentIncomplete = true
+            report.unsentNotice = String(localized: "Pasted, not sent.", bundle: .module)
         case .send(let window):
             switch await performSend(window: window, target: target, stopRequested: stopRequested, token: token) {
             case true?:
@@ -348,6 +357,7 @@ extension DictationPipeline {
             report.submitted = false
             report.notice = reason
         }
+        if report.unsentNotice != nil { report.noticeRequiresAttention = true }
     }
 
     /// Where History says a dictation went (AD-159). Read app context only
@@ -394,9 +404,8 @@ extension DictationPipeline {
             unsavedNotice = report.outputSucceeded ? notice : reason
         }
         func joined(_ first: String?, _ second: String?) -> String { [first, second].compactMap { $0 }.joined(separator: "\n") }
-        if report.unsentIncomplete {
+        if let unsent = report.unsentNotice {
             // Added to why the text is raw, never instead of it.
-            let unsent = String(localized: "Pasted, not sent.", bundle: .module)
             notice = joined(notice, unsent)
             unsavedNotice = joined(unsavedNotice, unsent)
         }

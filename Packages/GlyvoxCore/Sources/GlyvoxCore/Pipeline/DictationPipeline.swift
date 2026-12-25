@@ -450,6 +450,8 @@ public final class DictationPipeline {
     @ObservationIgnored public var hasPersonLeft: @MainActor () -> Bool = { false }
     /// The session that was under way when the person last left the Mac. It never sends.
     @ObservationIgnored var sessionLeft: UUID?
+    /// Apps where a missing automatic send was already explained since launch (AD-360).
+    @ObservationIgnored var explainedUnsentApps: Set<String> = []
     /// The session whose microphone fell silent for a while, with the notice to show (AD-298).
     var captureGap: (token: UUID, notice: String)?
 
