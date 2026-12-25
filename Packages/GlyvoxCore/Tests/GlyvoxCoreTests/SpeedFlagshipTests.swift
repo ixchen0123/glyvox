@@ -1576,6 +1576,51 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertNil(try fixture.history.recent().first?.flags)
     }
 
+    /// AD-361: an edit sent refinement the name and kind of the app with Read app context off. Only the
+    /// selection goes out then, also when a kept recording is retried; History still names the app.
+    func testAnEditSendsRefinementOnlyTheSelectionUnlessContextIsOn() async throws {
+        let selected = AppContext(bundleId: "com.apple.mail", appName: "Mail", windowTitle: "Offer for Alex",
+                                  selectedText: "hey whats up", processID: 101)
+        for (readsContext, retried) in [(false, false), (false, true), (true, false)] {
+            let label = "context=\(readsContext) retried=\(retried)"
+            let requests = Locked<[RefineRequest]>([])
+            let fixture = try SpeedFixture(speech: "Make it formal", refinement: ScriptedEditRefiner(answer: "Dear Alex, hello.", requests: requests))
+            defer { fixture.cleanUp() }
+            fixture.settings.useAppContext = readsContext
+            // Names in earlier dictations are context too.
+            try fixture.history.save(DictationRecord(createdAt: Date(timeIntervalSinceNow: -60), appBundleId: "com.apple.mail", appName: "Mail",
+                                                     mode: "Clean", family: "email", rawTranscript: "Ask GlyphBase", refinedText: "Ask GlyphBase",
+                                                     finalText: "Ask GlyphBase", asrEngine: "fixture", audioSeconds: 1, asrMs: 1, llmMs: 0,
+                                                     inserted: true, outputDestination: "cursor", outputSucceeded: true))
+            fixture.context.value = selected
+            if retried { fixture.speech.failure.value = TranscriberError.http(status: 500, body: "") }
+            fixture.pipeline.startRecording(RecordingRequest(intent: .editSelection))
+            try await waitUntil("recording") { fixture.pipeline.isRecording }
+            fixture.pipeline.stopAndProcess()
+            if retried {
+                try await waitUntil("the recording is kept") { !fixture.pipeline.isBusy && fixture.pipeline.recoveries.count == 1 }
+                fixture.speech.failure.value = nil
+                fixture.pipeline.retryRecording()
+            }
+            try await waitUntil("refinement is asked") { !requests.value.isEmpty }
+            try await fixture.finished()
+            let request = try XCTUnwrap(requests.value.last, label)
+            let message = PromptBuilder.userMessage(for: request)
+            XCTAssertTrue(message.contains("<selected_text>\nhey whats up\n</selected_text>"), label)
+            for detail in ["app: Mail", "destination: email", "window: Offer for Alex", "GlyphBase"] {
+                XCTAssertEqual(message.contains(detail), readsContext, "\(label): \(detail)")
+            }
+            XCTAssertEqual(request.family, readsContext ? .email : .general, label)
+            if !readsContext {
+                XCTAssertTrue(message.hasPrefix("<context>\ndestination: general\n</context>\n\n<selected_text>"), message)
+                XCTAssertFalse(PromptBuilder.systemPrompt(for: request).contains("Mail"), label)
+            }
+            let record = try XCTUnwrap(fixture.history.recent().first, label)
+            // The fixture's paste destination is ChatGPT, which names the app without the opt-in.
+            XCTAssertEqual(record.appBundleId, readsContext ? "com.apple.mail" : "com.openai.chat", label)
+        }
+    }
+
     /// Ways refinement ends without a usable answer (AD-261).
     private static let unusableRefinements: [(name: String, refiner: ScriptedEditRefiner, failure: RefinementFailure)] = [
         ("timeout", ScriptedEditRefiner(answer: nil), .timeout),
@@ -2082,11 +2127,14 @@ private actor SpeedSpeech: Transcriber {
     let delay: Double
     /// `TranscriptionHints.scoresWords` of every request, in order.
     private(set) var scoredWords: [Bool] = []
+    /// Set to make recognition fail.
+    let failure = Locked<(any Error)?>(nil)
     init(text: String, delay: Double) { self.text = text; self.delay = delay }
     func prepare() async throws {}
     func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         scoredWords.append(hints.scoresWords)
         if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
+        if let failure = failure.value { throw failure }
         return Transcript(text: text, engine: id, latencyMs: 1)
     }
 }
