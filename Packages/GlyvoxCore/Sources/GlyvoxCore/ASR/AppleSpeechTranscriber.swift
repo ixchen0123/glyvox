@@ -13,6 +13,7 @@ public actor AppleSpeechTranscriber: Transcriber {
     private let sleep: @Sendable (TimeInterval) async throws -> Void
     /// Stand-ins for the system in tests.
     private let isInstalled: (@Sendable () async -> Bool)?
+    private let installer: (@Sendable () async throws -> Void)?
     private let recognizer: (@Sendable ([Float]) async throws -> Transcript)?
 
     public init(locale: String) {
@@ -26,18 +27,20 @@ public actor AppleSpeechTranscriber: Transcriber {
     init(locale: String, readsConfidence: Bool = false,
          sleep: @escaping @Sendable (TimeInterval) async throws -> Void = OperationDeadline.sleep,
          isInstalled: (@Sendable () async -> Bool)? = nil,
+         installer: (@Sendable () async throws -> Void)? = nil,
          recognizer: (@Sendable ([Float]) async throws -> Transcript)? = nil) {
         self.localeIdentifier = locale
         self.readsConfidence = readsConfidence
         self.sleep = sleep
         self.isInstalled = isInstalled
+        self.installer = installer
         self.recognizer = recognizer
         self.id = "apple-speech:\(locale)"
     }
 
-    /// Whether dictating and transcribing may install a missing language. Only on iPhone, which has
-    /// no other place for it. On a Mac choosing or loading the model does, never a recording
-    /// (AD-407): a check that took too long must not turn into a download.
+    /// Whether transcribing may install a missing language by itself. Only on iPhone. On a Mac that
+    /// happens when a person chooses or loads the model, before a dictation opens the microphone and
+    /// when a kept recording is retried, never right after speaking (AD-407).
     static var installsWhenNeeded: Bool {
         #if os(iOS)
         true
@@ -123,7 +126,21 @@ public actor AppleSpeechTranscriber: Transcriber {
         return await AssetInventory.status(forModules: [transcriber]) == .installed
     }
 
+    /// `detail` is what the system said, which comes last.
+    static func languageMissing(_ detail: String? = nil) -> TranscriberError {
+        .providerFailure("Apple Speech", FailureText.adding(detail, to: String(localized: "The language for Apple Speech isn't installed. Connect to the internet, then retry to install it.", bundle: .module)))
+    }
+
     public func prepare() async throws {
+        do {
+            if let installer { try await installer() } else { try await installLanguage() }
+        } catch {
+            guard !Task.isCancelled, !(error is CancellationError), !FailureText.isOwn(error) else { throw error }
+            throw Self.languageMissing(FailureText.detail(error))
+        }
+    }
+
+    private func installLanguage() async throws {
         guard #available(macOS 26, *) else { throw TranscriberError.appleUnavailable }
         let locale = try await supportedLocale()
         let transcriber = SpeechTranscriber(locale: locale, preset: .transcription)
@@ -161,7 +178,7 @@ public actor AppleSpeechTranscriber: Transcriber {
                                                                 : preset.attributeOptions)
         guard await AssetInventory.status(forModules: [transcriber]) == .installed else {
             guard Self.installsWhenNeeded else { throw TranscriberError.modelNotDownloaded }
-            throw TranscriberError.providerFailure("Apple Speech", String(localized: "The language for Apple Speech isn't installed. Connect to the internet, then retry to install it.", bundle: .module))
+            throw Self.languageMissing()
         }
         try Task.checkCancellation()
         let analyzer = SpeechAnalyzer(modules: [transcriber])

@@ -315,13 +315,20 @@ retry or another model. Loading or using another model asks Apple Speech nothing
 keeps its model, so there is nothing to unload. Every transcription has an analyzer of its
 own, so nothing has to be retired as a stopped model load is. Time asleep does not count.
 
-On a Mac a recording never downloads a language, neither in dictation nor in Transcribe. It
-fails with the message for a model that is not downloaded, and dictation keeps the audio.
-Choosing Apple Speech or another language for it, Load Model on Home, Download in the
-transcription setup, Install Language for live text, and `glyvox models load` or `download`
-install it. None of these limits applies to that download; where it runs as a model load, the
-120 seconds of a load do. iPhone has no other place for it and still installs the language
-when it is first needed.
+On a Mac these install a missing language:
+
+- Choosing Apple Speech or another language for it, Load Model on Home, Download in the
+  transcription setup, Install Language for live text, and `glyvox models load` or `download`.
+- Starting a dictation, before the microphone opens, when macOS says that the language is
+  missing. An app rule or a profile shortcut can choose a language that nobody loaded. The
+  recording window shows Loading; if the installation fails or is cancelled, nothing is recorded.
+- Retrying a kept recording.
+
+Speech that was just recorded never waits for a download. When its language turns out to be
+missing, dictation keeps the audio and says to connect to the internet and retry. Transcribe
+installs only in its setup, and otherwise fails with the message for a model that is not
+downloaded. None of the limits above applies to a download; where it runs as a model load, the
+120 seconds of a load do. iPhone also installs the language when a transcription needs it.
 
 The numbers are estimates from one Mac, not measurements of a slow one: finishing took 0.04 to
 0.12 s for a few seconds of speech and 0.76 s for 85 s. Carried on in a straight line, ten

@@ -278,8 +278,8 @@ public actor EngineFactory {
 
     /// Loads the engine for `config`, reports progress on `status`, and
     /// unloads every other cached engine so only one model sits in memory.
-    /// `installsLanguage` is for a person who chose or loads the model: only then may Apple Speech
-    /// download its language on a Mac.
+    /// Only with `installsLanguage` may Apple Speech download its language on a Mac: when a person
+    /// chose or loads the model, and before a dictation opens the microphone.
     public func prepare(_ config: ASRConfig, installsLanguage: Bool = false) async throws {
         if try await waitForRetirement(of: config.engineID) {
             // A dictation with another model began meanwhile. Loading this one would take that
@@ -320,7 +320,8 @@ public actor EngineFactory {
 
     /// Loading, inference and unloading share a lease. Actor isolation alone is
     /// insufficient because each await allows another actor call to enter.
-    public func transcribe(_ samples: [Float], hints: TranscriptionHints, config: ASRConfig,
+    /// `installsLanguage` is for a retry: speech that was just recorded never waits for a download.
+    public func transcribe(_ samples: [Float], hints: TranscriptionHints, config: ASRConfig, installsLanguage: Bool = false,
                            onPreparing: (@Sendable () async -> Void)? = nil) async throws -> Transcript {
         let started = ProcessInfo.processInfo.systemUptime
         let language = try SpeechLanguagePolicy.resolve(config)
@@ -329,7 +330,7 @@ public actor EngineFactory {
         let effectiveHints = resolvedHints
         try await waitForRetirement(of: config.engineID)
         return try await serialize {
-            let engine = try await self.prepareExclusive(config, for: .transcribing, onPreparing: onPreparing)
+            let engine = try await self.prepareExclusive(config, for: installsLanguage ? .installing : .transcribing, onPreparing: onPreparing)
             let prepared = ProcessInfo.processInfo.systemUptime
             try Task.checkCancellation()
             await self.markUsed(engine.id)

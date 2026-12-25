@@ -56,12 +56,16 @@ final class LocalRecordingPrerequisitesTests: XCTestCase {
     /// AD-407: the person is about to speak, so a silent system gets two seconds and not ten.
     func testAppleSpeechWithoutAnAnswerHoldsUpTheMicrophoneOnlyBriefly() async throws {
         let (system, timer, checks) = (StalledSystem(), ManualTimer(), Locked(0))
+        let (installs, isOnline) = (Locked(0), Locked(false))
         defer { system.release("") }
         let fixture = try StartupFixture(apple: {
             AppleSpeechTranscriber(locale: $0, sleep: timer.sleep, isInstalled: {
                 if checks.withLock({ $0 += 1; return $0 }) == 1 { _ = await system.answer() }
-                return false
-            })
+                return isOnline.value && installs.value > 0
+            }, installer: {
+                installs.withLock { $0 += 1 }
+                if !isOnline.value { throw URLError(.notConnectedToInternet) }
+            }, recognizer: { _ in Transcript(text: "Kept words", engine: "apple-speech:en-US", latencyMs: 0) })
         })
         defer { fixture.cleanUp() }
         let start = Task { try await fixture.pipeline.startFromAutomation() }
@@ -72,15 +76,88 @@ final class LocalRecordingPrerequisitesTests: XCTestCase {
         XCTAssertEqual(timer.requested, [2])
         XCTAssertEqual(fixture.recorder.starts, 1)
         XCTAssertTrue(fixture.pipeline.isRecording)
+        XCTAssertEqual(installs.value, 0, "No answer is no reason to download")
 
         // The language was missing after all. The recording is kept, and nothing is downloaded for it.
         timer.reset()
         fixture.recorder.captured = [Float](repeating: 0.125, count: 16_000)
         fixture.pipeline.stopAndProcess()
         try await waitUntil("The recording is kept") { fixture.pipeline.pendingRecordings.count == 1 }
-        let missing = try XCTUnwrap(TranscriberError.modelNotDownloaded.errorDescription)
+        let missing = "Connect to the internet, then retry to install it."
         XCTAssertTrue(fixture.pipeline.lastIssue?.contains(missing) == true, fixture.pipeline.lastIssue ?? "No issue")
         XCTAssertEqual(checks.value, 2)
+        XCTAssertEqual(installs.value, 0, "Speech never waits for a download by itself")
+
+        // Retry does what that message says, and keeps the recording until it works.
+        fixture.pipeline.retryRecording()
+        try await waitUntil("The retry failed without a connection") { installs.value == 1 && !fixture.pipeline.isBusy }
+        XCTAssertEqual(fixture.pipeline.pendingRecordings.count, 1)
+        XCTAssertTrue(fixture.pipeline.lastIssue?.contains(missing) == true, fixture.pipeline.lastIssue ?? "No issue")
+        isOnline.value = true
+        fixture.pipeline.retryRecording()
+        try await waitUntil("The retry installed the language") { fixture.pipeline.lastOutcome != nil && !fixture.pipeline.isBusy }
+        XCTAssertEqual(installs.value, 2)
+        XCTAssertEqual(fixture.pipeline.lastOutcome?.raw, "Kept words")
+        XCTAssertTrue(fixture.pipeline.pendingRecordings.isEmpty)
+        XCTAssertEqual(fixture.recorder.starts, 1)
+    }
+
+    /// AD-407: an app rule or a profile shortcut can choose Apple Speech in a language that nobody
+    /// loaded in Models, and there was no other moment to install it.
+    func testAMissingAppleSpeechLanguageIsInstalledBeforeTheMicrophoneOpens() async throws {
+        do { // InstallsThenRecords
+            let (system, installed) = (StalledSystem(), Locked(false))
+            defer { system.release("") }
+            let fixture = try StartupFixture(boundApple: {
+                AppleSpeechTranscriber(locale: $0, isInstalled: { installed.value }, installer: {
+                    _ = await system.answer()
+                    installed.value = true
+                })
+            })
+            defer { fixture.cleanUp() }
+            let start = Task { try await fixture.pipeline.startFromAutomation(fixture.request) }
+            try await waitUntil("The installation started") { system.isWaiting }
+            XCTAssertEqual(fixture.pipeline.state, .preparingModel)
+            XCTAssertEqual(fixture.recorder.starts, 0)
+            XCTAssertEqual(fixture.microphoneRequests, 0)
+            system.release("")
+            try await start.value
+            XCTAssertTrue(installed.value)
+            XCTAssertEqual(fixture.recorder.starts, 1)
+            let otherLoads = await fixture.speech.loads
+            XCTAssertEqual(otherLoads, 0, "The app default is another model")
+        }
+
+        do { // WithoutAConnectionItSaysWhy
+            let fixture = try StartupFixture(boundApple: {
+                AppleSpeechTranscriber(locale: $0, isInstalled: { false }, installer: { throw URLError(.notConnectedToInternet) })
+            })
+            defer { fixture.cleanUp() }
+            do { try await fixture.pipeline.startFromAutomation(fixture.request); XCTFail("Nothing can recognize this speech") }
+            catch { XCTAssertTrue(error.localizedDescription.contains("The language for Apple Speech isn't installed."), error.localizedDescription) }
+            XCTAssertEqual(fixture.recorder.starts, 0)
+            XCTAssertEqual(fixture.microphoneRequests, 0)
+        }
+
+        do { // CancelledDuringTheInstallationItNeverStartsLater
+            let system = StalledSystem()
+            defer { system.release("") }
+            let fixture = try StartupFixture(boundApple: {
+                AppleSpeechTranscriber(locale: $0, isInstalled: { false }, installer: { _ = await system.answer() })
+            })
+            defer { fixture.cleanUp() }
+            let start = Task { try await fixture.pipeline.startFromAutomation(fixture.request) }
+            try await waitUntil("The installation started") { system.isWaiting }
+            fixture.pipeline.cancel()
+            do { try await start.value; XCTFail("A cancelled start must stay cancelled") }
+            catch is CancellationError {}
+            system.release("")
+            await fixture.factory.unloadAll()
+            XCTAssertEqual(fixture.pipeline.state, .idle)
+            XCTAssertEqual(fixture.recorder.starts, 0)
+            XCTAssertEqual(fixture.microphoneRequests, 0)
+            XCTAssertNil(fixture.pipeline.lastIssue)
+        }
     }
 
     func testReleaseSetupChangeOrLoadFailureDuringLoadingNeverOpensTheMicrophone() async throws {
@@ -247,9 +324,12 @@ private final class StartupFixture {
     let recorder = LocalPrerequisiteRecorder()
     var microphoneRequests = 0
     var pipeline: DictationPipeline!
+    var request = RecordingRequest()
 
-    /// `apple` builds the engine for its locale and makes Apple Speech the model.
-    init(ready: Bool = false, apple: ((String) -> AppleSpeechTranscriber)? = nil) throws {
+    /// `apple` builds the engine for its locale and makes Apple Speech the model. `boundApple` leaves
+    /// the app default alone and binds Apple Speech to the profile of `request`.
+    init(ready: Bool = false, apple: ((String) -> AppleSpeechTranscriber)? = nil,
+         boundApple: ((String) -> AppleSpeechTranscriber)? = nil) throws {
         defaults = TestScratch.defaults(suite)
         directory = TestScratch.directory.appendingPathComponent(suite)
         settings = AppSettings(defaults: defaults)
@@ -257,16 +337,22 @@ private final class StartupFixture {
         settings.llm = LLMConfig(kind: .none)
         settings.useAppContext = false
         settings.livePreviewEnabled = false
-        let system = apple?(settings.asr.effectiveAppleLocale)
+        let bound = ASRConfig(kind: .apple, appleLocale: "en-US")
+        let system = apple?(settings.asr.effectiveAppleLocale) ?? boundApple?(bound.effectiveAppleLocale)
+        let profiles = ProfileStore(directory: directory)
+        if boundApple != nil {
+            request.profileID = profiles.add(RefinementProfile(name: "Apple", usesLLM: false, instructions: "",
+                                                               speechModel: ProfileSpeechModel(config: bound))).id
+        }
         speech = StartupSpeech(id: settings.asr.engineID, ready: ready)
         factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in
             XCTFail("Local model startup must not access credentials"); return nil
-        }, transcriberBuilder: { [speech] _ in
-            if let system { return system }
+        }, transcriberBuilder: { [speech] config in
+            if let system, config.kind == .apple { return system }
             return speech
         })
         pipeline = DictationPipeline(settings: settings,
-            dictionary: DictionaryStore(directory: directory), profiles: ProfileStore(directory: directory),
+            dictionary: DictionaryStore(directory: directory), profiles: profiles,
             history: nil, factory: factory, recorder: recorder,
             recordingPreflight: { _, _, _, _, _ in }, requestMicrophoneAccess: { [weak self] in
                 await MainActor.run { self?.microphoneRequests += 1 }

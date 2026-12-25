@@ -395,13 +395,19 @@ extension DictationPipeline {
             }
             // The factory prepares an unloaded model before inference (AD-081).
             SherpaTranscriber.anticipate(hints)
-            return try await factory.transcribe(samples, hints: hints, config: asrConfig) { @MainActor [weak self] in
+            // Only a retry, which the person asked for, may install the language of Apple Speech.
+            let isRetry = retryingRecovery?.token == token
+            return try await factory.transcribe(samples, hints: hints, config: asrConfig, installsLanguage: isRetry) { @MainActor [weak self] in
                 guard let self, self.isCurrent(token) else { return }
                 self.set(.preparingModel)
             }
         } catch {
             guard isCurrent(token) else { return nil }
-            let error = settings.openRouterDates.explained(error, by: asrConfig)
+            var error = settings.openRouterDates.explained(error, by: asrConfig)
+            // Transcribe installs languages in its setup, and Resume does not.
+            if asrConfig.kind == .apple, !snapshot.marksGaps, case TranscriberError.modelNotDownloaded = error {
+                error = AppleSpeechTranscriber.languageMissing()
+            }
             keepForRetry(samples, issue: Self.transcriptionFailure(error, isLocal: asrConfig.kind.isLocal),
                          context: context, target: target, token: token, snapshot: snapshot, reviewOnly: reviewOnly)
             return nil

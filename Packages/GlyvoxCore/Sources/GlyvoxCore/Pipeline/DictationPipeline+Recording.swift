@@ -231,7 +231,9 @@ extension DictationPipeline {
                     loadingModelFor = token
                     defer { if loadingModelFor == token { loadingModelFor = nil } }
                     // Join any startup/UI load through the factory's load lease.
-                    try await factory.prepare(asr)
+                    // Nothing is recorded yet, so Apple Speech may install its language. An app rule or
+                    // a shortcut can choose one that nobody loaded in Models (AD-407).
+                    try await factory.prepare(asr, installsLanguage: true)
                 } else {
                     // Capture can begin while cancelled inference winds down.
                     // A ready model needs only its idle timestamp refreshed.
