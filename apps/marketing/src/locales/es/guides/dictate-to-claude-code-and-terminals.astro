@@ -159,12 +159,14 @@ const voiceRows = [
     <ul>
       <li>
         De forma predeterminada, Glyvox pega una vez y tú pulsas Return. Puedes
-        activar el envío con Shift. El envío automático en chats y agentes de IA
-        compatibles exige confirmar el pegado. En terminales sin esa
-        confirmación, enviar con Shift requiere otro permiso en los ajustes.
-        Glyvox nunca envía un dictado que puede estar incompleto, como uno que
-        se detuvo al llegar al límite de grabación, al bloquearse el Mac o al
-        entrar en reposo, o uno al que le falta parte del audio.
+        activar el envío con Shift. Desde la 0.38.2, el envío automático solo
+        funciona en las apps de IA que Glyvox conoce, los editores de código,
+        las terminales y las apps para las que añadas una regla propia, y exige
+        confirmar el pegado. En terminales sin esa confirmación, enviar con
+        Shift requiere otro permiso en los ajustes. Glyvox nunca envía un
+        dictado que puede estar incompleto, como uno que se detuvo al llegar al
+        límite de grabación, al bloquearse el Mac o al entrar en reposo, o uno
+        al que le falta parte del audio.
       </li>
       <li>
         Terminal e iTerm2 exponen su cursor y su texto, así que Glyvox lee el

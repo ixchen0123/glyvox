@@ -3,6 +3,51 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-38-2": {
+    title: "自动发送只留给 AI App",
+    changes: [
+      {
+        title: "“自动发送”只用于 AI App",
+        description:
+          "“自动发送”是为 AI App 准备的，但以前只要 Glyvox 认不出某个 App 是浏览器、邮件或即时通讯 App，也会按下 Return，消息可能在你看过之前就发出去。现在只会在 Glyvox 认识的 AI App、代码编辑器和终端中发送。想在其他 App 中使用，例如安装为 App 的 ChatGPT 网页版，请在“各 App 的模式”中为它添加规则，并选择同一个模式。浏览器和已知的邮件、即时通讯 App，即使有规则也不会自动发送。在其他 App，或无法确认粘贴的终端（例如 Warp）中，Glyvox 会粘贴文字，并提示你一次“没有发送”。",
+      },
+      {
+        title: "“取消听写”可以拦下 Return",
+        description:
+          "粘贴文字后、按下 Return 前可能有一小段间隔，这时按 Esc 就不会发送。现在 Apple“快捷指令”中的“取消听写”和 glyvox dictate cancel 也有同样的作用，已粘贴的文字会保留。“停止听写”和“取消听写”还会返回实际做了什么。上一段录音还没结束时，“开始听写”不再误报成功；语音模型还在载入时，也会告诉你。",
+      },
+      {
+        title: "编辑快捷键不再发送 App 名称",
+        description:
+          "以前即使关闭“读取 App 上下文”，使用编辑快捷键时，文字所在 App 的名称和类型仍会一起发送给润色提供商。现在不会了。",
+      },
+      {
+        title: "日志不再写出麦克风的名称",
+        description:
+          "问题反馈表单会请你附上 Glyvox 的日志。以前日志里能看到麦克风的名称、你在哪个 App 中听写，以及 Claude Code 安装在哪里，这些可能包含你的名字。现在都会隐藏。旧版本留下的内容可能仍然可见，分享前请先看一遍。",
+      },
+      {
+        title: "连接更少，设置说得更清楚",
+        description:
+          "以前在“模型”中打开“云端”，即使没有使用 OpenRouter 也会连接它。现在只有选择了 OpenRouter，或正在使用它时才会连接。Glyvox 用 Claude Code 润色时，会关闭它的使用统计和错误报告。“设置”也说得更清楚：“读取 App 上下文”会发送什么；使用在线模型的实时文字时，你一边说，音频就一边发送，之后取消也一样。",
+      },
+      {
+        title: "文件和脚本会报告真正的结果",
+        description:
+          "文件一直被其他程序占用时，Glyvox 现在最多等 10 秒，就把文字保留在“历史记录”中。以前会一直等下去，这时退出 Glyvox 可能会丢失文字。脚本已经完成时，不会再因为它留在后台的程序而被说成失败。文件路径中的 {app} 现在会填入开始录音时最前面的 App 名称，不再是 Unknown App。",
+      },
+      {
+        title: "消息不再让你去找不存在的东西",
+        description:
+          "以前 Glyvox 可能请你恢复根本没有开始的录音，或到“历史记录”中复制没有存进去的文字。现在退出 Glyvox 时，会说明正在添加的文件和正在生成的摘要会怎么样。无法读取模式或词汇的文件时，点按“重新加载”就会再读一次；以前那里的“重新保存”点了没有反应。",
+      },
+      {
+        title: "glyvox 命令会说明已经完成了什么",
+        description:
+          "命令中断或只完成一部分时，错误现在会说明已经完成了什么，例如哪一个转录还在 Glyvox 里。你或 AI 智能体可以直接获取结果，不必重新转录。转录文本在 Glyvox 中打开着、还有未保存的更改时，命令也不会去动它。部分结果和退出码也改了，例如要获取的结果已经不在时，退出码是 7，而不是 0。如果你自己写脚本，请查看 GitHub 上的 docs/cli.md。如果你让 AI 智能体使用 Glyvox，请在“设置”中选择“更新技能”。",
+      },
+    ],
+  },
   "0-38-1": {
     title: "已完成的转录文本会保持完成",
     changes: [

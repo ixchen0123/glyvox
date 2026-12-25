@@ -3,6 +3,51 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-38-2": {
+    title: "El envío automático se queda en las apps de IA",
+    changes: [
+      {
+        title: "«Enviar automáticamente» solo funciona en apps de IA",
+        description:
+          "«Enviar automáticamente» está pensado para apps de IA, pero también pulsaba Return en cualquier app que Glyvox no reconociera como navegador, correo o chat, así que un mensaje podía salir antes de que lo leyeras. Ahora solo envía en las apps de IA que Glyvox conoce, los editores de código y las terminales. Para usarlo en otra app, como ChatGPT instalado como app web, añade una regla para esa app en «Perfil según la app» y elige el mismo perfil. En los navegadores y en las apps de correo y chat conocidas nunca se envía automáticamente, ni siquiera con una regla. En las demás apps, y en terminales que no pueden confirmar el pegado, como Warp, Glyvox pega el texto y te avisa una vez de que no se ha enviado.",
+      },
+      {
+        title: "«Cancelar dictado» puede detener Return",
+        description:
+          "Después de pegar puede haber una breve pausa antes de que Glyvox pulse Return, y en ella Esc detiene el envío. Ahora «Cancelar dictado», en Atajos de Apple, y glyvox dictate cancel hacen lo mismo, y el texto pegado se queda. «Detener dictado» y «Cancelar dictado» devuelven además lo que han hecho. «Iniciar dictado» ya no indica que ha funcionado mientras termina la grabación anterior, y avisa si el modelo de voz aún se está cargando.",
+      },
+      {
+        title: "El atajo de edición ya no comparte el nombre de la app",
+        description:
+          "Aunque «Leer el contexto de la app» estuviera desactivado, el atajo de edición también indicaba a tu proveedor de refinamiento el nombre y el tipo de la app donde estaba el texto. Ya no lo hace.",
+      },
+      {
+        title: "El registro ya no muestra el nombre del micrófono",
+        description:
+          "El formulario para informar de errores pide el registro (log) de Glyvox. En él aparecían el nombre de tu micrófono, la app en la que dictabas y dónde está instalado Claude Code, datos que pueden incluir tu nombre. Ahora quedan ocultos. Las entradas de versiones anteriores pueden mostrarlos todavía, así que lee el registro antes de compartirlo.",
+      },
+      {
+        title: "Menos conexiones y ajustes más claros",
+        description:
+          "Al abrir Nube en Modelos, Glyvox se conectaba a OpenRouter aunque no lo usaras. Ahora solo se conecta si eliges OpenRouter o ya lo usas. Cuando Glyvox ejecuta Claude Code para refinar tus palabras, desactiva sus estadísticas de uso y sus informes de errores. Ajustes explica ahora mejor qué envía «Leer el contexto de la app» y que el texto en directo de un modelo en línea envía tu audio mientras hablas, aunque después canceles.",
+      },
+      {
+        title: "Los archivos y scripts indican lo que pasó de verdad",
+        description:
+          "Si otro programa mantiene ocupado un archivo, Glyvox deja de esperar a los 10 segundos y conserva el texto en Historial. Antes podía esperar sin límite, y si salías entonces, el texto podía perderse. Un script que ha terminado ya no aparece como fallido por algo que dejó en segundo plano. {app} en la ruta de un archivo es ahora el nombre de la app que estaba delante al empezar a grabar, no Unknown App.",
+      },
+      {
+        title: "Los mensajes ya no te envían a buscar algo que no existe",
+        description:
+          "Glyvox podía pedirte que recuperaras una grabación que nunca empezó, o que copiaras de Historial un texto que no se había guardado allí. Al salir, ahora explica qué pasa con un archivo que estás añadiendo o un resumen en curso. Si no se pueden leer tus perfiles o tu vocabulario, «Volver a cargar» lee el archivo de nuevo. El botón «Reintentar guardar» que aparecía antes no hacía nada.",
+      },
+      {
+        title: "Los comandos glyvox dicen lo que ya está hecho",
+        description:
+          "Cuando un comando se interrumpe o se queda a medias, el error indica ahora lo que ya está hecho, por ejemplo qué transcripción sigue en Glyvox. Así puedes recoger el resultado, tú o tu agente de IA, sin transcribir otra vez. Los comandos tampoco tocan una transcripción que tienes abierta en Glyvox con cambios sin guardar. Algunos resultados y códigos de salida han cambiado: por ejemplo, si el resultado que quieres recoger ya no está, el código es 7 y no 0. Si escribes tus propios scripts, consulta docs/cli.md en GitHub. Si un agente de IA usa Glyvox, elige «Actualizar skill» en Ajustes.",
+      },
+    ],
+  },
   "0-38-1": {
     title: "Las transcripciones terminadas siguen terminadas",
     changes: [
