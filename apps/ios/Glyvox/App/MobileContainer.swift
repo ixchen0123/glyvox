@@ -23,6 +23,7 @@ final class MobileContainer {
     let controller: DictationController
     let transcribe: TranscribeController
     let player: RecordingPlayer
+    let keyProtection = KeyProtection()
     /// Why dictation audio older than Keep recordings allows is still here.
     private(set) var audioCleanupIssue: String?
     /// A Keep recordings choice that would delete audio, until the person answers.

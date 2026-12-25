@@ -38,6 +38,7 @@ struct GlyvoxMobileApp: App {
             if previous == .background { Task { await container.applyAudioRetention() } }
             guard phase == .active else { return }
             container.controller.refresh()
+            container.keyProtection.run()
             // Space may have been freed since the last try.
             container.transcribe.recoverInterrupted()
         }

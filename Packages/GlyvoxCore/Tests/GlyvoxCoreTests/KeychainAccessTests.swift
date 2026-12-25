@@ -108,6 +108,20 @@ final class KeychainAccessTests: XCTestCase {
         }
     }
 
+    /// AD-367 changes only the iPhone: the Mac's items keep exactly the attributes they had.
+    func testTheMacWritesNoAccessibilityAndMovesNothing() {
+        XCTAssertNil(CredentialStore.platformAccessibility)
+        let store = CredentialStore(copy: { _ in XCTFail("Nothing to look for"); return (errSecSuccess, nil) }, add: { attributes in
+            XCTAssertEqual(attributes.keys.sorted(), [kSecClass, kSecAttrService, kSecAttrAccount, kSecValueData].map { $0 as String }.sorted())
+            return errSecSuccess
+        }, update: { _, values in
+            XCTAssertEqual(Array(values.keys), [kSecValueData as String])
+            return errSecItemNotFound
+        })
+        XCTAssertTrue(store.set("fixture", for: "llm.example"))
+        XCTAssertTrue(store.adoptAccessibility())
+    }
+
     func testWritesAndDeletesNeverAllowInteractionOrReplaceOnFailure() throws {
         // A failed update does not create a replacement.
         do {

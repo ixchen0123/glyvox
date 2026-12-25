@@ -17,6 +17,11 @@ enum DebugLaunch {
         return arguments[index + 1]
     }
 
+    /// Screenshots and the tests this app hosts leave the simulator's keys alone.
+    static var leavesKeysAlone: Bool {
+        screen != nil || DebugFailure.current != nil || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
     static var sampleData: Bool { ProcessInfo.processInfo.arguments.contains("-GlyvoxSampleData") }
 
     static var confirms: Bool { ProcessInfo.processInfo.arguments.contains("-GlyvoxConfirm") }
