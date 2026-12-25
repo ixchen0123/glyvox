@@ -58,6 +58,13 @@ final class ModelSequenceTests: XCTestCase {
         await assertHolds([.stubborn(true), .download(.cohere), .wait(minutes: 3), .load, .wait(minutes: 3), .loadAnswers(works: true)])
     }
 
+    /// Two loads of one model right after each other. It broke in about one run of many, when the
+    /// first one's end arrived late; `EngineFactoryLeaseTests` keeps that moment itself.
+    func testLoadingAgainRightAfterAStoppedLoad() async {
+        await assertHolds([.download(.turbo), .loadAnswers(works: true), .download(.whisper), .loadAnswers(works: true), .bindProfile(.qwen),
+                           .loadAnswers(works: true), .loadAnswers(works: true), .download(.cohere), .switchProfile, .load])
+    }
+
     func testAModelThatArrivesDuringOtherWorkLoadsAfterwards() async {
         await assertHolds([.download(.cohere), .loadAnswers(works: true), .bindProfile(.cohere), .network(.waits), .download(.qwen),
                            .dictate, .network(.works), .speechAnswers, .bindProfile(nil)])

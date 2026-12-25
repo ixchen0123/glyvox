@@ -154,6 +154,28 @@ final class EngineFactoryLeaseTests: XCTestCase {
         }
     }
 
+    /// The end of a stopped load can reach the interface after the next load began, and once showed
+    /// a model that was loading as not loaded, with its files free to delete.
+    @MainActor
+    func testTheLateEndOfAStoppedLoadLeavesTheNextOneAlone() {
+        let status = EngineStatus(), id = "model", first = UUID(), second = UUID()
+        status.startRetiring(id, first)
+        status.startLoading(id)
+        status.endRetiring(id, first)
+        XCTAssertEqual(status.state(for: id), .loading)
+        XCTAssertTrue(status.hasPendingLoad(for: id))
+        // The next load is stopped as well before the first end arrives.
+        status.startRetiring(id, second)
+        status.set(id, .notLoaded)
+        status.endRetiring(id, first)
+        XCTAssertTrue(status.hasPendingLoad(for: id), "The second load still reads the files")
+        // A request that waits for it shows Loading until it ends.
+        status.set(id, .loading)
+        status.endRetiring(id, second)
+        XCTAssertEqual(status.state(for: id), .notLoaded)
+        XCTAssertFalse(status.hasPendingLoad(for: id))
+    }
+
     func testUnloadAndModelSwitchWaitForActiveTranscription() async throws {
         // UnloadWaitsForActiveTranscription
         do {

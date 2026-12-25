@@ -450,7 +450,7 @@ public actor EngineFactory {
         try Task.checkCancellation()
         guard retiringLoads[config.engineID] == nil else {
             let error = TranscriberError.modelLoadStillStopping
-            await MainActor.run { status.set(config.engineID, .failed(error.localizedDescription)) }
+            await MainActor.run { if status.isRetiring(config.engineID) { status.set(config.engineID, .failed(error.localizedDescription)) } }
             throw error
         }
         let engine = transcriber(for: config)
@@ -463,7 +463,7 @@ public actor EngineFactory {
         }
         await onPreparing?()
         try Task.checkCancellation()
-        await MainActor.run { status.set(engine.id, .loading) }
+        await MainActor.run { status.startLoading(engine.id) }
         let preparation = Task {
             if forMedia, let whisper = engine as? WhisperKitTranscriber {
                 try await whisper.prepareForMedia()
@@ -492,30 +492,23 @@ public actor EngineFactory {
             // outside the lease so another model can load, but do not unload it
             // or allow its files to be deleted until preparation really returns.
             local[engine.id] = nil
+            let load = UUID()
             await MainActor.run {
-                status.setRetiring(engine.id, true)
+                status.startRetiring(engine.id, load)
                 status.set(engine.id, cancelled ? .notLoaded : .failed(FailureText.speech(failure, isLocal: config.kind.isLocal)))
             }
             retiringLoads[engine.id] = Task { [weak self] in
                 _ = await preparation.result
                 await engine.unload()
-                await self?.finishRetiringLoad(engine.id)
+                await self?.finishRetiringLoad(engine.id, load)
             }
             throw failure
         }
     }
 
-    private func finishRetiringLoad(_ engineID: String) async {
+    private func finishRetiringLoad(_ engineID: String, _ load: UUID) async {
         retiringLoads[engineID] = nil
-        await MainActor.run {
-            status.setRetiring(engineID, false)
-            // Requests that waited start afresh, and the reason to refuse others is gone, so
-            // neither may stay on Home and Models.
-            let state = status.state(for: engineID)
-            if state == .loading || state == .failed(TranscriberError.modelLoadStillStopping.localizedDescription) {
-                status.set(engineID, .notLoaded)
-            }
-        }
+        await MainActor.run { status.endRetiring(engineID, load) }
     }
 
     public func markUsed(_ engineID: String) async {
