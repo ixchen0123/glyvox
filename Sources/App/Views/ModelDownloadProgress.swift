@@ -103,15 +103,26 @@ enum DownloadText {
                comment: "An unfinished model download that can continue, such as Paused at 42.0%")
     }
 
-    /// Rounded up, so the wait is rarely longer than announced.
+    /// A measured wait, rounded up, so it is rarely longer than announced. Both numbers are
+    /// at least two, so no language needs a singular.
+    enum TimeLeft: Equatable {
+        case underAMinute, minutes(Int), hours(Int)
+
+        init?(_ seconds: Double?) {
+            guard let seconds, seconds.isFinite else { return nil }
+            let minutes = max(2, min(seconds / 60, 60_000).rounded(.up))
+            self = seconds < 60 ? .underAMinute : minutes > 90 ? .hours(Int((minutes / 60).rounded(.up))) : .minutes(Int(minutes))
+        }
+    }
+
     static func note(isStalled: Bool, secondsRemaining: Double?) -> String? {
         if isStalled { return String(localized: "Reconnecting…") }
-        guard let secondsRemaining, secondsRemaining.isFinite else { return nil }
-        if secondsRemaining < 60 { return String(localized: "Less than a minute left") }
-        let minutes = max(2, min(secondsRemaining / 60, 60_000).rounded(.up))
-        // Both numbers are at least two, so no language needs a singular.
-        guard minutes > 90 else { return String(localized: "About \(Int(minutes)) min left") }
-        return String(localized: "About \(Int((minutes / 60).rounded(.up))) hr left")
+        return switch TimeLeft(secondsRemaining) {
+        case .underAMinute: String(localized: "Less than a minute left")
+        case .minutes(let minutes): String(localized: "About \(minutes) min left")
+        case .hours(let hours): String(localized: "About \(hours) hr left")
+        case nil: nil
+        }
     }
 
     static func joined(_ parts: String?...) -> String { parts.compactMap { $0 }.joined(separator: " · ") }

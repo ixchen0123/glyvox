@@ -4475,6 +4475,34 @@
         }
       }
     },
+    "Finish the step below first, then try this." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completa primero el paso de abajo y luego pruébalo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先に下の手順を済ませてから、試してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先完成下方的步骤，再来试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先完成下方的步驟，再來試。"
+          }
+        }
+      }
+    },
     "Flat" : {
       "localizations" : {
         "es" : {
@@ -40094,6 +40122,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "之後可以再次下載。"
+          }
+        }
+      }
+    },
+    "You can try this as soon as the speech model is ready, in about %lld hr." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podrás probarlo en cuanto el modelo de voz esté listo, en unas %lld h."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声モデルの準備ができたら試せます（残り約 %lld 時間）。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音模型准备好就能试，大约还要 %lld 小时。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音模型準備好就能試，大約還要 %lld 小時。"
+          }
+        }
+      }
+    },
+    "You can try this as soon as the speech model is ready, in about %lld min." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podrás probarlo en cuanto el modelo de voz esté listo, en unos %lld min."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声モデルの準備ができたら試せます（残り約 %lld 分）。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音模型准备好就能试，大约还要 %lld 分钟。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音模型準備好就能試，大約還要 %lld 分鐘。"
+          }
+        }
+      }
+    },
+    "You can try this as soon as the speech model is ready, in less than a minute." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podrás probarlo en cuanto el modelo de voz esté listo, en menos de un minuto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声モデルの準備ができたら試せます（残り 1 分未満）。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音模型准备好就能试，不到一分钟。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音模型準備好就能試，不到一分鐘。"
+          }
+        }
+      }
+    },
+    "You can try this as soon as the speech model is ready." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podrás probarlo en cuanto el modelo de voz esté listo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声モデルの準備ができたら試せます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音模型准备好就能试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音模型準備好就能試。"
           }
         }
       }

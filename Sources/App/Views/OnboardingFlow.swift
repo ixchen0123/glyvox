@@ -111,6 +111,31 @@ final class OnboardingFlow {
     }
 }
 
+/// What Try It asks for above its text field. Nobody is asked to hold the shortcut while it
+/// cannot work yet (AD-369).
+enum PracticeHint: Equatable {
+    case speak
+    /// The model is on its way and needs nothing from the person. The time is only there
+    /// while the download's speed says something.
+    case wait(DownloadText.TimeLeft?)
+    /// The notice below asks for something first: a retry, a download or another language.
+    case blocked
+
+    /// Nil for `speak`, which draws the shortcut's key caps.
+    var text: String? {
+        switch self {
+        case .speak: nil
+        case .wait(nil): String(localized: "You can try this as soon as the speech model is ready.")
+        case .wait(.underAMinute): String(localized: "You can try this as soon as the speech model is ready, in less than a minute.")
+        case .wait(.minutes(let minutes)):
+            String(localized: "You can try this as soon as the speech model is ready, in about \(minutes) min.")
+        case .wait(.hours(let hours)):
+            String(localized: "You can try this as soon as the speech model is ready, in about \(hours) hr.")
+        case .blocked: String(localized: "Finish the step below first, then try this.")
+        }
+    }
+}
+
 extension AppContainer {
     /// Set Up Later, or any page opened instead. Practice ends first, because it hides what the
     /// chosen profile needs. Models then explains a model that waited for another language.
@@ -152,6 +177,24 @@ extension AppContainer {
     var onboardingLanguageIssue: String? {
         do { _ = try SpeechLanguagePolicy.resolve(onboardingSpeech); return nil }
         catch { return error.localizedDescription }
+    }
+
+    var practiceHint: PracticeHint {
+        guard onboardingLanguageIssue == nil else { return .blocked }
+        guard onboardingSpeechReady else {
+            // A stopped or failed download has no progress.
+            guard let job = downloads.jobs[onboardingSpeech.engineID], let progress = job.progress, !job.cancelling else { return .blocked }
+            // Checking and unpacking follow the transfer, and their time is not known.
+            let isMeasured = progress.phase == .downloading && (progress.fraction ?? 0) > 0 && !job.isStalled
+            return .wait(isMeasured ? DownloadText.TimeLeft(job.secondsRemaining) : nil)
+        }
+        guard speechConfig.kind.isLocal else { return .speak }
+        // Pressing the shortcut loads a model that is not loaded, but nobody should speak to one that is loading.
+        return switch engineStatus.state(for: speechConfig.engineID) {
+        case .loading: .wait(nil)
+        case .failed: .blocked
+        case .ready, .notLoaded: .speak
+        }
     }
 
     /// Whether Try It can use the engine chosen in setup right now.
