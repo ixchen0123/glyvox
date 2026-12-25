@@ -9,11 +9,11 @@ import Foundation
 enum SpokenNumbers {
     struct Amount: Equatable {
         /// The numerals, with what the amount cannot be read without (百分之, 半, PM).
-        let range: NSRange
-        let display: String
+        fileprivate(set) var range: NSRange
+        fileprivate(set) var display: String
         /// What it can mean: "n:50" a number, "p:50" a percentage, "t:3:30" a time that does not say which half
         /// of the day, "T:15:30" one that does, "d:12-25" a date, "f:1/3" a fraction, "s:0912" digits that
-        /// begin with zero, "v:3.12" as written, "u:三二千" what nobody can read.
+        /// begin with zero, "l:5400" a length of time in seconds ("l:18months"), "v:3.12" as written, "u:三二千" what nobody can read.
         var readings: Set<String>
         /// Said in words that are often no number (이, 一, one). It can explain a digit in the other text,
         /// but nothing is missing when it goes.
@@ -25,6 +25,19 @@ enum SpokenNumbers {
         /// The hour of 24 where the text says which half of the day it means, beside the hour or anywhere else.
         var stated: String?
         fileprivate(set) var value: Int?
+        /// K, M or B right after the number, and whether leaving it out is a change (money, "million").
+        var magnitude: Character?
+        var needsMagnitude = false
+        /// 二十幾, 二十多: not exactly 20.
+        var isAbout = false
+        fileprivate var length: String? { readings.first { $0.hasPrefix("l:") } }
+        /// The number with its K, M or B counted in. nil where the letter may be a name: 4K.
+        fileprivate var total: Decimal? {
+            guard let number = readings.first(where: { $0.hasPrefix("n:") }).flatMap({ Decimal(string: String($0.dropFirst(2)), locale: Locale(identifier: "en_US_POSIX")) }) else { return nil }
+            guard let magnitude else { return number }
+            let total = number * (magnitude == "K" ? 1_000 : magnitude == "M" ? 1_000_000 : 1_000_000_000)
+            return needsMagnitude || total >= 10_000 ? total : nil
+        }
     }
 
     /// How a text writes what others write differently.
@@ -47,17 +60,24 @@ enum SpokenNumbers {
         var raw: [Amount], final: [Amount]
         /// Index in `raw` for each amount in `final` that means the same.
         var pairs: [Int: Int] = [:]
+        /// Index in `raw` of the spelled numeral each spelled numeral in `final` took the place of.
+        var replaced: [Int: Int] = [:]
+        /// Said twice in a row and written once: 兩個兩個蘋果.
+        var repeated: Set<Int> = []
         /// Amounts that are written as numbers and mean nothing in the other text.
         var missing: [Amount] { raw.indices.filter(isMissing).map { raw[$0] } }
         func isMissing(_ index: Int) -> Bool {
+            if repeated.contains(index) { return false }
             // 삼사천 says two amounts, so finding one of them proves that it is a number.
             let isPair = [index - 1, index + 1].contains { raw.indices.contains($0) && raw[$0].range == raw[index].range && pairs.values.contains($0) }
-            return !pairs.values.contains(index) && (!raw[index].isSpelled || isPair)
+            return !pairs.values.contains(index) && (!raw[index].isSpelled || isPair || replaced.values.contains(index))
         }
         var added: [Amount] { final.indices.filter(isAdded).map { final[$0] } }
         func isAdded(_ index: Int) -> Bool {
             let amount = final[index]
-            return pairs[index] == nil && (!amount.isSpelled || (amount.value ?? 0) > 10 || amount.readings.contains { $0.hasPrefix("u:") })
+            // A weekday that was not said. Leaving one out is no change.
+            if pairs[index] == nil, amount.readings.contains(where: { $0.hasPrefix("w:") }) { return !raw.contains { $0.readings == amount.readings } }
+            return pairs[index] == nil && (!amount.isSpelled || (amount.value ?? 0) > 10 || replaced[index] != nil || amount.readings.contains { $0.hasPrefix("u:") })
         }
         /// Amounts that are all there, but in another order.
         var moved: [Amount] {
@@ -72,16 +92,16 @@ enum SpokenNumbers {
                            final: amounts(in: final, style: style, comparedWith: raw))
         let a = result.raw, b = result.final
         guard !a.isEmpty, !b.isEmpty else { return result }
-        // The longest run in the same order, then whatever moved.
+        // The longest run in the same order, with the same words beside the amounts where there is a choice, then whatever moved.
         var length = Array(repeating: Array(repeating: 0, count: b.count + 1), count: a.count + 1)
         for i in a.indices.reversed() {
             for j in b.indices.reversed() {
-                length[i][j] = max(length[i + 1][j], length[i][j + 1], same(a[i], b[j]) ? length[i + 1][j + 1] + 1 : 0)
+                length[i][j] = max(length[i + 1][j], length[i][j + 1], same(a[i], b[j]) ? length[i + 1][j + 1] + 10_000 + closeness(a[i], b[j]) : 0)
             }
         }
         var i = 0, j = 0
         while i < a.count, j < b.count {
-            if same(a[i], b[j]), length[i][j] == length[i + 1][j + 1] + 1 {
+            if same(a[i], b[j]), length[i][j] == length[i + 1][j + 1] + 10_000 + closeness(a[i], b[j]) {
                 result.pairs[j] = i
                 i += 1
                 j += 1
@@ -89,20 +109,72 @@ enum SpokenNumbers {
         }
         var free = a.indices.filter { !result.pairs.values.contains($0) }
         for j in b.indices where result.pairs[j] == nil {
-            guard let index = free.firstIndex(where: { same(a[$0], b[j]) }) else { continue }
+            guard let index = free.indices.filter({ same(a[free[$0]], b[j]) }).max(by: { (closeness(a[free[$0]], b[j]), $1) < (closeness(a[free[$1]], b[j]), $0) })
+            else { continue }
             result.pairs[j] = free.remove(at: index)
+        }
+        // 每週檢查兩次 is no 每兩週檢查一次: the 兩 of one text stands where the other has 一, and shares nothing with the 兩 there.
+        for (j, i) in result.pairs.sorted(by: { $0.key < $1.key }) where closeness(a[i], b[j]) == 0 {
+            if let other = b.indices.first(where: { result.pairs[$0] == nil && result.replaced[$0] == nil && b[$0].isSpelled && isSamePlace(a[i], b[$0]) }) {
+                (result.pairs[j], result.replaced[other]) = (nil, i)
+            } else if let other = free.first(where: { a[$0].isSpelled && isSamePlace(a[$0], b[j]) }) {
+                (result.pairs[j], result.replaced[j]) = (nil, other)
+                free.removeAll { $0 == other }
+            }
+        }
+        for j in b.indices where result.pairs[j] == nil && b[j].isSpelled {
+            guard let index = free.firstIndex(where: { a[$0].isSpelled && takesPlace(a[$0], b[j]) }) else { continue }
+            result.replaced[j] = free.remove(at: index)
+        }
+        let text = raw as NSString
+        for i in free {
+            for first in [i - 1, i] where a.indices.contains(first) && a.indices.contains(first + 1) && result.pairs.values.contains(first == i ? i + 1 : first) {
+                let start = a[first].range.location, length = a[first + 1].range.location - start
+                guard length > 0, start + 2 * length <= text.length else { continue }
+                let once = NSRange(location: start, length: length), again = NSRange(location: start + length, length: length)
+                if text.substring(with: once) == text.substring(with: again) { result.repeated.insert(i) }
+            }
         }
         return result
     }
 
+    /// How many of the words beside two amounts are the same.
+    private static func closeness(_ a: Amount, _ b: Amount) -> Int {
+        guard let x = a.neighbors, let y = b.neighbors else { return 0 }
+        return (0...1).filter { !x[$0].isEmpty && x[$0] == y[$0] }.count
+    }
+
+    private static func isSamePlace(_ a: Amount, _ b: Amount) -> Bool { closeness(a, b) == 2 }
+
+    /// 三樓 became 四樓. A small spelled numeral is often no amount (一起, one of us), so nothing is said when one goes
+    /// or comes, but one that stands where another stood is a changed number, whatever word follows.
+    private static func takesPlace(_ a: Amount, _ b: Amount) -> Bool {
+        // Ninety minutes became an hour.
+        if a.length != nil, b.length != nil { return true }
+        guard let x = a.neighbors, let y = b.neighbors, (x[0] == "第") == (y[0] == "第") else { return false }
+        func week(_ word: String) -> String { ["期", "拜", "週", "周"].contains(word) ? "周" : word }
+        // 半價 became 七折.
+        func price(_ word: String) -> String { ["價", "价", "折"].contains(word) ? "折" : word }
+        return (!x[1].isEmpty && price(x[1]) == price(y[1])) || (!x[0].isEmpty && week(x[0]) == week(y[0]))
+    }
+
     static func same(_ a: Amount, _ b: Amount) -> Bool {
+        // 十五分鐘 is no 15 小時.
+        if let length = a.length, let other = b.length, length != other { return false }
+        // $350K is 350,000, and 3.5 million 3,500,000.
+        if a.magnitude != b.magnitude, let x = a.total, x == b.total, a.isAbout == b.isAbout { return true }
         let shared = a.readings.intersection(b.readings)
         guard !shared.isEmpty else { return false }
         // 下午的會議三點開始 and 上午的會議三點開始 are not the same time.
         if let one = a.stated, let other = b.stated, one != other { return false }
+        // $3.5M is no $3.5B, and 二十幾個 no 20 個.
+        if a.magnitude != b.magnitude, a.magnitude != nil && b.magnitude != nil || a.needsMagnitude || b.needsMagnitude { return false }
+        if a.isAbout != b.isAbout { return false }
         guard a.isSpelled != b.isSpelled, !a.isWord, !b.isWord, shared.allSatisfy({ $0.hasPrefix("n:") }),
               let spelled = a.isSpelled ? a.neighbors : b.neighbors, let written = a.isSpelled ? b.neighbors : a.neighbors else { return true }
-        if spelled[1] == written[1] || (spelled[0] == "第" && written[0] == "第") { return true }
+        if spelled[1] == written[1] { return true }
+        // 第二 is 第 2, "2、" and, of a quarter, Q2.
+        if spelled[0] == "第", written[0] == "第" || written[1].isEmpty || (spelled[1] == "季" && written[0] == "q") { return true }
         // 三公斤 and 3 kg, 五美元 and $5: the unit is only written in another script.
         let isUnit = spelled[1].first.map { "公小分毫秒天周月年美欧元块度倍".contains($0) || ("가"..."힣").contains($0) } == true
         return isUnit && ("$€£¥₩₽".contains(written[0]) || written[1].first?.isASCII == true)
@@ -118,10 +190,26 @@ enum SpokenNumbers {
         var result: [Amount] = []
         var taken = IndexSet()
 
-        func add(_ match: NSTextCheckingResult, at range: NSRange? = nil, _ readings: Set<String>, stated: String? = nil) {
+        /// `isSpelled`: false for words that can be nothing but an amount, however they are said.
+        func add(_ match: NSTextCheckingResult, at range: NSRange? = nil, _ readings: Set<String>, stated: String? = nil, isSpelled: Bool? = nil) {
             taken.insert(integersIn: Range(match.range)!)
             var amount = written.amount(range ?? match.range, readings: readings, in: text as NSString)
             amount.stated = stated
+            if let isSpelled { (amount.isSpelled, amount.isWord) = (isSpelled, false) }
+            let source = text as NSString, rest = source.substring(from: min(source.length, NSMaxRange(amount.range)))
+            if !readings.contains(where: { $0.hasPrefix("p:") }) {
+                let before = source.substring(to: amount.range.location)
+                let found = Magnitude.read(rest, isMoney: before.last.map { "$€£¥₩₽".contains($0) } == true)
+                (amount.magnitude, amount.needsMagnitude) = (found.letter, found.isNeeded)
+                amount.range.length += found.length
+                amount.display = source.substring(with: amount.range)
+            }
+            // 三十分鐘 is 半小時, and 90 minutes an hour and a half.
+            if amount.length == nil, let number = readings.first(where: { $0.hasPrefix("n:") }),
+               let length = Length.reading(String(number.dropFirst(2)), before: rest, japanese: style.isJapanese) { amount.readings.insert(length) }
+            // 三個多肉植物 is three plants, so 多 alone counts from ten on.
+            amount.isAbout = rest.range(of: Patterns.about, options: .regularExpression) != nil
+                || readings.contains { $0.hasPrefix("n:") && (Double($0.dropFirst(2)) ?? 0) >= 10 } && rest.range(of: "^ ?多(?![於于少樣样半])|^[來来](?=[塊块個个歲岁天年人分公斤本張张件位次])", options: .regularExpression) != nil
             result.append(amount)
         }
         func each(_ pattern: NSRegularExpression, _ body: (NSTextCheckingResult) -> Void) {
@@ -133,6 +221,21 @@ enum SpokenNumbers {
             return range.location == NSNotFound ? nil : written.text.substring(with: range)
         }
         func number(_ match: NSTextCheckingResult, _ name: String) -> Int? { part(match, name).flatMap { Int($0) } }
+
+        /// The other text with its spoken numerals as digits, read once.
+        var digits: NSString?
+        func otherDigits() -> NSString {
+            let found = digits ?? Written(other, japanese: style.isJapanese, comparedWith: text).text
+            digits = found
+            return found
+        }
+
+        /// The other text writes the decimal before the same words, or says it the same way. 3.5 塊五花肉 is no 三塊五花肉.
+        func otherSays(_ value: String, _ words: String, before next: String) -> Bool {
+            let next = next.first { !$0.isWhitespace }.map { "\\s*" + NSRegularExpression.escapedPattern(for: String($0)) } ?? "\\s*$"
+            return other.range(of: "(?<![0-9.])" + NSRegularExpression.escapedPattern(for: value) + "0?\\s*(?:[塊块元度米]|公[尺斤]|m|kg|℃|°C?|미터|メートル)?" + next, options: .regularExpression) != nil
+                || otherDigits().contains(words)
+        }
 
         for (range, run) in written.unread {
             taken.insert(integersIn: Range(range)!)
@@ -162,21 +265,99 @@ enum SpokenNumbers {
             guard let year = number(match, "y"), let month = number(match, "m"), (1...12).contains(month) else { return }
             add(match, ["d:\(year)-\(month)"])
         }
+        each(Patterns.weekday) { match in
+            let name = written.text.substring(with: match.range).lowercased()
+            guard let day = Patterns.weekdays.firstIndex(where: { $0.contains(where: name.hasPrefix) }) else { return }
+            add(match, ["w:\(day)"])
+            result[result.count - 1].isSpelled = true
+        }
         each(Patterns.phone) { match in
             let digits = written.text.substring(with: match.range).filter(\.isNumber)
             guard digits.count >= 8 else { return }
             add(match, ["s:" + digits, "n:" + digits])
         }
+        // 415-555-0199, where the other text says it digit by digit. 100-2000 is a range.
+        each(Patterns.grouped) { match in
+            let digits = written.text.substring(with: match.range).filter(\.isNumber)
+            if digits.count >= 6, otherDigits().contains(digits) { add(match, ["s:" + digits, "n:" + digits]) }
+        }
         each(Patterns.fraction) { match in
-            guard let bottom = part(match, "b"), let top = part(match, "a").flatMap(canonical) else { return }
+            guard let bottom = part(match, "b"), let top = part(match, "a").flatMap({ canonical($0) }) else { return }
             switch bottom {
             case "百", "100": add(match, ["p:" + top])
             case "千": add(match, ["f:\(top)/1000"])
-            default: add(match, ["f:\(top)/\(bottom)"])
+            default: add(match, Set(["f:\(top)/\(bottom)"]).union(percent(top, of: bottom)))
             }
         }
-        each(Patterns.andAHalf) { match in
-            if let whole = number(match, "a") { add(match, ["n:\(whole).5"]) }
+        // A quarter to five and half past four. "Ten to five" may be five to ten.
+        each(Patterns.spokenClock) { match in
+            guard let hour = number(match, "h"), (1...12).contains(hour) else { return }
+            let isBare = part(match, "bareTo") != nil, isTo = isBare || part(match, "to") != nil || part(match, "until") != nil, minute = number(match, "min") ?? (part(match, "half") != nil ? 30 : 15)
+            guard (1..<60).contains(minute) else { return }
+            // Ten to nine may be a range too, so it is 8:50 only where the other text says so.
+            let earlier = (hour + 10) % 12 + 1
+            if isBare, other.range(of: "(?<![0-9:])0?(?:\(earlier)|\(earlier + 12)):\(60 - minute)(?![0-9])", options: .regularExpression) == nil { return }
+            let half = part(match, "after").flatMap { HalfOfDay($0) }
+            let time = times(isTo ? (hour + 10) % 12 + 1 : hour, isTo ? 60 - minute : minute, half: half, elsewhere: day, isClock: false)
+            add(match, time, stated: half == nil ? nil : time.first, isSpelled: false)
+        }
+        // 八割 and 八成 are 80%, 八割五分 85%.
+        each(Patterns.tenths) { match in
+            guard let tenths = part(match, "a"), let value = canonical(tenths).flatMap({ Decimal(string: $0) }) else { return }
+            if let more = number(match, "b") { return add(match, ["p:\(value * 10 + Decimal(more))"]) }
+            add(match, at: match.range(withName: "a"), ["n:\(value)", "p:\(value * 10)"])
+        }
+        // 兩小時三十分 is one length of time.
+        each(Patterns.hoursAndMinutes) { match in
+            guard let hours = number(match, "h"), let minutes = number(match, "m"), minutes < 60 else { return }
+            add(match, ["l:\(hours * 3_600 + minutes * 60)"], isSpelled: false)
+        }
+        for pattern in Patterns.andAHalf {
+            each(pattern) { match in
+                guard let whole = number(match, "a") else { return }
+                if part(match, "percent") != nil { return add(match, ["p:\(whole).5"], isSpelled: false) }
+                // The unit of 兩小時半 stands inside, that of 兩個半小時 after.
+                let length = Length.reading("\(whole).5", before: written.text.substring(from: NSMaxRange(match.range(withName: "a")))
+                    .replacingOccurrences(of: "^([個个])半", with: "$1", options: .regularExpression), japanese: false)
+                add(match, Set(["n:\(whole).5"] + (length.map { [$0] } ?? [])), isSpelled: false)
+            }
+        }
+        // 二十九塊九 is 29.9, 三十七度二 37.2 and 一米七五 1.75. 三塊五花肉 is no 3.5.
+        each(Patterns.withDecimals) { match in
+            guard let whole = part(match, "a"), let decimals = part(match, "b") else { return }
+            let isCentimetres = part(match, "cm") != nil, rest = written.text.substring(from: NSMaxRange(match.range))
+            func value(_ decimals: String) -> String? {
+                Decimal(string: whole + "." + (isCentimetres && decimals.count == 1 ? "0" : "") + decimals + (part(match, "cent") ?? ""), locale: Locale(identifier: "en_US_POSIX")).map { "\($0)" }
+            }
+            var values = [value(decimals)].compactMap { $0 }
+            // 오십이에요 may be 50 and 이에요.
+            let isCopula = decimals.count == 2 && decimals.hasSuffix("2") && rest.range(of: "^(?:에요|고|야|며|었|라|다|니|죠|지)", options: .regularExpression) != nil
+            if isCopula, let value = value(String(decimals.dropLast()) + "0") { values.append(value) }
+            let isSure = isCentimetres || isCopula || part(match, "dime") != nil
+                || rest.range(of: style.isJapanese ? Patterns.afterDecimals + "|^分(?![鐘钟間])" : Patterns.afterDecimals, options: .regularExpression) != nil
+            // 175 公分
+            let isMetres = written.text.substring(with: match.range).range(of: "米|公尺|미터|メートル", options: .regularExpression) != nil
+            let centimetres = values.first.flatMap { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) }.map { "\($0 * 100)" }.flatMap { value in
+                isMetres && other.range(of: "(?<![0-9.,])\(value)\\s*(?:公分|厘米|センチ|센티|cm)", options: .regularExpression) != nil ? "n:" + value : nil
+            }
+            guard isSure || centimetres != nil || values.contains(where: { otherSays($0, written.text.substring(with: match.range), before: rest) }) else { return }
+            add(match, Set(values.map { "n:" + $0 } + (centimetres.map { [$0] } ?? [])), isSpelled: false)
+        }
+        // Twenty-five dollars and fifty cents
+        each(Patterns.dollarsAndCents) { match in
+            guard let whole = part(match, "a"), let cents = number(match, "b"),
+                  let value = Decimal(string: "\(whole)." + (cents < 10 ? "0" : "") + "\(cents)", locale: Locale(identifier: "en_US_POSIX")) else { return }
+            add(match, ["n:\(value)"], isSpelled: false)
+        }
+        each(Patterns.dozen) { match in
+            guard let count = part(match, "a").flatMap({ Decimal(string: $0) }) else { return }
+            add(match, ["n:\(count * 12)"], isSpelled: count == 1 ? nil : false)
+        }
+        // 三比二 is 3:2 where the other text writes it so.
+        each(Patterns.ratio) { match in
+            guard let a = part(match, "a"), let b = part(match, "b"),
+                  other.range(of: "(?<![0-9:：])\(a)[:：]\(b)(?![0-9:：])", options: .regularExpression) != nil else { return }
+            add(match, ["v:\(a):\(b)"])
         }
         for pattern in [Patterns.clock, Patterns.hour] {
             each(pattern) { match in
@@ -190,6 +371,9 @@ enum SpokenNumbers {
                 let before = part(match, "before"), after = part(match, "after") ?? (isClock ? nil : part(match, "only"))
                 let half = (before ?? after).flatMap { HalfOfDay($0) }
                 var readings = times(hour, minute, half: half, elsewhere: day, isClock: isClock)
+                let time = readings.first
+                // "Sold 5 in the morning" may be five of them.
+                if !isClock, part(match, "only")?.contains(" ") == true || part(match, "only")?.lowercased() == "tonight" { readings.insert("n:\(hour)") }
                 if half == nil, !isHalf, minutes == nil || (isClock && minute == 0) { readings.insert("n:\(hour)") }
                 // 三點十二 is a time, and how people say 3.12.
                 if half == nil, unit != nil, let bare {
@@ -202,14 +386,24 @@ enum SpokenNumbers {
                     if range.location != NSNotFound { end = max(end, NSMaxRange(range)) }
                 }
                 add(match, at: NSRange(location: start, length: end - start), readings,
-                    stated: half != nil ? readings.first : day.map { times(hour, minute, half: $0, elsewhere: nil, isClock: false).first! })
+                    stated: half != nil ? time : day.map { times(hour, minute, half: $0, elsewhere: nil, isClock: false).first! })
             }
+        }
+        each(Patterns.noon) { match in
+            add(match, part(match, "midnight") == nil ? ["t:12:00", "T:12:00"] : ["T:0:00", "T:morning 12:00"], isSpelled: false)
         }
         each(Patterns.number) { match in
             let digits = part(match, "n") ?? ""
             // A list's "1." or "2)" is formatting, not an amount.
             guard !isListMarker(match.range, in: written.text) else { return }
             var readings = plain(digits, style: style)
+            // 一半 is 50% and 1/2, and 半價 五折.
+            let next = written.text.substring(from: NSMaxRange(match.range)).first
+            if digits == "0.5", written.isSpelled(match.range) { readings.formUnion(["f:1/2", "p:50"] + (next == "價" || next == "价" ? ["z:5"] : [])) }
+            if next == "折", let first = digits.first { readings.insert("z:" + (digits.count == 2 ? "\(first)." : "") + digits.suffix(1)) }
+            // $29.50 is 29.5. A version is not.
+            if digits.range(of: "^[0-9]+\\.[0-9]0$", options: .regularExpression) != nil, let value = Decimal(string: digits, locale: Locale(identifier: "en_US_POSIX")),
+               next.map({ "元塊块円圓m度".contains($0) }) == true || written.text.substring(to: match.range.location).last.map({ "$€£¥₩".contains($0) }) == true { readings.insert("n:\(value)") }
             // 三點一二五 is no 3,125, though 3.125 may be.
             if written.hasSpokenPoint(in: match.range) { readings = readings.filter { !$0.hasPrefix("n:") || $0.contains(".") } }
             let isPercent = part(match, "percent") != nil
@@ -224,17 +418,23 @@ enum SpokenNumbers {
             }
             add(match, readings)
         }
-        return result.sorted { $0.range.location < $1.range.location }
+        result.sort { $0.range.location < $1.range.location }
+        // 兩三天 and 兩到三天: the amounts of one numeral have no word of their own beside them.
+        for index in result.indices.dropFirst() where result[index].range == result[index - 1].range {
+            (result[index].neighbors, result[index - 1].neighbors) = (nil, nil)
+        }
+        return result
     }
 
     /// Digits, and what they can stand for.
     private static func plain(_ digits: String, style: Style) -> Set<String> {
         var readings: Set<String> = digits.allSatisfy(\.isNumber) ? [] : ["v:" + digits]
-        if let value = canonical(digits) { readings.insert((digits.count >= 3 && digits.hasPrefix("0") && !digits.contains(".") ? "s:" : "n:") + value) }
+        if let value = canonical(digits, dotGroups: style.dayFirst != false) { readings.insert((digits.count >= 3 && digits.hasPrefix("0") && !digits.contains(".") ? "s:" : "n:") + value) }
         let parts = digits.split(whereSeparator: { "/.,".contains($0) }).map(String.init)
         guard parts.count == 2, let a = Int(parts[0]), let b = Int(parts[1]) else { return readings }
         if digits.contains("/") {
             readings.insert("f:\(b == 0 ? digits : "\(a)/\(b)")")
+            readings.formUnion(percent("\(a)", of: "\(b)"))
             if parts[0].count == 4, (1...12).contains(b) { readings.insert("d:\(a)-\(b)") }
         }
         if digits.contains("/") || (digits.contains(".") && style.dayFirst == true),
@@ -246,6 +446,14 @@ enum SpokenNumbers {
         return readings
     }
 
+    /// 四分之三 is 75%. 三分之一 is no 33%.
+    private static func percent(_ top: String, of bottom: String) -> Set<String> {
+        guard let a = Int(top), let b = Int(bottom), b > 1, a < b else { return [] }
+        // Two IDs in a link can be too long to multiply.
+        let (hundredfold, isTooLarge) = a.multipliedReportingOverflow(by: 100)
+        return isTooLarge || hundredfold % b != 0 ? [] : ["p:\(hundredfold / b)"]
+    }
+
     private static func monthAndDay(_ a: Int, _ b: Int, dayFirst: Bool?) -> String? {
         guard let dayFirst else { return nil }
         let (month, day) = dayFirst ? (b, a) : (a, b)
@@ -253,13 +461,13 @@ enum SpokenNumbers {
     }
 
     /// One spelling for a number: 3,000 and 3.000 are 3000. nil when it is no single number.
-    private static func canonical(_ text: String) -> String? {
+    private static func canonical(_ text: String, dotGroups: Bool = true) -> String? {
         var digits = text
         if digits.count >= 3, digits.hasPrefix("0"), digits.allSatisfy(\.isNumber) { return digits }
         if digits.range(of: #"^\d{1,3}(,\d{3})+(\.\d+)?$"#, options: .regularExpression) != nil {
             digits = digits.replacingOccurrences(of: ",", with: "")
-        } else if digits.range(of: #"^\d{1,3}(\.\d{3})+$"#, options: .regularExpression) != nil {
-            // 3.000 written with a thousands dot (Spanish, German).
+        } else if digits.range(of: #"^[1-9]\d{0,2}(\.\d{3})+$"#, options: .regularExpression) != nil, dotGroups {
+            // 3.000 written with a thousands dot (Spanish, German). 0.125 is none, nor is 1.000 in Chinese, Japanese or Korean.
             digits = digits.replacingOccurrences(of: ".", with: "")
         }
         // 3.10 is no 3.1: versions count every digit.
@@ -291,6 +499,47 @@ enum SpokenNumbers {
         return index < 0 || text.character(at: index) == 0x0A
     }
 
+    private enum Magnitude {
+        static let letter = try! NSRegularExpression(pattern: "^ ?(?:(K|M|B|[kb](?!\\p{L})|bn|mn)(?![\\p{L}\\p{N}]))")
+        static let words = try! NSRegularExpression(pattern: "^[ -]?(?:(thousand|mil|mille|tausend|ribu)|(millions?|mill[oó]n(?:es)?|milh(?:ão|ões)|milion[ei]|millionen|mio|млн|миллион\\p{L}*|juta)|(billions?|milliards?|milliarden?|miliard[oi]|bilh(?:ão|ões)|mrd|mds?|млрд|миллиард\\p{L}*|miliar))(?!\\p{L})", options: [.caseInsensitive])
+
+        static func read(_ rest: String, isMoney: Bool) -> (letter: Character?, isNeeded: Bool, length: Int) {
+            let ns = rest as NSString, whole = NSRange(location: 0, length: min(ns.length, 16))
+            if let match = letter.firstMatch(in: rest, range: whole) {
+                return (ns.substring(with: match.range(at: 1)).uppercased().first, isMoney, match.range.length)
+            }
+            if let match = words.firstMatch(in: rest, range: whole) {
+                return (Array("KMB")[(1...3).first { match.range(at: $0).location != NSNotFound }! - 1], true, match.range.length)
+            }
+            return (nil, false, 0)
+        }
+    }
+
+    /// A length of time: 90 minutes are an hour and a half, and 18 months a year and a half. A day or a week may
+    /// mean working time, so those only equal themselves.
+    private enum Length {
+        static let hanHours = "(?:[個个]?(?:小時|小时|鐘頭|钟头)|時間)"
+        static let hours = "(?:" + hanHours + "|시간|(?:hours?|hrs?|h)(?!\\p{L}))"
+        static let minutes = "(?:分[鐘钟間间]|分(?=半[鐘钟])|분(?!의)|(?:minutes?|mins?)(?!\\p{L}))"
+        private static let units: [(factor: Int, name: String, pattern: NSRegularExpression)] = [
+            (3_600, "", hours), (60, "", minutes), (1, "", "(?:秒|초|(?:seconds|secs?)(?!\\p{L}))"),
+            (1, "days", "(?:天(?![氣气生]|[兩两]夜)|日[間间]|days?(?!\\p{L}))"),
+            (1, "weeks", "(?:[個个]?(?:禮拜|礼拜|星期)|[週周](?![年末刊])|주(?:일|간)?(?![가-힣])|weeks?(?!\\p{L}))"),
+            (1, "months", "(?:[個个ヶケヵカか箇]月|개월|달(?![가-힣])|months?(?!\\p{L}))"),
+            (12, "months", "(?:年(?![級级度代生次份號号])|년(?![도대생])|years?(?!\\p{L}))"),
+        ].map { ($0, $1, try! NSRegularExpression(pattern: "^[ -]?(?:an? )?" + $2, options: [.caseInsensitive])) }
+
+        /// What `number` says before `rest`.
+        static func reading(_ number: String, before rest: String, japanese: Bool) -> String? {
+            guard let value = Decimal(string: number, locale: Locale(identifier: "en_US_POSIX")) else { return nil }
+            let range = NSRange(location: 0, length: min(16, (rest as NSString).length))
+            // 2026年 is no length.
+            if let unit = units.first(where: { $0.pattern.firstMatch(in: rest, range: range) != nil && ($0.factor != 12 || value < 100) }) { return "l:\(value * Decimal(unit.factor))" + unit.name }
+            // 90分 is a length in Japanese, and may be points in Chinese.
+            return japanese && rest.hasPrefix("分") && !rest.hasPrefix("分の一") ? "l:\(value * 60)" : nil
+        }
+    }
+
     // MARK: - Half of the day
 
     /// The words that say which half of the day it is, with the hour three o'clock would be.
@@ -314,7 +563,18 @@ enum SpokenNumbers {
             }
         }
 
+        /// "Tomorrow morning at nine" is 9 a.m.
+        private var englishWords: String {
+            switch self {
+            case .night, .noon: ""
+            case .morning: "|morning"
+            case .afternoon: "|afternoon"
+            case .evening: "|evening|tonight|night"
+            }
+        }
+
         init?(_ word: String) {
+            if let half = Self.english[word.lowercased().split(separator: " ").joined(separator: " ")] { self = half; return }
             let word = ["am", "pm"].contains(word.lowercased()) ? word.uppercased() : word
             guard let half = Self.allCases.first(where: { word.range(of: "^(?:\($0.words))", options: [.regularExpression, .caseInsensitive]) != nil })
             else { return nil }
@@ -336,14 +596,17 @@ enum SpokenNumbers {
         /// The one a text names, when it names no other. "дня" is also "days".
         static func only(in text: String) -> HalfOfDay? {
             let found = allCases.filter { half in
-                let words = half == .afternoon ? half.words.replacingOccurrences(of: "дня|", with: "") : half.words
+                let words = (half == .afternoon ? half.words.replacingOccurrences(of: "дня|", with: "") : half.words) + half.englishWords
                 return text.range(of: #"(?<![\p{Latin}\p{Cyrillic}])(?:"# + words + ")", options: [.regularExpression, .caseInsensitive]) != nil
             }
             return found.count == 1 ? found[0] : nil
         }
 
         static let before = "(?<before>(?<![\\p{Latin}\\p{Cyrillic}])(?:" + allCases.map(\.words).joined(separator: "|") + "))"
-        static let after = #"(?<after>a\.m\.|p\.m\.|[ap]m(?![A-Za-z])|утра\b|дня\b|вечера\b|ночи\b)"#
+        static let after = #"(?<after>a\.m\.|p\.m\.|[ap] ?m(?![A-Za-z.])|утра\b|дня\b|вечера\b|ночи\b|in\s+the\s+(?:morning|afternoon|evening)\b|at\s+night\b|tonight\b)"#
+        private static let english: [String: HalfOfDay] = [
+            "a m": .morning, "p m": .afternoon, "in the morning": .morning, "in the afternoon": .afternoon, "in the evening": .evening, "at night": .evening, "tonight": .evening,
+        ]
     }
 
     // MARK: - Patterns
@@ -355,7 +618,7 @@ enum SpokenNumbers {
         static let halves = make(HalfOfDay.before)
         private static let start = "(?<![0-9])(?<![0-9][.,:/])", end = "(?![0-9])(?![.,:/][0-9])"
         private static let decimal = #"[0-9]+(?:\.[0-9]+)?"#
-        private static let hourUnit = "(?<unit>[點点]|[時时](?![間间候代段期])|시(?!간)|час(?:а|ов)?\\b|बजे|बजकर)"
+        private static let hourUnit = "(?<unit>[點点]|[時时](?![間间候代段期])|시(?!간)|час(?:а|ов)?\\b|o['’]?clock\\b|बजे|बजकर)"
         private static let counters = "個个次天年月日號号秒元塊块円圓位人本張张件條条歲岁歳倍名題题頁页台臺部週周回枚冊匹%％"
 
         static let date = make(start + "(?<y>[0-9]{4})(?<s>[-/.])(?<m>[0-9]{1,2})\\k<s>(?<d>[0-9]{1,2})" + end)
@@ -368,10 +631,40 @@ enum SpokenNumbers {
                              ["октября", "أكتوبر", "अक्टूबर", "अक्तूबर"], ["ноября", "نوفمبر", "नवंबर", "नवम्बर"], ["декабря", "ديسمبر", "दिसंबर", "दिसम्बर"]]
         static let namedDate = make("(?<![0-9])(?<d>[0-9]{1,2})\\s+(?:من\\s+)?(?<name>" + months.joined().joined(separator: "|") + ")(?![\\p{L}\\p{M}])(?:\\s+(?:عام\\s+|سنة\\s+)?(?<y>[0-9]{4})(?:\\s*(?:года|г\\.))?)?")
         /// Groups that belong together: a leading 0 or +, or at least four groups with hyphens.
-        static let phone = make("(?<![0-9-])(?:(?:\\+[0-9]{1,3}|0[0-9]{1,3})(?:[- ][0-9]{2,4}){2,4}|0[0-9]{1,4}[- ][0-9]{6,8}|[0-9]{1,3}(?:-[0-9]{2,4}){3})(?![0-9-])")
+        static let phone = make("(?<![0-9-])(?:(?:\\+[0-9]{1,3}|0[0-9]{1,3})(?:[- ][0-9]{2,4}){2,4}|0[0-9]{1,4}[- ][0-9]{6,8}|0[0-9]{1,3}の[0-9]{2,4}の[0-9]{3,4}|[0-9]{1,3}(?:-[0-9]{2,4}){3})(?![0-9-])")
+        static let grouped = make("(?<![0-9.,-])\\(?[0-9]{2,6}\\)?(?:[ -]{1,2}[0-9]{2,6}){1,5}(?![0-9-])")
+        static let about = "^ ?(?:[幾几餘余]|여(?![가-힣])|(?<! )[+＋](?=$|[\\p{Han}，。、,.]| \\p{Han})|[數数](?=[個个人名日年回件本枚])|多(?=[個个人塊块元年天歲岁次萬万億亿種种家位名張张件條条分小公度頁页]))"
+        static let weekdays = [["日曜", "일요일", "sunday"], ["月曜", "월요일", "monday"], ["火曜", "화요일", "tuesday"], ["水曜", "수요일", "wednesday"],
+                               ["木曜", "목요일", "thursday"], ["金曜", "금요일", "friday"], ["土曜", "토요일", "saturday"]]
+        static let weekday = make("[日月火水木金土]曜日?|[일월화수목금토]요일|\\b(?:sun|mon|tues|wednes|thurs|fri|satur)days?\\b")
         static let fraction = make("(?<b>百|千|(?<![0-9.])[0-9]+)\\s*(?:分之|分の|분의)\\s*(?<a>" + decimal + ")" + end)
-        /// 三個半小時 is 3.5 hours.
-        static let andAHalf = make("(?<![0-9.])(?<a>[0-9]{1,2})\\s*[個个]半(?=[小月鐘钟])")
+        private static let percentWords = "(?:[%％趴]|パーセント|퍼센트|프로(?![가-힣])|(?:per|por|pour)[\\s-]?(?:cent|cents|ciento|cento|cien)\\b)"
+        /// 三個半小時, 兩年半, 두 시간 반, two and a half, an hour and a half, 2½. 三天半夜 and 兩塊半價 are none.
+        static let andAHalf = [
+            "[個个]半(?=[小月鐘钟禮礼星])",
+            "(?:" + Length.hanHours + "|分(?=半[鐘钟])|[年天塊块度倍歲岁米斤]|公[斤尺里分]|[個个ヶケかカ]月)半(?![夜價价年天日月小個个公路途數数載载])",
+            // 兩杯半糖 is two cups.
+            "[匙杯碗包頁页圈坪畝亩集桶盒箱瓶站局層层顆颗片個个]半(?=$|\\p{P}|[的多左])",
+            "(?:시간|년|달|개월|배)\\s*반(?=$|[^가-힣]|[이을은에도])",
+            "(?:(?:hour|minute|day|week|month|year|mile|pound|dollar|point|inch|foot|feet)(?:e?s)?\\s+)?and\\s+a\\s+half(?!\\p{L})(?<percent>\\s*" + percentWords + ")?",
+            "½(?<percent>\\s*" + percentWords + ")?",
+            "1/2(?=\\s+[a-z])",
+        ].map { make("(?<![0-9.,])(?<a>[0-9]{1,3})\\s*" + $0) }
+        /// 二十九塊九, 三十七度二, 一米七五, 이 미터 오십.
+        static let withDecimals = make("(?<![0-9.,])(?<a>[0-9]{1,5})(?:(?:[塊块度米]|公[尺斤])|\\s*(?:미터|メートル)\\s*)(?<b>[0-9]{1,2})(?![0-9.,:/])"
+            + "(?:(?<cm>\\s*(?:公分|厘米|センチ|센티|cm))|(?<dime>[毛角](?![形落度色])(?<cent>[0-9](?![0-9個个斤份杯瓶盒]))?))?")
+        static let dollarsAndCents = make("(?<![0-9.,])(?<a>[0-9]{1,7})\\s+(?:dollars?|euros?|pounds?)\\s+(?:and\\s+)?(?<b>[0-9]{1,2})\\s+(?:cents?|pence)\\b")
+        /// What may follow such an amount. Anything else may begin with the digit: 三塊五花肉, 兩塊一樣的, 三塊三明治.
+        static let afterDecimals = "^\\s*(?:$|[\\p{P}\\p{Latin}])|^(?:[的就而吧嗎吗啊呢啦喔哦起不很真太也都還还加]|左右|包[邮郵]|一[個个斤份杯瓶盒張张件碗包袋條条本])|^(?:이고|이에|이야|입니|이며|은 |는 |로 |의 )"
+        static let tenths = make("(?<![0-9.,第])(?<a>[0-9](?:\\.[0-9])?)\\s*[成割](?:(?<b>[0-9])(?:分|(?=[的以，。、,.\\s]|$)))?(?![0-9])")
+        static let hoursAndMinutes = make("(?<![0-9.,])(?<h>[0-9]{1,3})\\s*" + Length.hours + "\\s*(?:又|零|and\\s)?\\s*(?<m>[0-9]{1,2})\\s*(?:" + Length.minutes + "|分(?!之))")
+        static let ratio = make("(?<![0-9.,])(?<a>[0-9]{1,3})\\s*(?:比|対|대|to)\\s*(?<b>[0-9]{1,3})(?![0-9.])")
+        static let dozen = make("(?<![0-9.,])(?<a>0\\.5|[0-9]{1,3})\\s+(?:a\\s+)?dozen\\b")
+        static let noon = make("(?<!\\p{L})(?:noon(?!\\p{L})|정오(?!표)|正午|(?<midnight>midnight(?!\\p{L})|자정))")
+        /// "Last quarter to 12" is no time, so a quarter needs a word that stands before one.
+        static let spokenClock = make("(?:(?:^|[^\\p{L}\\s]\\s*|\\b(?:a|at|by|around|about|until|till|since|before|after|is|it's|now|from|for|almost|nearly)\\s+)quarter\\s+(?:past|after|(?<to>to|till|before))"
+            + "|(?<![\\p{L}-])(?<half>half)\\s+past|(?<![0-9.,:])(?<min>[0-9]{1,2})\\s+(?:minutes\\s+(?:past|after|(?<until>to|before))|past|(?<bareTo>to)))"
+            + "\\s+(?<h>[0-9]{1,2})(?![0-9%]|[:.,/][0-9]|\\s*(?:percent|people|million|billion|thousand)\\b)(?:\\s*" + HalfOfDay.after + ")?")
         static let clock = make("(?:" + HalfOfDay.before + "\\s*)?" + start + "(?<h>[0-9]{1,2})[:：](?<min>[0-9]{2})(?![0-9:：])(?:\\s*" + HalfOfDay.after + ")?")
         static let hour = make("(?:" + HalfOfDay.before + "\\s*)?" + start + "(?<h>[0-9]{1,2})\\s*(?:" + hourUnit
             + "(?:\\s*(?<half>[半반])|\\s*(?<min>[0-9]{1,2})(?<minUnit>\\s*(?:分(?![之鐘钟の])|분(?!의)|минут[аы]?|मिनट))|(?<=[點点])(?<bare>[0-9]{2})(?![0-9]|\\s*[" + counters + "]))?(?:\\s*"
@@ -426,6 +719,7 @@ enum SpokenNumbers {
             copy(to: ns.length)
         }
 
+        func isSpelled(_ range: NSRange) -> Bool { spelled.contains(integersIn: Range(range)!) }
         func hasSpokenPoint(in range: NSRange) -> Bool { points.intersects(integersIn: Range(range)!) }
 
         func amount(_ range: NSRange, readings: Set<String>, in source: NSString) -> Amount {
@@ -438,7 +732,7 @@ enum SpokenNumbers {
             var amount = Amount(range: origin, display: source.substring(with: origin), readings: readings, isSpelled: isSpelled,
                                 isWord: isSpelled && digits.allSatisfy(words.contains))
             amount.value = Int(text.substring(with: range))
-            if let value = amount.value, value <= 10 {
+            if amount.isWord || amount.value.map({ $0 <= 10 }) ?? (text.substring(with: range) == "0.5") {
                 amount.neighbors = [neighbor(before: range.location), neighbor(after: NSMaxRange(range))]
             }
             return amount
@@ -451,8 +745,13 @@ enum SpokenNumbers {
         }
 
         /// The next Chinese character, or the start of the next word: hour and hours are one word here.
+        /// 一個小時 is 1 小時, 三ヶ月 3か月, 다섯 개랑 5개와 and half a mile 0.5 miles.
         private func neighbor(after index: Int) -> String {
-            let rest = text.substring(from: index).drop { $0 == " " || $0 == "-" }
+            var rest = text.substring(from: index).drop { $0 == " " || $0 == "-" }
+            if let skipped = rest.range(of: "^(?:[個个](?=小時|小时|鐘頭|钟头|月|人|禮拜|礼拜|星期)|[ヶケヵカか箇](?=[月国所年])|an? )", options: .regularExpression) {
+                rest = rest[skipped.upperBound...]
+            }
+            if let counter = rest.range(of: "^" + SpokenNumerals.hangulCounter, options: .regularExpression) { return String(rest[counter]) }
             guard let first = rest.first, first.isLetter else { return "" }
             return ReviewMarks.fold(String(ReviewMarks.containsHanOrKana(String(first)) ? rest.prefix(1) : rest.prefix(while: \.isLetter).prefix(3)))
         }

@@ -341,6 +341,8 @@ final class RefinementFidelityTests: XCTestCase {
             ("下午三點半", "14:30"), ("下午三點半", "3:30"), ("下午三點半", "03:30"), ("上午三點半", "15:30"), ("明晚八點", "20:00"),
             // Greek numbers cannot be read.
             ("τριάντα πέντε", "35"),
+            // AD-398: 三點五 M is no billion, and 二三日 two or three days.
+            ("三點五 M", "3.5B"), ("二三日", "23"),
         ]
         for (transcript, output) in rejected {
             XCTAssertEqual(RefinementFidelity.check(output: output, for: clean(transcript)).violation, .changesLanguage, "\(transcript) → \(output)")

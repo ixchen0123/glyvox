@@ -85,8 +85,8 @@ public enum HighRiskFlags {
         // Membership alone misses swapped values and dropped repeats.
         let numbers = SpokenNumbers.match(raw: raw, final: final)
         let added = numbers.added, missing = numbers.missing
-        for amount in added { add(.number, amount.display, in: final) }
-        for amount in missing { add(.number, amount.display, in: raw) }
+        for amount in added { add(.number, amount.display, in: final, at: amount.isSpelled ? Range(amount.range, in: final) : nil) }
+        for amount in missing { add(.number, amount.display, in: raw, at: amount.isSpelled ? Range(amount.range, in: raw) : nil) }
         if added.isEmpty, missing.isEmpty {
             let moved = numbers.moved
             for amount in moved { add(.number, amount.display, in: final) }
@@ -247,6 +247,8 @@ public enum HighRiskFlags {
     /// camelCase, snake_case, dotted names, paths, URLs and command flags.
     static func isIdentifier(_ word: String) -> Bool {
         if word.hasPrefix("-") { return true }
+        // 7 p.m. is a time.
+        if ["a.m", "p.m"].contains(word.lowercased()) { return false }
         if word.contains("_") || word.contains("/") || word.contains("#") { return true }
         if word.contains("."), word.split(separator: ".").count >= 2, !word.hasSuffix(".") { return true }
         let scalars = Array(word.unicodeScalars)

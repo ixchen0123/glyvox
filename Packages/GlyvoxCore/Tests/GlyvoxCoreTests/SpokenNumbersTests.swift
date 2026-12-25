@@ -173,4 +173,175 @@ final class SpokenNumbersTests: XCTestCase {
             ("さんよんせんえんです", "さんよんせんえんです。"), ("천천히 천천히 가세요", "천천히 가세요."), ("사과를 사오십시요", "사과를 사오십시오."),
         ])
     }
+
+    /// AD-398: a small spelled numeral that goes or comes is often no amount. One that stands where another stood is a change.
+    func testANumeralThatTookThePlaceOfAnother() {
+        assertDifferent([
+            ("打八折", "打九折"), ("五成的人", "六成的人"), ("二樓", "三樓"), ("第三章", "第四章"), ("第一名", "第二名"), ("兩公尺", "三公尺"),
+            ("星期三", "星期四"), ("禮拜二", "週三"), ("半夜一點", "下午一點"), ("three units", "four units"), ("三階", "四階"), ("세 시", "네 시"),
+        ])
+        assertSame([
+            ("八成是他", "很可能是他"), ("打八折不是打九折", "打九折"), ("二樓不對三樓", "三樓"), ("三樓三樓的廁所", "三樓的廁所"), ("第一次來", "第 1 次來"),
+            ("星期一到星期五", "週一到週五"), ("下星期一", "下週一"), ("我們一起去試一下", "我們去試試。"), ("萬一下雨就算了", "如果下雨就算了。"), ("他三心二意", "他猶豫不決"),
+            ("three people said yes two said no", "Three said yes and two said no."), ("一つ目", "1つ目"), ("三階じゃなくて四階", "四階"), ("세 시 아니 네 시", "네 시"),
+        ])
+    }
+
+    /// 三五天 is three to five days, not 35, and 三五折 is 35 折.
+    func testTwoDigitsSideBySideAreTwoAmounts() {
+        assertDifferent([("三五天", "35 天"), ("一兩天", "12 天"), ("兩三個", "23 個"), ("二三日", "23日")])
+        assertSame([("兩三天", "2 到 3 天"), ("七八月", "7、8 月"), ("三五好友", "三五好友。"), ("八九年次", "89 年次"), ("打三五折", "打 35 折"), ("二、三日", "2〜3日")])
+    }
+
+    func testThousandsMillionsAndBillions() {
+        assertDifferent([("$3.5M", "$3.5B"), ("three point five billion", "$3.5M"), ("3 million users", "3 billion users"), ("$3.5M", "$3.5")])
+        assertSame([("three point five million dollars", "$3.5 million"), ("五 MB 的檔案", "5 MB 的檔案"), ("4K 螢幕", "4K 螢幕。"), ("跑了 10k", "跑了 10 公里")])
+    }
+
+    /// 二十幾 and 二十多 are the same, but not 20.
+    func testAboutIsNotExactly() {
+        assertDifferent([("二十幾個", "20 個"), ("一百多塊", "100 塊"), ("二十数人", "20人"), ("이십여 명", "20명")])
+        assertSame([("二十幾歲", "20 多歲"), ("一千多字", "1,000 多字"), ("三個多肉植物", "3 個多肉植物"), ("이십여 명", "20여 명")])
+    }
+
+    func testHalfAnAmount() {
+        assertDifferent([("半年", "一年"), ("半天", "三天")])
+        assertSame([("等了半天", "等了很久"), ("上半年", "上半年。"), ("三點半", "3:30"), ("半個小時", "半小時")])
+    }
+
+    /// Leaving a weekday out is no change of it, another one is.
+    func testWeekdays() {
+        assertDifferent([("星期日", "星期一"), ("星期天三點", "週日四點"), ("水曜日", "木曜日"), ("수요일", "목요일"), ("see you wednesday", "See you Thursday.")])
+        assertSame([
+            ("星期天三點", "週日三點"), ("這個星期天氣很好", "這週天氣很好"), ("tuesday no wednesday", "Wednesday"), ("月曜", "月曜日"), ("日曜大工", "DIY"),
+            ("월요일하고 화요일", "월요일과 화요일"),
+        ])
+    }
+
+    /// 1.000 is a thousand in Spanish and German, not in Chinese, Japanese or Korean, and 0.125 is nowhere 125.
+    func testADecimalPointIsNoThousandsMark() {
+        assertDifferent([("0.125", "125"), ("零點一二五", "125"), ("一共 1,000 個", "一共 1.000 個")])
+        assertSame([("mil euros", "1.000 euros"), ("圓周率三點一四一", "圓周率 3.141"), ("零點一二五", "0.125")])
+    }
+
+    /// The same number twice: the one with the same words beside it is the one that was said, in Chinese and in English.
+    func testANumberSaidTwiceIsComparedByTheWordsBesideIt() {
+        assertDifferent([
+            ("每週檢查兩次", "每兩週檢查一次"), ("三個人各兩份", "兩個人各三份"), ("A 組三票 B 組五票", "A 組 5 票，B 組 3 票"),
+            ("eleven boys and twelve girls", "twelve boys and eleven girls"), ("two cats and three dogs", "three cats and two dogs"), ("fifteen minutes on day thirty", "thirty minutes on day fifteen"),
+        ])
+        assertSame([("我要兩個兩個蘋果", "我要兩個蘋果。"), ("訂五個五個便當", "訂 5 個便當。"), ("three three chairs", "Three chairs.")])
+        assertDifferent([("三個蘋果三個梨", "三個蘋果。"), ("訂五個六個便當", "訂 5 個便當。")])
+    }
+
+    /// 90 minutes are an hour and a half. Days, weeks and months are not worked out from each other.
+    func testLengthsOfTime() {
+        assertSame([
+            ("一個小時", "1 小時"), ("半小時", "30 分鐘"), ("三十分鐘", "半小時"), ("兩個半小時", "2.5 小時"), ("兩小時半", "2.5 小時"), ("一年半", "18 個月"), ("半年內", "六個月內"), ("一個半月後", "1.5 個月後"),
+            ("an hour and a half", "90 minutes"), ("two and a half hours", "2.5 hours"), ("half an hour", "30 minutes"), ("sixty seconds", "1 minute"),
+            ("一時間半かかります", "90分かかります。"), ("半年かかりました", "6か月かかりました。"), ("한 시간 반 걸려요", "90분 걸려요."), ("삼십 분 걸려요", "반 시간 걸려요."),
+        ])
+        assertDifferent([
+            ("一個小時", "2 小時"), ("半小時", "1 小時"), ("九十分鐘", "1 小時"), ("兩個半小時", "2 小時"), ("兩個半小時", "2.5 天"), ("一年半", "15 個月"), ("一個半月後", "1.5 週後"), ("三天後", "3 週後"),
+            ("an hour and a half", "1 hour"), ("two and a half hours", "2 hours"), ("half an hour", "15 minutes"), ("sixty seconds", "60 minutes"), ("ninety minutes", "an hour"),
+            ("一時間半かかります", "1時間かかります。"), ("半年かかりました", "3か月かかりました。"), ("한 시간 반 걸려요", "80분 걸려요."),
+        ])
+        // A year is no length of time.
+        XCTAssertEqual(SpokenNumbers.amounts(in: "2026年").first?.readings, ["n:2026"])
+    }
+
+    /// 二十九塊九 is 29.9 where the other text says so, but 三塊五花肉 is three pieces.
+    func testDecimalsSaidAfterTheUnit() {
+        assertSame([
+            ("二十九塊九", "29.9 元"), ("三塊兩毛五", "3.25 元"), ("三十七度二", "37.2 度"), ("一米七五", "1.75 米"), ("一米七五", "175 公分"), ("이 미터 오십", "2.5m"), ("이 미터 오십이에요", "2.5m예요."),
+            ("twenty nine fifty with tax", "$29.50 with tax"), ("twenty five dollars and fifty cents", "$25.50"), ("two and a half", "2.5"), ("兩匙半的糖", "2.5 匙糖"),
+            ("一斤半的排骨", "1.5 斤排骨"), ("两块五一个", "2.5 元一个"),
+        ])
+        assertDifferent([
+            ("二十九塊九", "29 元"), ("二十九塊九", "299 元"), ("三塊兩毛五", "3.2 元"), ("三塊五花肉", "3.5 塊五花肉"), ("三十七度二", "37 度"), ("三十七度二", "37.5 度"), ("一米七五", "1.57 米"), ("이 미터 오십", "2m"),
+            ("twenty nine fifty with tax", "$25.90 with tax"), ("twenty five dollars and fifty cents", "$25.15"), ("two and a half", "2"), ("兩匙半的糖", "2 匙糖"), ("一米七五", "157 公分"),
+            ("一斤半的排骨", "1 斤排骨"), ("两块五一个", "2.51 元一个"), ("十五塊一斤", "15.1 塊一斤"),
+        ])
+    }
+
+    func testDigitsSaidWithOhAndPoint() {
+        assertSame([
+            ("room two oh four", "Room 204"), ("version two point oh", "Version 2.0"), ("the code is one oh one", "The code is 101."), ("at nine oh five", "At 9:05"),
+            ("call five five five oh one two three", "Call 555-0123."), ("電話是二三四五六七八九", "電話是 2345-6789。"),
+            ("call me at four one five five five five oh one nine nine", "Call me at 415-555-0199."), ("卡號四三二一八七六五", "卡號 4321 8765"),
+        ])
+        assertDifferent([
+            ("room two oh four", "Room 240"), ("room two oh four", "Room 24"), ("version two point oh", "Version 20"), ("version two point oh", "Version 2.1"), ("at nine oh five", "At 9:50"), ("at ten oh five", "At 10:00"),
+            ("call five five five oh one two three", "Call 555-0132."), ("電話是二三四五六七八九", "電話是 2345-6798。"),
+            ("call me at four one five five five five oh one nine nine", "Call me at 451-555-0199."),
+        ])
+        // The Spanish "or".
+        assertSame([("uno o dos", "Uno o dos.")])
+    }
+
+    /// Half is 50% and 1/2, 八割 80%, and a dozen twelve.
+    func testPartsOfAWhole() {
+        assertSame([
+            ("一半的人", "50% 的人"), ("一半的人", "1/2 的人"), ("half of the team", "50% of the team"), ("절반이 찬성", "50%가 찬성"), ("八割の人", "80%の人"), ("三成訂金", "30% 訂金"), ("四分之三", "75%"),
+            ("半價", "五折"), ("two thirds of the team", "2/3 of the team"), ("a dozen eggs", "12 eggs"), ("half a dozen eggs", "6 eggs"), ("half a million people", "500,000 people"), ("three and a half million dollars", "$3.5 million"),
+        ])
+        assertDifferent([
+            ("一半的人", "15% 的人"), ("一半的人", "1/3 的人"), ("half of the team", "15% of the team"), ("절반이 찬성", "40%가 찬성"), ("八割の人", "8%の人"), ("三成訂金", "13% 訂金"), ("四分之三", "25%"),
+            ("半價", "七折"), ("two thirds of the team", "1/3 of the team"), ("a dozen eggs", "10 eggs"), ("two dozen eggs", "12 eggs"), ("half a million people", "5 million people"), ("three and a half million dollars", "$3 million"),
+        ])
+    }
+
+    func testTimesSaidInWords() {
+        assertSame([
+            ("at quarter to five", "At 4:45."), ("at half past nine", "At 9:30"), ("at ten to nine", "At 8:50"), ("lunch at noon", "Lunch at 12 p.m."), ("at midnight", "At 12 a.m."), ("at seven in the evening", "At 7 p.m."),
+            ("at eight o'clock tonight", "At 8 p.m. tonight"), ("下午四點一刻", "下午 4:15"), ("정오에 만나요", "12시에 만나요."), ("시월에 만나요", "10월에 만나요."), ("三比二贏了", "3:2 贏了"),
+        ])
+        assertDifferent([
+            ("at quarter to five", "At 5:15."), ("at half past nine", "At 9:00"), ("at ten to nine", "At 9:10"), ("lunch at noon", "Lunch at 12 a.m."), ("lunch at noon", "Lunch at midnight."), ("at seven in the evening", "At 7 a.m."),
+            ("at eight o'clock tonight", "At 8 a.m."), ("下午四點一刻", "下午 4:45"), ("정오에 만나요", "1시에 만나요."), ("시월에 만나요", "11월에 만나요."), ("三比二贏了", "2:3 贏了"),
+        ])
+    }
+
+    /// Words that hold a numeral and count nothing, and small counts with a word of their own.
+    func testCountsWithAWordOfTheirOwn() {
+        assertSame([
+            ("今天十分熱鬧", "今天非常熱鬧"), ("他三天兩頭請假", "他經常請假"), ("他三不五時就來", "他時常來。"), ("第三季營收", "Q3 營收"), ("我們倆去", "我們兩個去"), ("ふたつください", "2つください。"), ("두세 명 왔어요", "2~3명 왔어요."),
+            ("케이크 하나 주세요", "케이크 1개 주세요."),
+        ])
+        assertDifferent([
+            ("得了十分", "得了 9 分"), ("三天兩夜的行程", "三天的行程"), ("我們倆去", "我們三個去"), ("ふたつください", "3つください。"), ("두세 명 왔어요", "23명 왔어요."), ("케이크 하나 주세요", "케이크 2개 주세요."),
+        ])
+        XCTAssertTrue(isFlagged("第三季營收", "Q2 營收"))
+    }
+
+    func testSeveralAmountsInOneWord() {
+        assertSame([
+            ("週一三五上課", "週一、三、五上課"), ("星期三四有空", "星期三、四有空"), ("禮拜六日都上班", "週六、日都上班"), ("大概五六萬", "大約五、六萬"), ("大概五六萬", "大約 5～6 萬"), ("花了三十来块", "花了 30 多块"),
+            ("一万二千円でした", "1万2,000円でした。"), ("in her twenties", "In her 20s."), ("ゼロから始めます", "0から始めます。"), ("첫 번째 질문", "1번째 질문"), ("다섯 박스 주세요", "5박스 주세요."), ("저녁 일곱 시 반", "오후 7시 30분"),
+        ])
+        assertDifferent([
+            ("週一三五上課", "週二、四、六上課"), ("週一三五上課", "週一、五上課"), ("禮拜六日都上班", "週五、六都上班"), ("大概五六萬", "大約 56 萬"), ("大概五六萬", "大約 5～6 千"), ("花了三十来块", "花了 30 块"),
+            ("一万二千円でした", "1万200円でした。"), ("in her twenties", "In her 30s."), ("ゼロから始めます", "1から始めます。"), ("첫 번째 질문", "2번째 질문"), ("다섯 박스 주세요", "6박스 주세요."), ("저녁 일곱 시 반", "오전 7시 30분"),
+        ])
+    }
+
+    /// The two IDs of a link look like a fraction, and these amounts are just past what an Int holds.
+    func testNumbersTooLongToCalculateWith() {
+        for text in ["https://example.com/123456789012345678/234567890123456789", "234567890123456789分之123456789012345678",
+                     "922337203685477만 구천 원", "92233720368억 구천만 원"] {
+            let numbers = SpokenNumbers.match(raw: text, final: text)
+            XCTAssertFalse(numbers.final.isEmpty, text)
+            XCTAssertTrue(numbers.missing.isEmpty && numbers.added.isEmpty, text)
+        }
+    }
+
+    /// Reading the other text once for every decimal took six seconds here.
+    func testALongRunOfUnitsIsReadQuickly() {
+        let start = ContinuousClock.now
+        for unit in ["三塊", "三比", "half a million ", "five to ", "三天兩"] {
+            let text = String(repeating: unit, count: 400)
+            _ = SpokenNumbers.match(raw: text, final: text + "1")
+        }
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(20))
+    }
 }
