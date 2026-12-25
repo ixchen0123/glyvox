@@ -343,7 +343,7 @@ public final class MobileDictation {
             }
         }
         do {
-            if let reason = snapshot.profile.speechModel?.unavailableReason { throw RecordingPrerequisiteError(reason) }
+            if let reason = snapshot.profile.speechModel?.unavailableReason { throw RecordingPrerequisiteError(reason, kind: .modelMissing) }
             let factory = factory
             let work = Task { [weak self] in
                 try await Self.process(samples: samples, snapshot: snapshot, factory: factory, owner: current) { stage in
@@ -500,8 +500,11 @@ public final class MobileDictation {
     #endif
 
     /// The words of a speech failure, ready to show. The system's own text comes last.
-    private struct SpeechFailure: LocalizedError {
+    private struct SpeechFailure: LocalizedError, LogExplained {
         let errorDescription: String?
+        let cause: any Error
+        /// The words are for the person; the log names what failed.
+        var logCode: String { LogText.code(cause) }
     }
 
     private func append(level: Float) {
@@ -514,7 +517,7 @@ public final class MobileDictation {
 
     static func check(_ snapshot: MobileDictationSnapshot, environment: RecordingPrerequisites.Environment) throws {
         if let reason = snapshot.profile.speechModel?.unavailableReason {
-            throw RecordingPrerequisiteError(reason)
+            throw RecordingPrerequisiteError(reason, kind: .modelMissing)
         }
         try RecordingPrerequisites.check(asr: snapshot.asr, llm: snapshot.llm,
                                          refinementEnabled: snapshot.profile.usesLLM,
@@ -542,7 +545,7 @@ public final class MobileDictation {
         do {
             transcript = try await factory.transcribe(samples, hints: hints, config: asr)
         } catch let error where !(error is CancellationError) {
-            throw SpeechFailure(errorDescription: FailureText.speech(error, isLocal: asr.kind.isLocal))
+            throw SpeechFailure(errorDescription: FailureText.speech(error, isLocal: asr.kind.isLocal), cause: error)
         }
         try Task.checkCancellation()
         guard !transcript.isEmpty else { return nil }

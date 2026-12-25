@@ -1,5 +1,11 @@
 import Foundation
 
+/// An error made of words for the person. Its type alone would tell the log nothing, so it says itself
+/// what failed: a case or the code of its cause, never those words.
+protocol LogExplained: Error {
+    var logCode: String { get }
+}
+
 /// What the log may say in the open. The bug report form asks people for their log, so nothing public in
 /// it names a person, a device, a file or a server of theirs (AD-361).
 public enum LogText {
@@ -7,7 +13,13 @@ public enum LogText {
     /// name of a device: `NSCocoaErrorDomain 640 (NSPOSIXErrorDomain 28)`, `RefinerError.http 429`.
     public static func code(_ error: any Error) -> String { code(error, depth: 0) }
 
+    /// The name of an enum's case without its values. For enums that do not write their own description.
+    static func caseName(_ value: Any) -> String {
+        Mirror(reflecting: value).children.first?.label ?? String(describing: value)
+    }
+
     private static func code(_ error: any Error, depth: Int) -> String {
+        if let error = error as? any LogExplained { return error.logCode }
         let mirror = Mirror(reflecting: error)
         var text: String, inner: (any Error)?
         if mirror.displayStyle == .enum {

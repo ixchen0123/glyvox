@@ -217,6 +217,29 @@ final class MobileDictationTests: XCTestCase {
         }
     }
 
+    /// The words a speech failure shows are made for the person; the log still names what failed (AD-361).
+    @MainActor func testASpeechFailureNamesItsCauseInTheLog() async throws {
+        let kit = try KeptFixture()
+        defer { kit.remove() }
+        let snapshot = kit.dictation.currentSnapshot()
+        let samples = (0..<16_000).map { Float(sin(Double($0) * 0.1)) * 0.3 }
+        let cases: [(any Error, String)] = [
+            (URLError(.notConnectedToInternet), "NSURLErrorDomain -1009"),
+            (RefinerError.http(status: 401, body: "account alex@example.test"), "RefinerError.http 401"),
+        ]
+        for (cause, expected) in cases {
+            let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in nil },
+                                        transcriberBuilder: { FailingSpeech(id: $0.engineID, error: cause) })
+            do {
+                _ = try await MobileDictation.process(samples: samples, snapshot: snapshot, factory: factory)
+                XCTFail("The failure was lost")
+            } catch {
+                XCTAssertEqual(LogText.code(error), expected)
+                XCTAssertNotEqual(error.localizedDescription, cause.localizedDescription, "The person reads the next step")
+            }
+        }
+    }
+
     /// AD-262: a retry gives up the recording only for a result.
     @MainActor func testRetryKeepsTheRecordingUntilItHasAResult() async throws {
         let kit = try KeptFixture()
@@ -613,6 +636,13 @@ private struct FixtureSpeech: Transcriber {
         calls.withLock { $0 += 1 }
         return Transcript(text: text, language: "en", engine: id, latencyMs: 1)
     }
+}
+
+private struct FailingSpeech: Transcriber {
+    let id: String
+    let error: any Error
+    func prepare() async throws {}
+    func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript { throw error }
 }
 
 private struct FixtureRefiner: Refiner {

@@ -1,7 +1,7 @@
 import AVFoundation
 import Foundation
 
-public struct RecordingPrerequisiteError: LocalizedError, Sendable {
+public struct RecordingPrerequisiteError: LocalizedError, LogExplained, Sendable {
     /// Which prerequisite failed. Used only for anonymous failure categories.
     public enum Kind: Sendable { case permission, microphone, modelMissing, credential, setup, setupChanged, away, loading }
     public let message: String
@@ -13,6 +13,8 @@ public struct RecordingPrerequisiteError: LocalizedError, Sendable {
         self.message = message
         self.kind = kind
     }
+    /// Which check refused, without the message: that can name a language, a model or a device.
+    var logCode: String { "RecordingPrerequisiteError.\(issue.map(LogText.caseName) ?? LogText.caseName(kind))" }
 }
 
 /// Cheap, noninteractive checks run before opening the microphone. A saved key
