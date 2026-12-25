@@ -69,7 +69,7 @@ final class TranscribeControllerTests: XCTestCase {
         let clock = Clock()
         let activities = FixtureActivities()
 
-        init(_ folder: URL, history: HistoryStore? = nil, service: Service? = nil) throws {
+        init(_ folder: URL, history: HistoryStore? = nil, service: Service? = nil, titles: RecordingTitle = .localized) throws {
             let history = try history ?? HistoryStore(directory: folder)
             self.history = history
             let defaults = PhoneScratch.defaults(in: folder)
@@ -87,7 +87,7 @@ final class TranscribeControllerTests: XCTestCase {
                     let recording = try MicrophoneRecording(directory: directory, disk: RecordingDisk(), now: { clock.seconds.withLock { $0 } }, onFailure: onFailure)
                     launch?.fail = { onFailure(recording.id, $0) }
                     return recording
-                }, activity: LiveActivityController(system: activities))
+                }, activity: LiveActivityController(system: activities), recordingTitles: titles)
             controller.configuration.selectModelChoice("gguf:whisper-base")
             launch = self
         }
@@ -380,6 +380,40 @@ final class TranscribeControllerTests: XCTestCase {
         await next.controller.recovery?.value
         XCTAssertNil(next.controller.issue)
         XCTAssertTrue(FileManager.default.fileExists(atPath: broken.path))
+    }
+
+    /// AD-380: a recording nobody named is saved in English and read, shared and copied in the interface language.
+    func testAnUnnamedRecordingReadsInTheInterfaceLanguage() async throws {
+        let names = ["en": ("Recording", "Imported Recording"), "es": ("Grabación", "Grabación importada"),
+                     "ja": ("録音", "読み込んだ録音"), "zh-Hans": ("录音", "导入的录音"), "zh-Hant": ("錄音", "匯入的錄音")]
+        let folder = try folder(), history = try HistoryStore(directory: folder)
+        func add(_ title: String, _ source: RecordingAsset.Source) throws -> (id: String, recording: String) {
+            let asset = try history.saveRecording(samples: Array(repeating: 0.5, count: 1_600), source: source)
+            var document = try history.createDocument(asset: asset, title: title, configuration: .init())
+            document.words = [.init(start: 0, end: 1, text: "Hello.")]
+            document.rebuildTurns()
+            return (try history.updateDocument(document).id, asset.id)
+        }
+        let recorded = try add("Recording", .meeting), imported = try add("Imported Recording", .imported)
+        let dated = try add("Recording · Oct 8, 2026 at 01:36", .meeting), named = try add("Design review", .meeting)
+        let fromFile = try add("Recording", .imported), withoutAudio = try add("Recording", .meeting)
+        try history.deleteRecording(id: withoutAudio.recording)
+
+        for (language, (recording, importedRecording)) in names {
+            let controller = try Launch(folder, history: history, titles: XCTUnwrap(RecordingTitle(language: language), language)).controller
+            await controller.reload()
+            XCTAssertEqual(controller.documents.count, 6)
+            let expected = [recorded.id: recording, imported.id: importedRecording, dated.id: recording, withoutAudio.id: recording,
+                            named.id: "Design review", fromFile.id: "Recording"]
+            for document in controller.documents {
+                let title = try XCTUnwrap(expected[document.id])
+                XCTAssertEqual(controller.title(of: document), title, language)
+                XCTAssertTrue(controller.text(of: document).hasPrefix(title + "\n\n"), language)
+                XCTAssertEqual(RecordingFile(url: folder, title: controller.title(of: document)).name, title + ".wav", language)
+            }
+        }
+        XCTAssertEqual(try history.document(id: recorded.id)?.title, "Recording", "Saved as before")
+        XCTAssertEqual(try history.document(id: dated.id)?.title, "Recording · Oct 8, 2026 at 01:36")
     }
 
     /// The list says how many it leaves out instead of getting shorter without a word (AD-321).
