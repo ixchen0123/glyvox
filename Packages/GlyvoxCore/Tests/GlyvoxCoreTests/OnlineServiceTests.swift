@@ -55,7 +55,7 @@ final class OnlineServiceTests: XCTestCase {
         do {
             _ = try await factory.transcribe([Float](repeating: 0.1, count: 16_000), hints: TranscriptionHints(), config: speech)
             XCTFail("transcribed")
-        } catch { XCTAssertEqual(error.localizedDescription, "You haven’t agreed to send speech to Groq. Agree in Glyvox Settings → Online services.") }
+        } catch { XCTAssertEqual(error.localizedDescription, "You haven’t agreed to send speech to Groq. Agree in Glyvox Settings → Online services, or choose a speech model on this iPhone.") }
         let built = await factory.refiner(for: server)
         let refiner = try XCTUnwrap(built)
         do {
@@ -289,7 +289,7 @@ final class OnlineServiceTests: XCTestCase {
         var document = try XCTUnwrap(history.document(id: id))
         XCTAssertEqual(uploads.value, 0)
         XCTAssertEqual(document.stage, .failed)
-        XCTAssertEqual(document.issue, "You haven’t agreed to send speech to Soniox. Agree in Glyvox Settings → Online services.")
+        XCTAssertEqual(document.issue, "You haven’t agreed to send speech to Soniox. Agree in Glyvox Settings → Online services, or choose a speech model on this iPhone.")
         XCTAssertNotNil(history.audioURL(for: asset))
 
         agreed.value = true

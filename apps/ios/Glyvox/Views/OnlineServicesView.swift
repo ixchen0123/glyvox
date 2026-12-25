@@ -27,7 +27,7 @@ struct OnlineServicesView: View {
                 SoftSection(title: "Waiting for your answer") {
                     ForEach(waiting) { service in
                         if service != waiting.first { RowDivider() }
-                        ConsentNote(service: service)
+                        ConsentNote(service: service, isProblem: false)
                     }
                 }
             }
@@ -77,17 +77,19 @@ struct OnlineServicesView: View {
 /// Under a chosen service the person has not agreed to; nothing once they have.
 struct ConsentNote: View {
     let service: OnlineService
+    /// Not on the Online services page: there it only says how things are.
+    var isProblem = true
     @Environment(ServiceConsents.self) private var consents
     @State private var request: ConsentRequest?
 
     var body: some View {
         if service.canReceive, !consents.isAgreed(service) {
             VStack(alignment: .leading, spacing: 8) {
-                IssueNote(text: text)
+                IssueNote(text: text, isProblem: isProblem)
                     .fixedSize(horizontal: false, vertical: true)
-                Button("Agree…") { request = ConsentRequest(service: service) {} }
+                Button("Review…") { request = ConsentRequest(service: service) {} }
                     .buttonStyle(.softCompact)
-                    .spokenName("Agree…", of: service.name)
+                    .spokenName("Review…", of: service.name)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .asksConsent($request)

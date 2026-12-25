@@ -374,7 +374,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuando lo retiras, no se envía nada más. Lo que un servicio ya ha recibido se rige por sus propias condiciones."
+            "value" : "Si retiras el permiso, no se envía nada más. Lo que un servicio ya ha recibido se rige por sus propias condiciones."
           }
         },
         "ja" : {
@@ -386,13 +386,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "撤回后不会再发送任何内容。服务已经收到的内容按其自身条款处理。"
+            "value" : "撤回同意后，不会再发送任何内容。服务已经收到的内容不会因此收回，按其自身条款处理。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "撤回後不會再傳送任何內容。服務已經收到的內容依它自己的條款處理。"
+            "value" : "撤回同意後，不會再傳送任何內容。服務已經收到的內容不會因此收回，依它自己的條款處理。"
           }
         }
       }
@@ -421,34 +421,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "同意"
-          }
-        }
-      }
-    },
-    "Agree…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aceptar…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同意する…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同意…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同意…"
           }
         }
       }
@@ -906,7 +878,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cada grabación se envía allí para convertirla en texto. También pueden enviarse palabras de tu vocabulario, para reconocer bien los nombres. Puedes retirarlo en Ajustes → Servicios en línea."
+            "value" : "Cada grabación se envía allí para convertirla en texto. También pueden enviarse palabras de tu vocabulario, para reconocer bien los nombres. Puedes retirar el permiso en Ajustes → Servicios en línea."
           }
         },
         "ja" : {
@@ -918,13 +890,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每段录音都会发送过去，用来转换成文字。为了正确识别名称，也可能一并发送你词汇中的词语。你可以在“设置”→“在线服务”中撤回。"
+            "value" : "每段录音都会发送过去，用来转换成文字。为了正确识别名称，也可能一并发送你词汇中的词语。你可以在“设置”→“在线服务”中撤回同意。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每段錄音都會傳送過去，用來轉成文字。為了正確辨識名稱，也可能一併傳送你詞彙裡的字詞。你可以在「設定」→「線上服務」撤回。"
+            "value" : "每段錄音都會傳送過去，用來轉成文字。為了正確辨識名稱，也可能一併傳送你詞彙裡的字詞。你可以在「設定」→「線上服務」撤回同意。"
           }
         }
       }
@@ -2542,13 +2514,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "接收你的语音"
+            "value" : "会收到语音的服务"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "接收你的語音"
+            "value" : "會收到語音的服務"
           }
         }
       }
@@ -2570,13 +2542,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "接收你的文字"
+            "value" : "会收到文字的服务"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "接收你的文字"
+            "value" : "會收到文字的服務"
           }
         }
       }
@@ -2605,6 +2577,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請先到「首頁」重試或捨棄待處理的錄音，再關閉並重新打開 Glyvox。"
+          }
+        }
+      }
+    },
+    "Review…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisar…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内容を確認…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看说明…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看說明…"
           }
         }
       }
@@ -2726,7 +2726,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El texto de cada dictado se envía allí para corregirlo y darle formato, junto con las instrucciones de tu perfil y tu vocabulario. Puedes retirarlo en Ajustes → Servicios en línea."
+            "value" : "El texto de cada dictado se envía allí para corregirlo y darle formato, junto con las instrucciones de tu perfil y tu vocabulario. Puedes retirar el permiso en Ajustes → Servicios en línea."
           }
         },
         "ja" : {
@@ -2738,13 +2738,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每次听写的文字都会发送过去进行修正和排版，并附上你的模式指令和词汇。你可以在“设置”→“在线服务”中撤回。"
+            "value" : "每次听写的文字都会发送过去进行修正和排版，并附上你的模式指令和词汇。你可以在“设置”→“在线服务”中撤回同意。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每次聽寫的文字都會傳送過去修正和排版，並附上你的模式指示和詞彙。你可以在「設定」→「線上服務」撤回。"
+            "value" : "每次聽寫的文字都會傳送過去修正和排版，並附上你的模式指示和詞彙。你可以在「設定」→「線上服務」撤回同意。"
           }
         }
       }
@@ -2766,13 +2766,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "等待你同意"
+            "value" : "等待你回答"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "等你同意"
+            "value" : "等你回答"
           }
         }
       }
@@ -2782,7 +2782,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retirar"
+            "value" : "Retirar permiso"
           }
         },
         "ja" : {
@@ -2794,13 +2794,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "撤回"
+            "value" : "撤回同意"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "撤回"
+            "value" : "撤回同意"
           }
         }
       }

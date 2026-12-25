@@ -42,7 +42,7 @@ public enum EngineSetupIssue: Equatable, Sendable {
         case .serverAddress(let service): service.addressProblem ?? OwnServerConnection.httpsNeeded
         case .consentMissing(let service):
             switch service.use {
-            case .speech: String(localized: "You haven’t agreed to send speech to \(service.name). Agree in Glyvox Settings → Online services.", bundle: .module)
+            case .speech: String(localized: "You haven’t agreed to send speech to \(service.name). Agree in Glyvox Settings → Online services, or choose a speech model on this iPhone.", bundle: .module)
             case .refinement: String(localized: "You haven’t agreed to send text to \(service.name). Agree in Glyvox Settings → Online services, or turn refinement off.", bundle: .module)
             }
         }

@@ -116,7 +116,8 @@ import SwiftUI
 /// `-GlyvoxKeyboardPhase ready|recording|off` sets the shared session state first;
 /// `-GlyvoxKeyboardKept` adds a recording that waits for a retry and `-GlyvoxKeyboardLimit`
 /// a recording nine seconds before its limit or, in the other phases, one that stopped there;
-/// `-GlyvoxKeyboardOutcome copied|unrefined|mismatch` adds what became of its text,
+/// `-GlyvoxKeyboardOutcome copied|unrefined|mismatch` adds what became of its text, or with
+/// `not-agreed` why nothing starts,
 /// and `-GlyvoxKeyboardNoAccess` turns Full Access off.
 struct KeyboardPreviewScreen: View {
     @State private var model = KeyboardModel(
@@ -150,6 +151,7 @@ struct KeyboardPreviewScreen: View {
             case "copied": String(localized: "Dictation copied")
             case "unrefined": DictationController.refinementNotice(rejected: false)
             case "mismatch": DictationController.refinementNotice(rejected: true)
+            case "not-agreed": OnlineService(ASRConfig(kind: .openAI)).map { EngineSetupIssue.consentMissing($0).message }
             default: nil
             }
             let message: String? = switch phase {
