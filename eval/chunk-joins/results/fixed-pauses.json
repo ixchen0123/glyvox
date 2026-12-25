@@ -1,0 +1,16 @@
+{
+ "now": {
+  "cuts": 76,
+  "none": 0,
+  "under 0.2 s": 9,
+  "0.2 to 0.5 s": 26,
+  "0.5 s or more": 41
+ },
+ "fixed": {
+  "cuts": 71,
+  "none": 49,
+  "under 0.2 s": 3,
+  "0.2 to 0.5 s": 6,
+  "0.5 s or more": 13
+ }
+}

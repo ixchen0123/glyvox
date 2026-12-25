@@ -53,6 +53,8 @@ public final class MediaJobRunner {
     @ObservationIgnored var copyDeletionTimeout: TimeInterval = 10
     @ObservationIgnored private let windowDecoder: WindowDecoder
     @ObservationIgnored private let windowTimeout: TimeInterval
+    /// Tests decide when a section of a text-only transcript runs out of time.
+    @ObservationIgnored var sectionSleep: @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
     @ObservationIgnored private let speakerDecoder: SpeakerDecoder?
     @ObservationIgnored private let history: HistoryStore
     @ObservationIgnored private let directory: URL
@@ -310,6 +312,11 @@ public final class MediaJobRunner {
         return timed
     }
 
+    /// How long one section of a text-only transcript may take, with queueing, model loading and
+    /// refinement. It follows the audio, since a section that ran out of time starts over on Resume:
+    /// a fixed five minutes never let a slower Mac past ten minutes of speech (AD-396).
+    nonisolated static func sectionTimeout(seconds: Double) -> TimeInterval { max(300, 120 + 1.5 * seconds) }
+
     /// One dictation per recording up to the shortcut's maximum duration. Longer
     /// files checkpoint whole dictations, without presenting them as timed words.
     private func runDictation(_ request: MediaDictationRequest, url: URL, duration: Double) async throws {
@@ -331,7 +338,7 @@ public final class MediaJobRunner {
             let report = decodeReport(offset: offset, seconds: end - offset, of: duration)
             let result: MediaDictationRequest.Result
             do {
-                result = try await OperationDeadline.run(seconds: EngineFactory.sessionPinProcessingSeconds) { [weak self] in
+                result = try await OperationDeadline.run(seconds: Self.sectionTimeout(seconds: end - offset), sleep: sectionSleep) { [weak self] in
                     try await DecodeProgress.$report.withValue(report) {
                         try await request.process(samples) { [weak self] in
                             guard let self, self.isBusy, self.document?.id == current.id else { return }
@@ -436,11 +443,12 @@ public final class MediaJobRunner {
                     }
                     let frame = max(completedFrame, segment?.startFrame ?? completedFrame)
                     let offset = Double(frame) / 16_000
-                    let maximum = segment.map { Double($0.endFrame - frame) / 16_000 } ?? 31
+                    let maximum = min(31, segment.map { Double($0.endFrame - frame) / 16_000 } ?? 31)
                     let samples = try await Task.detached { try MediaAudioWindow.read(url, from: offset, maximumSeconds: maximum) }.value
                     guard !samples.isEmpty else { throw MediaError.invalidAudio }
                     // Select a quiet boundary within a bounded window, without retaining the whole file.
-                    let chunk = segmentTiming ? samples : AudioChunker.split(samples, maxSeconds: 25, minTailSeconds: 0).first!.samples
+                    // Engines without word times get at least a second of context at the end of a segment.
+                    let chunk = AudioChunker.split(samples, maxSeconds: 25, minTailSeconds: segmentTiming ? 1 : 0)[0].samples
                     let seconds = Double(chunk.count) / 16_000
                     let config = languageLock.config(for: initial.configuration.asr, seconds: seconds)
                     let window = try await decodeWindow(chunk, offset: offset, config: config, of: asset.duration)
@@ -465,11 +473,12 @@ public final class MediaJobRunner {
                         try await persist { $0.words = TranscriptJoin.separated(revised); $0.rebuildTurns() }
                     }
                     if let segment {
+                        let overlapping = segment.overlaps(in: frame..<frame + chunk.count)
                         let pauses = await Task.detached { TranscriptPause.find(in: chunk, offset: offset) }.value
                         words = words.map { word in
                             var value = word
                             value.speaker = segment.speaker == SpeakerInterval.unassigned ? nil : segment.speaker
-                            value.overlapping = segment.overlapping; value.timing = .segment
+                            value.overlapping = overlapping; value.timing = .segment
                             value.pauses = window.gaps.isEmpty ? pauses : pauses.filter { $0.end > word.start && $0.start < word.end }
                             return value
                         }

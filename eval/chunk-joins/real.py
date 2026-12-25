@@ -3,6 +3,7 @@
 
 Usage: real.py jobs <work> <window seconds> <jobs.jsonl> [--rules a,b] [--long 40,60,90]
        real.py seams <work> <window seconds> <out.jsonl>...
+       real.py pauses <work> <window seconds> [--rules a,b]
        real.py score <work> <window seconds> <out.jsonl>... [--group choose|check] [--write <file>]
 
 `spans` decodes 24 seconds whole and cut in two, so what the cut costs can be told from what the model
@@ -16,6 +17,7 @@ import argparse
 import collections
 import difflib
 import functools
+import itertools
 import json
 import pathlib
 import re
@@ -29,7 +31,8 @@ TAIL = 3
 OFFSETS = (0, 4, 8, 12)
 FILLERS = set("呃嗯啊唉哦噢") | {"um", "uh", "eh", "mm", "hmm"}
 # Name: seconds searched before the end of the window, frames on each side that count.
-RULES = {"now": (6, 5), "wide9": (9, 5), "wide12": (12, 5), "long6": (6, 15), "long9": (9, 15), "long12": (12, 15), "need12": (6, 5), "overlap": (6, 5)}
+RULES = {"now": (6, 5), "wide9": (9, 5), "wide12": (12, 5), "long6": (6, 15), "long9": (9, 15), "long12": (12, 15), "need12": (6, 5), "overlap": (6, 5),
+         "fixed": (0, 0)}  # At the end of the window, whatever is said there: timed transcripts before AD-392.
 STEP = 3  # seconds between the places where `spans` cuts; 6 for models that take minutes
 OVERLAP = 2  # seconds each side of the seam that both pieces hear, for `overlap`
 
@@ -65,6 +68,8 @@ def pause(energy, at, threshold):
 
 def cut(audio, start, end, rule):
     """Where `rule` cuts a window that may not go past `end`."""
+    if rule == "fixed":
+        return end
     seconds, reach = RULES[rule]
 
     def find(seconds, reach):
@@ -84,8 +89,11 @@ def cut(audio, start, end, rule):
 
 def split(audio, seconds, rule):
     limit, start, bounds = int(seconds * RATE), 0, [0]
-    while len(audio) - start > limit:
-        start = cut(audio, start, start + min(limit, len(audio) - start - TAIL * RATE), rule)
+    while (left := len(audio) - start) > limit:
+        if rule == "fixed":  # A remainder under a second was shared with the window before it.
+            start += left // 2 if left - limit < RATE else limit
+        else:
+            start = cut(audio, start, start + min(limit, len(audio) - start - TAIL * RATE), rule)
         bounds.append(start)
     return bounds + [len(audio)]
 
@@ -252,6 +260,20 @@ def summary(places, kind, names):
     return report
 
 
+def pauses(work, seconds, rules):
+    """Where each way of cutting whole recordings falls, without any model: cuts by the length of the pause there."""
+    report = {rule: collections.Counter() for rule in rules}
+    for item in json.loads((work / "items.json").read_text(encoding="utf-8")):
+        audio = load(work / f"audio/{item['id']}.wav")
+        level = 10 * np.log10(energies(audio) / FRAME + 1e-9)
+        floor, speech = np.percentile(level, 5), np.percentile(level, 90)
+        for offset, rule in itertools.product(OFFSETS, rules):
+            for at in split(audio[offset * RATE:], seconds, rule)[1:-1]:
+                length = pause(level, min(len(level) - 1, offset * RATE // FRAME + at // FRAME), floor + 0.25 * (speech - floor))
+                report[rule].update({"cuts": 1, "none": not length, "under 0.2 s": 0 < length < 0.2, "0.2 to 0.5 s": 0.2 <= length < 0.5, "0.5 s or more": length >= 0.5})
+    return {rule: dict(values) for rule, values in report.items()}
+
+
 def seams(work, seconds, path, long, rules):
     """What the cut made now costs by where it falls: the pause there, and how far from it words change."""
     places, items = score(work, seconds, path, None, long, rules)
@@ -279,10 +301,10 @@ def seams(work, seconds, path, long, rules):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["jobs", "score", "seams"])
+    parser.add_argument("action", choices=["jobs", "score", "seams", "pauses"])
     parser.add_argument("work", type=pathlib.Path)
     parser.add_argument("seconds", type=float)
-    parser.add_argument("files", nargs="+", type=pathlib.Path)
+    parser.add_argument("files", nargs="*", type=pathlib.Path)
     parser.add_argument("--rules", default=",".join(RULES))
     parser.add_argument("--long", type=lambda text: text.split(","), default=[])
     parser.add_argument("--group")
@@ -299,6 +321,9 @@ def main():
         print(len(jobs), "decodes,", round(sum(b - a for _, (a, b) in jobs.values()) / RATE), "s of audio")
         return
     report = {}
+    if args.action == "pauses":
+        report = pauses(args.work, args.seconds, args.rules.split(","))
+        print(json.dumps(report, indent=1))
     if args.action == "seams":
         report = {path.stem: seams(args.work, args.seconds, path, args.long, args.rules.split(",")) for path in args.files}
         print(json.dumps(report, indent=1))

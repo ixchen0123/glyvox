@@ -370,6 +370,92 @@ final class MeetingWorkflowTests: XCTestCase {
         }
     }
 
+    /// Speech at one level with 0.4 s of silence around each of `pauses`.
+    private func speech(frames: Int, pauses: [Double] = []) -> [Float] {
+        var samples = [Float](repeating: 0.1, count: frames)
+        for pause in pauses {
+            let middle = Int(pause * 16_000)
+            for index in middle - 3_200..<middle + 3_200 { samples[index] = 0 }
+        }
+        return samples
+    }
+
+    /// AD-392: engines without word times were cut every 25 seconds, also in the middle of a word.
+    func testTimedWindowsAreCutAtPausesWithinTheirTurn() async throws {
+        struct Case {
+            let name: String, frames: Int, pauses: [Double], speakers: [SpeakerInterval], saved: Double
+            /// Where windows begin and end, within 0.2 s.
+            let cuts: [Double]
+            var labels: [String?] = [], overlapping: [Bool] = []
+        }
+        let second = 16_000
+        for test in [
+            Case(name: "pauses", frames: 60 * second, pauses: [10, 22, 43], speakers: [], saved: 0, cuts: [0, 22, 43, 60]),
+            Case(name: "turns", frames: 55 * second, pauses: [23], speakers: [
+                .init(start: 0, end: 40, speaker: "A"), .init(start: 30, end: 31, speaker: "B"), .init(start: 40, end: 55, speaker: "B"),
+            ], saved: 0, cuts: [0, 23, 40, 55], labels: ["A", "A", "B"], overlapping: [false, true, false]),
+            // Saved by a version that cut every 25 seconds.
+            Case(name: "resumed at 25", frames: 60 * second, pauses: [25, 46], speakers: [], saved: 25, cuts: [25, 46, 60]),
+            Case(name: "resumed at 50", frames: 70 * second, pauses: [50], speakers: [], saved: 50, cuts: [50, 70]),
+        ] {
+            let (windows, saved) = try await timedWindows(speech(frames: test.frames, pauses: test.pauses), speakers: test.speakers, saved: test.saved)
+            XCTAssertEqual(windows.count, test.cuts.count - 1, test.name)
+            for (window, (start, end)) in zip(windows, zip(test.cuts, test.cuts.dropFirst())) {
+                XCTAssertEqual(Double(window.lowerBound) / 16_000, start, accuracy: 0.2, test.name)
+                XCTAssertEqual(Double(window.upperBound) / 16_000, end, accuracy: 0.2, test.name)
+            }
+            let words = saved.words.filter { $0.start >= test.saved }
+            XCTAssertEqual(words.map(\.start), windows.map { Double($0.lowerBound) / 16_000 }, test.name)
+            if !test.labels.isEmpty {
+                XCTAssertEqual(words.map(\.speaker), test.labels, test.name)
+                XCTAssertEqual(words.map(\.overlapping), test.overlapping, test.name)
+                XCTAssertEqual(windows[1].upperBound, 40 * second, "A turn ends where the next speaker begins")
+            }
+        }
+    }
+
+    /// Without a pause to cut at, every frame is still heard once and no window is too long or too short.
+    func testTimedWindowsWithoutPausesHearEveryFrameOnce() async throws {
+        for frames in [8_000, 400_000, 400_001, 416_000, 496_000, 496_001, 1_200_001] {
+            for speakers in [[], [SpeakerInterval(start: 0, end: Double(frames) / 16_000, speaker: "A")]] {
+                let (windows, saved) = try await timedWindows(speech(frames: frames), speakers: speakers)
+                XCTAssertEqual(windows.first?.lowerBound, 0)
+                XCTAssertEqual(windows.last?.upperBound, frames)
+                for (one, next) in zip(windows, windows.dropFirst()) { XCTAssertEqual(one.upperBound, next.lowerBound) }
+                XCTAssertTrue(windows.allSatisfy { $0.count <= 400_000 && $0.count >= min(frames, 16_000) }, "\(frames): \(windows)")
+                XCTAssertEqual(saved.completedSeconds, Double(frames) / 16_000, accuracy: 1e-9)
+            }
+        }
+    }
+
+    /// Runs a timed transcription with a fake engine and returns the frames of every window it heard.
+    private func timedWindows(_ samples: [Float], speakers: [SpeakerInterval], saved: Double = 0) async throws -> ([Range<Int>], TranscriptDocument) {
+        let root = try directory(), history = try HistoryStore(directory: root)
+        let asset = try history.saveRecording(samples: samples, source: .meeting)
+        var document = try history.createDocument(asset: asset, title: "Windows",
+            configuration: .init(language: "en", identifySpeakers: !speakers.isEmpty, localModel: .parakeet))
+        if saved > 0 {
+            document.stage = .paused; document.completedSeconds = saved
+            document.words = stride(from: 0, to: saved, by: 25).map { .init(start: $0, end: $0 + 25, text: "Saved ", timing: .segment) }
+            document.rebuildTurns()
+            document = try history.updateDocument(document)
+        }
+        let heard = Locked<[Range<Int>]>([])
+        let runner = MediaJobRunner(history: history, directory: root, factory: factory(SegmentSpeech()), credentialReader: { _ in nil },
+            windowDecoder: { samples, offset, _ in
+                let start = Int((offset * 16_000).rounded())
+                heard.withLock { $0.append(start..<start + samples.count) }
+                return [.init(start: offset, end: offset + Double(samples.count) / 16_000, text: "words ", timing: .segment)]
+            }, speakerDecoder: { _, _ in speakers })
+        runner.resume(id: document.id)
+        try await wait(runner)
+        let result = try XCTUnwrap(history.document(id: document.id))
+        XCTAssertEqual(result.stage, .completed, runner.issue ?? "")
+        XCTAssertEqual(result.words.filter { $0.text.contains("Saved") }.count, Int(saved / 25))
+        try history.close()
+        return (heard.value, result)
+    }
+
     func testOverlapWarningFollowsOnlyTheAffectedDecodeWindows() {
         let main = SpeakerInterval(start: 0, end: 60, speaker: "A")
         for (start, end, expected) in [
@@ -381,22 +467,21 @@ final class MeetingWorkflowTests: XCTestCase {
             let turns = MediaSegmentPlan.speechTurns(duration: 60, speakers: [
                 main, .init(start: start, end: end, speaker: "B")
             ])
-            XCTAssertEqual(turns.map(\.start), [0, 25, 50])
-            XCTAssertEqual(turns.map(\.end), [25, 50, 60])
-            XCTAssertEqual(turns.map(\.overlapping), expected)
-            XCTAssertTrue(turns.allSatisfy { $0.speaker == "A" })
+            XCTAssertEqual(turns.map(\.speaker), ["A"])
+            XCTAssertEqual(turns.map(\.start), [0])
+            XCTAssertEqual(turns.map(\.end), [60])
+            XCTAssertEqual([0..<25, 25..<50, 50..<60].map { turns[0].overlaps(in: $0.lowerBound * 16_000..<$0.upperBound * 16_000) }, expected)
         }
-        let balanced = MediaSegmentPlan.speechTurns(duration: 25.2, speakers: [
+        let joined = MediaSegmentPlan.speechTurns(duration: 25.2, speakers: [
             .init(start: 0, end: 14, speaker: "A"), .init(start: 14.4, end: 25.2, speaker: "A"),
             .init(start: 14.4, end: 14.6, speaker: "B")
         ])
-        XCTAssertEqual(balanced.map(\.overlapping), [false, true])
-        XCTAssertEqual(balanced.map(\.end), [12.6, 25.2])
+        XCTAssertEqual(joined.map(\.end), [25.2])
+        XCTAssertEqual([0..<201_600, 201_600..<403_200].map(joined[0].overlaps(in:)), [false, true])
     }
 
     /// Segment plans cover quick turns, overlap, gaps and the final frame exactly once;
-    /// speech turns keep context, short turns and unknown activity; artificial window
-    /// remainders keep context without dropping a frame.
+    /// speech turns keep context, short turns and unknown activity.
     func testSegmentPlansAndSpeechTurnsCoverEveryFrameOnceWithContext() {
         do { // SegmentPlanCoversQuickTurnsOverlapGapsAndFinalFrameExactlyOnce
             let duration = 61 + 1.0 / 16_000
@@ -412,7 +497,7 @@ final class MeetingWorkflowTests: XCTestCase {
             XCTAssertEqual(plan.last?.endFrame, 976_001)
             XCTAssertEqual(plan.map { $0.endFrame - $0.startFrame }.reduce(0, +), 976_001)
             for (left, right) in zip(plan, plan.dropFirst()) { XCTAssertEqual(left.endFrame, right.startFrame) }
-            XCTAssertTrue(plan.allSatisfy { $0.endFrame > $0.startFrame && $0.endFrame - $0.startFrame <= 400_000 })
+            XCTAssertTrue(plan.allSatisfy { $0.endFrame > $0.startFrame })
             XCTAssertEqual(plan.prefix(3).map(\.speaker), ["A", "B", "A"])
             XCTAssertTrue(plan.contains { $0.start == 1.5 && $0.end == 2 && $0.overlapping && $0.speaker == nil })
             XCTAssertTrue(plan.contains { $0.start == 3 && $0.end == 5 && !$0.overlapping && $0.speaker == nil })
@@ -433,20 +518,6 @@ final class MeetingWorkflowTests: XCTestCase {
             XCTAssertEqual(turns.map(\.end), [6, 6.2, 7, 10])
             XCTAssertTrue(turns[0].overlapping)
             XCTAssertFalse(turns[1].overlapping)
-        }
-
-        do { // ArtificialWindowRemaindersKeepContextWithoutDroppingAFrame
-            let duration = 25 + 1.0 / 16_000
-            for plan in [MediaSegmentPlan.make(duration: duration, speakers: []),
-                         MediaSegmentPlan.speechTurns(duration: duration, speakers: [
-                            .init(start: 0, end: duration, speaker: "A"),
-                            .init(start: 24.99, end: 25, speaker: "B")])] {
-                XCTAssertEqual(plan.count, 2)
-                XCTAssertEqual(plan.first?.startFrame, 0)
-                XCTAssertEqual(plan.last?.endFrame, 400_001)
-                XCTAssertEqual(plan[0].endFrame, plan[1].startFrame)
-                XCTAssertTrue(plan.allSatisfy { (16_000...400_000).contains($0.endFrame - $0.startFrame) })
-            }
         }
     }
 
@@ -491,7 +562,7 @@ final class MeetingWorkflowTests: XCTestCase {
     func testResumeFromCheckpointSkipsGapsKeepsShortSpeechAndFinalFrameWithoutRediarizing() async throws {
         do { // SpeechTurnResumeSkipsGapsButKeepsShortAndUnassignedSpeech
             let root = try directory(), history = try HistoryStore(directory: root)
-            let asset = try history.saveRecording(samples: Array(repeating: 0.1, count: 40 * 16_000), source: .meeting)
+            let asset = try history.saveRecording(samples: speech(frames: 40 * 16_000, pauses: [24]), source: .meeting)
             let document = try history.createDocument(asset: asset, title: "Gaps", configuration: .init(language: "en", localModel: .parakeet))
             let speech = SegmentSpeech(pauseAfterFirst: true)
             let first = MediaJobRunner(history: history, directory: root, factory: factory(speech), credentialReader: { _ in nil },
@@ -501,15 +572,16 @@ final class MeetingWorkflowTests: XCTestCase {
             first.resume(id: document.id)
             try await waitUntil("the second segment starts") { await speech.calls >= 2 }
             first.cancel(); try await wait(first)
-            XCTAssertEqual(first.document?.completedSeconds, 27)
+            let cut = try XCTUnwrap(first.document?.completedSeconds)
+            XCTAssertEqual(cut, 24, accuracy: 0.2)
             let second = MediaJobRunner(history: history, directory: root, factory: factory(SegmentSpeech()), credentialReader: { _ in nil },
                 speakerDecoder: { _, _ in XCTFail("Reuse persisted activity"); return [] })
             second.resume(id: document.id); try await wait(second)
             let final = try XCTUnwrap(second.document)
             XCTAssertEqual(final.stage, .completed)
             XCTAssertEqual(final.completedSeconds, 40)
-            XCTAssertEqual(final.words.map(\.start), [2, 27, 35, 35.2])
-            XCTAssertEqual(final.words.map(\.end), [27, 32, 35.1, 36])
+            XCTAssertEqual(final.words.map(\.start), [2, cut, 35, 35.2])
+            XCTAssertEqual(final.words.map(\.end), [cut, 32, 35.1, 36])
             XCTAssertEqual(final.words.map(\.speaker), ["A", "A", "B", nil])
         }
 
@@ -525,7 +597,7 @@ final class MeetingWorkflowTests: XCTestCase {
             try await waitUntil("the second segment starts") { await speech.calls >= 2 }
             first.cancel(); try await wait(first)
             let checkpoint = try XCTUnwrap(history.document(id: document.id))
-            XCTAssertEqual(checkpoint.completedSeconds, 25)
+            XCTAssertTrue((19...25).contains(checkpoint.completedSeconds))
             XCTAssertEqual(checkpoint.words.count, 1)
             XCTAssertEqual(checkpoint.stage, .paused)
             XCTAssertTrue(checkpoint.diarizationComplete)
@@ -761,7 +833,7 @@ final class MeetingWorkflowTests: XCTestCase {
             XCTAssertEqual(result.stage, .completed, result.issue ?? model.title)
             XCTAssertFalse(result.words.isEmpty)
             XCTAssertTrue(result.words.contains { $0.speaker != nil })
-            XCTAssertTrue(result.words.contains { $0.start >= 25 && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }, "Speech after 25 seconds was lost")
+            XCTAssertTrue(result.words.contains { $0.end > 25 && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }, "Speech after 25 seconds was lost")
             if let minimum = env["GLYVOX_MEETING_MIN_SPEAKERS"].flatMap(Int.init) {
                 XCTAssertGreaterThanOrEqual(Set(result.words.compactMap(\.speaker)).count, minimum)
                 for phrase in ["diane", "chicago", "new jersey"] {
