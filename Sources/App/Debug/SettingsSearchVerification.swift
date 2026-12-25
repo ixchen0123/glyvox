@@ -191,6 +191,12 @@ enum SettingsSearchVerification {
             precondition(!container.settings.livePreviewEnabled)
             query("timer position", title: "Timer position", file: "conditional-timer")
             precondition(!container.settings.hudTimer.isEnabled)
+            // Esc cannot cancel while ⇧⌘E is held to talk, so the row is hidden until someone looks for it.
+            let shortcut = container.settings.hotkey
+            container.settings.hotkey = Hotkey(keyCode: 14, modifiers: Hotkey.maskCommand | Hotkey.maskShift)
+            query("cancel recording", title: "Cancel recording", file: "conditional-cancel")
+            precondition(!container.escapeCancelsDictation && search.matches.first?.detail == "Choose Toggle")
+            container.settings.hotkey = shortcut
             query("light app icon", title: "Light app icon", file: "app-icon")
             query("disco", title: "Disco", file: "disco")
             precondition(!container.settings.hudDiscoEnabled, "Finding Disco must not enable it")

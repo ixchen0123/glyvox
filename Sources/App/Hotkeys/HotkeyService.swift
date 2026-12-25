@@ -24,6 +24,8 @@ final class HotkeyService {
     /// Profile and Edit shortcuts (AD-104), each with its own backend.
     var onExtraPress: ((HotkeyAction) -> Void)?
     var onExtraRelease: ((HotkeyAction) -> Void)?
+    /// `heldShortcut` changed. On a release this comes before `onRelease`.
+    var onHoldChange: (() -> Void)?
     private var extras: [ExtraChannel] = []
     /// The shortcut whose press was acted on and whose release is still due. Shortcuts can share
     /// keys (⌃⌥ and ⌃⌥E), so until then every other press belongs to the same hold.
@@ -165,6 +167,26 @@ final class HotkeyService {
         return String(localized: "Pressing \(other.hotkey.localizedDisplayString) starts another shortcut first. Choose other keys or set Trigger Delay.")
     }
 
+    /// The shortcut whose press was acted on, until it is let go.
+    var heldShortcut: Hotkey? {
+        switch holder {
+        case .dictation: hotkey
+        case .extra(let action): extraBindings.first { $0.action == action }?.hotkey
+        case nil: nil
+        }
+    }
+
+    /// What Esc arrives as while `shortcut` is held, or nil when Glyvox leaves it alone (AD-399).
+    /// `shortcuts` are the person's own, which come first.
+    func cancelKey(whileHolding shortcut: Hotkey, among shortcuts: [Hotkey]) -> Hotkey? {
+        let key = shortcut.cancelKey(beside: shortcuts)
+        // VoiceOver jumps to the top of the app with it.
+        if key == Self.voiceOverTop, system.voiceOverIsOn() { return nil }
+        return key
+    }
+    private static let voiceOverTop = Hotkey(keyCode: Hotkey.escape.keyCode,
+                                             modifiers: Hotkey.maskControl | Hotkey.maskAlternate | Hotkey.maskShift)
+
     func updateDelay(cancelPending: Bool = false) {
         eventTap.updateDelay(cancelPending: cancelPending)
         for channel in extras { channel.updateDelay(cancelPending: cancelPending) }
@@ -214,12 +236,14 @@ final class HotkeyService {
     private func begins(_ shortcut: Holder) -> Bool {
         guard !isSuspended, holder == nil else { return false }
         holder = shortcut
+        onHoldChange?()
         return true
     }
 
     private func ends(_ shortcut: Holder) -> Bool {
         guard holder == shortcut else { return false }
         holder = nil
+        onHoldChange?()
         return true
     }
 
