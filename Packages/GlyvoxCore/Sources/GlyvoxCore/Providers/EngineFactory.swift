@@ -354,16 +354,19 @@ public actor EngineFactory {
     /// one bounded native window decode that ignores cancellation.
     public func transcribePreview(_ samples: [Float], hints: TranscriptionHints, config: ASRConfig) async throws -> String? {
         guard ModelSpeechPreview.supports(config), !samples.isEmpty else { return nil }
+        var shown = hints
+        shown.hearsBlanksAgain = false
+        let previewHints = shown
         // No await separates these checks from entering the lease.
         guard leaseOperations == 0, retiringLoads[config.engineID] == nil,
               let engine = local[config.engineID] else { return nil }
         return try await serialize(preview: true) { () async throws -> String? in
             guard await engine.isReady() else { return nil }
             #if os(macOS)
-            if let sherpa = engine as? SherpaTranscriber, !(await sherpa.isWarm(for: hints)) { return nil }
+            if let sherpa = engine as? SherpaTranscriber, !(await sherpa.isWarm(for: previewHints)) { return nil }
             #endif
             try Task.checkCancellation()
-            let result = try await engine.transcribe(samples: samples, hints: hints)
+            let result = try await engine.transcribe(samples: samples, hints: previewHints)
             try Task.checkCancellation()
             await self.markUsed(engine.id)
             return ChineseScriptConverter.convert(result.text.trimmingCharacters(in: .whitespacesAndNewlines), to: hints.chineseScript)

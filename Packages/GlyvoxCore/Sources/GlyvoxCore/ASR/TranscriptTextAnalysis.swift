@@ -8,7 +8,8 @@ public enum TranscriptAdjustment: String, Sendable, Equatable, Codable, CaseIter
     /// An Auto result in an unexpected language or script was replaced by an
     /// explicit-language decode of the same audio and model.
     case languageRetried
-    /// An empty result on audible input was replaced by one relaxed second decode.
+    /// An empty result on audible input was replaced by one relaxed second decode, or a blank
+    /// window inside a longer recording had words when it was heard again (AD-376).
     case emptyRetried
     /// All-capitals English from SenseVoice/FireRedASR2 was given natural case.
     case casingNormalized
