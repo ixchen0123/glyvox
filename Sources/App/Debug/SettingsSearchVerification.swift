@@ -193,10 +193,13 @@ enum SettingsSearchVerification {
             precondition(!container.settings.hudTimer.isEnabled)
             // Esc cannot cancel while ⇧⌘E is held to talk, so the row is hidden until someone looks for it.
             let shortcut = container.settings.hotkey
+            let savedShortcut = defaults.data(forKey: "settings.hotkey")
             container.settings.hotkey = Hotkey(keyCode: 14, modifiers: Hotkey.maskCommand | Hotkey.maskShift)
             query("cancel recording", title: "Cancel recording", file: "conditional-cancel")
             precondition(!container.escapeCancelsDictation && search.matches.first?.detail == "Choose Toggle")
             container.settings.hotkey = shortcut
+            // Putting it back saves it; what was saved before, or nothing, is what searching must leave.
+            defaults.set(savedShortcut, forKey: "settings.hotkey")
             query("light app icon", title: "Light app icon", file: "app-icon")
             query("disco", title: "Disco", file: "disco")
             precondition(!container.settings.hudDiscoEnabled, "Finding Disco must not enable it")
