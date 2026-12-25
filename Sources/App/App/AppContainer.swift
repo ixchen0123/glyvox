@@ -122,6 +122,10 @@ final class AppContainer {
         surroundings.work = { [weak self] in self?.workDelayingUpdates }
         return AppUpdater(surroundings: surroundings) { [weak self] in self?.pipeline.isBusy ?? false }
     }()
+    /// The skill this copy would install, for `glyvox doctor`. Isolated data leaves the person's agents alone.
+    @ObservationIgnored lazy var bundledSkill: @Sendable () -> SkillInstaller? = { [isolatedData] in
+        isolatedData ? nil : SkillInstaller.bundled()
+    }
     let navigation = Navigation()
     /// Try It's editor, which receives practice dictations from the pipeline.
     let practiceEditor = PracticeEditorChannel()

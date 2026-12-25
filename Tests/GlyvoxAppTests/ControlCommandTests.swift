@@ -399,6 +399,38 @@ final class ControlCommandTests: ControlTestCase {
         XCTAssertEqual(locked?.code, .setupRequired)
     }
 
+    /// An update leaves the copies in Claude Code and Codex as they were, so `doctor` says so (AD-362).
+    func testDoctorNamesOnlyAnAgentWhoseSkillIsOlder() async throws {
+        let files = FileManager.default
+        let root = TestScratch.directory.appendingPathComponent("glyvox-skill-\(UUID().uuidString)")
+        defer { try? files.removeItem(at: root) }
+        let source = root.appendingPathComponent("skill"), home = root.appendingPathComponent("home")
+        try files.createDirectory(at: source, withIntermediateDirectories: true)
+        try Data("one".utf8).write(to: source.appendingPathComponent("SKILL.md"))
+        let skill = SkillInstaller(source: source, version: "1", home: home, environment: [:])
+        func warnings() async throws -> [[String: JSONValue]] {
+            (try await data("doctor")["checks"]?.arrayValue ?? []).compactMap(\.objectValue).filter { $0["id"] == "agent-skill" }
+        }
+        let isolated = try await warnings()
+        XCTAssertEqual(isolated.count, 0, "Isolated data never looks at the person's agents")
+
+        container.bundledSkill = { skill }
+        let ok = try await data("doctor")["ok"]
+        _ = try skill.install(agents: ["claude"], directory: nil)
+        let current = try await warnings()
+        XCTAssertEqual(current.count, 0, "Neither a current skill nor a missing one needs anything")
+
+        try Data("two".utf8).write(to: source.appendingPathComponent("SKILL.md"))
+        let own = home.appendingPathComponent(".codex/skills/glyvox")
+        try files.createDirectory(at: own, withIntermediateDirectories: true)
+        let older = try await warnings(), okNow = try await data("doctor")["ok"]
+        XCTAssertEqual(older.count, 1, "A skill Glyvox did not install is the person's own")
+        XCTAssertEqual(older.first?["state"], "warning")
+        XCTAssertEqual(older.first?["message"], "The Glyvox skill in Claude Code is an older version.")
+        XCTAssertEqual(older.first?["next"], "glyvox skill install --agent claude")
+        XCTAssertEqual(okNow, ok)
+    }
+
     /// Settings' three rows over the same installers the command uses, in a disposable home.
     func testSettingsInstallsTheCommandAndTheSkill() async throws {
         let files = FileManager.default

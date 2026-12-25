@@ -309,6 +309,8 @@ transcript has unsaved changes: the app now keeps those changes when its editor 
   change. When the provider replaces the model by itself, the same check has state `ok`.
   `refinement-retirement` says the same of the refinement model, while the chosen
   profile or an app rule refines.
+- `doctor` also warns, as `agent-skill`, about a skill in Claude Code or Codex that an
+  earlier version of Glyvox installed; `next` updates that one only. `ok` does not change.
 - `status` reports anything that could not be saved and `doctor --retry` tries
   again. It also reads a profiles or vocabulary file again that could not be read,
   unless that would replace changes made since: then `next` names the page whose
