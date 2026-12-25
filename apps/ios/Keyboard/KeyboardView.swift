@@ -330,8 +330,8 @@ private struct KeyText: View {
             .font(.title3)
             .lineLimit(1)
             // The Chinese dash is two characters without any space of their own: it needs more room to stay off
-            // the edges, and at the largest size on a narrow iPhone less than half its width is left.
-            .minimumScaleFactor(isPair ? 0.3 : 0.5)
+            // the edges, and at the largest size on a narrow iPhone less than a third of its width is left.
+            .minimumScaleFactor(isPair ? 0.2 : 0.5)
             .padding(.horizontal, isPair ? 3 : 1)
     }
 }
