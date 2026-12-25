@@ -3,6 +3,49 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-38-8": {
+    title: "Correcciones en Vocabulario y en las grabaciones largas",
+    changes: [
+      {
+        title:
+          "Vocabulario corrige nombres escritos junto a chino, japonés o coreano",
+        description:
+          "Una palabra mal reconocida en letras latinas no se reemplazaba si estaba pegada a texto en chino, japonés, tailandés o coreano, como en 打開glivox看看. Ahora ya no hace falta un espacio.",
+      },
+      {
+        title: "Vocabulario busca primero la coincidencia más larga",
+        description:
+          "Si añadías cloud como forma mal reconocida de Claude, Glyvox escribía «Google Claude Run» aunque Google Cloud Run también estuviera en tu vocabulario. Ahora la coincidencia más larga va primero, así que Google Cloud Run se queda como está. Vocabulario sigue sin tener en cuenta el contexto: si Google Cloud Run no está en tu vocabulario, su Cloud se reemplaza.",
+      },
+      {
+        title:
+          "En idiomas como el ruso y el griego, solo se reemplazan palabras completas",
+        description:
+          "Vocabulario podía cambiar una parte de una palabra más larga y, en cambio, no reconocer una que empezara por mayúscula. Ahora solo reemplaza palabras completas, empiecen o no por mayúscula. Si una palabra tiene otras terminaciones, añade también esas formas a Vocabulario.",
+      },
+      {
+        title:
+          "Con marcas de tiempo, el habla se divide en puntos más silenciosos",
+        description:
+          "Al elegir «Con marcas de tiempo», los modelos de voz de este Mac, salvo Whisper, cortaban las intervenciones largas a intervalos fijos, incluso en mitad de una palabra, que podía perderse o salir mal. Ahora Glyvox busca un punto silencioso, igual que al dictar. Si nadie hace una pausa, un corte aún puede caer en mitad de una palabra.",
+      },
+      {
+        title: "Más tiempo para las grabaciones largas en un Mac más lento",
+        description:
+          "Con «Solo texto», Glyvox transcribe las grabaciones largas por partes. Todas tenían el mismo límite de tiempo, así que un Mac más lento podía no terminar una parte, y con «Reanudar» esa parte empezaba de nuevo. Ahora las partes más largas tienen más tiempo. Un Mac muy lento aún puede no terminar.",
+      },
+      {
+        title: "Un MP3 largo ya no se confunde con uno de más de dos horas",
+        description:
+          "Algunos MP3 no indican su duración. Glyvox se guiaba por una estimación y podía rechazar un archivo largo normal. Ahora calcula primero la duración exacta. El límite sigue siendo de dos horas.",
+      },
+      {
+        title: "Un aviso de cuándo OpenRouter puede retirar tu modelo de voz",
+        description:
+          "OpenRouter indica para algunos modelos de voz una fecha después de la cual puede retirarlos. Después de dictar con uno de ellos, Inicio, Modelos y glyvox doctor ahora muestran la fecha, como ya hacían con los modelos de refinamiento. El 25 de diciembre de 2026 solo la tenía fish-audio/transcribe-1: el 31 de diciembre de 2026. Si lo usas, elige otro modelo antes de que pase ese día.",
+      },
+    ],
+  },
   "0-38-7": {
     title: "Mantén pulsado Esc para cancelar una grabación",
     changes: [

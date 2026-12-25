@@ -5,6 +5,46 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-38-8": {
+    title: "修正「詞彙」和長錄音的問題",
+    changes: [
+      {
+        title: "名稱緊貼中文、日文或韓文時，「詞彙」也會修正",
+        description:
+          "以前「詞彙」裡聽錯的字詞如果是英文字母，又緊貼著中文、日文、泰文或韓文，就不會被取代，例如「打開glivox看看」。現在中間沒有空格也會取代。",
+      },
+      {
+        title: "「詞彙」會先比對最長的詞",
+        description:
+          "如果你把 cloud 設成 Claude 聽錯的寫法，以前就算 Google Cloud Run 也在「詞彙」裡，還是會變成「Google Claude Run」。現在會先比對最長的詞，所以 Google Cloud Run 會保留原樣。「詞彙」仍然不看前後文：如果 Google Cloud Run 不在「詞彙」裡，其中的 Cloud 還是會被取代。",
+      },
+      {
+        title: "俄文、希臘文等語言，只取代整個詞",
+        description:
+          "以前「詞彙」可能改到較長的詞中間，遇到開頭大寫的詞卻認不出來。現在只取代整個詞，開頭大寫也認得。如果一個詞有不同的詞尾，請把那些寫法也加進「詞彙」。",
+      },
+      {
+        title: "加上時間戳記時，改在比較安靜的地方分段",
+        description:
+          "以前選「加上時間戳記」時，這台 Mac 上 Whisper 以外的語音模型每隔固定的時間就切開較長的話，就算剛好在一個字中間也一樣，那個字可能因此不見或寫錯。現在和聽寫一樣，會先找安靜的地方。如果一直沒有停頓，還是可能切在字的中間。",
+      },
+      {
+        title: "較慢的 Mac 有更多時間轉錄長錄音",
+        description:
+          "選「只轉文字」時，長錄音會分段轉錄。以前每一段的時間上限都相同，較慢的 Mac 可能來不及，按「繼續」又要從那一段的開頭重來。現在較長的段落有更多時間。非常慢的 Mac 仍然可能來不及。",
+      },
+      {
+        title: "長的 MP3 不會再被誤認為超過兩小時",
+        description:
+          "有些 MP3 沒有寫明長度。以前 Glyvox 用估計的長度判斷，可能拒絕一般的長檔案。現在會先算出確切的長度。檔案最長仍是兩小時。",
+      },
+      {
+        title: "提醒你 OpenRouter 何時可能移除語音模型",
+        description:
+          "OpenRouter 會為部分語音模型標出一個日期，過了那天就可能移除。用這類模型聽寫後，「首頁」、「模型」頁和 glyvox doctor 現在會顯示那個日期，和潤稿模型一樣。2026 年 12 月 25 日查到的只有 fish-audio/transcribe-1，日期是 2026 年 12 月 31 日。如果你正在用它，請在那之前選擇其他模型。",
+      },
+    ],
+  },
   "0-38-7": {
     title: "取消錄音改為按住 Esc",
     changes: [
