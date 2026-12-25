@@ -217,7 +217,11 @@ extension DictationPipeline {
             while !Task.isCancelled {
                 guard let self, self.isCurrent(token), self.isRecording else { return }
                 let down = self.modifierFlags() & Hotkey.maskShift != 0
-                if down && !wasDown { self.sendLocked.toggle() }
+                if down && !wasDown {
+                    self.sendLocked.toggle()
+                    // What Shift changed is shown in the hint's place.
+                    self.hideCancelHint()
+                }
                 wasDown = down
                 await clock.sleep(0.03)
             }

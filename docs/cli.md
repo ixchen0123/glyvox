@@ -221,7 +221,7 @@ transcript has unsaved changes: the app now keeps those changes when its editor 
   recording is, and `record stop` and `record status` give `lastRecording`. Once the text
   is delivered, `dictate stop` succeeds even when History cannot be read back. `issue`
   says what went wrong with a saved recording.
-- `dictate cancel` pastes nothing. Words already recognized stay in History as not
+- `dictate cancel` pastes nothing and cancels at once; only the Esc key has to be held. Words already recognized stay in History as not
   delivered, and `keptInHistory` says so. Once the text is pasted and only Return is
   pending, it stops Return as Esc does and `state` is `sendCancelled`.
 - `delivered` is also true for a paste the app in front could not confirm.

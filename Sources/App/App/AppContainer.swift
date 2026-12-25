@@ -129,7 +129,7 @@ final class AppContainer {
     let navigation = Navigation()
     /// Try It's editor, which receives practice dictations from the pipeline.
     let practiceEditor = PracticeEditorChannel()
-    private let escapeHotkey = CarbonHotkey()
+    private let escapeKey: EscapeKey
     private var started = false
     @ObservationIgnored private var upkeepStarted = false
     @ObservationIgnored private var copiesStart: Task<Void, Never>?
@@ -159,12 +159,15 @@ final class AppContainer {
         permissions = suppliedPermissions ?? SystemPermissions()
         self.mediaRemoteCleanup = mediaRemoteCleanup
         #if DEBUG
-        hotkeys = HotkeyService(permissions: permissions, createsEventTaps: !RenderMode.isActive, system: dictationBoundary?.hotkeys ?? .live)
+        let hotkeySystem = dictationBoundary?.hotkeys ?? .live
+        hotkeys = HotkeyService(permissions: permissions, createsEventTaps: !RenderMode.isActive, system: hotkeySystem)
         let inserter = dictationBoundary?.inserter
         #else
+        let hotkeySystem = HotkeySystem.live
         hotkeys = HotkeyService(permissions: permissions)
         let inserter: TextInserter? = nil
         #endif
+        escapeKey = EscapeKey(system: hotkeySystem)
         let dir = dataDirectory ?? AppSettings.supportDirectory
         self.dataDirectory = dir
         isolatedData = suppliedSettings != nil || dataDirectory != nil || RenderMode.isActive || RenderMode.excludesCredentials
@@ -384,10 +387,6 @@ final class AppContainer {
             self.showMainWindow()
         }
         wirePipelineStateChanges()
-        escapeHotkey.onPress = { [weak self] in
-            guard let self else { return }
-            if self.pipeline.isSendPending { self.pipeline.cancelPendingSend() } else { self.pipeline.cancel() }
-        }
 
         permissions.accessibilityDidChange = { [weak self] in self?.hotkeys.refreshPermissionState() }
         permissions.startMonitoring()
@@ -495,12 +494,17 @@ final class AppContainer {
             self.repeatForReturn(state)
             self.updateTriggerDelay()
             self.refreshModelBusyState()
-            self.updateEscapeHotkey()
+            self.updateEscapeKey()
         }
         // Esc also cancels a pending send during its short window (AD-104).
         observeChanges({ [weak self] in _ = self?.pipeline.isSendPending }) { [weak self] in
-            self?.updateEscapeHotkey()
+            self?.updateEscapeKey()
         }
+        escapeKey.onPress = { [weak self] in self?.pipeline.pressCancelKey() }
+        escapeKey.onRelease = { [weak self] in self?.pipeline.releaseCancelKey() }
+        escapeKey.onInterruption = { [weak self] in self?.pipeline.interruptCancelKey() }
+        pipeline.cancelKeyIsDown = { [weak self] in self?.escapeKey.isDown == true }
+        pipeline.onCancelHintChange = { [weak self] in self?.indicator?.cancelHintChanged() }
         // A recording request is busy before its first state change: between the
         // press and capture the snapshot's speech model (an app rule's, say) loads,
         // and the chosen profile's preload must not replace it meanwhile.
@@ -526,6 +530,7 @@ final class AppContainer {
         presence.onLeave = { [weak self] in
             self?.openLevelPreviews?.stop()
             self?.pipeline.personLeft()
+            self?.escapeKey.leave()
         }
         presence.onReturn = { [weak self] in self?.timesReturned += 1 }
         pipeline.hasPersonLeft = { [weak presence] in presence?.hasLeft == true }
@@ -551,8 +556,8 @@ final class AppContainer {
     }
 
     /// Esc cancels only while recording or waiting to send, so it never steals Esc elsewhere.
-    private func updateEscapeHotkey() {
-        if pipeline.state == .recording || pipeline.isSendPending { escapeHotkey.register(.escape) } else { escapeHotkey.unregister() }
+    private func updateEscapeKey() {
+        escapeKey.listen(pipeline.state == .recording || pipeline.isSendPending)
     }
 
     /// Background intents can arrive during launch. Wait for the delegate's normal

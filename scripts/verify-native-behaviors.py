@@ -191,6 +191,9 @@ enum HUDStyle: String, CaseIterable {
     var hasIgnoredPress = false
     var isStartingDictation = false
     var showsIgnoredPress: Bool { hasIgnoredPress && state.isBusy && !isRecording }
+    var showsCancelHint = false
+    var isDiscardingRecording = false
+    func takeCancelHintToSpeak() -> Bool { false }
 }
 
 // The capsule, live-text card and its notice are compiled in full from

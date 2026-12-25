@@ -18,10 +18,13 @@ final class CarbonHotkey {
     private let id: UInt32
     private var registration: HotkeySystem.Cancel?
     private let system: HotkeySystem
-    private var isDown = false
+    private(set) var isDown = false
+    var isRegistered: Bool { registration != nil }
     private var departureObservers: [NSObjectProtocol] = []
     var onPress: (@MainActor () -> Void)?
     var onRelease: (@MainActor () -> Void)?
+    /// The hold ended without a release that macOS reported. Counts as a release when nobody asks.
+    var onInterruption: (@MainActor () -> Void)?
 
     init(system: HotkeySystem = .live) {
         self.system = system
@@ -80,18 +83,19 @@ final class CarbonHotkey {
 
     /// macOS reports no release once the shortcut is unregistered, the Mac sleeps or another
     /// user takes over.
-    private func endHold() {
+    private func endHold(isReleased: Bool = false) {
         guard isDown else { return }
         isDown = false
-        onRelease?()
+        if !isReleased, let onInterruption { onInterruption() } else { onRelease?() }
     }
 
     static func receive(id: UInt32, pressed: Bool) {
         guard let instance = registry[id] else { return }
         log.notice("hotkey \(pressed ? "pressed" : "released", privacy: .public)")
         // Also before a new press: one that is still held means that its release never came.
-        instance.endHold()
-        guard pressed else { return }
+        instance.endHold(isReleased: !pressed)
+        // Ending the hold can also end the registration, after which no release would come.
+        guard pressed, instance.isRegistered else { return }
         instance.isDown = true
         instance.onPress?()
     }

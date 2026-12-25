@@ -68,7 +68,7 @@ enum ShortcutText {
         }
         if functionKeys.contains(key) { flags |= Hotkey.maskSecondaryFn }
         guard flags & ~Hotkey.maskShift != 0 else {
-            throw .invalid(key == Hotkey.escape.keyCode && flags == 0 ? "Escape cancels a dictation."
+            throw .invalid(key == Hotkey.escape.keyCode && flags == 0 ? "Holding Escape cancels a recording."
                            : "“\(text)” would stop that key from typing. Add control, option or command.")
         }
         return Hotkey(keyCode: key, modifiers: flags)

@@ -195,6 +195,45 @@ final class HotkeySequenceTests: XCTestCase {
         assertHolds([.down(.option), .down(.rightOption), .down(.shift), .down(.control), .up(.shift), .up(.option), .wait(ms: 700)])
     }
 
+    /// Esc cancels only when held (AD-384), and the app in front must not get the rest of that press:
+    /// neither when the recording is gone nor when it ended by itself meanwhile.
+    func testEscBelongsToGlyvoxUntilItComesUp() throws {
+        let recording: [HotkeyStep] = [.shortcut(.rightOption), .toggles(true), .down(.rightOption), .wait(ms: 300), .letGo]
+        let held: [HotkeyStep] = [.down(.escape), .wait(ms: 700), .repeats, .wait(ms: 200), .repeats, .up(.escape)]
+        let ended: [HotkeyStep] = [.down(.escape), .wait(ms: 200), .down(.rightOption), .up(.rightOption)]
+        let late: [HotkeyStep] = [.down(.escape), .wait(ms: 820), .up(.escape), .wait(ms: 100)]
+        for (steps, situation) in [(late, HotkeySequenceWorld.Situation.escTapped), (held, .escHeld), (ended + [.wait(ms: 700), .up(.escape)], .escHeldPastTheEnd),
+                                   (ended + [.up(.escape), .wait(ms: 700)], .escTapped)] {
+            assertHolds(recording + steps + [.down(.escape), .up(.escape)])
+            let world = HotkeySequenceWorld()
+            defer { world.close() }
+            for step in recording + steps { try world.run(step) }
+            XCTAssertEqual(world.reached.intersection([.escTapped, .escHeld, .escHeldPastTheEnd]), [situation])
+        }
+        assertHolds(recording + [.down(.escape), .wait(ms: 200), .sleep, .down(.escape), .up(.escape)])
+    }
+
+    /// Leaving is no release: nobody can say whether Esc is still held.
+    func testLeavingInterruptsAHeldEsc() {
+        var system = HotkeySystem.inert
+        let registered = RegisteredID()
+        system.registerHotKey = { _, id in registered.id = id; return {} }
+        let escape = EscapeKey(system: system)
+        var heard: [String] = []
+        escape.onPress = { heard.append("press") }
+        escape.onRelease = { heard.append("release") }
+        escape.onInterruption = { heard.append("interruption") }
+        escape.listen(true)
+        CarbonHotkey.receive(id: registered.id, pressed: true)
+        XCTAssertTrue(escape.isDown, "The keyboard itself, which nobody may be allowed to read, says no")
+        CarbonHotkey.receive(id: registered.id, pressed: false)
+        XCTAssertEqual(heard, ["press", "release"])
+        XCTAssertFalse(escape.isDown)
+        CarbonHotkey.receive(id: registered.id, pressed: true)
+        escape.leave()
+        XCTAssertEqual(heard, ["press", "release", "press", "interruption"])
+    }
+
     private func assertHolds(_ steps: [HotkeyStep], file: StaticString = #filePath, line: UInt = #line) {
         var reached: [String: Int] = [:]
         guard let result = Self.violation(in: steps, reached: &reached) else { return }
@@ -319,6 +358,7 @@ struct HotkeySequenceGenerator {
     }
 
     private mutating func scene(_ shortcut: HotkeyStep.Shortcut) -> [HotkeyStep] {
+        if chance(12) { return escape(shortcut) }
         var keys = shortcut.keys
         // Modifiers go down in any order, the key last.
         if keys.count > 2 || shortcut.hotkey.isModifierOnly, chance(50) { keys.swapAt(0, 1 % keys.count) }
@@ -342,6 +382,18 @@ struct HotkeySequenceGenerator {
         if chance(75) { steps.append(.processed) }
         if chance(50) { steps.append(.wait(ms: any([20, 400, 2100]))) }
         return steps
+    }
+
+    /// Esc during a recording that needs no held keys, since Glyvox listens to Esc alone.
+    private mutating func escape(_ shortcut: HotkeyStep.Shortcut) -> [HotkeyStep] {
+        let press = shortcut.keys.map(HotkeyStep.down) + [.wait(ms: 700), .letGo]
+        let held = HotkeyStep.wait(ms: any([50, 300, 900]))
+        let middle: [HotkeyStep] = switch next() % 4 {
+        case 0: press
+        case 1: [any([.sleep, .switchUser, .repeats])]
+        default: [.repeats]
+        }
+        return [.processed, .toggles(true)] + press + [.down(.escape), held] + middle + [held, .up(.escape), .processed]
     }
 
     private mutating func interruption() -> HotkeyStep {
