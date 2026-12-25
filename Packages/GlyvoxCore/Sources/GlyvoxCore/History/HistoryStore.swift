@@ -461,11 +461,13 @@ public final class HistoryStore: Sendable {
     public func cleanupPreview() throws -> CleanupPreview {
         try audioLock.withLock {
             try dbQueue.read { db in
-                CleanupPreview(dictationCount: try DictationRecord.fetchCount(db),
+                let root = audioDirectory?.deletingLastPathComponent()
+                return CleanupPreview(dictationCount: try DictationRecord.fetchCount(db),
                                transcriptCount: try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM mediaDocument") ?? 0,
                                recordingCount: try RecordingAsset.fetchCount(db),
-                               audioBytes: try audioDirectory.map { try ManagedDataFiles.audioBytes(in: $0.deletingLastPathComponent()) } ?? 0,
-                               managedBytes: try audioDirectory.map { try ManagedDataFiles.bytes(in: $0.deletingLastPathComponent()) } ?? 0)
+                               audioBytes: try root.map(ManagedDataFiles.audioBytes) ?? 0,
+                               unfinishedAudioBytes: try root.map(ManagedDataFiles.unfinishedAudioBytes) ?? 0,
+                               managedBytes: try root.map(ManagedDataFiles.bytes) ?? 0)
             }
         }
     }

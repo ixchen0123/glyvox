@@ -268,6 +268,8 @@ transcript has unsaved changes: the app now keeps those changes when its editor 
   and `notice` says why. `settings set audio.keep` does the same in `removes`.
   The `history` item's `count` is dictations and transcripts together; `dictations` and
   `transcripts` give them apart. Every version of a transcript counts.
+  The `audio` item's `count` is saved recordings, while `bytes` also covers interrupted
+  recordings and files that Transcribe has not finished.
 - `keys set` and `keys remove` answer `setup_required` when a person has to allow access
   and `internal` when the Keychain refused for another reason; the saved key is unchanged.
 - `models download` also takes `speakers` (while that experiment is on) and

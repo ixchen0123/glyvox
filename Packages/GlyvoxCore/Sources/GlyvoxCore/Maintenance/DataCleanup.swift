@@ -31,14 +31,16 @@ public struct CleanupPreview: Sendable {
     public var transcriptCount: Int
     public var recordingCount: Int
     public var audioBytes: Int64
+    /// The part of `audioBytes` that `recordingCount` leaves out: interrupted recordings, unfinished imports and queued files.
+    public var unfinishedAudioBytes: Int64
     public var managedBytes: Int64
     public var countsAvailable: Bool
     /// What Remove History deletes: both together.
     public var historyCount: Int { dictationCount + transcriptCount }
-    public init(dictationCount: Int, transcriptCount: Int, recordingCount: Int, audioBytes: Int64, managedBytes: Int64,
-                countsAvailable: Bool = true) {
+    public init(dictationCount: Int, transcriptCount: Int, recordingCount: Int, audioBytes: Int64,
+                unfinishedAudioBytes: Int64 = 0, managedBytes: Int64, countsAvailable: Bool = true) {
         self.dictationCount = dictationCount; self.transcriptCount = transcriptCount; self.recordingCount = recordingCount
-        self.audioBytes = audioBytes; self.managedBytes = managedBytes; self.countsAvailable = countsAvailable
+        self.audioBytes = audioBytes; self.unfinishedAudioBytes = unfinishedAudioBytes; self.managedBytes = managedBytes; self.countsAvailable = countsAvailable
     }
 }
 
@@ -231,8 +233,11 @@ public enum ManagedDataFiles {
     /// Everything audio cleanup deletes: saved recordings, unfinished imports and
     /// recordings, and the copies a transcription queue keeps of its files.
     public static func audioBytes(in root: URL) throws -> Int64 {
-        try ["Recordings", "MediaStaging", "MeetingStaging", "TranscriptionInputs"]
-            .reduce(0) { try $0 + bytes(in: root.appendingPathComponent($1)) }
+        try bytes(in: root.appendingPathComponent("Recordings")) + unfinishedAudioBytes(in: root)
+    }
+    /// The same without the saved recordings, which are the only ones counted one by one.
+    public static func unfinishedAudioBytes(in root: URL) throws -> Int64 {
+        try ["MediaStaging", "MeetingStaging", "TranscriptionInputs"].reduce(0) { try $0 + bytes(in: root.appendingPathComponent($1)) }
     }
     /// The entire designated app-data root belongs to the app. Never follows
     /// symlink children; deleting a link leaves its external target untouched.

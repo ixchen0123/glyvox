@@ -139,6 +139,20 @@ final class DeletionConfirmationTests: XCTestCase {
         XCTAssertEqual([preview.dictationCount, preview.transcriptCount, preview.historyCount, preview.recordingCount], [0, 2, 2, 1])
     }
 
+    /// Only interrupted recordings: "0 recordings" stood beside a size that was not zero (AD-365).
+    func testTheSizeSaysWhenItIncludesUnfinishedAudio() throws {
+        let staging = folder.appendingPathComponent("MeetingStaging/draft", isDirectory: true)
+        XCTAssertNil(try history.cleanupPreview().unfinishedAudioNote(for: .audio))
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        try Data(count: 4_096).write(to: staging.appendingPathComponent("microphone.pcm"))
+        let preview = try history.cleanupPreview()
+        XCTAssertEqual([preview.recordingCount, Int(preview.audioBytes), Int(preview.unfinishedAudioBytes)], [0, 4_096, 4_096])
+        let note = String(localized: "The size includes interrupted recordings and files Transcribe has not finished.")
+        XCTAssertEqual(preview.unfinishedAudioNote(for: .audio), note)
+        XCTAssertEqual(preview.unfinishedAudioNote(for: .historyAndAudio), note)
+        for scope in [DataCleanupScope.history, .reset] { XCTAssertNil(preview.unfinishedAudioNote(for: scope)) }
+    }
+
     func testRemovingTheOnlyCopyOfAQueuedTranscriptNeverSaysItIsKept() {
         var result = TranscriptionQueueResult(id: "job", outcome: .done, title: "One.m4a", status: "")
         XCTAssertEqual(result.removalHelp, String(localized: "Transcripts and recordings in Transcribe are kept"))

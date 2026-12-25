@@ -7,8 +7,9 @@ preview retries the preview, never the deletion. Cancel is the default action.
 Shortening dictation retention also asks before removing older audio.
 The audio size is everything audio cleanup deletes: saved recordings, unfinished
 imports and recordings, and the transcription queue's copies
-(`ManagedDataFiles.audioBytes`). The command line's `cleanup preview` shows the
-same numbers.
+(`ManagedDataFiles.audioBytes`). Only saved recordings are counted one by one, so the
+confirmation says when the size includes the others. The command line's `cleanup
+preview` shows the same numbers.
 
 | Action | Deletes | Preserves |
 |---|---|---|

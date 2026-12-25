@@ -17180,6 +17180,34 @@
         }
       }
     },
+    "The size includes interrupted recordings and files Transcribe has not finished." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El tamaño incluye grabaciones interrumpidas y archivos que Transcribir no ha terminado."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサイズには、中断された録音と、「文字起こし」で処理が終わっていないファイルも含まれます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此大小也包含中断的录音，以及“转录”尚未处理完的文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個大小也包含中斷的錄音，以及「轉錄」還沒處理完的檔案。"
+          }
+        }
+      }
+    },
     "The summary in progress will stop, and you can create it again later. The transcript is unchanged." : {
       "localizations" : {
         "es" : {
