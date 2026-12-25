@@ -8,7 +8,7 @@ import Foundation
 /// opens the question before its deletion, `<kept|kept-replaced|kept-retrying|kept-activity>`
 /// shows Home with a recording that waits for a retry (`kept-activity` also starts its Live Activity),
 /// `<limit-countdown|limit-urgent|limit-stopped|limit-notice>` shows Home before and after a
-/// recording reaches its limit (AD-265) and
+/// recording reaches its limit (AD-265), `<discarded|kept-discarded>` after Cancel (AD-371) and
 /// `-GlyvoxSampleData` fills History, the last result and Transcribe with samples. Release builds contain none of this.
 enum DebugLaunch {
     static var screen: String? {
@@ -90,6 +90,8 @@ enum DebugLaunch {
         case "limit-urgent": container.dictation.showPreviewLimit(remaining: 9)
         case "limit-stopped": container.dictation.showPreviewLimit(remaining: nil)
         case "limit-notice": container.controller.debugShow(notice: RecordingLimitStop.phoneSetting(seconds: 600).notice)
+        case "discarded", "kept-discarded":
+            container.controller.debugShow(notice: DictationController.discardedNotice(earlierWaits: screen == "kept-discarded"), copied: false)
         case "interrupted": container.controller.debugShow(notice: PhoneFailure.Interruption.recording(.inputChanged).notice)
         default: break
         }

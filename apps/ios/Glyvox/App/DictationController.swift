@@ -526,8 +526,8 @@ final class DictationController {
     }
 
     /// Home after a recording that stopped at its limit.
-    func debugShow(notice: String?) {
-        self.notice = Self.lines(notice, String(localized: "Copied"))
+    func debugShow(notice: String?, copied: Bool = true) {
+        self.notice = Self.lines(notice, copied ? String(localized: "Copied") : nil)
     }
 
     /// Home's session card without opening the microphone or a Live Activity.
