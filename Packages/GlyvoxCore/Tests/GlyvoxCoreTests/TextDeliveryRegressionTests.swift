@@ -2442,7 +2442,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         // The reason names the work that is really going on (AD-365), also for Shortcuts.
         for (work, reason) in [
             (.savingRecording, "Wait for the recording to be saved before dictating."),
-            (.summary, "Wait for the summary to finish before dictating."),
+            (.summary, "Wait for the summary to finish before dictating, or cancel it in Transcribe."),
             (.modelDownload, "Wait for the model download to finish before dictating."),
         ] as [(TranscribeWork, String)] {
             fixture.pipeline.describeTranscribeWork = { work }

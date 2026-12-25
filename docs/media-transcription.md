@@ -438,7 +438,8 @@ A summary has its own time limits (AD-405), since dictation's default of 20 seco
 short for a section. Before the first request, the selected model is loaded the way a dictation
 loads it while it records, for at most 300 seconds. Each section then has 120 seconds, or 240
 for Apple Intelligence and a server of the user's own. These limits are chosen, not measured.
-Cancel ends either wait at once.
+Cancel ends either wait at once. Dictation waits for the whole summary, so the message for a
+shortcut pressed meanwhile also says that it can be cancelled in Transcribe.
 
 Apple Intelligence holds a fixed number of tokens for the rules, the transcript and the answer
 together (4,096 on macOS 26). Its sections follow `AppleIntelligenceRefiner.contextSize`: a
