@@ -58,6 +58,22 @@ Passive access uses two controls:
   function alone, so new deprecated calls elsewhere still warn. Remove the
   switch only after Apple fixes FB16959400 or after a data-protection migration.
 
+## iPhone
+
+iOS has only the data-protection Keychain, which shows no dialogs. Dictation stops and is
+processed after the iPhone is locked, so keys there are saved with
+`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (AD-367): readable once the iPhone was
+unlocked after starting, and never part of a backup that another device restores. A new
+iPhone asks for the keys again.
+
+Keys saved earlier have the default, readable only while unlocked. `KeyProtection` changes
+them when Glyvox comes to the front, until a pass leaves none behind. It updates the one
+attribute in place and never deletes, adds or reads a value, so a failed pass leaves every
+key as it was. `CredentialStore.accessibility` is nil on the Mac, where nothing is added to
+any query. `KeyProtectionTests` covers it with stand-ins for the Security calls.
+
+## Checks
+
 `python3 scripts/verify-keychain.py` creates eight disposable fixture entries with
 one certificate-signed app, reads them with a rebuilt app sharing its identity,
 and queries them from another identity. The successor must read them silently;

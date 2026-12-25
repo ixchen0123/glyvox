@@ -95,6 +95,34 @@
         }
       }
     },
+    "Can’t reach your server. In iPhone Settings → Privacy & Security → Local Network, turn on Glyvox. Then check that the iPhone is on the server’s network." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede acceder a tu servidor. Activa Glyvox en Ajustes del iPhone → Privacidad y seguridad → Red local. Después comprueba que el iPhone está en la red del servidor."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバに接続できません。iPhone の「設定」→「プライバシーとセキュリティ」→「ローカルネットワーク」で Glyvox をオンにしてください。次に、iPhone がサーバと同じネットワークにあることを確認してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接到你的服务器。请在 iPhone 的“设置”→“隐私与安全性”→“本地网络”中打开 Glyvox，再确认 iPhone 和服务器在同一个网络上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法連線到你的伺服器。請在 iPhone 的「設定」→「隱私權與安全性」→「區域網路」中打開 Glyvox，再確認 iPhone 和伺服器在同一個網路上。"
+          }
+        }
+      }
+    },
     "Check the file before you add the text again." : {
       "localizations" : {
         "es" : {
@@ -123,6 +151,34 @@
         }
       }
     },
+    "iPhone allows http addresses only on your local network. For this server, use an https address." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El iPhone solo permite direcciones http en tu red local. Para este servidor, usa una dirección https."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone で http のアドレスを使えるのは、ローカルネットワーク上だけです。このサーバには https のアドレスを使ってください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone 只允许在本地网络上使用 http 地址。请为这台服务器使用 https 地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone 只允許在區域網路上使用 http 位址。這台伺服器請改用 https 位址。"
+          }
+        }
+      }
+    },
     "The file still can’t be read." : {
       "localizations" : {
         "es" : {
@@ -147,6 +203,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仍然無法讀取檔案。"
+          }
+        }
+      }
+    },
+    "You haven’t agreed to send speech to %@. Agree in Glyvox Settings → Online services, or choose a speech model on this iPhone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No has aceptado enviar tu voz a %@. Acéptalo en Ajustes de Glyvox → Servicios en línea o elige un modelo de este iPhone."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ への音声の送信に同意していません。Glyvox の「設定」→「オンラインサービス」で同意するか、iPhone 上のモデルを選んでください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你还没有同意把语音发送给 %@。请在 Glyvox 的“设置”→“在线服务”中同意，或改用这台 iPhone 上的语音模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你還沒有同意把語音傳送給 %@。請到 Glyvox 的「設定」→「線上服務」同意，或改用這部 iPhone 上的語音模型。"
+          }
+        }
+      }
+    },
+    "You haven’t agreed to send text to %@. Agree in Glyvox Settings → Online services, or turn refinement off." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No has aceptado enviar tu texto a %@. Acéptalo en Ajustes de Glyvox → Servicios en línea o desactiva el refinamiento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ へのテキストの送信にまだ同意していません。Glyvox の「設定」→「オンラインサービス」で同意するか、整形をオフにしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你还没有同意把文字发送给 %@。请在 Glyvox 的“设置”→“在线服务”中同意，或关闭润色。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你還沒有同意把文字傳送給 %@。請到 Glyvox 的「設定」→「線上服務」同意，或關閉潤稿。"
+          }
+        }
+      }
+    },
+    "Your server’s address is the iPhone itself. In Glyvox Settings, enter the address it has on the network." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dirección de tu servidor es el propio iPhone. En Ajustes de Glyvox, introduce la dirección que tiene en la red."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバのアドレスが iPhone 自体を指しています。Glyvox の「設定」で、ネットワーク上のサーバのアドレスを入力してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的服务器地址指的是 iPhone 本身。请在 Glyvox 的“设置”中输入服务器在网络上的地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的伺服器位址指的是 iPhone 本身。請在 Glyvox 的「設定」中輸入伺服器在網路上的位址。"
           }
         }
       }
@@ -8014,6 +8154,34 @@
         }
       }
     },
+    "iOS paused Glyvox before the text was ready." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS pausó Glyvox antes de que el texto estuviera listo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テキストができあがる前に、iOS が Glyvox を一時停止しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字还没完成，iOS 就暂停了 Glyvox。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字還沒完成，iOS 就暫停了 Glyvox。"
+          }
+        }
+      }
+    },
     "Glyvox deletes the job after use, and tries again later if that fails. Uploads without a job follow provider retention." : {
       "localizations" : {
         "es" : {
@@ -8038,6 +8206,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glyvox 使用後會刪除工作，失敗時稍後會再試。沒有工作的上傳檔案依供應商的保留政策處理。"
+          }
+        }
+      }
+    },
+    "Keep holding while you speak, then let go when you’re done." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén pulsado el atajo mientras hablas y suéltalo al terminar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話している間は押したままにし、話し終えたら離してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说话时请一直按住，说完再松开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "說話時請一直按住，說完再放開。"
           }
         }
       }
@@ -10876,122 +11072,122 @@
     },
     "Profiles could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions, then choose Reload." : {
       "localizations" : {
-        "en" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Profiles could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions and reopen Glyvox."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Profiles could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions, then choose Reload."
-                }
-              }
-            }
-          }
-        },
         "es" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "No se pudieron leer los perfiles ni hacer una copia de seguridad. Se bloqueó el guardado para proteger el original. Revisa los permisos de la carpeta de datos y vuelve a abrir Glyvox."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "No se pudieron leer los perfiles ni hacer una copia de seguridad. Se bloqueó el guardado para proteger el original. Revisa los permisos de la carpeta de datos y elige “Volver a cargar”."
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer los perfiles ni hacer una copia de seguridad. Se bloqueó el guardado para proteger el original. Revisa los permisos de la carpeta de datos y elige “Volver a cargar”."
           }
         },
         "ja" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "モードを読み込むこともバックアップすることもできませんでした。元のファイルを保護するため、保存を停止しています。データフォルダの権限を確認してから Glyvox を開き直してください。"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "モードを読み込むこともバックアップすることもできませんでした。元のファイルを保護するため、保存を停止しています。データフォルダの権限を確認してから「再読み込み」を選択してください。"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モードを読み込むこともバックアップすることもできませんでした。元のファイルを保護するため、保存を停止しています。データフォルダの権限を確認してから「再読み込み」を選択してください。"
           }
         },
         "zh-Hans" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "无法读取或备份模式。为保护原始文件，已暂停保存。请检查数据文件夹权限并重新打开 Glyvox。"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "无法读取或备份模式。为保护原始文件，已暂停保存。请检查数据文件夹权限，然后选择“重新加载”。"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取或备份模式。为保护原始文件，已暂停保存。请检查数据文件夹权限，然后选择“重新加载”。"
           }
         },
         "zh-Hant" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "無法讀取或備份模式。為保護原始檔案，已暫停儲存。請檢查 Glyvox 資料夾的權限，再重新打開 Glyvox。"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "無法讀取或備份模式。為保護原始檔案，已暫停儲存。請檢查 Glyvox 資料夾的權限，再選擇「重新載入」。"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取或備份模式。為保護原始檔案，已暫停儲存。請檢查 Glyvox 資料夾的權限，再選擇「重新載入」。"
           }
         }
       }
     },
     "Profiles could not be read. The original is preserved as %@ in the data folder. Defaults are shown until you restore your file." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your profiles could not be read. Glyvox kept the file as %@ and started again with the default profiles."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Profiles could not be read. The original is preserved as %@ in the data folder. Defaults are shown until you restore your file."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudieron leer los perfiles. El original se conserva como %@ en la carpeta de datos. Se muestran los valores predeterminados hasta que restaures tu archivo."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudieron leer tus perfiles. Glyvox conservó el archivo como %@ y empezó de nuevo con los perfiles predeterminados."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudieron leer los perfiles. El original se conserva como %@ en la carpeta de datos. Se muestran los valores predeterminados hasta que restaures tu archivo."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "モードを読み込めませんでした。元のファイルはデータフォルダに %@ として保存されています。ファイルを復元するまではデフォルトが表示されます。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "モードを読み込めませんでした。Glyvox は元のファイルを %@ として残し、デフォルトのモードに切り替えました。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "モードを読み込めませんでした。元のファイルはデータフォルダに %@ として保存されています。ファイルを復元するまではデフォルトが表示されます。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取模式。原始文件已在数据文件夹中保留为 %@。在你恢复该文件之前，会先显示默认设置。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "无法读取模式。Glyvox 已将原始文件保留为 %@，并改用默认模式。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "无法读取模式。原始文件已在数据文件夹中保留为 %@。在你恢复该文件之前，会先显示默认设置。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法讀取模式。原始檔案已在 Glyvox 的資料夾中保留為 %@。在你復原該檔案前，會先顯示預設值。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法讀取模式。Glyvox 已將原始檔案保留為 %@，並改用預設模式。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法讀取模式。原始檔案已在 Glyvox 的資料夾中保留為 %@。在你復原該檔案前，會先顯示預設值。"
+                }
+              }
+            }
           }
         }
       }
@@ -11586,6 +11782,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "錄音滿 %@ 後已停止，這是「設定」裡的最長錄音時間。之後說的話沒有錄到。"
+          }
+        }
+      }
+    },
+    "Recording stopped after %@, the recording limit in Glyvox Settings. Anything you said after that wasn’t recorded." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo al llegar a %@, el límite de grabación fijado en Ajustes de Glyvox. Lo que dijiste después no se grabó."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音時間が Glyvox の「設定」にある録音の上限（%@）に達したため、停止しました。その後に話した内容は録音されていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音满 %@ 后已停止，这是 Glyvox 的“设置”里的录音时长上限。之后说的话没有录到。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音滿 %@ 後已停止，這是 Glyvox 的「設定」裡的錄音時間上限。之後說的話沒有錄到。"
+          }
+        }
+      }
+    },
+    "Recording stopped at the %@ limit." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se detuvo al llegar al límite (%@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上限（%@）で録音を停止しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音满 %@，已自动停止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音滿 %@，已自動停止。"
           }
         }
       }
@@ -13234,6 +13486,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "聲波"
+          }
+        }
+      }
+    },
+    "Speak first, then press the shortcut again when you’re done." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Habla primero y vuelve a pulsar el atajo al terminar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先に話し、話し終えたらもう一度ショートカットを押してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先说话，说完再按一次快捷键。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先說話，說完再按一次快速鍵。"
           }
         }
       }
@@ -16287,6 +16567,34 @@
         }
       }
     },
+    "The speech model stopped before it finished." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modelo de voz se detuvo antes de terminar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声モデルが処理の途中で停止しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音模型在完成前停止了。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音模型在完成前就停止了。"
+          }
+        }
+      }
+    },
     "The speech provider couldn’t process the recording. Try again or choose another model in Models." : {
       "localizations" : {
         "en" : {
@@ -17123,30 +17431,30 @@
         }
       }
     },
-    "This dictation isn’t saved in History. Copy the text before you dictate again." : {
+    "This dictation isn’t saved in History. Copy the text before you dictate again or close Glyvox." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este dictado no está guardado en el historial. Copia el texto antes de volver a dictar."
+            "value" : "Este dictado no está guardado en el Historial. Copia el texto antes de volver a dictar o de cerrar Glyvox."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この音声入力は履歴に保存されていません。次の音声入力の前に、テキストをコピーしてください。"
+            "value" : "この音声入力は「履歴」に保存されていません。次の音声入力の前、または Glyvox を終了する前に、テキストをコピーしてください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这次听写没有存入历史记录。再次听写前，请先复制文字。"
+            "value" : "这次听写没有保存到“历史记录”。再次听写或关闭 Glyvox 前，请先复制文字。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這次聽寫沒有存進記錄。再次聽寫前，請先拷貝文字。"
+            "value" : "這次聽寫沒有存進「記錄」。再次聽寫或關閉 Glyvox 前，請先拷貝文字。"
           }
         }
       }
@@ -17615,6 +17923,34 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "This short recording wasn’t transcribed or kept. The earlier one is still waiting." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta grabación corta no se transcribió ni se conservó. La anterior sigue pendiente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この短い録音は文字起こしできず、保持もしていません。前の録音はまだ再試行できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这段短录音没有转成文字，也没有保留。之前那段仍在等待重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這段短錄音沒有轉成文字，也沒有保留。先前那段仍在等待重試。"
           }
         }
       }
@@ -18510,122 +18846,122 @@
     },
     "Vocabulary could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions, then choose Reload." : {
       "localizations" : {
-        "en" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Vocabulary could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions and reopen Glyvox."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Vocabulary could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions, then choose Reload."
-                }
-              }
-            }
-          }
-        },
         "es" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "No se pudo leer el vocabulario ni hacer una copia de seguridad. Se bloqueó el guardado para proteger el original. Revisa los permisos de la carpeta de datos y vuelve a abrir Glyvox."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "No se pudo leer el vocabulario ni hacer una copia de seguridad. Se bloqueó el guardado para proteger el original. Revisa los permisos de la carpeta de datos y elige “Volver a cargar”."
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo leer el vocabulario ni hacer una copia de seguridad. Se bloqueó el guardado para proteger el original. Revisa los permisos de la carpeta de datos y elige “Volver a cargar”."
           }
         },
         "ja" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "語彙を読み込むこともバックアップすることもできませんでした。元のファイルを保護するため、保存を停止しています。データフォルダの権限を確認してから Glyvox を開き直してください。"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "語彙を読み込むこともバックアップすることもできませんでした。元のファイルを保護するため、保存を停止しています。データフォルダの権限を確認してから「再読み込み」を選択してください。"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語彙を読み込むこともバックアップすることもできませんでした。元のファイルを保護するため、保存を停止しています。データフォルダの権限を確認してから「再読み込み」を選択してください。"
           }
         },
         "zh-Hans" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "无法读取或备份词汇。为保护原始文件，已暂停保存。请检查数据文件夹权限并重新打开 Glyvox。"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "无法读取或备份词汇。为保护原始文件，已暂停保存。请检查数据文件夹权限，然后选择“重新加载”。"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取或备份词汇。为保护原始文件，已暂停保存。请检查数据文件夹权限，然后选择“重新加载”。"
           }
         },
         "zh-Hant" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "無法讀取或備份詞彙。為保護原始檔案，已暫停儲存。請檢查 Glyvox 資料夾的權限，再重新打開 Glyvox。"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "無法讀取或備份詞彙。為保護原始檔案，已暫停儲存。請檢查 Glyvox 資料夾的權限，再選擇「重新載入」。"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取或備份詞彙。為保護原始檔案，已暫停儲存。請檢查 Glyvox 資料夾的權限，再選擇「重新載入」。"
           }
         }
       }
     },
     "Vocabulary could not be read. The original is preserved as %@ in the data folder. Recover that file before replacing it with an empty vocabulary." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your vocabulary could not be read. Glyvox kept the file as %@ and started an empty vocabulary."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vocabulary could not be read. The original is preserved as %@ in the data folder. Recover that file before replacing it with an empty vocabulary."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo leer el vocabulario. El original se conserva como %@ en la carpeta de datos. Recupera ese archivo antes de reemplazarlo por un vocabulario vacío."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudo leer tu vocabulario. Glyvox conservó el archivo como %@ y empezó un vocabulario vacío."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudo leer el vocabulario. El original se conserva como %@ en la carpeta de datos. Recupera ese archivo antes de reemplazarlo por un vocabulario vacío."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語彙を読み込めませんでした。元のファイルはデータフォルダに %@ として保存されています。空の語彙で置き換える前に、そのファイルを復元してください。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語彙を読み込めませんでした。Glyvox は元のファイルを %@ として残し、空の語彙を新しく作成しました。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "語彙を読み込めませんでした。元のファイルはデータフォルダに %@ として保存されています。空の語彙で置き換える前に、そのファイルを復元してください。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取词汇。原始文件已在数据文件夹中保留为 %@。请先恢复该文件，再用空白词汇替换。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "无法读取词汇。Glyvox 已将原始文件保留为 %@，并改用空白词汇。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "无法读取词汇。原始文件已在数据文件夹中保留为 %@。请先恢复该文件，再用空白词汇替换。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法讀取詞彙。原始檔案已在 Glyvox 的資料夾中保留為 %@。請先復原該檔案，再以空白詞彙取代。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法讀取詞彙。Glyvox 已將原始檔案保留為 %@，並改用空白詞彙。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "無法讀取詞彙。原始檔案已在 Glyvox 的資料夾中保留為 %@。請先復原該檔案，再以空白詞彙取代。"
+                }
+              }
+            }
           }
         }
       }
@@ -18829,28 +19165,94 @@
     },
     "Your saved key needs access approval." : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your saved API key can’t be read right now. Unlock your iPhone, then try again."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your saved key needs access approval."
+                }
+              }
+            }
+          }
+        },
         "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hace falta tu permiso para usar la clave guardada."
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ahora no se puede leer la clave de API guardada. Desbloquea el iPhone y vuelve a intentarlo."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hace falta tu permiso para usar la clave guardada."
+                }
+              }
+            }
           }
         },
         "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存したキーにはアクセスの許可が必要です。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "保存した API キーを今は読み取れません。iPhone のロックを解除してから、もう一度試してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "保存したキーにはアクセスの許可が必要です。"
+                }
+              }
+            }
           }
         },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需要你允许访问已保存的密钥。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "现在无法读取已保存的 API 密钥。请解锁 iPhone，然后再试一次。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "需要你允许访问已保存的密钥。"
+                }
+              }
+            }
           }
         },
         "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需要你允許存取已儲存的金鑰。"
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "現在無法讀取已儲存的 API 金鑰。請解鎖 iPhone，然後再試一次。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "需要你允許存取已儲存的金鑰。"
+                }
+              }
+            }
           }
         }
       }

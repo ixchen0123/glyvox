@@ -3376,6 +3376,34 @@
         }
       }
     },
+    "After you close this window, Glyvox stays in the menu bar." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando cierres esta ventana, Glyvox seguirá en la barra de menús."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このウインドウを閉じても、Glyvox はメニューバーに残ります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭这个窗口后，Glyvox 会留在菜单栏。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關掉這個視窗後，Glyvox 會留在選單列。"
+          }
+        }
+      }
+    },
     "AI apps confirmed: %lld of %lld" : {
       "localizations" : {
         "en" : {
@@ -4471,6 +4499,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "預計停用：%@"
+          }
+        }
+      }
+    },
+    "Finish the step below first, then try this." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completa primero el paso de abajo y luego pruébalo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先に下の手順を済ませてから、試してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先完成下方的步骤，再来试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先完成下方的步驟，再來試。"
           }
         }
       }
@@ -17994,34 +18050,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用"
-          }
-        }
-      }
-    },
-    "Waits in the menu bar for your shortcut, without opening a window" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox espera tu atajo en la barra de menús, sin abrir ninguna ventana"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ウインドウを開かず、メニューバーでショートカットを待ちます"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在菜单栏等候你的快捷键，不会打开窗口"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在選單列等候你的快速鍵，不會打開視窗"
           }
         }
       }
@@ -39594,6 +39622,34 @@
         }
       }
     },
+    "When off, open Glyvox after each restart to use your shortcut" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si está desactivado, abre Glyvox después de cada reinicio para usar tu atajo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフの場合、再起動するたびに Glyvox を開くとショートカットを使えます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭时，每次重新开机后要先打开 Glyvox，快捷键才有反应"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒開啟的話，每次重新開機後要先打開 Glyvox，快速鍵才有反應"
+          }
+        }
+      }
+    },
     "With only some apps allowed, the default shortcut doesn’t respond and Glyvox can paste only in those apps." : {
       "localizations" : {
         "es" : {
@@ -40094,6 +40150,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "之後可以再次下載。"
+          }
+        }
+      }
+    },
+    "You can try this as soon as the speech model is ready, in about %lld hr." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podrás probarlo en cuanto el modelo de voz esté listo, en unas %lld h."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声モデルの準備ができたら試せます（残り約 %lld 時間）。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音模型准备好就能试，大约还要 %lld 小时。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音模型準備好就能試，大約還要 %lld 小時。"
+          }
+        }
+      }
+    },
+    "You can try this as soon as the speech model is ready, in about %lld min." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podrás probarlo en cuanto el modelo de voz esté listo, en unos %lld min."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声モデルの準備ができたら試せます（残り約 %lld 分）。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音模型准备好就能试，大约还要 %lld 分钟。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音模型準備好就能試，大約還要 %lld 分鐘。"
+          }
+        }
+      }
+    },
+    "You can try this as soon as the speech model is ready, in less than a minute." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podrás probarlo en cuanto el modelo de voz esté listo, en menos de un minuto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声モデルの準備ができたら試せます（残り 1 分未満）。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音模型准备好就能试，不到一分钟。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音模型準備好就能試，不到一分鐘。"
+          }
+        }
+      }
+    },
+    "You can try this as soon as the speech model is ready." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podrás probarlo en cuanto el modelo de voz esté listo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声モデルの準備ができたら試せます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音模型准备好就能试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音模型準備好就能試。"
           }
         }
       }

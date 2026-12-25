@@ -55,6 +55,11 @@ public enum Keychain {
         return ok
     }
 
+    /// Gives keys saved before AD-367 the access new ones get, in place: no value is read, and a key
+    /// that cannot be changed now stays as it was. False when one is left for another try.
+    /// The Mac's file-based items have no such access, so nothing happens there.
+    public static func keepReadableWhileLocked() -> Bool { store.adoptAccessibility() }
+
     private static func changed(_ account: String) {
         NotificationCenter.default.post(name: didChange, object: account)
     }
@@ -70,6 +75,15 @@ struct CredentialStore {
     var add: ([String: Any]) -> OSStatus = { SecItemAdd($0 as CFDictionary, nil) }
     var update: ([String: Any], [String: Any]) -> OSStatus = { SecItemUpdate($0 as CFDictionary, $1 as CFDictionary) }
     var remove: ([String: Any]) -> OSStatus = { SecItemDelete($0 as CFDictionary) }
+    /// When a saved key can be read. A dictation goes on after the iPhone is locked, so there a key
+    /// is readable once the iPhone was unlocked after starting, and never leaves it in a backup
+    /// (AD-367). Nil on the Mac, whose items carry no such attribute.
+    var accessibility: String? = CredentialStore.platformAccessibility
+    #if os(iOS)
+    static let platformAccessibility: String? = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String
+    #else
+    static let platformAccessibility: String? = nil
+    #endif
 
     // Two layers keep passive access silent. Every non-interactive query carries
     // an LAContext with `interactionNotAllowed`, the supported SecItem control,
@@ -122,6 +136,7 @@ struct CredentialStore {
             if allowInteraction {
                 var attrs = match(account, service: Keychain.service)
                 attrs[kSecValueData as String] = Data(legacy.utf8)
+                attrs.merge(access) { _, new in new }
                 let status = add(attrs)
                 if status == errSecDuplicateItem {
                     return try read(account, service: Keychain.service, allowInteraction: allowInteraction)
@@ -148,12 +163,32 @@ struct CredentialStore {
     func set(_ value: String, for account: String, allowInteraction: Bool = true) -> Bool {
         guard !account.isEmpty else { return false }
         return (try? Self.withInteraction(allowInteraction) {
-            let values = [kSecValueData as String: Data(value.utf8)]
+            let values = access.merging([kSecValueData as String: Data(value.utf8)]) { _, new in new }
             let status = update(match(account, service: Keychain.service, allowInteraction: allowInteraction), values)
             if status == errSecSuccess { return true }
             guard status == errSecItemNotFound else { return false }
             // Add takes item attributes, not a search context.
             return add(match(account, service: Keychain.service).merging(values) { _, new in new }) == errSecSuccess
+        }) ?? false
+    }
+
+    private var access: [String: Any] { accessibility.map { [kSecAttrAccessible as String: $0] } ?? [:] }
+
+    /// An update changes the attribute of the item that is there. Deleting and adding again could
+    /// lose the key between the two.
+    func adoptAccessibility() -> Bool {
+        guard let accessibility else { return true }
+        return (try? Self.withInteraction(false) {
+            let (status, found) = copy([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: Keychain.service,
+                                        kSecReturnAttributes as String: true, kSecMatchLimit as String: kSecMatchLimitAll])
+            if status == errSecItemNotFound { return true }
+            guard status == errSecSuccess, let items = found as? [[String: Any]] else { return false }
+            return items.filter { $0[kSecAttrAccessible as String] as? String != accessibility }.reduce(true) { done, item in
+                guard let account = item[kSecAttrAccount as String] as? String else { return false }
+                let status = update(match(account, service: Keychain.service, allowInteraction: false), access)
+                // Removed by the person meanwhile.
+                return (status == errSecSuccess || status == errSecItemNotFound) && done
+            }
         }) ?? false
     }
 

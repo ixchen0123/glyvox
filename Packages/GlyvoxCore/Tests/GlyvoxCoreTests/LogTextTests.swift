@@ -31,6 +31,11 @@ final class LogTextTests: XCTestCase {
             (Fixture.plain, "Fixture.plain"), (Fixture.named(path), "Fixture.named"), (Fixture.numbered(path, 7), "Fixture.numbered 7"),
             (Fixture.wrapped(system), "Fixture.wrapped (NSCocoaErrorDomain 640 (NSPOSIXErrorDomain 28))"),
             (Described.plain, "Described"),
+            // Errors made of words for the person say which check refused.
+            (RecordingPrerequisiteError("Alex’s AirPods are unavailable.", kind: .microphone), "RecordingPrerequisiteError.microphone"),
+            (EngineSetupIssue.speechKeyLocked.error, "RecordingPrerequisiteError.speechKeyLocked"),
+            (EngineSetupIssue.speechLanguage("Alex’s model cannot write Thai.").error, "RecordingPrerequisiteError.speechLanguage"),
+            (Fixture.wrapped(EngineSetupIssue.speechModelMissing.error), "Fixture.wrapped (RecordingPrerequisiteError.speechModelMissing)"),
         ]
         for (error, expected) in cases { XCTAssertEqual(LogText.code(error), expected) }
     }

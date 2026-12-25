@@ -39,6 +39,7 @@ targets:
       # The keyboard's view also renders inside the app's Debug screenshots.
       - path: Keyboard/KeyboardView.swift
       - path: Keyboard/KeyboardModel.swift
+      - path: Keyboard/KeyboardMarks.swift
       # The Mac app's neumorphic material, shared value for value (see DESIGN.md).
       - path: ../../Sources/App/Views/SurfaceShadows.swift
         group: Mac Design
@@ -48,6 +49,9 @@ targets:
         group: Mac Design
       # Times of day on the 24-hour clock, the Mac app's own file (AD-216).
       - path: ../../Sources/App/Views/ClockTime.swift
+        group: Mac Design
+      # The rules of the countdown before a recording stops by itself (AD-265).
+      - path: ../../Sources/App/HUD/RecordingLimitCountdown.swift
         group: Mac Design
       # Third-party notices are generated for the shared package graph.
       - path: ../../Sources/App/Resources/Acknowledgements.txt
@@ -80,6 +84,11 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
+        # For a refinement server on the person's own network (AD-367). iOS also lets public numeric addresses
+        # through, so Glyvox refuses plain http to those itself (OnlineService.addressProblem).
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: "Glyvox connects to a refinement server you run on your network, such as LM Studio."
         NSMicrophoneUsageDescription: "Glyvox records your voice to turn it into text."
         NSSpeechRecognitionUsageDescription: "Glyvox can use Apple's on-device speech recognition to turn your voice into text."
         NSSupportsLiveActivities: true
@@ -102,8 +111,11 @@ targets:
           - "*.entitlements"
       - path: Shared/AppGroup.swift
       - path: Shared/KeyboardBridge.swift
+      - path: Shared/RecordingTimeLabel.swift
       - path: Shared/Shared.xcstrings
       - path: ../../Sources/App/Views/SurfaceShadows.swift
+        group: Mac Design
+      - path: ../../Sources/App/HUD/RecordingLimitCountdown.swift
         group: Mac Design
     entitlements:
       path: Keyboard/Keyboard.entitlements

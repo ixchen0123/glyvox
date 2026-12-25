@@ -88,7 +88,12 @@ final class KeychainAccessTests: XCTestCase {
             let store = CredentialStore(copy: { query in
                 let legacy = query[kSecAttrService as String] as? String == AppIdentity.legacyBundleID
                 return legacy ? (errSecSuccess, Data("old-fixture".utf8)) : (errSecItemNotFound, nil)
-            }, add: { _ in adds += 1; return errSecSuccess },
+            }, add: { attributes in
+                adds += 1
+                // Like `set`: the Mac's items keep exactly the attributes they had (AD-367).
+                XCTAssertEqual(attributes.keys.sorted(), [kSecClass, kSecAttrService, kSecAttrAccount, kSecValueData].map { $0 as String }.sorted())
+                return errSecSuccess
+            },
             update: { _, _ in XCTFail("Migration must not overwrite"); return errSecSuccess })
             XCTAssertEqual(try store.read("llm.example"), "old-fixture")
             XCTAssertEqual(adds, 0)
@@ -106,6 +111,20 @@ final class KeychainAccessTests: XCTestCase {
             update: { _, _ in XCTFail("Must never overwrite raced key"); return errSecSuccess })
             XCTAssertEqual(try store.read("llm.example", allowInteraction: true), "new")
         }
+    }
+
+    /// AD-367 changes only the iPhone: the Mac's items keep exactly the attributes they had.
+    func testTheMacWritesNoAccessibilityAndMovesNothing() {
+        XCTAssertNil(CredentialStore.platformAccessibility)
+        let store = CredentialStore(copy: { _ in XCTFail("Nothing to look for"); return (errSecSuccess, nil) }, add: { attributes in
+            XCTAssertEqual(attributes.keys.sorted(), [kSecClass, kSecAttrService, kSecAttrAccount, kSecValueData].map { $0 as String }.sorted())
+            return errSecSuccess
+        }, update: { _, values in
+            XCTAssertEqual(Array(values.keys), [kSecValueData as String])
+            return errSecItemNotFound
+        })
+        XCTAssertTrue(store.set("fixture", for: "llm.example"))
+        XCTAssertTrue(store.adoptAccessibility())
     }
 
     func testWritesAndDeletesNeverAllowInteractionOrReplaceOnFailure() throws {

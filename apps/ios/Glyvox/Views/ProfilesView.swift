@@ -5,10 +5,23 @@ import SwiftUI
 /// model: built-ins keep their stable IDs and their localized names.
 struct ProfilesView: View {
     @Environment(ProfileStore.self) private var profiles
+    @Environment(AppSettings.self) private var settings
 
     var body: some View {
         SoftPage {
-            if let error = profiles.persistenceError {
+            if settings.llm.kind == .none {
+                SoftCard {
+                    AdaptiveRow {
+                        SettingLabel(title: "Refinement is off", detail: "Every profile keeps your exact words.")
+                    } trailing: {
+                        NavigationLink("Set Up Refinement") { RefinementSettingsView() }
+                            .buttonStyle(.softCompact)
+                    }
+                }
+            }
+            if profiles.unreadableOriginal {
+                SoftCard { UnreadableNotice(message: PhoneFailure.profilesUnreadable, reload: { profiles.reload(replacingChanges: $0) }) }
+            } else if let error = profiles.persistenceError {
                 SoftCard { StorageNotice(message: error, retry: profiles.retrySave) }
             }
             if let notice = profiles.setAsideNotice {
@@ -30,7 +43,7 @@ struct ProfilesView: View {
                             }
                             Spacer()
                             if profiles.activeProfileID == profile.id {
-                                Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                                Image(systemName: "checkmark").foregroundStyle(Color.accentColor).accessibilityHidden(true)
                             }
                         }
                         .frame(minHeight: MobileTheme.touchTarget)
@@ -55,7 +68,9 @@ struct VocabularyView: View {
 
     var body: some View {
         List {
-            if let error = dictionary.persistenceError {
+            if dictionary.unreadableOriginal {
+                Section { UnreadableNotice(message: PhoneFailure.vocabularyUnreadable, reload: { dictionary.reload(replacingChanges: $0) }) }
+            } else if let error = dictionary.persistenceError {
                 Section { StorageNotice(message: error, retry: dictionary.retrySave) }
             }
             if let notice = dictionary.setAsideNotice {
@@ -72,6 +87,8 @@ struct VocabularyView: View {
                                     .foregroundStyle(.secondary)
                             }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -85,7 +102,8 @@ struct VocabularyView: View {
         .scrollContentBackground(.hidden)
         .background(MobileTheme.background.ignoresSafeArea())
         .overlay {
-            if dictionary.entries.isEmpty {
+            // An unread file may hold terms.
+            if dictionary.entries.isEmpty, !dictionary.unreadableOriginal {
                 ContentUnavailableView("No Terms", systemImage: "character.book.closed",
                                        description: Text("Add names and terms Glyvox should always spell your way."))
             }
@@ -125,6 +143,37 @@ private struct StorageNotice: View {
     }
 }
 
+/// The saved file could not be read, so nothing is written over it. Reload reads it again and asks
+/// first when that would replace changes made meanwhile, as on the Mac (AD-358, AD-370).
+private struct UnreadableNotice: View {
+    /// Given whether reading it again has just failed.
+    let message: (Bool) -> String
+    /// Called with true once replacing the changes was confirmed.
+    let reload: (Bool) -> FileReload
+    @State private var failedAgain = false
+    @State private var confirming = false
+
+    var body: some View {
+        StorageNotice(message: message(failedAgain), action: "Reload") { read(replacingChanges: false) }
+            .confirmationDialog("Replace your changes with the saved file?", isPresented: $confirming, titleVisibility: .visible) {
+                Button("Replace Changes", role: .destructive) { read(replacingChanges: true) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The file can be read again. Loading it replaces the changes made here since Glyvox opened.")
+            }
+    }
+
+    private func read(replacingChanges: Bool) {
+        switch reload(replacingChanges) {
+        case .done: break
+        case .wouldReplaceChanges: confirming = true
+        case .stillUnreadable:
+            failedAgain = true
+            AccessibilityNotification.Announcement(message(true)).post()
+        }
+    }
+}
+
 private struct TermEditor: View {
     let entry: DictionaryEntry?
     /// The spelling and the misheard forms.
@@ -139,8 +188,10 @@ private struct TermEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Spelling", text: $term)
+                    TextField("Spelling", text: $term, prompt: Text("e.g. \(Self.exampleTerm)"))
                         .autocorrectionDisabled()
+                } header: {
+                    Text("Spelling")
                 } footer: {
                     if let problem {
                         Text(problem).foregroundStyle(.primary)
@@ -149,8 +200,11 @@ private struct TermEditor: View {
                     }
                 }
                 Section {
-                    TextField("Misheard as", text: $aliases)
+                    // Grows with the list, and a pasted list keeps its line breaks.
+                    TextField("Misheard as", text: $aliases, prompt: Text("e.g. \(Self.exampleMisheard)"), axis: .vertical)
                         .autocorrectionDisabled()
+                } header: {
+                    Text("Misheard as")
                 } footer: {
                     Text("Optional. Separate several with commas.")
                 }
@@ -182,12 +236,15 @@ private struct TermEditor: View {
         #endif
     }
 
+    private static let exampleTerm = "GitHub"
+    private static let exampleMisheard = "get hub, git hop"
+
     private var savedTerm: String { entry?.term ?? "" }
     private var savedAliases: String { entry?.aliases.joined(separator: ", ") ?? "" }
 
     /// A refused term stays in the field with the reason.
     private func finish() {
-        if case .exists(let other) = save(term, aliases.split(separator: ",").map(String.init)) {
+        if case .exists(let other) = save(term, DictionaryStore.misheardForms(in: aliases)) {
             problem = String(localized: "“\(other)” is already in Vocabulary.")
         } else {
             dismiss()

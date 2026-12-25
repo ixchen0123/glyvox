@@ -35,6 +35,14 @@ REQUIRED_TESTS = (
     'TextDeliveryRegressionTests/testOnlySelfDrawingEditorsAreSentUnverified()',
     # A self-drawing editor that publishes a caret (Ghostty 1.3) is still sent unverified (AD-002 matrix).
     'TextDeliveryRegressionTests/testSelfDrawingEditorWithCaretIsSentUnverifiedWhenReadBackFails()',
+    # Terminal and iTerm2 may show a paste differently; every other check stays (AD-369).
+    'TextDeliveryRegressionTests/testTerminalWhoseProgramShowsThePasteDifferentlyIsSentUnverified()',
+    'TextDeliveryRegressionTests/testTerminalKeepsEveryOtherInsertionCheck()',
+    # The terminal inside VS Code and similar apps never shows a paste; their editors do (AD-372).
+    'TextDeliveryRegressionTests/testOnlyTheXtermFieldOfAnAppIsSentUnverified()',
+    'TextDeliveryRegressionTests/testXtermFieldKeepsEveryOtherInsertionCheck()',
+    'TextDeliveryRegressionTests/testXtermFieldIsReadWithTheFieldThatReceivesThePaste()',
+    'TextDeliveryRegressionTests/testXtermPasteEndsAtOnceButKeepsTheReceiverWindow()',
     'TextDeliveryRegressionTests/testCaretlessNonEditorThroughPipelineKeepsRecoveryNoticeAndUndeliveredHistory()',
     'TextDeliveryRegressionTests/testCaretlessPasteAfterRefinementFailureSaysRawTextPasted()',
     'TextDeliveryRegressionTests/testQuitWaitsOutUnverifiedPasteBeforeRestoringClipboard()',

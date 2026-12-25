@@ -132,6 +132,9 @@ extension DictationAttention {
         case .speechKeyMissing, .speechKeyLocked: .speechKey
         case .appleIntelligence, .refinementKeyMissing, .refinementKeyLocked, .refinementCLI, .refinementEndpoint,
              .refinementModelUnchosen: .refinement
+        // Never on the Mac.
+        case .consentMissing(let service): service.use == .speech ? .speechKey : .refinement
+        case .serverAddress(let service): service.use == .speech ? .speechKey : .refinement
         }
     }
 }

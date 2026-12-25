@@ -90,6 +90,23 @@ public final class MediaJobRunner {
         }
     }
     public func cancel() { task?.cancel() }
+    /// The person withdrew a service (AD-367): its running job pauses, and the copies it holds of
+    /// unfinished transcripts are deleted, so continuing one uploads it again after a new answer.
+    public func stopSending(to service: OnlineService) async {
+        if isBusy, let document, document.stage != .completed, OnlineService(document.configuration.asr) == service {
+            cancel()
+            await finished()
+        }
+        let history = history
+        let ids = (try? await Task.detached(operation: { try history.remoteDocumentIDs() }).value) ?? []
+        for id in ids {
+            // Agreed to again meanwhile: a new job may be using the copy.
+            guard factory.refusal(to: service) != nil else { return }
+            guard let saved = try? history.document(id: id), OnlineService(saved.configuration.asr) == service else { continue }
+            await releaseRemote(documentID: id, unfinished: true)
+        }
+        onChange?()
+    }
     /// Returns once the running job has saved its last checkpoint and ended.
     public func finished() async { await task?.value }
     public func clearIssue() { issue = nil }
@@ -388,6 +405,8 @@ public final class MediaJobRunner {
         try await persist { $0.issue = nil; $0.stage = .transcribing }
         if !initial.transcriptionComplete {
             if initial.configuration.engine == .soniox {
+                // This upload does not go through the factory.
+                if let refusal = factory.refusal(to: OnlineService(initial.configuration.asr)) { throw refusal }
                 let checkpoint: RemoteCheckpoint = { [weak self] file, job in try await self?.saveRemoteIDs(file, job) }
                 let words: [TranscriptWord]
                 if let cloudTranscriber { words = try await cloudTranscriber(url, initial, checkpoint) } else {
@@ -493,8 +512,8 @@ public final class MediaJobRunner {
     /// finished (AD-353). Its IDs go only once the list on disk names them or the provider deleted
     /// the copy, so a crash in between deletes it twice at worst. Otherwise they stay for `cleanRemote`
     /// and the next launch. `asksProvider` tries the deletion here when there is no such list.
-    private func releaseRemote(documentID: String, asksProvider: Bool = true) async {
-        guard let saved = try? history.document(id: documentID), saved.stage == .completed else { return }
+    private func releaseRemote(documentID: String, asksProvider: Bool = true, unfinished: Bool = false) async {
+        guard let saved = try? history.document(id: documentID), unfinished || saved.stage == .completed else { return }
         let copies = [saved.remoteJobID.map { CloudCopy(.sonioxJob, $0) }, saved.remoteFileID.map { CloudCopy(.sonioxFile, $0) }].compactMap(\.self)
         guard !copies.isEmpty else { return }
         do {
@@ -508,7 +527,7 @@ public final class MediaJobRunner {
             current = try history.updateDocument(current)
             if document?.id == current.id { document = current }
         } catch {
-            Self.log.notice("a finished transcript still names its provider copy: \(String(describing: type(of: error)), privacy: .public)")
+            Self.log.notice("a transcript still names its provider copy: \(String(describing: type(of: error)), privacy: .public)")
         }
     }
     /// Finishes what an earlier launch left of transcripts whose words are all here: versions before
@@ -567,7 +586,7 @@ public final class MediaJobRunner {
             issue = cancelled ? nil : FailureText.reason(error)
             return
         }
-        let message = cancelled ? String(localized: "Paused. Resume to continue from the last saved stage.", bundle: .module) : FailureText.reason(error)
+        let message = cancelled ? TranscriptDocument.pausedNotice : FailureText.reason(error)
         issue = message
         do { try await persist { $0.stage = cancelled ? .paused : .failed; $0.issue = message } }
         catch { issue = FailureText.sentences(message, String(localized: "Changes could not be saved:", bundle: .module), FailureText.reason(error)) }

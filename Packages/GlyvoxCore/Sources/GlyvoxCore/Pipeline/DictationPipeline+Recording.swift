@@ -10,7 +10,7 @@ extension DictationPipeline {
     // MARK: - Control
 
     public func toggle(_ request: RecordingRequest = RecordingRequest()) {
-        if recordingRequest != nil && !isRecording { cancel() }
+        if recordingRequest != nil && !isRecording { cancelStart() }
         else if isRecording { stopAndProcess() } else { startRecording(request) }
     }
 
@@ -401,6 +401,9 @@ extension DictationPipeline {
     /// seconds is about one short sentence: below that, saying it again costs less
     /// than a notice or one of the three places for kept recordings.
     static let wordlessNoticeSeconds: Double = 3
+    /// A practice recording shorter than this without words ended before the person could
+    /// say anything: about a second of holding, and the grace after it (AD-369).
+    static let practiceTooShortSeconds: Double = 1 + releaseGraceSeconds
 
     public func stopAndProcess() {
         if recordingRequest != nil && !isRecording {
@@ -415,7 +418,7 @@ extension DictationPipeline {
                 if pendingStartupStop?.token != generation { pendingStartupStop = (generation, clock.uptime()) }
                 return
             }
-            cancel()
+            cancelStart()
             return
         }
         guard state == .recording, !stopping else { return }
@@ -429,6 +432,19 @@ extension DictationPipeline {
             self.stopping = false
             self.finishRecording()
         }
+    }
+
+    /// Ends a start that has recorded nothing yet. Elsewhere that is an accidental press, but
+    /// someone practising has let go too early and needs to know (AD-369).
+    private func cancelStart() {
+        var notice: String?
+        if settings.isOnboardingPractice, practiceTarget?.acceptsDictation == true, sessionLeft != generation, !hasPersonLeft() {
+            notice = state == .preparingModel
+                ? String(localized: "The speech model is still loading. Try again in a moment.", bundle: .module)
+                : Self.practiceTooShortNotice(settings.hotkeyBehavior)
+        }
+        cancel()
+        if let notice { fail(notice) }
     }
 
     /// The Mac is locked, goes to sleep or shows another user (AD-330, AD-335). However it began, the recording
@@ -487,11 +503,16 @@ extension DictationPipeline {
             discardRefinementPreparation()
             releaseSpeechSessionPin()
             let fellSilent = captureGap?.token == generation
+            let stoppedByItself = limitStop?.token == generation
             clearRecordingNotice(for: generation)
             if fellSilent || (samples.isEmpty && heldSeconds >= Self.noAudioNoticeSeconds) {
                 // The input delivered nothing (AD-160) or stopped almost at once (AD-316):
                 // say so rather than treat it like a tap too short to record.
                 fail(AudioRecorderError.noAudio(snapshot.microphone.displayName).localizedDescription)
+                return
+            }
+            if practiceDeliveryAtStart, !stoppedByItself {
+                fail(Self.practiceTooShortNotice(settings.hotkeyBehavior))
                 return
             }
             set(.idle)

@@ -1,16 +1,20 @@
 import AVFoundation
 import Foundation
 
-public struct RecordingPrerequisiteError: LocalizedError, Sendable {
+public struct RecordingPrerequisiteError: LocalizedError, LogExplained, Sendable {
     /// Which prerequisite failed. Used only for anonymous failure categories.
     public enum Kind: Sendable { case permission, microphone, modelMissing, credential, setup, setupChanged, away, loading }
     public let message: String
     public let kind: Kind
+    /// What refused, when it was the speech or refinement setup.
+    public internal(set) var issue: EngineSetupIssue?
     public var errorDescription: String? { message }
     public init(_ message: String, kind: Kind = .setup) {
         self.message = message
         self.kind = kind
     }
+    /// Which check refused, without the message: that can name a language, a model or a device.
+    var logCode: String { "RecordingPrerequisiteError.\(issue.map(LogText.caseName) ?? LogText.caseName(kind))" }
 }
 
 /// Cheap, noninteractive checks run before opening the microphone. A saved key
@@ -31,6 +35,8 @@ public enum RecordingPrerequisites {
         public var readCredential: (String) throws -> String?
         public var appleIntelligenceUnavailable: () -> String?
         public var installed: (ASRConfig) -> Bool
+        public var agreed: (OnlineService) -> Bool = { _ in true }
+        public var checksServerAddress = false
         public init(microphoneAuthorized: Bool, accessibilityAuthorized: Bool,
                     devices: [Microphone], defaultDeviceID: UInt32?,
                     readCredential: @escaping (String) throws -> String?,
@@ -99,7 +105,7 @@ public enum RecordingPrerequisites {
     public static func checkEngines(asr: ASRConfig, llm: LLMConfig, refinementEnabled: Bool,
                                     environment: Environment = .engines) throws {
         _ = try SpeechLanguagePolicy.resolve(asr)
-        let facts = EngineSetupFacts(
+        var facts = EngineSetupFacts(
             installed: environment.installed,
             key: { account in
                 do {
@@ -109,6 +115,8 @@ public enum RecordingPrerequisites {
             },
             appleIntelligence: { environment.appleIntelligenceUnavailable().map { .unavailable($0) } ?? .available },
             cliInstalled: { $0.cliExecutable != nil })
+        facts.agreed = environment.agreed
+        facts.checksServerAddress = environment.checksServerAddress
         if let issue = facts.speech(asr).issue { throw issue.error }
         if refinementEnabled, let issue = facts.refinement(llm).issue { throw issue.error }
     }

@@ -7,7 +7,7 @@ struct LoginItemRow: View {
     var choice: Binding<Bool>?
 
     var body: some View {
-        SettingRow(title: "Open at login", detail: detail) {
+        SettingRow(title: "Open at login", detail: Self.detail(for: item.issue)) {
             HStack(spacing: 8) {
                 if item.issue == .needsApproval {
                     Button("Open System Settings") { item.openSettings() }
@@ -25,12 +25,12 @@ struct LoginItemRow: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in item.refresh() }
     }
 
-    private var detail: String {
-        switch item.issue {
+    static func detail(for issue: LoginItem.Issue?) -> String {
+        switch issue {
         case .needsApproval: String(localized: "Allow Glyvox under Login Items in System Settings")
         case .notInstalled: String(localized: "Move Glyvox to Applications, then open it again")
         case .failed: String(localized: "macOS couldn’t change this. Try again.")
-        case nil: String(localized: "Waits in the menu bar for your shortcut, without opening a window")
+        case nil: String(localized: "When off, open Glyvox after each restart to use your shortcut")
         }
     }
 }

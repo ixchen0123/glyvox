@@ -11,6 +11,8 @@ public enum LocalSpeakerDiarizer {
         "speaker_embedder/pyannote-v3/W8A16/SpeakerEmbedderPreprocessor.mlmodelc",
         "speaker_clusterer/pyannote-v4/W32A32/PldaProjector.mlmodelc"
     ]
+    /// What downloading it takes, to say before it starts.
+    public static var downloadBytes: Int64 { PinnedHubArtifact.speakerKit.bytes }
     public static var isInstalled: Bool {
         !FileManager.default.fileExists(atPath: folder.appendingPathComponent(LocalModels.incompleteMarker).path) &&
         modelPaths.allSatisfy { FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path) }

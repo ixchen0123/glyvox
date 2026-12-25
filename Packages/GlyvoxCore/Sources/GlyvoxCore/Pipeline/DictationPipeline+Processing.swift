@@ -450,10 +450,21 @@ extension DictationPipeline {
             set(.idle)
         } else if silent, isLong {
             fail(explainingRecording(String(localized: "No sound was heard from \(snapshot.microphone.displayName). Check that it isn’t muted, or choose another microphone.", bundle: .module), token: token))
+        } else if delivery == .practice, seconds < Self.practiceTooShortSeconds, recordingNotice(for: token) == nil {
+            fail(Self.practiceTooShortNotice(settings.hotkeyBehavior))
         } else if delivery == .practice {
             fail(explainingRecording(String(localized: "No speech was recognized. Try again, a little closer to the microphone.", bundle: .module), token: token))
         } else {
             set(.idle)
+        }
+    }
+
+    /// Someone new often taps the shortcut and waits. Moving closer to the microphone would
+    /// not help, so practice says how the shortcut works instead (AD-369).
+    static func practiceTooShortNotice(_ behavior: HotkeyBehavior) -> String {
+        switch behavior {
+        case .hold: String(localized: "Keep holding while you speak, then let go when you’re done.", bundle: .module)
+        case .toggle: String(localized: "Speak first, then press the shortcut again when you’re done.", bundle: .module)
         }
     }
 

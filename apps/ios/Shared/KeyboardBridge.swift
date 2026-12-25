@@ -13,8 +13,10 @@ enum KeyboardBridge {
         case start = "com.ixchen.glyvox.keyboard.start"
         /// Keyboard → app: stop recording and process it.
         case stop = "com.ixchen.glyvox.keyboard.stop"
-        /// Keyboard → app: discard the recording.
-        case cancel = "com.ixchen.glyvox.keyboard.cancel"
+        /// Keyboard → app: throw the recording away. Only a person's press sends it (AD-371).
+        case discard = "com.ixchen.glyvox.keyboard.discard"
+        /// Keyboard → app: transcribe the kept recording again for the current request.
+        case retry = "com.ixchen.glyvox.keyboard.retry"
         /// Keyboard → app: the delivery was inserted (see `receipt`).
         case consumed = "com.ixchen.glyvox.keyboard.consumed"
         /// App → keyboard: `state` or `delivery` changed.
@@ -35,22 +37,40 @@ enum KeyboardBridge {
         /// When the standby session closes.
         var endsAt: Date?
         var recordingStartedAt: Date?
-        /// A problem the keyboard shows, such as missing setup.
+        /// What the keyboard says about the latest dictation: a problem such as missing setup,
+        /// or why the recording stopped by itself.
         var message: String?
         var updatedAt: Date
+        /// True while a recording that gave no text waits in the app for a retry
+        /// (AD-262). Optional, so a state written by an earlier version still reads.
+        var keepsRecording: Bool?
+        /// Seconds after `recordingStartedAt` at which the recording stops by itself
+        /// (AD-265). Optional for the same reason.
+        var recordingLimit: TimeInterval?
 
         static let off = State(phase: .off, endsAt: nil, recordingStartedAt: nil, message: nil, updatedAt: .distantPast)
+
+        /// The app renews `updatedAt` this often while it records or writes, so the keyboard can
+        /// tell a long transcription from an app that iOS closed (AD-352).
+        static let busyRenewal: TimeInterval = 5
+        /// How long a busy state counts without being renewed: an app under load may miss a few.
+        static let busyLifetime: TimeInterval = 20
+
+        var isBusy: Bool { phase == .recording || phase == .processing }
+
+        /// When a busy state stops counting unless the app renews it; nil for the others.
+        var busyUntil: Date? { isBusy ? updatedAt.addingTimeInterval(Self.busyLifetime) : nil }
 
         /// Whether the app can serve a request now. A session whose end has
         /// passed, or an app that was closed without saying so, is not live.
         func isLive(at now: Date) -> Bool {
             guard phase != .off else { return false }
-            guard let endsAt else { return false }
-            return endsAt > now
+            guard let endsAt, endsAt > now else { return false }
+            return busyUntil.map { $0 > now } ?? true
         }
     }
 
-    /// One press of the keyboard's microphone. Only the keyboard process that
+    /// One press of the keyboard's microphone or Retry key. Only the keyboard process that
     /// made the request inserts its delivery: text never lands in a field the
     /// user did not dictate into.
     struct Request: Codable, Equatable, Sendable, Identifiable {

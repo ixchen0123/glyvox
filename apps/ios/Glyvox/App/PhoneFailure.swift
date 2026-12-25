@@ -12,17 +12,53 @@ enum PhoneFailure {
         FailureText.because(String(localized: "The keyboard session didn’t start."), error)
     }
 
+    /// A failure that lasts until Glyvox opens again. What to do about it is decided whenever it
+    /// is shown: a recording that waits for a retry is only in memory, so closing Glyvox would
+    /// lose it (AD-262).
+    struct UntilReopened {
+        let what: String
+        var cause: (any Error)?
+
+        func text(keepsRecording: Bool) -> String {
+            let next = keepsRecording
+                ? String(localized: "Retry or discard the recording waiting on Home first. Then close Glyvox and open it again.")
+                : String(localized: "Close Glyvox and open it again.")
+            let text = FailureText.sentences(what, next)
+            return cause.map { FailureText.because(text, $0) } ?? text
+        }
+    }
+
     /// History could not be opened at launch, so nothing is read or saved until the next one.
-    static func historyClosed(_ error: any Error) -> String {
-        FailureText.because(String(localized: "History could not be opened, so new dictations aren’t saved. Close Glyvox and open it again."), error)
+    static func historyClosed(_ error: any Error) -> UntilReopened {
+        UntilReopened(what: String(localized: "History could not be opened, so new dictations aren’t saved."), cause: error)
+    }
+
+    /// Import and Record cannot do anything until History opens.
+    static var transcribeClosed: UntilReopened {
+        UntilReopened(what: String(localized: "Files and recordings can’t be transcribed because History could not be opened."))
+    }
+
+    /// The page offers Reload beside these, so neither asks to close Glyvox (AD-370). `again` once
+    /// reading the file another time did not help, so the button visibly did something.
+    static func profilesUnreadable(again: Bool) -> String {
+        unreadable(String(localized: "Your profiles could not be read, so changes aren’t saved. The saved file is unchanged."), again: again)
+    }
+
+    static func vocabularyUnreadable(again: Bool) -> String {
+        unreadable(String(localized: "Your vocabulary could not be read, so changes aren’t saved. The saved file is unchanged."), again: again)
+    }
+
+    private static func unreadable(_ what: String, again: Bool) -> String {
+        again ? FailureText.sentences(String(localized: "The file still can’t be read."), what) : what
     }
 
     static func historyRead(_ error: any Error) -> String {
         FailureText.because(String(localized: "History could not be read."), error)
     }
 
+    /// Reload stands beside it.
     static func transcripts(_ error: any Error) -> String {
-        FailureText.because(String(localized: "Your transcripts could not be loaded. Close Glyvox and open it again."), error)
+        FailureText.because(String(localized: "Your transcripts could not be loaded."), error)
     }
 
     static func fileImport(_ error: any Error) -> String {
@@ -42,6 +78,26 @@ enum PhoneFailure {
             FailureText.sentences(String(localized: "Recording stopped because no usable sound came from the microphone."), outcome)
         default:
             unwritten(cause, then: outcome)
+        }
+    }
+
+    /// What a call, Siri or a failing microphone ended, on Home and, in less room, on the keyboard.
+    /// Neither says what became of the words: that is another sentence, before this one.
+    struct Interruption: Equatable {
+        let notice: String
+        let shortNotice: String
+
+        static func recording(_ cause: AudioRecorderError) -> Interruption {
+            Interruption(notice: recordingStopped(cause, then: String(localized: "Anything you said after that wasn’t recorded.")),
+                         shortNotice: recordingStopped(cause))
+        }
+
+        static func session(_ cause: AudioRecorderError) -> Interruption {
+            let why = switch cause {
+            case .inputChanged: String(localized: "The keyboard session ended because a call, Siri or another app took the microphone.")
+            default: String(localized: "The keyboard session ended because the microphone stopped working.")
+            }
+            return Interruption(notice: why, shortNotice: why)
         }
     }
 
@@ -96,8 +152,11 @@ enum PhoneFailure {
     }
 
     /// Shown beside the key and model fields, so it names those and not their page.
-    static func modelList(_ error: any Error) -> String {
+    static func modelList(_ error: any Error, from config: LLMConfig) -> String {
         guard case RefinerError.http(let status, _) = error else {
+            if let why = OwnServerConnection.explanation(error, for: config) {
+                return FailureText.sentences(String(localized: "The models could not be loaded. You can type a model name instead."), why)
+            }
             return FailureText.because(String(localized: "The models could not be loaded. You can type a model name instead."), error)
         }
         return [401, 403].contains(status)

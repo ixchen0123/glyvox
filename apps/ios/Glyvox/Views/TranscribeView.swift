@@ -38,23 +38,15 @@ struct TranscribeView: View {
                             }
                             .buttonStyle(.soft)
                         }
-                        .disabled(transcribe.runner?.isBusy == true || transcribe.isPreparing)
+                        // Without a runner History is not open: neither could start, and the reason is below.
+                        .disabled(transcribe.runner?.isBusy != false || transcribe.isPreparing)
                     }
                     if let runner = transcribe.runner, runner.isBusy {
                         RowDivider()
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(runner.activity).font(.subheadline)
-                            if let progress = runner.progress {
-                                ProgressView(value: progress)
-                            } else {
-                                ProgressView().frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            Button("Cancel") { runner.cancel() }
-                                .buttonStyle(.softCompact)
-                        }
+                        JobProgress(runner: runner)
                     }
                     // Why a recording stopped stays beside a transcription that failed after it.
-                    ForEach([transcribe.issue, transcribe.runner?.issue, deletionIssue].compactMap(\.self), id: \.self) { issue in
+                    ForEach([transcribe.issue, transcribe.jobIssue, deletionIssue].compactMap(\.self), id: \.self) { issue in
                         Text(issue)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
@@ -68,8 +60,19 @@ struct TranscribeView: View {
                     }
                 }
                 TranscribeOptions()
-                if !transcribe.documents.isEmpty || transcribe.unreadableTranscripts > 0 {
+                if !transcribe.documents.isEmpty || transcribe.unreadableTranscripts > 0 || transcribe.listIssue != nil {
                     SoftSection(title: "Transcripts") {
+                        if let issue = transcribe.listIssue {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(issue)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Button("Reload") { Task { await reload() } }
+                                    .buttonStyle(.softCompact)
+                            }
+                            if !transcribe.documents.isEmpty || transcribe.unreadableTranscripts > 0 { RowDivider() }
+                        }
                         if transcribe.unreadableTranscripts > 0 {
                             Text("\(transcribe.unreadableTranscripts) transcripts could not be read. They are still saved, and a newer version of Glyvox may open them.")
                                 .font(.footnote)
@@ -80,7 +83,8 @@ struct TranscribeView: View {
                         ForEach(Array(transcribe.documents.enumerated()), id: \.element.id) { index, document in
                             if index > 0 { RowDivider() }
                             NavigationLink(value: document.id) {
-                                DocumentRow(document: document, status: transcribe.status(of: document))
+                                DocumentRow(document: document, status: transcribe.status(of: document),
+                                            notice: transcribe.notice(for: document))
                             }
                             .buttonStyle(.plain)
                         }
@@ -98,66 +102,122 @@ struct TranscribeView: View {
         }
     }
 
+    private func reload() async {
+        await transcribe.reload()
+        // The words stay the same when it fails again, so VoiceOver would hear nothing.
+        if let issue = transcribe.listIssue { AccessibilityNotification.Announcement(issue).post() }
+    }
+
     /// Still here after its page was left before the deletion failed.
     private var deletionIssue: String? {
         transcribe.failedDeletion.map { FailureText.sentences(String(localized: "The transcript could not be deleted."), $0.reason) }
     }
 }
 
+/// How far the running job is, and the button that stops it.
+private struct JobProgress: View {
+    let runner: MediaJobRunner
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(runner.activity).font(.subheadline)
+            // Named after the step above it, which VoiceOver reads by itself too.
+            if let progress = runner.progress {
+                ProgressView(value: progress).accessibilityLabel(Text(runner.activity))
+            } else {
+                ProgressView().frame(maxWidth: .infinity, alignment: .leading).accessibilityLabel(Text(runner.activity))
+            }
+            Button("Cancel") { runner.cancel() }
+                .buttonStyle(.softCompact)
+        }
+    }
+}
+
 private struct TranscribeOptions: View {
     @Environment(TranscribeController.self) private var transcribe
+    @Environment(ModelDownloadStore.self) private var downloads
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(ServiceConsents.self) private var consents
+    @State private var models = TranscribeModels()
+    @State private var request: ConsentRequest?
 
     var body: some View {
         @Bindable var transcribe = transcribe
         SoftSection(title: "Options") {
-            SettingPickerRow(title: "Speech model", detail: nil) {
+            SettingPickerRow(title: "Speech model", detail: nil, value: transcribe.configuration.selectedModelTitle) {
                 Picker("Speech model", selection: Binding(
                     get: { transcribe.configuration.selectedModelID },
                     set: { id in
-                        transcribe.configuration.engine = .local
-                        transcribe.configuration.selectModelChoice(id)
+                        let chosen = TranscribeModels.choosing(id, in: transcribe.configuration)
+                        request = consents.asking(OnlineService(chosen.asr)) { transcribe.configuration = chosen }
                     })) {
-                    ForEach(Self.choices(for: transcribe.configuration), id: \.id) { choice in
+                    ForEach(models.choices(for: transcribe.configuration)) { choice in
                         Text(verbatim: choice.title).tag(choice.id)
                     }
                 }
             }
+            switch models.missing(for: transcribe.configuration) {
+            case .download: IssueNote(text: Text("In use, but not downloaded"))
+            case .key: IssueNote(text: Text("In use, but its API key is missing"))
+            case nil: EmptyView()
+            }
+            if let service = OnlineService(transcribe.configuration.asr) { ConsentNote(service: service) }
+            NavigationLink { SpeechModelsView() } label: {
+                SettingLink(title: "Get more on the Speech Model page", value: "")
+            }
+            .buttonStyle(.plain)
             RowDivider()
             Toggle(isOn: $transcribe.configuration.identifySpeakers) {
-                SettingLabel(title: "Identify speakers", detail: "Labels who spoke when, on this iPhone.")
+                SettingLabel(title: "Identify speakers", detail: speakersDetail)
             }
             .frame(minHeight: MobileTheme.touchTarget)
-            .disabled(!transcribe.speakerModelInstalled)
-            if !transcribe.speakerModelInstalled {
+            // One left on from an online model can still be turned off.
+            .disabled(needsSpeakerModel && !transcribe.configuration.identifySpeakers)
+            if needsSpeakerModel {
                 if let progress = transcribe.speakerDownload {
-                    ProgressView(value: progress)
+                    DownloadProgress(progress: progress, name: String(localized: "Speaker model"))
+                    Button("Cancel") { transcribe.cancelSpeakerDownload() }
+                        .buttonStyle(.softCompact)
+                        .spokenName("Cancel", of: String(localized: "Speaker model"))
                 } else {
+                    if let issue = transcribe.speakerIssue {
+                        IssueNote(text: Text(issue)).fixedSize(horizontal: false, vertical: true)
+                    }
                     Button("Download Speaker Model") { transcribe.downloadSpeakerModel() }
                         .buttonStyle(.softCompact)
                 }
             }
         }
+        .asksConsent($request)
+        // On the options themselves, so coming back from the Speech Model page checks again.
+        .task(id: MeasureKey(downloads: downloads.jobs.filter { $0.value.progress != nil }.keys.sorted(), scene: scenePhase)) {
+            let configuration = transcribe.configuration
+            let measured = await Task.detached(priority: .userInitiated) { TranscribeModels(measuring: configuration) }.value
+            if !Task.isCancelled { models = measured }
+        }
     }
 
-    /// Media models that suit an iPhone, plus Soniox with your own key.
-    static func choices(for configuration: MediaConfiguration) -> [(id: String, title: String)] {
-        var choices: [(String, String)] = [(MediaConfiguration.LocalModel.apple.rawValue, "Apple Speech")]
-        for id in ["parakeet-v3-int4", "parakeet-v3", "parakeet-v2", "parakeet-ja"] {
-            if let model = CoreMLSpeechModelCatalog.model(id) { choices.append(("coreml:\(id)", model.title)) }
+    private struct MeasureKey: Equatable {
+        /// Downloads that run: one that ends may have brought a model.
+        let downloads: [String]
+        let scene: ScenePhase
+    }
+
+    /// Soniox tells speakers apart itself.
+    private var needsSpeakerModel: Bool { transcribe.configuration.engine == .local && !transcribe.speakerModelInstalled }
+
+    private var speakersDetail: LocalizedStringKey {
+        if needsSpeakerModel {
+            return "Needs the speaker model (\(ByteCountFormatter.string(fromByteCount: LocalSpeakerDiarizer.downloadBytes, countStyle: .file)))."
         }
-        choices.append((MediaConfiguration.LocalModel.whisperTurboCompressed.rawValue,
-                        MediaConfiguration.LocalModel.whisperTurboCompressed.title))
-        for id in ["sensevoice-small", "whisper-small", "whisper-base"] {
-            if let model = GGUFModelCatalog.model(id) { choices.append(("gguf:\(id)", model.title)) }
-        }
-        choices += configuration.sonioxChoices.map { ($0.id, $0.title) }
-        return choices.map { (id: $0.0, title: $0.1) }
+        return transcribe.configuration.engine == .local ? "Labels who spoke when, on this iPhone." : "Labels who spoke when."
     }
 }
 
 private struct DocumentRow: View {
     let document: TranscriptDocument
     let status: String
+    let notice: TranscriptNotice?
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
@@ -169,6 +229,10 @@ private struct DocumentRow: View {
                 Text(verbatim: "\(ClockTime.dayTime(document.createdAt)) · \(status)")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                if let notice {
+                    IssueNote(text: Text(notice.text), isProblem: notice.isProblem)
+                        .lineLimit(textSize.isAccessibilitySize ? nil : 3)
+                }
                 if let preview = document.turns.first?.text {
                     Text(preview)
                         .font(.footnote)
@@ -193,7 +257,9 @@ struct TranscriptDetailView: View {
 
     @Environment(TranscribeController.self) private var transcribe
     @Environment(RecordingPlayer.self) private var player
+    @Environment(ServiceConsents.self) private var consents
     @Environment(\.dismiss) private var dismiss
+    @State private var request: ConsentRequest?
     @State private var copied = false
     @State private var confirmsDelete = false
     @State private var recording: TranscriptRecording?
@@ -206,10 +272,20 @@ struct TranscriptDetailView: View {
         SoftPage {
             if let document {
                 let stage = transcribe.stage(of: document), isDeleting = transcribe.isDeleting(document)
+                let isRunning = transcribe.isRunning(document)
                 SoftCard {
-                    Text(transcribe.status(of: document))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    if let runner = transcribe.runner, isRunning, !isDeleting {
+                        JobProgress(runner: runner)
+                    } else {
+                        Text(transcribe.status(of: document))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let notice = transcribe.notice(for: document) {
+                        IssueNote(text: Text(notice.text), isProblem: notice.isProblem)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if let note = recording?.note {
                         Text(note)
                             .font(.footnote)
@@ -231,35 +307,44 @@ struct TranscriptDetailView: View {
                             .buttonStyle(.soft)
                         }
                     }
-                    if [.ready, .paused, .failed].contains(stage) {
-                        Button(stage == .ready ? "Transcribe" : "Resume") { transcribe.transcribe(document) }
-                            .buttonStyle(.softProminent)
-                            .disabled(transcribe.runner?.isBusy == true || isDeleting)
+                    if !isRunning, [.ready, .paused, .failed].contains(stage) {
+                        Button(stage == .ready ? "Transcribe" : "Resume") {
+                            request = consents.asking(transcribe.service(for: document)) { transcribe.transcribe(document) }
+                        }
+                        .buttonStyle(.softProminent)
+                        .asksConsent($request)
+                        .disabled(transcribe.runner?.isBusy == true || isDeleting)
                     }
                 }
                 if let recording, let url = recording.url {
                     RecordingSection(recording: recording, url: url, title: document.title)
                         .disabled(isDeleting)
                 }
-                if !document.turns.isEmpty {
+                let passages = document.passages
+                // Without its recording, a transcript is as long as its last words.
+                let length = recording?.duration ?? document.turns.last?.end ?? 0
+                if !passages.isEmpty {
                     SoftSection(title: "Transcript") {
-                        ForEach(Array(document.turns.enumerated()), id: \.element.id) { index, turn in
-                            if index > 0 { RowDivider() }
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Text(document.speakerName(turn.speaker))
-                                        .font(.footnote.weight(.semibold))
-                                    Spacer()
-                                    Text(Duration.seconds(turn.start), format: .time(pattern: .minuteSecond))
-                                        .font(.footnote.monospacedDigit())
-                                        .foregroundStyle(.secondary)
-                                }
-                                Text(turn.text)
-                                    .textSelection(.enabled)
+                        ForEach(passages, id: \.self) { passage in
+                            if passage != passages.first { RowDivider() }
+                            switch passage {
+                            case .turn(let index): turn(document.turns[index], of: document, length: length)
+                            case .gap(let gap):
+                                // The words that copied and shared text has in this place.
+                                Text(gap.mark)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
-                            .accessibilityElement(children: .combine)
                         }
+                    }
+                }
+                if passages.isEmpty, document.transcriptionComplete, !isRunning {
+                    SoftSection(title: "Transcript") {
+                        Text("No speech was detected.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 Button(isDeleting ? "Deleting…" : "Delete Transcript", role: .destructive) { confirmsDelete = true }
@@ -295,6 +380,23 @@ struct TranscriptDetailView: View {
         }
     }
 
+    private func turn(_ turn: TranscriptTurn, of document: TranscriptDocument, length: Double) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(document.speakerName(turn.speaker))
+                    .font(.footnote.weight(.semibold))
+                Spacer()
+                Text(RecordingClock.text(turn.start, of: length))
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            Text(turn.text)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     /// Until the recording is loaded, the question says that it goes too.
     private var deletesRecording: Bool {
         recording.map { $0.url != nil && !$0.isShared } ?? (document?.recordingID != nil)
@@ -302,6 +404,14 @@ struct TranscriptDetailView: View {
 
     private func plainText(_ document: TranscriptDocument) -> String {
         (try? TranscriptExport.data(document, format: .txt)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+    }
+}
+
+/// Places in a recording, written one way in the transcript and beside the player: all of them
+/// show hours once the recording lasts one.
+enum RecordingClock {
+    static func text(_ seconds: Double, of duration: Double) -> String {
+        Duration.seconds(seconds.rounded(.down)).formatted(.time(pattern: duration >= 3_600 ? .hourMinuteSecond : .minuteSecond))
     }
 }
 
@@ -356,19 +466,15 @@ private struct PlaybackPosition: View {
                 .accessibilityLabel(Text("Playback position"))
                 .accessibilityValue(Text("\(Self.spoken(position)) of \(Self.spoken(duration))"))
             HStack {
-                Text(clock(position))
+                Text(RecordingClock.text(position, of: duration))
                 Spacer()
-                Text(clock(duration))
+                Text(RecordingClock.text(duration, of: duration))
             }
             .font(.caption.monospacedDigit())
             .foregroundStyle(.secondary)
             // The slider's value already says both.
             .accessibilityHidden(true)
         }
-    }
-
-    private func clock(_ seconds: Double) -> String {
-        Duration.seconds(seconds.rounded(.down)).formatted(.time(pattern: duration >= 3_600 ? .hourMinuteSecond : .minuteSecond))
     }
 
     private static func spoken(_ seconds: Double) -> String {

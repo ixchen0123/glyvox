@@ -6,9 +6,10 @@ import SwiftUI
 /// any failure keeps the original transcript.
 struct RefinementSettingsView: View {
     @Environment(AppSettings.self) private var settings
-    @State private var models: [String] = []
-    @State private var loadingModels = false
-    @State private var modelError: String?
+    @Environment(ServiceConsents.self) private var consents
+    @State private var list = RefinementModelList()
+    @State private var request: ConsentRequest?
+    @FocusState private var editsAddress: Bool
 
     static let providers: [LLMProviderKind] = [.none, .appleIntelligence, .openAI, .anthropic, .gemini,
                                               .openRouter, .groq, .cerebras, .openAICompatible]
@@ -20,9 +21,10 @@ struct RefinementSettingsView: View {
                 ForEach(Array(Self.providers.enumerated()), id: \.element) { index, kind in
                     if index > 0 { RowDivider() }
                     Button {
-                        settings.llm.select(kind)
-                        models = []
-                        modelError = nil
+                        var chosen = settings.llm
+                        chosen.selectOnPhone(kind)
+                        // A server without an address yet is asked about once it has one.
+                        request = consents.asking(OnlineService(chosen)) { settings.llm = chosen }
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -37,7 +39,7 @@ struct RefinementSettingsView: View {
                             }
                             Spacer()
                             if settings.llm.kind == kind {
-                                Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                                Image(systemName: "checkmark").foregroundStyle(Color.accentColor).accessibilityHidden(true)
                             }
                         }
                         .frame(minHeight: MobileTheme.touchTarget)
@@ -47,33 +49,49 @@ struct RefinementSettingsView: View {
                     .accessibilityAddTraits(settings.llm.kind == kind ? .isSelected : [])
                 }
             }
-            if settings.llm.kind.isCloud || settings.llm.kind == .openAICompatible {
+            if settings.llm.kind.isCloud || isOwnServer {
                 SoftSection(title: "Connection") {
-                    if settings.llm.kind == .openAICompatible {
-                        TextField("Server URL", text: $settings.llm.baseURL)
-                            .keyboardType(.URL)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: MobileTheme.touchTarget)
-                            .background { NeumorphicSurface(shape: MobileTheme.controlShape, inset: true, depth: 1.5) }
+                    if isOwnServer {
+                        TitledField(title: "Server URL") {
+                            TextField("Server URL", text: $settings.llm.baseURL, prompt: Text("e.g. \(Self.exampleServer)"))
+                                .keyboardType(.URL)
+                                .focused($editsAddress)
+                                .onSubmit { if !settings.llm.pointsAtThisPhone { request = consents.asking(OnlineService(settings.llm)) {} } }
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                        }
+                        if settings.llm.pointsAtThisPhone {
+                            IssueNote(text: Text("This address is the iPhone itself. Enter your server’s address on the network."))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         RowDivider()
                     }
-                    APIKeyField(account: settings.llm.keyRef)
+                    // Not for an address that is still being typed.
+                    if !editsAddress, !settings.llm.pointsAtThisPhone, let service = OnlineService(settings.llm) {
+                        if let problem = service.addressProblem {
+                            IssueNote(text: Text(verbatim: problem))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        ConsentNote(service: service)
+                    }
+                    APIKeyField(account: settings.llm.keyRef, provider: settings.llm.kind.title,
+                                consoleURL: settings.llm.kind.keyConsoleURL, isOptional: isOwnServer)
                     RowDivider()
-                    TextField("Model", text: $settings.llm.model)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: MobileTheme.touchTarget)
-                        .background { NeumorphicSurface(shape: MobileTheme.controlShape, inset: true, depth: 1.5) }
+                    TitledField(title: "Model") {
+                        TextField("Model", text: $settings.llm.model, prompt: Text("Model ID"))
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                    }
                     SoftButtonPair {
-                        Button(loadingModels ? "Loading…" : "Load Models") { Task { await loadModels() } }
-                            .buttonStyle(.soft)
-                            .disabled(loadingModels)
-                        if !models.isEmpty {
+                        Button(list.isLoading ? "Loading…" : "Load Models") {
+                            editsAddress = false
+                            Task { await list.load(for: settings.llm) }
+                        }
+                        .buttonStyle(.soft)
+                        .disabled(list.isLoading || (isOwnServer && (!RecordingPrerequisites.isValidEndpoint(settings.llm.baseURL) || settings.llm.pointsAtThisPhone)))
+                        if !list.models.isEmpty {
                             Menu {
-                                ForEach(models, id: \.self) { model in
+                                ForEach(list.models, id: \.self) { model in
                                     Button(model) { settings.llm.model = model }
                                 }
                             } label: {
@@ -93,24 +111,33 @@ struct RefinementSettingsView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if let modelError {
-                        Text(modelError).font(.footnote).foregroundStyle(.secondary)
+                    if let issue = list.issue {
+                        Text(issue).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
-                Text("The provider receives each transcript it refines and bills your account.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 4)
+                if !isOwnServer {
+                    Text("The provider receives each transcript it refines and bills your account.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 4)
+                }
             }
         }
+        .asksConsent($request)
         .navigationTitle("Refinement")
         .navigationBarTitleDisplayMode(.inline)
+        // What one provider or server lists says nothing about the next.
+        .onChange(of: settings.llm.kind) { list.clear() }
+        .onChange(of: settings.llm.baseURL) { list.clear() }
         #if DEBUG
-        .onAppear { if DebugFailure.current == .models { modelError = PhoneFailure.modelList(DebugFailure.rejectedKey) } }
+        .onAppear { if let error = DebugFailure.modelListError { list.debugShow(issue: PhoneFailure.modelList(error, from: settings.llm)) } }
         #endif
     }
 
-    private var isUnlisted: Bool { !models.isEmpty && !settings.llm.model.isEmpty && !models.contains(settings.llm.model) }
+    static let exampleServer = "http://192.168.1.20:1234/v1"
+
+    private var isOwnServer: Bool { settings.llm.kind == .openAICompatible }
+    private var isUnlisted: Bool { !list.models.isEmpty && !settings.llm.model.isEmpty && !list.models.contains(settings.llm.model) }
 
     private func detail(for kind: LLMProviderKind) -> String? {
         switch kind {
@@ -119,17 +146,6 @@ struct RefinementSettingsView: View {
             return AppleIntelligenceRefiner.unavailableReason ?? String(localized: "On this iPhone. Nothing leaves the device.")
         case .openAICompatible: return String(localized: "A server you run, such as LM Studio on your network.")
         default: return nil
-        }
-    }
-
-    private func loadModels() async {
-        loadingModels = true
-        defer { loadingModels = false }
-        do {
-            models = try await ModelCatalog.refinementModels(for: settings.llm, timeout: 10)
-            modelError = models.isEmpty ? String(localized: "The provider listed no models.") : nil
-        } catch {
-            modelError = PhoneFailure.modelList(error)
         }
     }
 }

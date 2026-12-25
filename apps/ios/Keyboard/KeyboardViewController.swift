@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The Glyvox keyboard. It types spaces, deletions and returns on its own;
+/// The Glyvox keyboard. It types digits, punctuation, spaces, deletions and returns on its own;
 /// its microphone asks the Glyvox app, which records during a keyboard
 /// session, and inserts the finished text here. It never opens other apps.
 final class KeyboardViewController: UIInputViewController {
@@ -31,12 +31,17 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        model?.refresh()
+        model?.appear()
+    }
+
+    override func textDidChange(_ textInput: (any UITextInput)?) {
+        super.textDidChange(textInput)
+        model?.fieldChanged()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        // A recording requested here must not finish into another app's field.
+        // A recording requested here ends, and its text must not land in another app's field.
         model?.leave()
     }
 }

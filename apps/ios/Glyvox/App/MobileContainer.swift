@@ -10,16 +10,21 @@ import os
 final class MobileContainer {
     let settings: AppSettings
     let mobile: MobileSettings
+    let consents: ServiceConsents
     let profiles: ProfileStore
     let dictionary: DictionaryStore
     let history: HistoryStore?
-    let historyError: String?
+    private let historyClosed: PhoneFailure.UntilReopened?
+    var historyError: String? { historyClosed?.text(keepsRecording: dictation.kept != nil) }
+    /// Which speech engines are loading or in memory.
+    let engineStatus = EngineStatus()
     let factory: EngineFactory
     let downloads: ModelDownloadStore
     let dictation: MobileDictation
     let controller: DictationController
     let transcribe: TranscribeController
     let player: RecordingPlayer
+    let keyProtection = KeyProtection()
     /// Why dictation audio older than Keep recordings allows is still here.
     private(set) var audioCleanupIssue: String?
     /// A Keep recordings choice that would delete audio, until the person answers.
@@ -39,23 +44,30 @@ final class MobileContainer {
             settings.llm.select(.none)
         }
         mobile = MobileSettings(defaults: defaults)
-        profiles = ProfileStore(directory: directory)
-        dictionary = DictionaryStore(directory: directory)
+        consents = ServiceConsents(defaults: defaults)
+        #if DEBUG
+        let stores = DebugFailure.stores(directory)
+        #else
+        let stores = directory
+        #endif
+        profiles = ProfileStore(directory: stores)
+        dictionary = DictionaryStore(directory: stores)
         do {
             #if DEBUG
             history = try HistoryStore(directory: DebugFailure.directory(directory))
             #else
             history = try HistoryStore(directory: directory)
             #endif
-            historyError = nil
+            historyClosed = nil
         } catch {
             history = nil
-            historyError = PhoneFailure.historyClosed(error)
+            historyClosed = PhoneFailure.historyClosed(error)
             Self.log.error("history unavailable: \(LogText.code(error), privacy: .public)")
         }
         // Goes on deleting dictation copies that a cloud speech provider still has (AD-324).
         let cloudCopies = CloudCopies(file: directory.appendingPathComponent("cloud-copies.json"))
-        factory = EngineFactory(status: EngineStatus(), cloudCopies: cloudCopies)
+        let ledger = consents.ledger
+        factory = EngineFactory(status: engineStatus, cloudCopies: cloudCopies, agreed: { ledger.allows($0) }, checksServerAddress: true)
         Task { await cloudCopies.start() }
         downloads = ModelDownloadStore()
         let recorder = AudioRecorder()
@@ -75,7 +87,12 @@ final class MobileContainer {
         transcribe.dictationHoldsMicrophone = { [weak controller, weak dictation] in
             controller?.isSessionActive == true || (dictation.map { $0.phase != .idle } ?? false)
         }
+        transcribe.keepsRecording = { [weak dictation] in dictation?.kept != nil }
         controller.otherCaptureActive = { [weak transcribe] in transcribe?.isRecording == true }
+        consents.onWithdraw = { [weak controller, weak transcribe] service in
+            controller?.stopSending(to: service)
+            Task { await transcribe?.runner?.stopSending(to: service) }
+        }
         // Playing gives way to all of them.
         let player = self.player
         player.microphoneInUse = { [weak transcribe] in transcribe.map { $0.isRecording || $0.dictationHoldsMicrophone() } ?? false }

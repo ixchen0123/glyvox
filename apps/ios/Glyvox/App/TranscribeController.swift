@@ -18,16 +18,35 @@ final class TranscribeController {
     /// Transcripts being deleted, which can take as long as an online service needs to answer.
     /// Nothing may start or play them until then.
     private var deleting: Set<String> = []
+    /// The transcript the last job is for, and why that job could not even begin.
+    private var started: (id: String, issue: String?)?
     /// Why a transcript could not be deleted. It shows even after its page was left.
     var failedDeletion: FailedDeletion?
-    private(set) var recordingStartedAt: Date?
-    private(set) var issue: String?
+    /// The Live Activity follows it, so no way of ending a recording leaves one behind.
+    private(set) var recordingStartedAt: Date? {
+        didSet { activity.showRecording(since: recordingStartedAt) }
+    }
+    private(set) var issue: String? {
+        get { untilReopened?.text(keepsRecording: keepsRecording()) ?? endingIssue }
+        set {
+            untilReopened = nil
+            endingIssue = newValue
+        }
+    }
+    private var endingIssue: String?
+    /// Why the list could not be read last time. It keeps what it showed, and the next reading that works clears this.
+    private(set) var listIssue: String?
+    /// Shown instead, in words that depend on what waits for a retry at that moment.
+    private var untilReopened: PhoneFailure.UntilReopened?
     /// iOS asks for the microphone only once; after a no, only its Settings app can allow it.
     private(set) var microphoneDenied = false
     /// A recording is being opened or saved, so no other one can start.
     private(set) var isPreparing = false
-    private(set) var speakerModelInstalled = LocalSpeakerDiarizer.isInstalled
-    private(set) var speakerDownload: Double?
+    private(set) var speakerModelInstalled: Bool
+    /// How far the speaker model's download is; nil when none runs.
+    private(set) var speakerDownload: ModelDownloader.Progress?
+    /// Why its last download failed. It stands beside its button, not with what happened to a recording.
+    private(set) var speakerIssue: String?
     var configuration: MediaConfiguration {
         didSet { save() }
     }
@@ -36,6 +55,8 @@ final class TranscribeController {
     var isRecording: Bool { recordingStartedAt != nil }
     /// Set by the container: dictation and its keyboard session hold the microphone.
     @ObservationIgnored var dictationHoldsMicrophone: () -> Bool = { false }
+    /// Set by the container: a dictation without text waits on Home, only in memory.
+    @ObservationIgnored var keepsRecording: () -> Bool = { false }
     /// Set by the container: stops the given recording if it plays, or without one whatever plays.
     @ObservationIgnored var stopPlayback: (_ recordingID: String?) -> Void = { _ in }
 
@@ -45,17 +66,33 @@ final class TranscribeController {
     @ObservationIgnored private let recorder: any AudioRecording
     @ObservationIgnored private let requestMicrophone: () async -> Bool
     @ObservationIgnored private let makeRecording: RecordingFactory
+    @ObservationIgnored private let activity: LiveActivityController
     @ObservationIgnored private var recording: MicrophoneRecording?
     @ObservationIgnored private var audioWatch: Task<Void, Never>?
     /// The last recording being saved, and interrupted ones being recovered.
     @ObservationIgnored private(set) var saving: Task<Void, Never>?
     @ObservationIgnored private(set) var recovery: Task<Void, Never>?
+    /// A recording that stops in the background still reaches History; its transcription can resume later.
+    @ObservationIgnored private let backgroundTime = BackgroundTime.system("Save recording")
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "transcribe")
     private static let configurationKey = "ios.transcribe.configuration"
     private static let unlistedKey = "ios.transcribe.unlistedRecordings"
     private static let unreadableKey = "ios.transcribe.unreadableRecordings"
     /// Bluetooth can take seconds to open or to hand over to the iPhone's own microphone.
     static let longestSilence: TimeInterval = 10
+
+    /// The speaker model on this iPhone. Tests pass one that downloads nothing.
+    struct SpeakerModel {
+        var isInstalled: () -> Bool = { LocalSpeakerDiarizer.isInstalled }
+        var download: (@escaping ModelDownloader.ProgressHandler) async throws -> Void = Self.downloadPinned
+
+        private static func downloadPinned(_ progress: @escaping ModelDownloader.ProgressHandler) async throws {
+            try await ModelDownloader.shared.downloadSpeakerModel(progress: progress)
+        }
+    }
+
+    @ObservationIgnored private let speakerModel: SpeakerModel
+    @ObservationIgnored private(set) var speakerDownloadTask: Task<Void, Never>?
 
     typealias RecordingFactory = (URL, @escaping @Sendable (String, any Error) -> Void) throws -> MicrophoneRecording
 
@@ -64,12 +101,16 @@ final class TranscribeController {
     init(history: HistoryStore?, factory: EngineFactory, directory: URL, speech: ASRConfig,
          defaults: UserDefaults = .standard, runner: MediaJobRunner? = nil, recorder: any AudioRecording = TranscribeController.microphone(),
          requestMicrophone: @escaping () async -> Bool = { await AudioRecorder.requestMicrophoneAccess() },
-         makeRecording: @escaping RecordingFactory = { try MicrophoneRecording(directory: $0, onFailure: $1) }) {
+         makeRecording: @escaping RecordingFactory = { try MicrophoneRecording(directory: $0, onFailure: $1) },
+         activity: LiveActivityController = .shared, speakerModel: SpeakerModel = SpeakerModel()) {
         self.history = history
         self.defaults = defaults
         self.recorder = recorder
         self.requestMicrophone = requestMicrophone
         self.makeRecording = makeRecording
+        self.activity = activity
+        self.speakerModel = speakerModel
+        speakerModelInstalled = speakerModel.isInstalled()
         MediaJobRunner.removeLeftovers(in: directory)
         try? FileManager.default.removeItem(at: Self.imports)
         draftsDirectory = directory.appendingPathComponent("MeetingDrafts", isDirectory: true)
@@ -84,10 +125,7 @@ final class TranscribeController {
         recorder.interruptionHandler = { [weak self] error in
             Task { @MainActor in self?.endRecording(because: error) }
         }
-        if history == nil {
-            // Import and Record cannot do anything until History opens.
-            issue = String(localized: "Files and recordings can’t be transcribed because History could not be opened. Close Glyvox and open it again.")
-        }
+        if history == nil { untilReopened = PhoneFailure.transcribeClosed }
     }
 
     /// Long recordings go to disk while they run, never into memory.
@@ -118,11 +156,18 @@ final class TranscribeController {
     func reload() async {
         guard let history else { return }
         do {
+            #if DEBUG
+            if DebugFailure.current == .transcriptsRead, !documents.isEmpty { throw DebugFailure.missingFile }
+            #endif
             let page = try await Task.detached(priority: .userInitiated) { try history.documentPage(limit: 200) }.value
             documents = page.documents
+            #if DEBUG
+            DebugFailure.change(&documents)
+            #endif
             unreadableTranscripts = page.unreadable
+            listIssue = nil
         } catch {
-            issue = PhoneFailure.transcripts(error)
+            listIssue = PhoneFailure.transcripts(error)
         }
     }
 
@@ -135,6 +180,7 @@ final class TranscribeController {
 
     func clearIssue() {
         issue = nil
+        started = nil
         failedDeletion = nil
         runner?.clearIssue()
     }
@@ -246,7 +292,7 @@ final class TranscribeController {
         issue = cause.map { PhoneFailure.recordingStopped($0) }
         if let cause { Self.log.error("recording stopped by itself: \(LogText.code(cause), privacy: .public)") }
         saving = Task {
-            await save(recording, cause: cause)
+            await backgroundTime.hold(UUID(), expired: {}) { await save(recording, cause: cause) }
             isPreparing = false
         }
     }
@@ -260,6 +306,7 @@ final class TranscribeController {
             unlisted.removeAll { $0 == asset.id }
             if let cause = cause ?? recording.failure { issue = PhoneFailure.recordingStopped(cause, then: PhoneFailure.recordingKept) }
             // While another transcription runs, it waits in the list as ready.
+            if !runner.isBusy { started = (document.id, nil) }
             runner.resume(id: document.id)
             await reload()
         } catch MeetingError.noAudio {
@@ -325,12 +372,19 @@ final class TranscribeController {
     func isDeleting(_ document: TranscriptDocument) -> Bool { deleting.contains(document.id) }
 
     func isRunning(_ document: TranscriptDocument) -> Bool {
-        runner?.isBusy == true && runner?.document?.id == document.id
+        runner?.isBusy == true && (runner?.document?.id ?? started?.id) == document.id
+    }
+
+    /// The list is read again only when a job ends; until then the job has the newer copy.
+    private func latest(_ document: TranscriptDocument) -> TranscriptDocument {
+        guard let newer = runner?.document, newer.id == document.id, newer.revision > document.revision else { return document }
+        return newer
     }
 
     /// A transcription that ended with the app still says it is running; it is paused at its last checkpoint.
     func stage(of document: TranscriptDocument) -> TranscriptDocument.Stage {
-        switch document.stage {
+        let document = latest(document)
+        return switch document.stage {
         case .transcribing, .identifyingSpeakers: isRunning(document) ? document.stage : .paused
         case .ready, .completed, .paused, .failed: document.stage
         }
@@ -341,6 +395,24 @@ final class TranscribeController {
         isDeleting(document) ? String(localized: "Deleting…") : stage(of: document).title
     }
 
+    /// Why a transcript is not finished, or that it misses a part. The list and its page both show it.
+    func notice(for document: TranscriptDocument) -> TranscriptNotice? {
+        guard !isRunning(document), !isDeleting(document) else { return nil }
+        let document = latest(document)
+        // Not saved with the transcript, such as when its recording is gone or the iPhone is full.
+        if let started, started.id == document.id, let unsaved = started.issue ?? runner?.issue, unsaved != document.issue {
+            return TranscriptNotice(text: unsaved, isProblem: true)
+        }
+        return document.notice.map { TranscriptNotice(text: $0, isProblem: stage(of: document) != .paused) }
+    }
+
+    /// Why the last job failed, unless its transcript already says so in the list.
+    var jobIssue: String? {
+        guard let issue = runner?.issue else { return nil }
+        let id = runner?.document?.id ?? started?.id
+        return documents.contains { $0.id == id && notice(for: $0)?.text == issue } ? nil : issue
+    }
+
     /// Starts a recording that waits in the list, or continues one from its last checkpoint. Before the
     /// first checkpoint it takes the options chosen now, so a model that cannot run is no dead end.
     func transcribe(_ document: TranscriptDocument) {
@@ -348,15 +420,25 @@ final class TranscribeController {
         clearIssue()
         do {
             var document = document
-            if document.completedSeconds == 0, document.turns.isEmpty, !document.diarizationComplete,
-               document.remoteFileID == nil, document.remoteJobID == nil {
+            if takesOptions(document) {
                 document.configuration = configuration
                 document = try history.updateDocument(document)
             }
+            started = (document.id, nil)
             runner.resume(id: document.id)
         } catch {
-            issue = FailureText.reason(explained(error))
+            started = (document.id, FailureText.reason(explained(error)))
         }
+    }
+
+    private func takesOptions(_ document: TranscriptDocument) -> Bool {
+        document.completedSeconds == 0 && document.turns.isEmpty && !document.diarizationComplete
+            && document.remoteFileID == nil && document.remoteJobID == nil
+    }
+
+    /// Who would receive this recording if `transcribe` started now; nil when it stays on this iPhone.
+    func service(for document: TranscriptDocument) -> OnlineService? {
+        OnlineService((takesOptions(document) ? configuration : document.configuration).asr)
     }
 
     /// The recording behind a transcript, or nil without one.
@@ -423,20 +505,34 @@ final class TranscribeController {
     }
 
     func downloadSpeakerModel() {
-        guard speakerDownload == nil else { return }
-        speakerDownload = 0
-        Task { [weak self] in
+        guard speakerDownloadTask == nil else { return }
+        speakerDownload = ModelDownloader.Progress(fraction: nil, currentFile: "")
+        speakerIssue = nil
+        speakerDownloadTask = Task { [weak self, speakerModel] in
+            var failure: (any Error)?
             do {
-                try await ModelDownloader.shared.downloadSpeakerModel { progress in
-                    Task { @MainActor in self?.speakerDownload = progress.fraction ?? 0 }
+                try await speakerModel.download { progress in
+                    // One that arrives after the end must not show a download again.
+                    Task { @MainActor in if self?.speakerDownload != nil { self?.speakerDownload = progress } }
                 }
-                self?.speakerModelInstalled = LocalSpeakerDiarizer.isInstalled
-            } catch {
-                self?.issue = PhoneFailure.speakerModel(error)
-            }
-            self?.speakerDownload = nil
+            } catch { failure = error }
+            guard let self else { return }
+            speakerDownload = nil
+            speakerDownloadTask = nil
+            speakerModelInstalled = speakerModel.isInstalled()
+            // Cancel is no failure; what arrived so far stays for the next time.
+            if let failure, !speakerModelInstalled, !Task.isCancelled { speakerIssue = PhoneFailure.speakerModel(failure) }
         }
     }
+
+    func cancelSpeakerDownload() { speakerDownloadTask?.cancel() }
+}
+
+/// What a transcript says about itself below its status.
+struct TranscriptNotice: Equatable {
+    let text: String
+    /// False for one the person paused, which only needs Resume.
+    let isProblem: Bool
 }
 
 /// A transcript that is still there, and why.

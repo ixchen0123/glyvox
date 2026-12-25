@@ -67,6 +67,7 @@ final class TranscribeControllerTests: XCTestCase {
         var fail: ((any Error) -> Void)?
         var allowsMicrophone = true
         let clock = Clock()
+        let activities = FixtureActivities()
 
         init(_ folder: URL, history: HistoryStore? = nil, service: Service? = nil) throws {
             let history = try history ?? HistoryStore(directory: folder)
@@ -86,7 +87,7 @@ final class TranscribeControllerTests: XCTestCase {
                     let recording = try MicrophoneRecording(directory: directory, disk: RecordingDisk(), now: { clock.seconds.withLock { $0 } }, onFailure: onFailure)
                     launch?.fail = { onFailure(recording.id, $0) }
                     return recording
-                })
+                }, activity: LiveActivityController(system: activities))
             controller.configuration.selectModelChoice("gguf:whisper-base")
             launch = self
         }
@@ -122,11 +123,14 @@ final class TranscribeControllerTests: XCTestCase {
             let folder = try folder(), launch = try Launch(folder)
             await launch.controller.startRecording()
             XCTAssertTrue(launch.controller.isRecording, launch.controller.issue ?? "")
+            XCTAssertEqual(launch.activities.shown?.situation(isStale: false), .recording)
+            XCTAssertEqual(launch.activities.shown?.recordingStartedAt, launch.controller.recordingStartedAt)
             launch.recorder.play(seconds: 3)
             if let cause = cause as? AudioRecorderError { launch.recorder.interruptionHandler?(cause) } else { launch.fail?(cause) }
             try await launch.settle()
             XCTAssertFalse(launch.controller.isRecording)
             XCTAssertFalse(launch.recorder.isRecording, "The microphone closes at once")
+            XCTAssertTrue(launch.activities.open.isEmpty, "The Live Activity never outlives the microphone (AD-352)")
             XCTAssertEqual(launch.controller.issue, sentence + " What you recorded until then is saved.")
             let document = try XCTUnwrap(launch.controller.documents.first)
             let asset = try XCTUnwrap(launch.history.recording(id: XCTUnwrap(document.recordingID)))
@@ -153,6 +157,14 @@ final class TranscribeControllerTests: XCTestCase {
         await launch.controller.startRecording()
         XCTAssertFalse(launch.controller.microphoneDenied)
         XCTAssertFalse(launch.controller.isRecording)
+        // Allowed, but a dictation or its keyboard session has the microphone (AD-352).
+        launch.recorder.refuses = false
+        launch.controller.dictationHoldsMicrophone = { true }
+        await launch.controller.startRecording()
+        XCTAssertFalse(launch.controller.isRecording || launch.recorder.isRecording)
+        XCTAssertEqual(launch.controller.issue, "End the keyboard session or dictation before recording.")
+        launch.controller.dictationHoldsMicrophone = { false }
+        XCTAssertEqual(launch.activities.requests, 0, "Nothing recorded, nothing to show")
         XCTAssertEqual(try drafts(in: folder), 0)
         // Open without sound for longer than a headset needs to connect.
         launch.recorder.refuses = false
@@ -392,6 +404,30 @@ final class TranscribeControllerTests: XCTestCase {
         XCTAssertEqual(kept, [newer, newer])
     }
 
+    /// AD-370: a list that cannot be read keeps what it showed, and Reload ends the message.
+    func testAListThatCannotBeReadKeepsItsTranscriptsUntilItCan() async throws {
+        let launch = try Launch(folder()), history = launch.history, controller = launch.controller
+        let asset = try history.saveRecording(samples: Array(repeating: 0.5, count: 1_600), source: .meeting)
+        _ = try history.createDocument(asset: asset, title: "Kept", configuration: .init())
+        await controller.reload()
+        XCTAssertNil(controller.listIssue)
+
+        try await history.dbQueue.write { try $0.execute(sql: "ALTER TABLE mediaDocument RENAME TO outOfReach") }
+        for _ in 0..<2 {
+            await controller.reload()
+            let issue = try XCTUnwrap(controller.listIssue)
+            XCTAssertTrue(issue.hasPrefix("Your transcripts could not be loaded."), issue)
+            XCTAssertFalse(issue.contains("Close Glyvox"), issue)
+            XCTAssertEqual(controller.documents.map(\.title), ["Kept"])
+        }
+        XCTAssertNil(controller.issue, "what happened to a recording is told elsewhere")
+
+        try await history.dbQueue.write { try $0.execute(sql: "ALTER TABLE outOfReach RENAME TO mediaDocument") }
+        await controller.reload()
+        XCTAssertNil(controller.listIssue)
+        XCTAssertEqual(controller.documents.map(\.title), ["Kept"])
+    }
+
     func testAnInterruptedTranscriptionCanGoOn() async throws {
         let folder = try folder(), launch = try Launch(folder)
         let asset = try launch.history.saveRecording(samples: Array(repeating: 0.5, count: 16_000))
@@ -404,6 +440,68 @@ final class TranscribeControllerTests: XCTestCase {
         launch.controller.transcribe(document)
         try await launch.settle()
         XCTAssertEqual(try launch.history.document(id: document.id)?.configuration.ggufModel, "whisper-small")
+    }
+
+    /// AD-351: the reason was only in the app that failed, and only above the list.
+    func testATranscriptStillSaysWhyItFailedAfterGlyvoxWasClosed() async throws {
+        let folder = try folder(), first = try Launch(folder)
+        let asset = try first.history.saveRecording(samples: Array(repeating: 0.5, count: 16_000))
+        _ = try first.history.createDocument(asset: asset, title: "Talk", configuration: first.controller.configuration)
+        await first.controller.reload()
+        let ready = try XCTUnwrap(first.controller.documents.first)
+        XCTAssertNil(first.controller.notice(for: ready), "Waiting is no problem")
+        first.controller.transcribe(ready)
+        XCTAssertTrue(first.controller.isRunning(ready), "Its page shows the progress and Cancel at once")
+        XCTAssertNil(first.controller.notice(for: ready))
+        try await first.settle()
+        let reason = try XCTUnwrap(first.controller.runner?.issue)
+        let failed = try XCTUnwrap(first.controller.documents.first)
+        XCTAssertEqual(first.controller.stage(of: failed), .failed)
+        XCTAssertEqual(first.controller.notice(for: failed), TranscriptNotice(text: reason, isProblem: true))
+        XCTAssertNil(first.controller.jobIssue, "Said once, beside its transcript")
+
+        let next = try Launch(folder, history: first.history)
+        await next.controller.reload()
+        let saved = try XCTUnwrap(next.controller.documents.first)
+        XCTAssertNil(next.controller.runner?.issue)
+        XCTAssertEqual(next.controller.notice(for: saved), TranscriptNotice(text: reason, isProblem: true))
+    }
+
+    func testATranscriptSaysWhyItStoppedAndWhatItMisses() async throws {
+        let launch = try Launch(folder()), history = launch.history, controller = launch.controller
+        let asset = try history.saveRecording(samples: Array(repeating: 0.5, count: 16_000))
+        var document = try history.createDocument(asset: asset, title: "Talk", configuration: controller.configuration)
+        document.stage = .transcribing
+        document = try history.updateDocument(document)
+        XCTAssertEqual(controller.notice(for: document),
+                       TranscriptNotice(text: "Paused. Resume to continue from the last saved stage.", isProblem: false),
+                       "iOS closed Glyvox before it could save a reason")
+        document.stage = .completed
+        XCTAssertNil(controller.notice(for: document))
+        document.gaps = [.init(start: 3, end: 7)]
+        XCTAssertEqual(controller.notice(for: document), TranscriptNotice(text: try XCTUnwrap(document.gapNotice), isProblem: true))
+    }
+
+    /// Resume cannot begin without the recording, and nothing is written to the transcript then.
+    func testResumeWithoutItsRecordingSaysSoBesideTheTranscript() async throws {
+        let launch = try Launch(folder()), history = launch.history, controller = launch.controller
+        let assets = try (0..<2).map { _ in try history.saveRecording(samples: Array(repeating: 0.5, count: 16_000)) }
+        for asset in assets {
+            var document = try history.createDocument(asset: asset, title: "Talk", configuration: controller.configuration)
+            document.stage = .paused
+            document.completedSeconds = 0.5
+            _ = try history.updateDocument(document)
+        }
+        try FileManager.default.removeItem(at: XCTUnwrap(history.audioURL(for: assets[0])))
+        await controller.reload()
+        let gone = try XCTUnwrap(controller.documents.first { $0.recordingID == assets[0].id })
+        let other = try XCTUnwrap(controller.documents.first { $0.id != gone.id })
+        controller.transcribe(gone)
+        try await launch.settle()
+        XCTAssertEqual(controller.notice(for: gone), TranscriptNotice(text: FailureText.reason(MediaError.unavailable), isProblem: true))
+        XCTAssertNil(controller.notice(for: other), "The other one did not fail")
+        XCTAssertNil(controller.jobIssue)
+        XCTAssertEqual(try history.document(id: gone.id), gone)
     }
 
     /// AD-344: options saved by 0.37 chose Soniox without naming a model, and used v5.

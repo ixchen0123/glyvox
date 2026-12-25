@@ -21,6 +21,10 @@ public enum EngineSetupIssue: Equatable, Sendable {
     case refinementEndpoint
     /// A provider without a chosen model (AD-284).
     case refinementModelUnchosen
+    /// The person has not agreed that this service receives anything (AD-367). Only on iPhone.
+    case consentMissing(OnlineService)
+    /// The address of a server of one's own that is never connected to (AD-367). Only on iPhone.
+    case serverAddress(OnlineService)
 
     public var message: String {
         switch self {
@@ -35,15 +39,25 @@ public enum EngineSetupIssue: Equatable, Sendable {
         case .refinementCLI: String(localized: "Claude Code or Codex wasn’t found. Set it up in Models, or turn refinement Off.", bundle: .module)
         case .refinementEndpoint: String(localized: "Check the refinement base URL in Models.", bundle: .module)
         case .refinementModelUnchosen: RecordingPrerequisites.missingRefinementModel
+        case .serverAddress(let service): service.addressProblem ?? OwnServerConnection.httpsNeeded
+        case .consentMissing(let service):
+            switch service.use {
+            case .speech: String(localized: "You haven’t agreed to send speech to \(service.name). Agree in Glyvox Settings → Online services, or choose a speech model on this iPhone.", bundle: .module)
+            case .refinement: String(localized: "You haven’t agreed to send text to \(service.name). Agree in Glyvox Settings → Online services, or turn refinement off.", bundle: .module)
+            }
         }
     }
 
     var error: RecordingPrerequisiteError {
-        switch self {
-        case .speechCatalogue, .speechModelMissing, .speechModelUnchosen: .init(message, kind: .modelMissing)
-        case .speechKeyMissing, .speechKeyLocked, .refinementKeyMissing, .refinementKeyLocked: .init(message, kind: .credential)
-        case .speechLanguage, .speechEndpoint, .appleIntelligence, .refinementCLI, .refinementEndpoint, .refinementModelUnchosen: .init(message)
+        let kind: RecordingPrerequisiteError.Kind = switch self {
+        case .speechCatalogue, .speechModelMissing, .speechModelUnchosen: .modelMissing
+        case .speechKeyMissing, .speechKeyLocked, .refinementKeyMissing, .refinementKeyLocked: .credential
+        case .speechLanguage, .speechEndpoint, .appleIntelligence, .refinementCLI, .refinementEndpoint, .refinementModelUnchosen,
+             .consentMissing, .serverAddress: .setup
         }
+        var error = RecordingPrerequisiteError(message, kind: kind)
+        error.issue = self
+        return error
     }
 }
 
@@ -69,6 +83,10 @@ public struct EngineSetupFacts {
     public var key: (String) -> Key?
     public var appleIntelligence: () -> AppleIntelligence?
     public var cliInstalled: (LLMConfig) -> Bool?
+    /// Whether the person agreed that this service receives speech or text.
+    public var agreed: (OnlineService) -> Bool = { _ in true }
+    /// Whether a server's `OnlineService.addressProblem` stops it.
+    public var checksServerAddress = false
 
     public init(installed: @escaping (ASRConfig) -> Bool?, key: @escaping (String) -> Key?,
                 appleIntelligence: @escaping () -> AppleIntelligence?, cliInstalled: @escaping (LLMConfig) -> Bool?) {
@@ -78,16 +96,19 @@ public struct EngineSetupFacts {
         self.cliInstalled = cliInstalled
     }
 
+    private func refusal(_ service: OnlineService?) -> EngineSetupIssue? {
+        guard let service else { return nil }
+        if checksServerAddress, service.addressProblem != nil { return .serverAddress(service) }
+        return agreed(service) ? nil : .consentMissing(service)
+    }
+
     public func speech(_ asr: ASRConfig) -> EngineSetupStatus {
         do { _ = try SpeechLanguagePolicy.resolve(asr) }
         catch { return .issue(.speechLanguage(error.localizedDescription)) }
-        if asr.kind.isLocal {
-            if let error = LocalModels.catalogueError(for: asr) { return .issue(.speechCatalogue(error.localizedDescription)) }
-            guard let installed = installed(asr) else { return .checking }
-            return installed ? .ready : .issue(.speechModelMissing)
-        }
+        if asr.kind.isLocal { return Self.localModel(asr, installed: installed) }
         if asr.needsModel { return .issue(.speechModelUnchosen) }
         if asr.kind == .openAICompatible, !RecordingPrerequisites.isValidEndpoint(asr.baseURL) { return .issue(.speechEndpoint) }
+        if let issue = refusal(OnlineService(asr)) { return .issue(issue) }
         switch key(asr.keyRef) {
         case .locked: return .issue(.speechKeyLocked)
         // A custom server's key is optional.
@@ -97,11 +118,20 @@ public struct EngineSetupFacts {
         }
     }
 
+    /// Whether the files of a model that runs on this device are there. A list of models asks this
+    /// too, so it never marks one that the recording check refuses (AD-351).
+    public static func localModel(_ asr: ASRConfig, installed: (ASRConfig) -> Bool? = { LocalModels.isInstalled($0) }) -> EngineSetupStatus {
+        if let error = LocalModels.catalogueError(for: asr) { return .issue(.speechCatalogue(error.localizedDescription)) }
+        guard let installed = installed(asr) else { return .checking }
+        return installed ? .ready : .issue(.speechModelMissing)
+    }
+
     /// For a profile that refines. A server that does not answer is no issue: the raw
     /// transcript is delivered.
     public func refinement(_ llm: LLMConfig) -> EngineSetupStatus {
         if llm.kind == .none { return .ready }
         if llm.kind == .openAICompatible, !RecordingPrerequisites.isValidEndpoint(llm.baseURL) { return .issue(.refinementEndpoint) }
+        if let issue = refusal(OnlineService(llm)) { return .issue(issue) }
         if llm.kind == .appleIntelligence {
             switch appleIntelligence() {
             case .unavailable(let reason): return .issue(.appleIntelligence(reason))
@@ -123,4 +153,21 @@ public struct EngineSetupFacts {
         }
         return llm.needsModel ? .issue(.refinementModelUnchosen) : .ready
     }
+}
+
+/// How a list of speech models shows one that runs on this device.
+public enum LocalModelState: Equatable, Sendable {
+    case inUse, installed, notInstalled
+    /// Dictation uses it, but its files are gone, so it has to be downloaded again.
+    case inUseMissing
+
+    public init(_ status: EngineSetupStatus, isSelected: Bool) {
+        switch status {
+        case .ready: self = isSelected ? .inUse : .installed
+        case .checking: self = isSelected ? .inUse : .notInstalled
+        case .issue: self = isSelected ? .inUseMissing : .notInstalled
+        }
+    }
+
+    public var hasFiles: Bool { self == .inUse || self == .installed }
 }

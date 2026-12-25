@@ -14,6 +14,7 @@ struct GlyvoxMobileApp: App {
                 .environment(container.controller)
                 .environment(container.settings)
                 .environment(container.mobile)
+                .environment(container.consents)
                 .environment(container.profiles)
                 .environment(container.dictionary)
                 .environment(container.downloads)
@@ -38,6 +39,7 @@ struct GlyvoxMobileApp: App {
             if previous == .background { Task { await container.applyAudioRetention() } }
             guard phase == .active else { return }
             container.controller.refresh()
+            container.keyProtection.run()
             // Space may have been freed since the last try.
             container.transcribe.recoverInterrupted()
         }

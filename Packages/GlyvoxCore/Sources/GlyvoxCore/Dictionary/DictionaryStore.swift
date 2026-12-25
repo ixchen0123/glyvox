@@ -74,6 +74,13 @@ public final class DictionaryStore {
         return .saved
     }
 
+    /// Several misheard forms typed in one field, separated the way each keyboard does it.
+    /// `add` and `edit` trim them and drop repeats.
+    public nonisolated static func misheardForms(in text: String) -> [String] {
+        text.split { $0.isNewline || ",，、;；".contains($0) }
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
     /// Pasted text can hold line breaks; an entry is one line.
     private static func line(_ text: String) -> String {
         text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: " ")

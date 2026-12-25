@@ -7,10 +7,18 @@ struct SettingsView: View {
     @Environment(ProfileStore.self) private var profiles
     @Environment(DictionaryStore.self) private var dictionary
     @Environment(MobileContainer.self) private var container
+    @Environment(ServiceConsents.self) private var consents
 
     @State private var path: [Destination] = []
 
-    enum Destination: Hashable { case speech, refinement, keyboardSetup }
+    enum Destination: Hashable { case speech, refinement, onlineServices, keyboardSetup, about }
+
+    private static func sessionLength(_ minutes: Int) -> String {
+        Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide))
+    }
+    private static func recordingLimit(_ seconds: Int) -> String {
+        Duration.seconds(seconds).formatted(.units(allowed: [.minutes], width: .wide))
+    }
 
     var body: some View {
         @Bindable var settings = settings
@@ -44,16 +52,23 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
                 }
+                SoftSection(title: "Privacy") {
+                    NavigationLink(value: Destination.onlineServices) {
+                        SettingLink(title: "Online services", value: consents.services.count.formatted())
+                    }
+                    .buttonStyle(.plain)
+                }
                 SoftSection(title: "Keyboard") {
                     NavigationLink(value: Destination.keyboardSetup) {
                         SettingLink(title: "Set up the Glyvox keyboard", value: "")
                     }
                     .buttonStyle(.plain)
                     RowDivider()
-                    SettingPickerRow(title: "Session length", detail: "How long the microphone stays ready for the keyboard.") {
+                    SettingPickerRow(title: "Session length", detail: "How long the microphone stays ready for the keyboard.",
+                                     value: Self.sessionLength(mobile.sessionMinutes)) {
                         Picker("Session length", selection: $mobile.sessionMinutes) {
                             ForEach(MobileSettings.sessionChoices, id: \.self) { minutes in
-                                Text(Duration.seconds(minutes * 60), format: .units(allowed: [.hours, .minutes], width: .wide)).tag(minutes)
+                                Text(verbatim: Self.sessionLength(minutes)).tag(minutes)
                             }
                         }
                     }
@@ -64,15 +79,16 @@ struct SettingsView: View {
                     }
                     .frame(minHeight: MobileTheme.touchTarget)
                     RowDivider()
-                    SettingPickerRow(title: "Recording limit", detail: nil) {
+                    SettingPickerRow(title: "Recording limit", detail: nil, value: Self.recordingLimit(settings.maxRecordingSeconds)) {
                         Picker("Recording limit", selection: $settings.maxRecordingSeconds) {
                             ForEach([60, 120, 300, 600], id: \.self) { seconds in
-                                Text(Duration.seconds(seconds), format: .units(allowed: [.minutes], width: .wide)).tag(seconds)
+                                Text(verbatim: Self.recordingLimit(seconds)).tag(seconds)
                             }
                         }
                     }
                     RowDivider()
-                    SettingPickerRow(title: "Keep recordings", detail: "Saved audio stays on this iPhone.") {
+                    SettingPickerRow(title: "Keep recordings", detail: "Saved audio stays on this iPhone.",
+                                     value: settings.audioRetention.title) {
                         Picker("Keep recordings", selection: Binding(get: { settings.audioRetention }, set: { container.chooseRetention($0) })) {
                             ForEach(AudioRetention.allCases) { retention in
                                 Text(retention.title).tag(retention)
@@ -88,7 +104,7 @@ struct SettingsView: View {
                     UnusedRecordingsRow()
                 }
                 SoftSection(title: "About") {
-                    NavigationLink { AboutView() } label: {
+                    NavigationLink(value: Destination.about) {
                         SettingLink(title: "About Glyvox", value: Bundle.main.shortVersion)
                     }
                     .buttonStyle(.plain)
@@ -106,7 +122,9 @@ struct SettingsView: View {
                 switch destination {
                 case .speech: SpeechModelsView()
                 case .refinement: RefinementSettingsView()
+                case .onlineServices: OnlineServicesView()
                 case .keyboardSetup: KeyboardSetupView()
+                case .about: AboutView()
                 }
             }
         }
@@ -115,7 +133,9 @@ struct SettingsView: View {
             switch DebugLaunch.screen {
             case "speech": path = [.speech]
             case "refinement": path = [.refinement]
+            case "online-services": path = [.onlineServices]
             case "keyboard-setup": path = [.keyboardSetup]
+            case "about": path = [.about]
             default: break
             }
         }
@@ -201,6 +221,8 @@ struct SettingLink: View {
 struct SettingPickerRow<Picker: View>: View {
     let title: LocalizedStringKey
     let detail: LocalizedStringKey?
+    /// The chosen value, as the menu names it.
+    let value: String
     @ViewBuilder var picker: Picker
     @Environment(\.dynamicTypeSize) private var textSize
 
@@ -208,11 +230,23 @@ struct SettingPickerRow<Picker: View>: View {
         AdaptiveRow {
             SettingLabel(title: title, detail: detail)
         } trailing: {
-            picker
-                .pickerStyle(.menu)
-                .labelsHidden()
-                // A long choice wraps in its own row instead of leaving the screen.
-                .fixedSize(horizontal: !textSize.isAccessibilitySize, vertical: true)
+            if textSize.isAccessibilitySize {
+                // The system's own label keeps one line's height and cuts a value that wraps.
+                Menu { picker.pickerStyle(.inline).labelsHidden() } label: {
+                    HStack(spacing: 8) {
+                        Text(verbatim: value)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Image(systemName: "chevron.up.chevron.down").imageScale(.small)
+                    }
+                    .frame(minHeight: MobileTheme.touchTarget)
+                    .contentShape(Rectangle())
+                }
+                .accessibilityLabel(Text(title))
+                .accessibilityValue(Text(verbatim: value))
+            } else {
+                picker.pickerStyle(.menu).labelsHidden().fixedSize()
+            }
         }
         .frame(minHeight: MobileTheme.touchTarget)
     }
@@ -255,16 +289,46 @@ struct AboutView: View {
                     Text(Bundle.main.shortVersion).foregroundStyle(.secondary)
                 }
             }
+            SoftCard {
+                WebLink(title: "Privacy Policy", destination: GlyvoxLinks.privacy())
+                RowDivider()
+                WebLink(title: "Support", destination: GlyvoxLinks.support())
+                RowDivider()
+                WebLink(title: "Source Code", destination: GlyvoxLinks.sourceCode)
+            }
             if let url = Bundle.main.url(forResource: "Acknowledgements", withExtension: "txt") {
-                NavigationLink { AcknowledgementsView(url: url) } label: {
-                    SettingLink(title: "Acknowledgements", value: "")
+                SoftCard {
+                    NavigationLink { AcknowledgementsView(url: url) } label: {
+                        SettingLink(title: "Acknowledgements", value: "")
+                    }
+                    .buttonStyle(.plain)
                 }
-                .padding(.horizontal, MobileTheme.cardPadding)
-                .background { MobileRaisedSurface(shape: MobileTheme.cardShape, elevation: .card) }
             }
         }
         .navigationTitle("About")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A row that opens a web page in the browser.
+private struct WebLink: View {
+    let title: LocalizedStringKey
+    let destination: URL
+
+    var body: some View {
+        Link(destination: destination) {
+            HStack(spacing: 8) {
+                Text(title).foregroundStyle(.primary)
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.up.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: MobileTheme.touchTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 

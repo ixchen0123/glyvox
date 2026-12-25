@@ -1300,7 +1300,17 @@ and Local releases below.
   Alacritty, WezTerm; keep the list there alone) count as such editors. Every
   other caretless target (Finder, Preview, System Settings, a page without a
   focused field, an Electron app that never exposed its caret) still gets its one
-  paste but keeps the transcript on the clipboard with the recovery notice. Never probe editor
+  paste but keeps the transcript on the clipboard with the recovery notice.
+  Terminal, iTerm2 and xterm.js terminals publish a caret: never add them to that list, and
+  keep every check of an ordinary editor before the paste. Terminal and iTerm2
+  (`caretTerminalBundlePrefixes`) are read back, and only a paste they never show is sent
+  unverified, since the program inside may fold, wrap or redraw it (AD-369). An xterm.js
+  terminal, as in VS Code and Cursor, empties its field on every paste, so its paste is
+  sent unverified at once, without read-back (AD-372).
+  Capture reads that field's web classes once, and only the exact class
+  `xterm-helper-textarea` counts (`InsertionTarget.isXtermInput`), never the app, whose
+  editor is still read back. An edit in any of them still reports the missing confirmation.
+  JetBrains terminals have no such sign and keep the notice. Never probe editor
   compatibility with an AX text write; both saved insertion methods use paste.
   Read application and system-wide focus with matching process ownership. When
   Electron has not exposed its editor, request `AXManualAccessibility` and await
@@ -1319,7 +1329,7 @@ and Local releases below.
   activation to settle and retry transient final validation reads before posting.
   Keep `TextDeliveryRegressionTests` exercising production capture and insert
   entry points through an injected OS boundary and disposable pasteboard. Cover
-  both persisted insertion settings, unavailable AX values, caretless editors,
+  both persisted insertion settings, unavailable AX values, caretless editors, terminals,
   web/native focus, changed destinations, cancellation and context-off pipeline
   delivery through History.
   Local and release core runs must pass `verify-insertion-regressions.py` against
@@ -1328,7 +1338,8 @@ and Local releases below.
   the original field before reporting success or restoring the old clipboard;
   compare the full value or the inserted UTF-16 range with the resulting caret.
   These reads stay local, independent of optional refinement context. When a
-  receiver with a caret is slow, ignores paste or exposes no readable text, keep
+  receiver with a caret, other than the editors and terminals above, is slow, ignores
+  paste or exposes no readable text, keep
   the transcript on the clipboard and show a recovery notice instead of silently
   dismissing the HUD. Record the reason with undelivered History status. When no
   paste was posted and the text is on the clipboard (destination changed, unknown
@@ -1336,9 +1347,8 @@ and Local releases below.
   ("Dictation copied. Press ⌘V to paste."). When a paste was posted but not
   confirmed, it shows only `unconfirmedNotice` ("Dictation copied"), since pasting
   again could insert the text twice. The reason (`InsertionResult.detail`) goes to
-  History and the log, never the HUD. A
-  validated self-drawing editor cannot confirm its one paste: report it as sent
-  unverified, never as failed. The HUD finishes as after delivery with no notice
+  History and the log, never the HUD. A paste sent
+  unverified is never reported as failed: the HUD finishes as after delivery with no notice
   or error (a refinement fallback says the raw text was pasted, not inserted); History stores `inserted` false with cursor `outputSucceeded` true
   (`deliveryStatus` `.sentUnverified`, shown as Pasted, unconfirmed), and the
   displaced clipboard returns after `unverifiedRestoreDelay` (2 s) unless newer
@@ -1732,7 +1742,9 @@ steps with progress above the footer actions, and becomes the app default only w
 while setup is open; Set Up Later discards that pending choice. Shortcut practice
 lights the real key caps through local event monitors and pauses dictation through
 `HotkeyService.rehearsing`, independent of the recorder's suspension; Try It also
-pauses until the chosen engine is usable. Permissions preview only the microphone
+pauses until the chosen engine is usable. `PracticeHint` decides what it asks for: the
+shortcut only when it can answer, a wait while the model is on its way, with a time only
+while one is measured, or the step below (AD-369). Permissions preview only the microphone
 dictation will use and update Accessibility by themselves. Practice never writes a setting (AD-347):
 `AppSettings.recordingRefinement` and `effectiveProfile` (which also sets the destination)
 answer differently while it runs, so nothing needs restoring after a quit or crash. It resolves the explicitly selected
@@ -2331,8 +2343,9 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
   work chat, personal messaging) wins over a rule; a web app needs its own rule. Add a
   bundle ID only with a source, and its copy in `eval/speed/speedlib.py`. An app without
   a send is explained once per launch; known browsers, email and chat apps never are. Email
-  never sends; editors that cannot confirm send only with a Shift lock and
-  `sendsWhenUnconfirmed`; retries, edits, practice and a recording stopped at its limit never send. The cancel
+  never sends; editors and terminals that cannot confirm send only with a Shift lock and
+  `sendsWhenUnconfirmed`, an xterm.js terminal once its paste's receiver window ends;
+  retries, edits, practice and a recording stopped at its limit never send. The cancel
   window counts from the release and overlaps processing (1 s Shift, 0.5 s
   automatic); Esc during it keeps the paste and sends nothing.
   A send can be cancelled until Return is pressed: `pressReturn` asks `isWithdrawn` last,
@@ -2581,7 +2594,8 @@ opening segment that continues the script prompt; custom endpoints keep `json`.
 A recording of 3 seconds or more without words never ends in silence (AD-266,
 `wordlessNoticeSeconds`): with sound it is kept for retry and counts as a kept recording,
 without sound the notice names the microphone. A retry without words keeps its recording;
-practice and History's review always say why.
+practice and History's review always say why. Practice without words that lasted
+about a second or less explains the shortcut instead (`practiceTooShortNotice`, AD-369).
 
 Microphone dictation has a hard 600-second maximum. Keep Settings and persisted
 settings within `SpeechInputLimits.recordingSecondsRange` (10–600 seconds), with the
