@@ -73,7 +73,8 @@ public final class MediaJobRunner {
     public typealias RefinerProvider = @Sendable (LLMConfig) async -> (any Refiner)?
     /// Tests inject a refiner; the app resolves the selected provider through the factory.
     @ObservationIgnored private let refinerProvider: RefinerProvider?
-    /// The script for a new timed transcription whose configuration names none.
+    /// The script for a new timed transcription whose configuration names none, and for the summary
+    /// of a transcript saved without one.
     @ObservationIgnored private let chineseScript: @MainActor () -> ChineseScript?
     /// Vocabulary for timed transcriptions. It is not saved with them, and a finished transcript
     /// never changes with it (AD-394).
@@ -222,6 +223,8 @@ public final class MediaJobRunner {
     public func summarize(id: String, configuration: LLMConfig, template: MeetingSummaryTemplate = .default) {
         guard !isBusy else { return }
         begin(); activityLabel = String(localized: "Summarizing", bundle: .module); isSummarizing = true
+        // Read as the summary is asked for: writing it takes a while.
+        let currentScript = chineseScript(), terms = DictionaryPostProcessor.vocabulary(dictionary())
         task = Task {
             defer { end() }
             do {
@@ -231,6 +234,8 @@ public final class MediaJobRunner {
                 document = saved
                 var pending = MeetingSummaryPrompt.requests(for: saved, template: template, contextSize: summaryContextSize(configuration))
                 guard !pending.isEmpty else { throw TranscriberError.emptyAudio }
+                let script = saved.summaryScript(current: currentScript)
+                let kept = terms + saved.givenSpeakerNames.values
                 var parts: [String] = []
                 while let request = pending.first {
                     try Task.checkCancellation()
@@ -251,7 +256,7 @@ public final class MediaJobRunner {
                     guard checked.violation == nil else { throw MediaError.summaryIncludesReasoning }
                     let text = checked.text.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !text.isEmpty else { throw MediaError.emptySummary }
-                    parts.append(text)
+                    parts.append(script.map { ChineseScriptConverter.written(text, in: $0, keeping: kept) } ?? text)
                     // Dividing a section adds one, and the bar never goes back for it.
                     progress = max(progress ?? 0, Double(parts.count) / Double(parts.count + pending.count))
                 }

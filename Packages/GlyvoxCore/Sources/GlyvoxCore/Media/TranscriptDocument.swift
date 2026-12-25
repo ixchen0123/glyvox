@@ -182,10 +182,24 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
     }
     /// Nil leaves the turns in the script they were recognized in.
     private var turnScript: ChineseScript? {
-        guard configuration.chineseScript != nil else { return nil }
-        let speech = configuration.asr
+        configuration.chineseScript == nil ? nil : script(for: configuration.asr)
+    }
+    private func script(for speech: ASRConfig) -> ChineseScript? {
         let script = speech.effectiveChineseScript
         return script == .auto || speech.detectsLanguage && isMostlyJapanese ? nil : script
+    }
+    /// The script of a summary (AD-405): the transcript's own, so that one document never mixes two
+    /// settings. `current` is for transcripts from before the script was saved. Nil leaves the
+    /// summary as the model wrote it.
+    func summaryScript(current: ChineseScript?) -> ChineseScript? {
+        if let dictation = configuration.dictation {
+            // Already the one that applied to its speech language.
+            return dictation.chineseScript == .auto || isMostlyJapanese ? nil : dictation.chineseScript
+        }
+        guard let chosen = configuration.chineseScript ?? current else { return nil }
+        var speech = configuration.asr
+        speech.chineseScript = chosen
+        return script(for: speech)
     }
     /// A short reply can be all kanji, which no longer tells Japanese from Chinese.
     /// When the language was detected, the rest of the recording decides.

@@ -543,4 +543,70 @@ final class MeetingSpeakerSummaryTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(MeetingSummaryPrompt.halves(of: request(uneven))).map(\.transcript.count), [500, 500])
         XCTAssertNil(MeetingSummaryPrompt.halves(of: request(String(repeating: "a", count: 599))))
     }
+
+    // MARK: Chinese script (AD-405)
+
+    @MainActor func testASummaryIsWrittenInTheScriptOfItsTranscript() async throws {
+        let reply = "- 范老師說可以\n- 这个后面再谈"
+        let traditional = "- 范老師說可以\n- 這個後面再談", simplified = "- 范老师说可以\n- 这个后面再谈"
+        func timed(_ script: ChineseScript?, language: String = "") -> MediaConfiguration {
+            var configuration = MediaConfiguration(language: language, localModel: .qwenLarge)
+            configuration.chineseScript = script
+            return configuration
+        }
+        func plain(_ script: ChineseScript) -> MediaConfiguration {
+            var configuration = MediaConfiguration(identifySpeakers: false)
+            configuration.dictation = MediaDictationSelection(profileID: UUID(), engineID: "fixture", model: "Fixture", language: "",
+                                                              chineseScript: script, uploadsAudio: false, refinement: nil)
+            return configuration
+        }
+        let chinese = "范老師說可以", japanese = "参列者の数が多すぎて、全員が国境に参加した。"
+        let cases: [(name: String, configuration: MediaConfiguration, spoken: String, current: ChineseScript?, expected: String)] = [
+            ("the script it was transcribed in", timed(.traditional), chinese, .simplified, traditional),
+            ("the same, text only", plain(.traditional), chinese, .simplified, traditional),
+            ("simplified", plain(.simplified), chinese, .traditional, simplified),
+            ("saved without a script", timed(nil), chinese, .traditional, traditional),
+            ("no script anywhere", timed(nil), chinese, nil, reply),
+            ("Auto", timed(.auto), chinese, .traditional, reply),
+            ("Auto, text only", plain(.auto), chinese, .traditional, reply),
+            ("another speech language", timed(nil, language: "ja"), japanese, .traditional, reply),
+            ("mostly Japanese", timed(.traditional), japanese, .traditional, reply),
+            ("mostly Japanese, text only", plain(.traditional), japanese, .traditional, reply),
+        ]
+        let root = try directory(), history = try HistoryStore(directory: root)
+        for item in cases {
+            var document = try completedDocument(history)
+            document.configuration = item.configuration
+            document.words = [.init(start: 0, end: 1, text: item.spoken)]
+            document.rebuildTurns(); document = try history.updateDocument(document)
+            let current = Locked<ChineseScript?>(item.current)
+            let media = MediaJobRunner(history: history, directory: root,
+                                       factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in nil }),
+                                       credentialReader: { _ in nil },
+                                       refinerProvider: { _ in FakeRefiner(requests: Locked([]), reply: { _ in reply }) },
+                                       chineseScript: { current.value })
+            media.summarize(id: document.id, configuration: LLMConfig())
+            // The job has not begun yet, and a change made meanwhile belongs to the next summary.
+            current.withLock { $0 = item.current == .simplified ? .traditional : .simplified }
+            try await finish(media)
+            XCTAssertNil(media.issue, item.name)
+            XCTAssertEqual(try history.document(id: document.id)?.summary, item.expected, item.name)
+        }
+    }
+
+    @MainActor func testASummaryKeepsVocabularyAndTheNamesOfSpeakers() async throws {
+        let root = try directory(), history = try HistoryStore(directory: root)
+        var document = try completedDocument(history)
+        document.configuration.chineseScript = .traditional
+        document.setSpeakerName("林志杰", for: "1"); document = try history.updateDocument(document)
+        let media = MediaJobRunner(history: history, directory: root,
+                                   factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in nil }),
+                                   credentialReader: { _ in nil },
+                                   refinerProvider: { _ in FakeRefiner(requests: Locked([]), reply: { _ in "- 林志杰负责\n- 后小姐后天来" }) },
+                                   dictionary: { [DictionaryEntry(term: "后小姐")] })
+        media.summarize(id: document.id, configuration: LLMConfig())
+        try await finish(media)
+        XCTAssertNil(media.issue)
+        XCTAssertEqual(try history.document(id: document.id)?.summary, "- 林志杰負責\n- 后小姐後天來")
+    }
 }

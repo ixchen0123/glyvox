@@ -447,6 +447,14 @@ English or one of Chinese, Japanese or Korean per token, so a Chinese transcript
 shorter parts. A section the model still refuses as too long is divided in two and asked again,
 down to 300 characters.
 
+A summary is written in the Chinese script of its transcript, whatever the setting says by then: the
+one a timed transcript captured, or the one a text-only transcript used. A transcript saved without a
+script takes the current setting. The rules are the transcript's own: other speech languages, a
+recording that is mostly Japanese, and Auto leave the summary as the model wrote it. Each section goes
+through `ChineseScriptConverter.written` before the parts are joined, so headings in the interface
+language are never converted. Vocabulary's spellings and the names given to speakers keep their
+characters when they are written in that script.
+
 The document records `summaryTemplate`, shown beside the Summary heading; older
 summaries have none. Transcribe labels this operation Summarizing and offers
 Cancel. Cancellation, failure or an empty response leaves the transcript and any
