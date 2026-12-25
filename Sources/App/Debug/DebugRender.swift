@@ -200,6 +200,11 @@ enum DebugRender {
         // Text that is not saved yet, with the reason beside it (AD-326): profiles, base-prompt,
         // language-notes and vocabulary.
         if LocalE2E.isActive, env["GLYVOX_RENDER_UNSAVED"] == "1" { PreviewData.leaveUnsaved(on: pageName, in: container) }
+        // A misheard word that is too short to be replaced, typed but not added (AD-393).
+        if LocalE2E.isActive, pageName == "vocabulary", env["GLYVOX_RENDER_SHORT_WORD"] == "1" {
+            container.navigation.drafts.word = "陳"
+            container.navigation.drafts.replacement = "Chen"
+        }
         container.navigation.sidebarCollapsed = env["GLYVOX_RENDER_SIDEBAR_COLLAPSED"] == "1"
         if let position = env["GLYVOX_RENDER_HUD_TIMER"].flatMap(HUDTimerOptions.Position.init(rawValue:)) {
             container.settings.hudTimer = HUDTimerOptions(isEnabled: true, position: position)
