@@ -18,6 +18,12 @@ export const changelog: ChangelogText = {
         description:
           "Documentos y Hojas de cálculo de Google no dejan que Glyvox vea el texto que pega, así que podía mostrar «Dictado copiado» aunque tus palabras ya estuvieran ahí. Ahora, cuando reconoce que escribes en un documento, o que hay una celda seleccionada sin editar, Glyvox no muestra ningún mensaje y el Historial indica «Pegado, sin confirmar». Lo que habías copiado antes vuelve al portapapeles, igual que con Warp. «Shift para enviar» no pulsa Return en Documentos ni en Hojas de cálculo, porque añadiría una línea o saldría de la celda. Glyvox no puede saber si no se pegó nada, por ejemplo en un documento que solo puedes ver. Si tus palabras no están, cópialas desde el Historial.",
       },
+      {
+        title:
+          "Un aviso de cuándo OpenRouter puede retirar tu modelo de refinamiento",
+        description:
+          "OpenRouter indica para algunos modelos una fecha después de la cual puede retirarlos. Si refina tus dictados con uno de ellos, Inicio, Modelos y glyvox doctor ahora te dicen la fecha. Glyvox solo consulta a OpenRouter después de entregar un texto refinado allí, así que no verás la fecha hasta después de tu próximo dictado refinado. Cuando recibe la respuesta, no vuelve a preguntar por ese modelo durante un día. La consulta solo menciona el modelo y no incluye tus palabras ni tu clave de API. Es posible que OpenRouter mantenga el modelo después de esa fecha. Si lo retira, tus palabras se pegan sin refinar hasta que elijas otro modelo. Glyvox no cambia de modelo por ti.",
+      },
     ],
   },
   "0-38-4": {

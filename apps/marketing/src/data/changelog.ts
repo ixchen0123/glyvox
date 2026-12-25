@@ -64,6 +64,12 @@ export const changelog: ChangelogEntry[] = [
           "Google Docs and Sheets don’t let Glyvox see the text it pastes, so it could say “Dictation copied” even when your words were already there. When Glyvox recognizes that you’re writing in a document, or that a cell is selected but not being edited, it now shows no message, and History says “Pasted, unconfirmed”. What you had copied before returns to the clipboard, as it does with Warp. Shift to send doesn’t press Return in Google Docs or Sheets, because that would add a line or leave the cell. Glyvox can’t tell when nothing was pasted, for example in a document you can only view. If your words aren’t there, copy them from History.",
         kind: "improved",
       },
+      {
+        title: "See when OpenRouter may remove your refinement model",
+        description:
+          "OpenRouter gives some models a date after which it may remove them. If it refines your dictation with one of these, Home, Models and glyvox doctor now tell you the date. Glyvox asks OpenRouter only after words refined there have been delivered, so a date first appears after your next refined dictation. Once it has an answer, it doesn’t ask about that model again for a day. The request names only the model and contains neither your words nor your API key. OpenRouter may keep the model after that date. If it does remove it, your words are pasted without refinement until you choose another model. Glyvox doesn’t switch models for you.",
+        kind: "improved",
+      },
     ],
     source: {
       label: "Release notes",
