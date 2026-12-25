@@ -19,6 +19,9 @@ public struct TranscriptionHints: Sendable {
     /// Transcribe only: a passage a local model cannot finish becomes a gap in the
     /// transcript instead of failing all of it (`LocalASRRecovery`).
     public var marksGaps = false
+    /// Local models listen once more to a window that came back blank although it holds sound
+    /// (AD-376). Off for live text that is only shown.
+    var hearsBlanksAgain = true
 
     public init(language: String? = nil, vocabulary: [String] = [], chineseScript: ChineseScript = .auto,
                 biasOnDeviceSpeech: Bool = true, scoresWords: Bool = false) {
