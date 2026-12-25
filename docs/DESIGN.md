@@ -575,7 +575,10 @@ measured, about how long is left. The actions menu holds Transcription Options
 Transcript Versions (every saved run by version, date and model), recovery
 choices for a paused transcript, Save Audio, Show in Finder and Delete Recording.
 New transcripts take the library title, Recording or Imported Recording, so the
-date appears only in the metadata. Deleting audio confirms that every transcript
+date appears only in the metadata. That title is saved in English and shown in the
+interface language through `RecordingTitle`, also in the TXT export and the suggested
+file name; JSON and the `glyvox` command keep the saved one. A name somebody chose
+stays as written. Deleting audio confirms that every transcript
 version remains. Missing audio keeps its transcripts visible with an explicit
 unavailable note in the player row.
 
