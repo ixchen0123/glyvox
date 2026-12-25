@@ -6925,7 +6925,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声はこの Mac に保存されます。タイムスタンプが発話の区間を示します。"
+            "value" : "音声はこの Mac の外に送信されません。タイムスタンプが発話の区間を示します。"
           }
         },
         "zh-Hans" : {
@@ -6953,7 +6953,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声はこの Mac に保存されます。単語ごとのタイムスタンプが含まれます。"
+            "value" : "音声はこの Mac の外に送信されません。単語ごとのタイムスタンプが含まれます。"
           }
         },
         "zh-Hans" : {
@@ -7917,7 +7917,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取消目前的聽寫並捨棄未儲存的音訊。已辨識的文字會留在「記錄」。文字一旦開始送出便無法取消。"
+            "value" : "取消目前的聽寫並捨棄未儲存的音訊。已辨識的文字會留在「記錄」。文字開始輸出後就無法取消。"
           }
         }
       }
@@ -11507,6 +11507,34 @@
         }
       }
     },
+    "Delete this dictation?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar este dictado?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この音声入力を削除しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要删除此听写吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要刪除此聽寫嗎？"
+          }
+        }
+      }
+    },
     "Delete Transcript" : {
       "localizations" : {
         "es" : {
@@ -12767,30 +12795,30 @@
         }
       }
     },
-    "Download paused. Retry to finish." : {
+    "Download paused. Choose Download to continue." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Descarga en pausa. Reintenta para terminarla."
+            "value" : "Descarga en pausa. Elige “Descargar” para continuar."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ダウンロードは一時停止中です。再試行すると完了します。"
+            "value" : "ダウンロードは一時停止中です。続けるには「ダウンロード」を選択してください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下载已暂停。重试即可完成。"
+            "value" : "下载已暂停。选择“下载”即可继续。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下載已暫停。重試即可完成。"
+            "value" : "下載已暫停。選擇「下載」即可繼續。"
           }
         }
       }
@@ -16036,7 +16064,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudieron olvidar los nombres recientes."
+            "value" : "No se pudieron borrar los nombres recientes."
           }
         },
         "ja" : {
@@ -16048,13 +16076,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法忘记最近使用的名称。"
+            "value" : "无法移除最近使用的名称。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法忘記最近使用的名稱。"
+            "value" : "無法移除最近使用的名稱。"
           }
         }
       }
@@ -22509,7 +22537,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "まだ計測した音声入力はありません。集計はこの Mac に保存されます。"
+            "value" : "まだ計測した音声入力はありません。集計はこの Mac の外に送信されません。"
           }
         },
         "zh-Hans" : {
@@ -34878,7 +34906,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "停止錄音並開始轉錄。此動作完成後，處理與文字傳送仍會繼續。"
+            "value" : "停止錄音並開始轉錄。此動作完成後，處理與輸出文字仍會繼續。"
           }
         }
       }
@@ -35130,7 +35158,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "支援的裝置端模型會優先採用你的拼寫。部分線上服務一律會收到這些詞彙。"
+            "value" : "支援的裝置端模型會優先採用你的寫法。部分線上服務一律會收到這些詞彙。"
           }
         }
       }
@@ -35681,30 +35709,58 @@
         }
       }
     },
-    "The recording stays in Transcribe." : {
+    "The recording stays in History. This cannot be undone." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La grabación se queda en Transcribir."
+            "value" : "La grabación se queda en el Historial. Esta acción no se puede deshacer."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "録音は「文字起こし」に残ります。"
+            "value" : "録音は「履歴」に残ります。この操作は取り消せません。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "录音会保留在“转录”中。"
+            "value" : "录音会保留在“历史记录”中。此操作无法撤销。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "錄音會保留在「轉錄」中。"
+            "value" : "錄音會保留在「記錄」中。此動作無法復原。"
+          }
+        }
+      }
+    },
+    "The recording stays in Transcribe. This cannot be undone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación se queda en Transcribir. Esta acción no se puede deshacer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音は「文字起こし」に残ります。この操作は取り消せません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音会保留在“转录”中。此操作无法撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音會保留在「轉錄」中。此動作無法復原。"
           }
         }
       }
@@ -37082,30 +37138,30 @@
         }
       }
     },
-    "Turn on Keep Recordings to save future dictations." : {
+    "Turn on Keep Recordings to keep the audio of future dictations." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activa “Conservar grabaciones” para guardar los dictados futuros."
+            "value" : "Activa “Conservar grabaciones” para guardar el audio de los próximos dictados."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今後の音声入力を保存するには「録音を保存」をオンにしてください。"
+            "value" : "今後の音声入力の録音も残すには、「録音を保存」をオンにしてください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开启“保留录音”即可保存以后的听写。"
+            "value" : "开启“保留录音”，即可保留以后听写的音频。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟「保留錄音」即可儲存之後的聽寫。"
+            "value" : "開啟「保留錄音」，之後聽寫的音訊就會保留。"
           }
         }
       }

@@ -231,6 +231,7 @@ struct MediaDocumentEditor: View {
     private var dirty: Bool { otherChanges || reassignment != nil }
     @State private var issue: String?
     @State private var confirmDelete = false
+    @State private var deletionMessage = ""
     @State private var showOriginal = false
     @State private var confirmClose = false
     @State private var summaryTemplate: MeetingSummaryTemplate?
@@ -324,7 +325,7 @@ struct MediaDocumentEditor: View {
                     } catch { issue = FailureText.sentences(String(localized: "The transcript could not be deleted."), FailureText.reason(error)) }
                 }
             }
-        } message: { Text("The recording stays in Transcribe.") }
+        } message: { Text(verbatim: deletionMessage) }
         .confirmationDialog("Summarize this transcript?", isPresented: Binding(get: { summaryTemplate != nil }, set: { if !$0 { summaryTemplate = nil } }),
                             titleVisibility: .visible, presenting: summaryTemplate) { template in
             Button(Self.createTitle(template)) {
@@ -596,9 +597,26 @@ struct MediaDocumentEditor: View {
         }
     }
 
+    /// Says that the recording stays only while there is one, and names the page that lists it.
+    nonisolated static func deletionMessage(recordingID: String?, in history: HistoryStore?) -> String {
+        guard let history, let recordingID, let asset = try? history.recording(id: recordingID),
+              history.audioURL(for: asset) != nil else { return String(localized: "This cannot be undone.") }
+        return asset.source == .dictation
+            ? String(localized: "The recording stays in History. This cannot be undone.")
+            : String(localized: "The recording stays in Transcribe. This cannot be undone.")
+    }
+    /// Looked up when Delete is pressed: the recording can be deleted while this window is open.
+    private func askToDelete() {
+        let recordingID = document.recordingID, history = container.history
+        Task {
+            deletionMessage = await Task.detached { Self.deletionMessage(recordingID: recordingID, in: history) }.value
+            confirmDelete = true
+        }
+    }
+
     private var footer: some View {
         HStack(spacing: Theme.controlSpacing) {
-            Button("Delete Transcript…", role: .destructive) { confirmDelete = true }
+            Button("Delete Transcript…", role: .destructive, action: askToDelete)
                 .buttonStyle(SoftButtonStyle()).disabled(container.pipeline.isBusy || container.queueOwns(document))
             Spacer(minLength: 0)
             if dirty { Text("Unsaved changes").supportingText() }

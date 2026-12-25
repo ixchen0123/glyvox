@@ -297,6 +297,15 @@ extension MeetingJobStatus.Job {
     #endif
 }
 
+extension MeetingLibraryEntry {
+    /// Promises that transcripts stay only when there are any. One this version cannot read counts: it stays saved.
+    var recordingDeletionMessage: String {
+        documents.isEmpty && unreadableDocumentIDs.isEmpty
+            ? String(localized: "This cannot be undone.")
+            : String(localized: "All transcript versions are kept. Deleting the audio cannot be undone.")
+    }
+}
+
 /// One recording: what it is, where its transcript stands, and its audio.
 /// The primary next step sits beside the player; everything else is in the actions menu.
 private struct MeetingLibraryCard: View {
@@ -353,7 +362,7 @@ private struct MeetingLibraryCard: View {
                     } catch { report(FailureText.because(String(localized: "Recording could not be deleted."), error)) }
                 }
             }
-        } message: { Text("All transcript versions are kept. Deleting the audio cannot be undone.") }
+        } message: { Text(verbatim: entry.recordingDeletionMessage) }
         .confirmationDialog("Delete this transcript?", isPresented: $confirmDeleteUnreadable, titleVisibility: .visible) {
             Button("Delete Transcript", role: .destructive) {
                 guard !container.pipeline.isBusy, !queued, let id = unreadableID else { return }

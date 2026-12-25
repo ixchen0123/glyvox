@@ -309,7 +309,7 @@ struct MediaImportSheet: View {
                 }
                 await checkModels()
             } catch {
-                issue = error is CancellationError ? String(localized: "Download paused. Retry to finish.") : FailureText.reason(error)
+                issue = error is CancellationError ? String(localized: "Download paused. Choose Download to continue.") : FailureText.reason(error)
                 // A cancelled download must not cancel its readiness refresh or strand the sheet.
                 await Task { await checkModels() }.value
             }

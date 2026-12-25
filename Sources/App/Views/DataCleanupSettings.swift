@@ -133,6 +133,7 @@ struct DataCleanupSettings: View {
         var parts = [selection.explanation]
         if preview.countsAvailable && selection.removesHistory { parts.append(preview.historyCount == 1 ? String(localized: "1 saved dictation.") : String(localized: "\(preview.historyCount) saved dictations.")) }
         if preview.countsAvailable && selection.removesAudio { parts.append(preview.recordingCount == 1 ? String(localized: "1 recording; approximately \(size) of managed files.") : String(localized: "\(preview.recordingCount) recordings; approximately \(size) of managed files.")) }
+        if let note = preview.missingRecordingsNote(for: selection) { parts.append(note) }
         if !preview.countsAvailable { parts.append(String(localized: "History counts are unavailable. Approximately \(size) of managed files will be removed.")) }
         if selection == .reset {
             parts.append(String(localized: "System Settings may still list old Glyvox permissions. You need to remove those yourself."))
@@ -148,6 +149,13 @@ struct DataCleanupSettings: View {
 
     private func prepare(_ scope: DataCleanupScope) {
         Task { await request.ask(scope, in: container) }
+    }
+}
+
+extension CleanupPreview {
+    /// Remove History says that recordings stay, so it also says when there are none.
+    func missingRecordingsNote(for scope: DataCleanupScope) -> String? {
+        scope == .history && countsAvailable && recordingCount == 0 ? String(localized: "No saved recordings.") : nil
     }
 }
 

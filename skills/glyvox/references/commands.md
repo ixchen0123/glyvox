@@ -576,7 +576,7 @@ Returns `text, rawText, speechModel`
 Delete dictations and their audio. Needs `--yes`; `--dry-run` only reports.
 
 - `<id>`: Dictation IDs. Required.
-- `--audio-only`: Delete the saved audio and keep the text.
+- `--audio-only`: Delete only the saved audio. Any text stays.
 
 Returns `removed[]: id, audio`
 
@@ -696,10 +696,10 @@ Returns `passage`
 
 ### `glyvox transcripts delete <transcript>… [options]`
 
-Delete transcripts. Needs `--yes`; `--dry-run` only reports.
+Delete transcripts and their recordings. Needs `--yes`; `--dry-run` only reports.
 
 - `<transcript>`: Transcript IDs or titles. Required.
-- `--audio-only`: Delete the saved audio and keep the text.
+- `--audio-only`: Delete only the saved audio. Any text stays.
 - `--version <string>`: Delete only this version.
 
 Returns `removed[]: id, title, audio, versions, kept: versions, audio, providerCopyMayRemain when Soniox may still keep its audio`

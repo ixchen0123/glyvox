@@ -1870,6 +1870,34 @@
         }
       }
     },
+    "Apple Speech live preview is unavailable on this Mac. Turn off Show text while speaking in Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vista previa en directo de Apple Speech no está disponible en este Mac. Desactiva “Mostrar texto mientras hablas” en Ajustes."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Mac では Apple Speech のライブプレビューを使用できません。「設定」で「話している間テキストを表示」をオフにしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 Mac 上无法使用 Apple Speech 实时预览。请在“设置”中关闭“说话时显示文字”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台 Mac 無法使用 Apple Speech 即時預覽。請在「設定」中關閉「說話時顯示文字」。"
+          }
+        }
+      }
+    },
     "Audio capture stopped unexpectedly. The end of the recording may be missing." : {
       "localizations" : {
         "es" : {
@@ -4161,34 +4189,6 @@
         }
       }
     },
-    "Apple Speech live preview is unavailable on this Mac. Turn off Live Preview in Settings." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La vista previa en directo de Apple Speech no está disponible en este Mac. Desactiva la vista previa en directo en Ajustes."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この Mac では Apple Speech のライブプレビューを使用できません。「設定」でライブプレビューをオフにしてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这台 Mac 上无法使用 Apple Speech 实时预览。请在“设置”中关闭实时预览。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這台 Mac 無法使用 Apple Speech 即時預覽。請在「設定」中關閉即時預覽。"
-          }
-        }
-      }
-    },
     "Apple speech recognition needs macOS 26 or newer." : {
       "localizations" : {
         "es" : {
@@ -4913,7 +4913,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "送出前已取消，未貼上文字。"
+            "value" : "輸出前已取消，未貼上文字。"
           }
         }
       }
@@ -8070,6 +8070,34 @@
         }
       }
     },
+    "Live preview could not keep up. Start another recording to retry, or turn off Show text while speaking in Settings. Final transcription is unaffected." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vista previa en directo no pudo seguir el ritmo. Inicia otra grabación para reintentar o desactiva “Mostrar texto mientras hablas” en Ajustes. La transcripción final no se ve afectada."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブプレビューが追いつけませんでした。新しい録音を開始して再試行するか、「設定」で「話している間テキストを表示」をオフにしてください。最終的な文字起こしには影響しません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时预览跟不上。请开始新的录音以重试，或在“设置”中关闭“说话时显示文字”。最终转录不受影响。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即時預覽跟不上。請開始新的錄音以重試，或在「設定」中關閉「說話時顯示文字」。最終轉錄不受影響。"
+          }
+        }
+      }
+    },
     "LM Studio (local)" : {
       "localizations" : {
         "es" : {
@@ -8371,7 +8399,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。Codex のデフォルトモデルを読み取れないため、「モデル」でモデルを選択してください"
+            "value" : "選択したテキストは変更していません。Codex のデフォルトモデルを読み取れないため、「モデル」でモデルを選択してください。"
           }
         },
         "zh-Hans" : {
@@ -8383,7 +8411,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，因為無法讀取 Codex 的預設模型。請在「模型」選擇模型"
+            "value" : "選取的文字沒有修改，因為無法讀取 Codex 的預設模型。請在「模型」選擇模型。"
           }
         }
       }
@@ -8399,7 +8427,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。「モデル」で別の整形モデルを選択してください"
+            "value" : "選択したテキストは変更していません。「モデル」で別の整形モデルを選択してください。"
           }
         },
         "zh-Hans" : {
@@ -8411,7 +8439,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，請在「模型」選擇其他潤稿模型"
+            "value" : "選取的文字沒有修改，請在「模型」選擇其他潤稿模型。"
           }
         }
       }
@@ -8637,34 +8665,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "淺色"
-          }
-        }
-      }
-    },
-    "Live preview could not keep up. Start another recording to retry, or turn off Live Preview. Final transcription is unaffected." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La vista previa en directo no pudo seguir el ritmo. Inicia otra grabación para reintentar o desactiva la vista previa en directo. La transcripción final no se ve afectada."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブプレビューが追いつけませんでした。新しい録音を開始して再試行するか、ライブプレビューをオフにしてください。最終的な文字起こしには影響しません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时预览跟不上。请开始新的录音以重试，或关闭实时预览。最终转录不受影响。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即時預覽跟不上。請開始新的錄音以重試，或關閉即時預覽。最終轉錄不受影響。"
           }
         }
       }
@@ -11468,100 +11468,6 @@
         }
       }
     },
-    "Recording stopped because disk space is low. Free space, then recover the saved audio from Transcribe." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Your iPhone is almost out of storage. Free up space, then try again."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Recording stopped because disk space is low. Free space, then recover the saved audio from Transcribe."
-                }
-              }
-            }
-          }
-        },
-        "es" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Al iPhone casi no le queda espacio. Libera espacio y vuelve a intentarlo."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "La grabación se detuvo por falta de espacio en disco. Libera espacio y recupera el audio guardado desde Transcribir."
-                }
-              }
-            }
-          }
-        },
-        "ja" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "iPhone の空き容量がほとんどありません。空き容量を確保してから、もう一度試してください。"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "ディスクの空き容量が不足しているため録音を停止しました。空き容量を確保してから、「文字起こし」で保存された音声を復元してください。"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "iPhone 的存储空间快用完了。请释放空间，然后再试一次。"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "由于磁盘空间不足，录音已停止。请释放空间，然后从“转录”中恢复已保存的音频。"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hant" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "iPhone 的儲存空間快用完了。請釋放空間，然後再試一次。"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "因磁碟空間不足，錄音已停止。請釋放空間，然後從「轉錄」中復原已儲存的音訊。"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Recovered after recording was interrupted; the final audio may be incomplete." : {
       "localizations" : {
         "es" : {
@@ -12026,34 +11932,6 @@
         }
       }
     },
-    "Retry or discard the saved recording in Glyvox first." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Primero reintenta o descarta la grabación guardada en Glyvox."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先に Glyvox で保存された録音を再試行するか破棄してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请先在 Glyvox 中重试或丢弃已保存的录音。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請先在 Glyvox 中重試或捨棄已儲存的錄音。"
-          }
-        }
-      }
-    },
     "RevealNone" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -12409,7 +12287,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストが長すぎます。一度に編集できるのは %lld 文字までなので、分けて選択してください"
+            "value" : "選択したテキストが長すぎます。一度に編集できるのは %lld 文字までなので、分けて選択してください。"
           }
         },
         "zh-Hans" : {
@@ -12421,7 +12299,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字太長。一次最多編輯 %lld 個字元，請分段選取"
+            "value" : "選取的文字太長。一次最多編輯 %lld 個字元，請分段選取。"
           }
         }
       }
@@ -12997,7 +12875,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App のファイルの一部がまだこの Mac に残っています。「再試行」を選ぶと、もう一度削除します。"
+            "value" : "アプリのファイルの一部がまだこの Mac に残っています。「再試行」を選ぶと、もう一度削除します。"
           }
         },
         "zh-Hans" : {
@@ -13938,7 +13816,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字傳送已開始，無法安全取消。"
+            "value" : "已開始輸出文字，無法安全取消。"
           }
         }
       }
@@ -16035,30 +15913,30 @@
         }
       }
     },
-    "The refinement response was incomplete. The raw text was kept." : {
+    "The refinement response was incomplete." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La respuesta del refinamiento estaba incompleta. Se conservó el texto sin procesar."
+            "value" : "La respuesta del refinamiento estaba incompleta."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "整形の応答が不完全でした。元のテキストを保持しました。"
+            "value" : "整形の応答が不完全でした。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "润色响应不完整。已保留原始文本。"
+            "value" : "润色响应不完整。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "潤稿回應不完整。已保留原始文字。"
+            "value" : "潤稿回應不完整。"
           }
         }
       }
@@ -16966,6 +16844,100 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "可用記憶體不足，無法辨識此錄音的講者。請關閉其他 App 後重試，或選擇「不辨識講者」。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "There isn’t enough disk space to save the recording. Free up space, then recover it from Transcribe." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your iPhone is almost out of storage. Free up space, then try again."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "There isn’t enough disk space to save the recording. Free up space, then recover it from Transcribe."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Al iPhone casi no le queda espacio. Libera espacio y vuelve a intentarlo."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No hay suficiente espacio en disco para guardar la grabación. Libera espacio y recupérala desde Transcribir."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iPhone の空き容量がほとんどありません。空き容量を確保してから、もう一度試してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "ディスクの空き容量が足りないため、録音を保存できませんでした。空き容量を確保してから、「文字起こし」で復元してください。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iPhone 的存储空间快用完了。请释放空间，然后再试一次。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "磁盘空间不足，无法保存录音。请释放空间，然后从“转录”中恢复。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "iPhone 的儲存空間快用完了。請釋放空間，然後再試一次。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "磁碟空間不足，無法儲存錄音。請釋放空間，然後從「轉錄」中復原。"
                 }
               }
             }

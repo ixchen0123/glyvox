@@ -32,7 +32,7 @@ public enum MeetingError: LocalizedError {
         case .permission: return String(localized: "Allow Microphone and Screen & System Audio Recording in System Settings, then try again.", bundle: .module)
         case .noDisplay: return String(localized: "No display is available for app audio capture. Connect a display and try again.", bundle: .module)
         case .sourceGone: return String(localized: "The selected app is no longer running. Choose it again.", bundle: .module)
-        case .diskSpace: return String(localized: "Recording stopped because disk space is low. Free space, then recover the saved audio from Transcribe.", bundle: .module)
+        case .diskSpace: return String(localized: "There isn’t enough disk space to save the recording. Free up space, then recover it from Transcribe.", bundle: .module)
         case .noAudio: return String(localized: "No audio was received. Check the selected app, microphone and permissions.", bundle: .module)
         case .diskSpaceToStart(let bytes):
             return String(localized: "Recording didn’t start because disk space is low. Free up space until \(bytes.formatted(.byteCount(style: .file))) is available, then try again.", bundle: .module)

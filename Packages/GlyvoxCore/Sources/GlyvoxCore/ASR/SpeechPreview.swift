@@ -41,7 +41,7 @@ public enum SpeechPreview {
     @available(macOS 26, *)
     private static func installedTranscriber(locale: String) async throws -> SpeechTranscriber {
         guard SpeechTranscriber.isAvailable else {
-            throw PreviewIssue(String(localized: "Apple Speech live preview is unavailable on this Mac. Turn off Live Preview in Settings.", bundle: .module))
+            throw PreviewIssue(String(localized: "Apple Speech live preview is unavailable on this Mac. Turn off Show text while speaking in Settings.", bundle: .module))
         }
         guard let supported = await AppleSpeechTranscriber.resolvedLocale(for: locale) else {
             throw PreviewIssue(String(localized: "Apple Speech does not support this preview language. Choose another language in Models.", bundle: .module))
@@ -179,7 +179,7 @@ final class SpeechPreviewControl: Sendable {
         switch audio.append(samples) {
         case .accepted, .stopped: break
         case .overflow:
-            fail(String(localized: "Live preview could not keep up. Start another recording to retry, or turn off Live Preview. Final transcription is unaffected.", bundle: .module))
+            fail(String(localized: "Live preview could not keep up. Start another recording to retry, or turn off Show text while speaking in Settings. Final transcription is unaffected.", bundle: .module))
         case .invalid:
             fail(String(localized: "Live preview received invalid audio. Your recording is unaffected. If this happens again, check the selected microphone.", bundle: .module))
         }

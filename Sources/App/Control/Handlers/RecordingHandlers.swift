@@ -133,7 +133,7 @@ enum RecordingHandlers {
         }
         await meeting.stop()
         guard let asset = meeting.saved else {
-            throw ControlError(.internal, meeting.issue ?? "The recording could not be saved. Its audio is kept for recovery in Transcribe.",
+            throw ControlError(.internal, meeting.issue ?? "The recording could not be saved. Any captured audio remains available for recovery in Transcribe.",
                                next: "glyvox open transcribe")
         }
         let title = try await title(of: asset, context)

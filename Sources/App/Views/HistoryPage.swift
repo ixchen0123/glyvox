@@ -74,7 +74,7 @@ struct HistoryPage: View {
                         EmptyNote(query.isEmpty ? (recordingsOnly ? "No saved recordings." : "No history yet.") : "No matches.")
                             .padding(.top, Theme.pagePadding - Theme.controlSpacing)
                         if recordingsOnly && query.isEmpty && container.settings.audioRetention == .off {
-                            Text("Turn on Keep Recordings to save future dictations.").supportingText()
+                            Text("Turn on Keep Recordings to keep the audio of future dictations.").supportingText()
                         }
                     }
                 } else {
@@ -823,6 +823,13 @@ struct HistoryTimelineButton: View {
     }
 }
 
+extension HistoryEntry {
+    /// Names a recording only when one was kept. Most dictations have none.
+    var deletionTitle: String {
+        audioAvailable ? String(localized: "Delete this dictation and its recording?") : String(localized: "Delete this dictation?")
+    }
+}
+
 struct HistoryCard<RecordingControls: View>: View {
     let entry: HistoryEntry
     @Bindable var state: HistoryCardState
@@ -880,7 +887,7 @@ struct HistoryCard<RecordingControls: View>: View {
             Button("Copy", action: copy)
             if canDelete { Button("Delete…", role: .destructive) { state.confirmDelete = true } }
         }
-        .confirmationDialog("Delete this dictation and its recording?", isPresented: $state.confirmDelete, titleVisibility: .visible) {
+        .confirmationDialog(entry.deletionTitle, isPresented: $state.confirmDelete, titleVisibility: .visible) {
             Button("Delete Dictation", role: .destructive, action: onDelete)
         }
     }

@@ -63,7 +63,7 @@ extension DictationPipeline {
             throw RecordingPrerequisiteError(String(localized: "Dictation can’t start while your Mac is locked, asleep or showing another user. Unlock it, then try again.", bundle: .module), kind: .away)
         }
         guard !isBusy else { throw RecordingPrerequisiteError(String(localized: "Glyvox is already starting or processing a recording.", bundle: .module)) }
-        guard canKeepAnotherRecording else { throw RecordingPrerequisiteError(String(localized: "Retry or discard the saved recording in Glyvox first.", bundle: .module)) }
+        guard canKeepAnotherRecording else { throw RecordingPrerequisiteError(String(localized: "Several recordings are waiting for retry. Open Glyvox to retry or discard one before recording again.", bundle: .module)) }
         try Task.checkCancellation()
         startRecording(request)
         let token = recordingRequestID
