@@ -76,6 +76,10 @@ enum SpokenNumerals {
             guard let low = digit(1), let high = digit(2), low < high,
                   let unit = value(ns.substring(with: match.range(at: 3)), japanese: japanese).flatMap({ Int($0) }),
                   let first = sum(low, unit), let second = sum(high, unit) else { continue }
+            // 一到二十 is 1 to 20, and after 一、二十個人 the 二、 of 二、三十個便當 numbers a list.
+            let link = ns.substring(with: NSRange(location: NSMaxRange(match.range(at: 1)), length: match.range(at: 2).location - NSMaxRange(match.range(at: 1))))
+            guard link.contains(where: { "、,，".contains($0) }) || (low > 1 && unit > 10),
+                  !found.contains(where: { $0.digits == String(first) && NSIntersectionRange($0.range, match.range).length == 0 }) else { continue }
             let amounts = said ?? amounts(in: other, japanese: japanese)
             said = amounts
             guard amounts.contains(String(first)), amounts.contains(String(second)) else { continue }
