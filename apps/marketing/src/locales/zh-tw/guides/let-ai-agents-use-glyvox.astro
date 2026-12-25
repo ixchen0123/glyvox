@@ -94,7 +94,9 @@ const guide = guidesFor(locale).find(
         <p>
           按「安裝指令」。Glyvox 會把 <code>glyvox</code>{" "}
           加到第一個可以寫入的資料夾，依序是 /usr/local/bin、/opt/homebrew/bin
-          與 ~/.local/bin。過程不會要求密碼，也不會取代不是它建立的檔案。
+          與
+          ~/.local/bin。過程不會要求密碼，也不會取代不是它建立的檔案。如果終端機找不到它，請把該資料夾加入
+          PATH。
         </p>
       </li>
       <li>
@@ -222,7 +224,7 @@ const guide = guidesFor(locale).find(
         ，已存在的檔案不會被覆蓋。
       </li>
       <li>
-        轉錄中文錄音時，請把「語音語言」設為中文或「自動偵測」，或在指令加上{" "}
+        轉錄中文錄音時，請在「模型」→「語音選項」把「語言」設為「中文（華語）」、「粵語」或「自動偵測」，或在指令加上{" "}
         <code>--language zh</code>
         。如果選的是其他語言，文字不會依你設定的繁體或簡體輸出。
       </li>
