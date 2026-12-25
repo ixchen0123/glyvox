@@ -202,6 +202,15 @@ enum MenuVerification {
         app.attention.update(nil)
         precondition(titles(makeMenu()).first == L("Start Dictation"), "A solved problem must leave the menu")
 
+        // AD-362: a newer version leads the menu, after a problem.
+        app.updates.preview(.init(version: "0.38.10"))
+        let update = makeMenu()
+        let updateTitle = L("Update to \("0.38.10")…")
+        precondition(titles(update).first == updateTitle && update.items.first?.isEnabled == true, "Unexpected first item: \(titles(update))")
+        precondition(MenuTitle.fits(updateTitle) && update.items.filter(\.isSeparatorItem).count == 3)
+        record("update", update)
+        app.updates.preview()
+
         // AD-295: a recording that ended by itself stays in the recording group until Transcribe is open.
         app.meeting?.previewStop("Fixture reason")
         let stopped = makeMenu()

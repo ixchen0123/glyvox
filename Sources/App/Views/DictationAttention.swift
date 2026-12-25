@@ -208,7 +208,17 @@ extension AppContainer {
 
     /// The menu-bar icon with the name VoiceOver reads.
     var menuBarImage: NSImage {
-        guard let attention = menuBarAttention else { return MenuBarIcon.symbol(menuIcon, label: "Glyvox") }
+        Self.menuBarImage(symbol: menuIcon, attention: menuBarAttention,
+                          offersUpdate: pipeline.state == .idle && updates.marksMenuBarIcon)
+    }
+
+    /// A problem comes before an update.
+    static func menuBarImage(symbol: String, attention: DictationAttention?, offersUpdate: Bool) -> NSImage {
+        guard let attention else {
+            guard offersUpdate else { return MenuBarIcon.symbol(symbol, label: "Glyvox") }
+            return MenuBarIcon.update(label: String(localized: "Glyvox, update available",
+                                                    comment: "VoiceOver name of the menu-bar icon while a newer version waits"))
+        }
         return MenuBarIcon.attention(label: String(localized: "Glyvox, needs attention. \(attention.title)",
                                                    comment: "VoiceOver name of the menu-bar icon while dictation cannot start; the reason follows"))
     }

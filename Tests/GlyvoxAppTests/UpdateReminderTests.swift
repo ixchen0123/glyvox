@@ -10,6 +10,44 @@ final class UpdateReminderTests: XCTestCase {
         try body(isolated.container)
     }
 
+    /// The part of the string catalogs a menu title needs; the test bundle itself holds only English.
+    private func translations(of key: String) throws -> [String: String] {
+        struct Catalog: Decodable {
+            struct Entry: Decodable { var localizations: [String: Localization]? }
+            struct Localization: Decodable { var stringUnit: Unit? }
+            struct Unit: Decodable { var value: String }
+            var strings: [String: Entry]
+        }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("Sources/App/Localizable.xcstrings"))
+        let entry = try XCTUnwrap(try JSONDecoder().decode(Catalog.self, from: data).strings[key], key)
+        return (entry.localizations ?? [:]).compactMapValues(\.stringUnit?.value).merging(["en": key]) { value, _ in value }
+    }
+
+    func testMenuTitlesFitInEveryLanguage() throws {
+        for key in ["Update to %@…"] {
+            let titles = try translations(of: key)
+            XCTAssertEqual(titles.count, 5, key)
+            for (language, title) in titles {
+                XCTAssertTrue(MenuTitle.fits(title.replacingOccurrences(of: "%@", with: "0.38.10")), "\(language): \(title)")
+            }
+        }
+        XCTAssertEqual(MenuTitle.update(.init(version: "0.38.10")), "Update to 0.38.10…")
+    }
+
+    func testTheIconShowsAProblemBeforeAnUpdate() {
+        withContainer { container in
+            XCTAssertEqual(container.menuBarImage.accessibilityDescription, "Glyvox")
+            container.updates.preview(.init(version: "0.38.3"))
+            let icon = container.menuBarImage
+            XCTAssertEqual(icon.accessibilityDescription, "Glyvox, update available")
+            XCTAssertTrue(icon.isTemplate)
+            XCTAssertEqual(icon.size, MenuBarIcon.attention(label: "").size, "The icon keeps its width when the reason changes")
+        }
+        let problem = AppContainer.menuBarImage(symbol: "mic", attention: .microphonePermission, offersUpdate: true)
+        XCTAssertEqual(problem.accessibilityDescription, "Glyvox, needs attention. \(DictationAttention.microphonePermission.title)")
+    }
+
     func testAnUpdateNamesTheWorkItWaitsFor() {
         withContainer { container in
             let pipeline = container.pipeline

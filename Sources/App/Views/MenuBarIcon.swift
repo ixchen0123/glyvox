@@ -12,12 +12,17 @@ enum MenuBarIcon {
 
     /// The idle microphone at its usual size with an exclamation badge at the lower
     /// right: something needs attention before dictation works (AD-276).
-    static func attention(label: String) -> NSImage {
+    static func attention(label: String) -> NSImage { badged(label: label, radius: 3.5, exclamation: true) }
+
+    /// The same microphone with a small plain dot: a newer version is waiting (AD-362).
+    static func update(label: String) -> NSImage { badged(label: label, radius: 2.5, exclamation: false) }
+
+    private static func badged(label: String, radius: CGFloat, exclamation: Bool) -> NSImage {
         let microphone = symbol("mic", label: label)
         let size = microphone.size
         // Room at the right and below leaves enough of the microphone's right arm above the
         // badge to read as an arm; the whole icon stays within 20 points.
-        let origin = NSPoint(x: 2, y: 1), trailing: CGFloat = 4, radius: CGFloat = 3.5, gap: CGFloat = 1
+        let origin = NSPoint(x: 2, y: 1), trailing: CGFloat = 4, gap: CGFloat = 1
         let image = NSImage(size: NSSize(width: origin.x + size.width + trailing, height: size.height + origin.y * 2), flipped: false) { bounds in
             guard let context = NSGraphicsContext.current else { return false }
             func disc(_ radius: CGFloat, at center: NSPoint) {
@@ -30,6 +35,7 @@ enum MenuBarIcon {
             disc(radius + gap, at: center)
             context.compositingOperation = .sourceOver
             disc(radius, at: center)
+            guard exclamation else { return true }
             context.compositingOperation = .clear
             // Whole points, so the mark stays sharp on a display that is not Retina.
             NSRect(x: center.x - 0.5, y: center.y - 0.5, width: 1, height: 3).fill()

@@ -94,6 +94,57 @@ final class Verification: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         try require(resumed == 1, "Canceled update still restarted")
         try await verifyLookupDuringCheck(dummy)
         try await verifyMissedChecks(dummy)
+        try verifyReminders(dummy)
+    }
+
+    /// A check in the background notes the version for the menu instead of opening a window behind the app in use.
+    func verifyReminders(_ dummy: SPUUpdater) throws {
+        let service = AppUpdater { false }
+        service.start()
+        /// One check as Sparkle runs it; true when Sparkle went on to show or fetch the update.
+        func check(_ kind: SPUUpdateCheck, finds version: String?) throws -> Bool {
+            try service.updater(dummy, mayPerform: kind)
+            guard let version else {
+                let error = NSError(domain: SUSparkleErrorDomain, code: Int(SUError.noUpdateError.rawValue))
+                service.updaterDidNotFindUpdate(dummy, error: error)
+                service.updater(dummy, didFinishUpdateCycleFor: kind, error: error)
+                return false
+            }
+            do { try service.updater(dummy, shouldProceedWithUpdate: item(version), updateCheck: kind) } catch {
+                try require((error as NSError).domain == "com.ixchen.glyvox.updates" && (error as NSError).code == 2, "Unexpected error: \(error)")
+                service.updater(dummy, didFinishUpdateCycleFor: kind, error: error)
+                return false
+            }
+            service.updater(dummy, didFindValidUpdate: try item(version))
+            service.updater(dummy, didFinishUpdateCycleFor: kind, error: nil)
+            return true
+        }
+
+        try require(service.reminder == nil && !service.marksMenuBarIcon, "An update showed before any check")
+        var goesOn = try check(.updatesInBackground, finds: "0.38.3")
+        try require(!goesOn && service.reminder?.version == "0.38.3" && service.marksMenuBarIcon, "A new version was not offered in the menu")
+        // Left alone, it must not go stale.
+        goesOn = try check(.updatesInBackground, finds: "0.38.4")
+        try require(!goesOn && service.reminder?.version == "0.38.4" && service.marksMenuBarIcon, "A later version did not replace the first")
+
+        goesOn = try check(.updates, finds: "0.38.4")
+        try require(goesOn && service.reminder?.version == "0.38.4" && !service.marksMenuBarIcon, "The mark outlived the update window")
+        service.choiceMade(.dismiss)
+        goesOn = try check(.updatesInBackground, finds: "0.38.4")
+        try require(!goesOn && service.reminder != nil && !service.marksMenuBarIcon, "Reminding later removed the item or marked the same version again")
+        goesOn = try check(.updatesInBackground, finds: "0.38.5")
+        try require(service.marksMenuBarIcon, "A later version did not bring the mark back")
+        service.choiceMade(.skip)
+        try require(service.reminder == nil && !service.marksMenuBarIcon, "A skipped version stayed in the menu")
+
+        _ = try check(.updatesInBackground, finds: "0.38.6")
+        _ = try check(.updatesInBackground, finds: nil)
+        try require(service.reminder == nil, "A version that is gone stayed in the menu")
+
+        service.setAutomaticDownloads(true)
+        goesOn = try check(.updatesInBackground, finds: "0.38.6")
+        try require(goesOn, "The reminder kept an automatic download from starting")
+        service.setAutomaticDownloads(false)
     }
 
     /// A check that Glyvox was too busy for, or that found no network, is made up for once.

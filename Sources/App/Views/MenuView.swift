@@ -36,8 +36,12 @@ struct MenuView: View {
         if let attention {
             Button(MenuTitle.fit(attention.title)) { container.resolve(attention, show: show) }
                 .help(container.readiness.detail(of: attention))
-            Divider()
         }
+        if let update = container.updates.reminder {
+            Button(MenuTitle.update(update)) { container.updates.checkForUpdates() }
+                .disabled(!container.updates.canCheckForUpdates)
+        }
+        if attention != nil || container.updates.reminder != nil { Divider() }
         Button(MenuTitle.fit(dictationTitle)) { container.pipeline.toggle() }
             .badge(container.pipeline.state.isBusy ? nil : Text(container.settings.hotkey.localizedDisplayString))
             .help(shortcutHelp)
@@ -334,6 +338,11 @@ struct MenuView: View {
 enum MenuTitle {
     static let maxWidth: CGFloat = 190
     private static let font = NSFont.menuFont(ofSize: 0)
+
+    /// The newer version at the top of the menu (AD-362).
+    static func update(_ reminder: AppUpdater.Reminder) -> String {
+        fit(String(localized: "Update to \(reminder.version)…", comment: "Menu title; the argument is a version number"))
+    }
 
     /// The Profile submenu title. An automatic profile names the app it follows;
     /// a long title shortens the app name first, then the profile name, so both

@@ -45,6 +45,15 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
     private(set) var automaticallyDownloadsUpdates = false
     private(set) var lastCheckedAt: Date?
     private var sparkleCanCheck = false
+    /// The newer version the menu offers. A check in the background only notes it: Sparkle would open
+    /// its window behind the app in use, and count that check as running until someone closes it.
+    private(set) var reminder: Reminder?
+    /// The version whose mark on the menu-bar icon has done its work.
+    private var seenVersion: String?
+
+    struct Reminder: Equatable {
+        var version: String
+    }
 
     @ObservationIgnored private var controller: SPUStandardUpdaterController!
     @ObservationIgnored private var observations = Set<AnyCancellable>()
@@ -52,6 +61,7 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
     @ObservationIgnored private var lookup: CheckedContinuation<Lookup, Never>?
     /// The version the check in progress found, whose window may still be open.
     @ObservationIgnored private var versionInSession: String?
+    @ObservationIgnored private var currentCheck = SPUUpdateCheck.updates
     /// A check that got no answer and still has to be made up for.
     @ObservationIgnored private var missedCheck = false
     @ObservationIgnored private var isCatchingUp = false
@@ -75,6 +85,9 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
             .sink { [weak self] in self?.automaticallyDownloadsUpdates = $0 }.store(in: &observations)
         lastCheckedAt = surroundings.defaults.object(forKey: Self.lastCheckedKey) as? Date ?? updater.lastUpdateCheckDate
     }
+
+    /// The icon carries a mark until someone has opened the update; a later version brings it back.
+    var marksMenuBarIcon: Bool { reminder.map { $0.version != seenVersion } ?? false }
 
     var canCheckForUpdates: Bool { isStarted && sparkleCanCheck && !isDictating() }
 
@@ -116,11 +129,17 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
 
     #if DEBUG
     /// Shows what a started updater shows, without checking anything.
-    func preview() { isStarted = true }
+    func preview(_ reminder: Reminder? = nil) {
+        isStarted = true
+        sparkleCanCheck = true
+        self.reminder = reminder
+    }
     #endif
 
+    /// Looks again even when a version is already known, so what installs is the newest one.
     func checkForUpdates() {
         guard canCheckForUpdates else { return }
+        seenVersion = reminder?.version
         controller.checkForUpdates(nil)
     }
 
@@ -144,14 +163,42 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
     }
 
     func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
-        versionInSession = item.displayVersionString
-        finishLookup(.found(version: item.displayVersionString))
+        let version = item.displayVersionString
+        versionInSession = version
+        finishLookup(.found(version: version))
+        if currentCheck == .updates {
+            // Its window is about to open in front.
+            reminder = Reminder(version: version)
+            seenVersion = version
+        }
     }
 
-    func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: any Error) { finishLookup(.none) }
+    /// Also when the only newer version was skipped.
+    func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: any Error) {
+        reminder = nil
+        finishLookup(.none)
+    }
+
+    /// Ends a check in the background once it found a version, without a window or an error, and leaves
+    /// Sparkle's daily checks running. With automatic downloads on, Sparkle goes on to fetch it.
+    func updater(_ updater: SPUUpdater, shouldProceedWithUpdate item: SUAppcastItem, updateCheck: SPUUpdateCheck) throws {
+        guard updateCheck == .updatesInBackground, !automaticallyDownloadsUpdates else { return }
+        reminder = Reminder(version: item.displayVersionString)
+        throw Self.error(Self.remindedCode, "The menu shows this version instead.")
+    }
+
+    func updater(_ updater: SPUUpdater, userDidMake choice: SPUUserUpdateChoice, forUpdate item: SUAppcastItem, state: SPUUserUpdateState) {
+        choiceMade(choice)
+    }
+
+    /// Reminding later keeps the menu item, without the mark on the icon.
+    func choiceMade(_ choice: SPUUserUpdateChoice) {
+        if choice == .skip { reminder = nil }
+    }
 
     private static let errorDomain = "com.ixchen.glyvox.updates"
     private static let busyCode = 1
+    private static let remindedCode = 2
 
     /// Only Sparkle's log shows these.
     private static func error(_ code: Int, _ description: String) -> NSError {
@@ -238,6 +285,7 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
     }
 
     func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws {
+        currentCheck = updateCheck
         guard !isDictating() else {
             throw Self.error(Self.busyCode, "Glyvox is busy.")
         }

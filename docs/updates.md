@@ -5,6 +5,15 @@ page expose **Check for Updates…**. Automatic checks default to once a day whi
 the app runs. Automatic downloading is opt-in under Settings → Updates;
 downloaded updates install when the app quits. Sparkle persists these preferences.
 
+A daily check that finds a newer version opens no window: that window would sit behind the
+app in use, and Sparkle would count the check as running until someone closed it.
+`updater(_:shouldProceedWithUpdate:updateCheck:)` ends the check instead and
+`AppUpdater.reminder` keeps the version until Glyvox quits. The menu then starts with
+**Update to X…** and the idle menu-bar icon gets a small dot. Choosing it, or **Check for
+Updates…**, looks again, so the newest version installs, and removes the dot until a later
+version appears. Skipping the version, or a check that finds none, removes the menu item.
+Never add a system notification or bring a window forward for an update.
+
 Checks are skipped while Glyvox dictates, records, transcribes, summarizes, installs a
 model or manages its data; requested restarts wait for that to finish. Sparkle counts a
 refused or failed check as done and waits a day, so `AppUpdater` makes up for it once:

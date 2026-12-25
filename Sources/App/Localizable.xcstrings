@@ -15275,6 +15275,35 @@
         }
       }
     },
+    "Glyvox, update available" : {
+      "comment" : "VoiceOver name of the menu-bar icon while a newer version waits",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox, actualización disponible"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox、アップデートがあります"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox，有新版本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox，有新版本"
+          }
+        }
+      }
+    },
     "Go" : {
       "localizations" : {
         "es" : {
@@ -17765,6 +17794,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法檢查未完成的錄音。已儲存的錄音不受影響。"
+          }
+        }
+      }
+    },
+    "Update to %@…" : {
+      "comment" : "Menu title; the argument is a version number",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar a %@…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ にアップデート…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新到 %@…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新到 %@⋯"
           }
         }
       }
