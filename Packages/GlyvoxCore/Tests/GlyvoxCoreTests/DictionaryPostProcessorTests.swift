@@ -59,6 +59,103 @@ final class DictionaryPostProcessorTests: XCTestCase {
         }
     }
 
+    private func replaced(_ text: String, _ entries: [DictionaryEntry]) -> String {
+        let result = DictionaryPostProcessor.apply(text, entries: entries)
+        XCTAssertEqual(DictionaryPostProcessor.apply(text, entries: entries.reversed()), result, "The order of the list changed “\(text)”")
+        return result
+    }
+
+    /// AD-393: entries were applied one after another, so each could change what another had written or protected.
+    func testOneEntryNeverChangesAnothersWords() {
+        let cloud = [DictionaryEntry(term: "Claude", aliases: ["cloud"]), DictionaryEntry(term: "Google Cloud Run")]
+        XCTAssertEqual(replaced("Deploy it on google cloud run, not on cloud.", cloud), "Deploy it on Google Cloud Run, not on Claude.")
+        let names = [DictionaryEntry(term: "王曉明", aliases: ["王小明"]), DictionaryEntry(term: "王小明設計")]
+        XCTAssertEqual(replaced("這是王小明設計的，王小明說。", names), "這是王小明設計的，王曉明說。")
+
+        // The longest wins wherever it starts, also over a preferred spelling within it.
+        let overlapping = [DictionaryEntry(term: "Mine", aliases: ["my Google"]), DictionaryEntry(term: "Google Cloud Run")]
+        XCTAssertEqual(replaced("my Google Cloud Run", overlapping), "my Google Cloud Run")
+        let within = [DictionaryEntry(term: "Claude Code", aliases: ["cloud code"]), DictionaryEntry(term: "Cloud")]
+        XCTAssertEqual(replaced("cloud code in the cloud", within), "Claude Code in the Cloud")
+
+        // What was replaced is not replaced again.
+        let chain = [DictionaryEntry(term: "Beta", aliases: ["alpha"]), DictionaryEntry(term: "Gamma", aliases: ["beta test", "Beta one"])]
+        XCTAssertEqual(replaced("alpha one, alpha test", chain), "Beta one, Beta test")
+    }
+
+    func testEntriesThatClaimTheSameWords() {
+        // The same alias twice: the earlier entry.
+        let kay = DictionaryEntry(term: "Kay", aliases: ["kei"]), kei = DictionaryEntry(term: "Quay", aliases: ["Kei"])
+        XCTAssertEqual(DictionaryPostProcessor.apply("kei", entries: [kay, kei]), "Kay")
+        XCTAssertEqual(DictionaryPostProcessor.apply("kei", entries: [kei, kay]), "Quay")
+        // One entry's alias is another's preferred spelling, which stays.
+        XCTAssertEqual(replaced("cloud", [DictionaryEntry(term: "Claude", aliases: ["cloud"]), DictionaryEntry(term: "Cloud")]), "Cloud")
+        // Case-sensitive and other entries side by side.
+        let mixed = [DictionaryEntry(term: "IT", caseSensitive: true), DictionaryEntry(term: "Italy", aliases: ["it"]),
+                     DictionaryEntry(term: "iOS", aliases: ["IOS"], caseSensitive: true), DictionaryEntry(term: "Ios Island", aliases: ["ios"])]
+        XCTAssertEqual(replaced("IT, it, It, IOS, ios, iOS", mixed), "IT, Italy, Italy, iOS, Ios Island, iOS")
+    }
+
+    /// Scripts written with spaces were matched letter by letter, inside words and in one case only.
+    func testScriptsWrittenWithSpacesMatchWholeWordsInAnyCase() {
+        for (term, alias, text, expected) in [
+            ("Рим", "рим", "примерно так, рим и РИМ", "примерно так, Рим и Рим"),
+            ("Glyvox", "глювокс", "Глювокс работает, глювокс.", "Glyvox работает, Glyvox."),
+            ("Glyvox", "γλύβοξ", "Γλύβοξ, ΓΛΎΒΟΞ, γλύβοξα", "Glyvox, Glyvox, γλύβοξα"),
+            ("Νίκος Α.", "νίκος", "ΝΊΚΟΣ και Νίκος", "Νίκος Α. και Νίκος Α."),
+            ("سلمى", "سلمي", "قالت سلمي إن سلميات", "قالت سلمى إن سلميات"),
+            ("राम", "रम", "रम ने कहा, गरम रमन", "राम ने कहा, गरम रमन"),
+            ("Huế", "huệ", "Huệ và thuệ, HUỆ", "Huế và thuệ, Huế"),
+            ("Huế", "huệ", "Huệ".decomposedStringWithCanonicalMapping, "Huế"),
+        ] {
+            XCTAssertEqual(replaced(text, [DictionaryEntry(term: term, aliases: [alias])]), expected)
+        }
+        let exact = [DictionaryEntry(term: "Рим", aliases: ["рим"], caseSensitive: true)]
+        XCTAssertEqual(replaced("рим РИМ", exact), "Рим РИМ")
+    }
+
+    /// Korean attaches particles, so only the start of a word is checked and a longer word that
+    /// begins with the alias still changes.
+    func testKoreanChecksOnlyTheStartOfAWord() {
+        let seoul = [DictionaryEntry(term: "Seoul", aliases: ["서울"])]
+        XCTAssertEqual(replaced("서울에서, 남서울 서울", seoul), "Seoul에서, 남서울 Seoul")
+        XCTAssertEqual(replaced("서울대학교와 서울", seoul), "Seoul대학교와 Seoul")
+        XCTAssertEqual(replaced("서울대학교와 서울", seoul + [DictionaryEntry(term: "서울대학교")]), "서울대학교와 Seoul")
+    }
+
+    func testScriptsWrittenWithoutSpacesStillMatchLiterally() {
+        for (term, alias, text, expected) in [
+            ("สมชาย", "สมชัย", "คุณสมชัยมาแล้ว", "คุณสมชายมาแล้ว"),
+            ("グリボックス", "栗ボックス", "この栗ボックスを開く", "このグリボックスを開く"),
+            ("浮洛茲", "浮落資", "用浮落資寫", "用浮洛茲寫"),
+        ] {
+            XCTAssertEqual(replaced(text, [DictionaryEntry(term: term, aliases: [alias])]), expected)
+        }
+        for alias in ["成", " 成 ", "あ", "성"] { XCTAssertTrue(DictionaryPostProcessor.isTooShort(alias), alias) }
+        for alias in ["", "a", "я", "完成", "+"] { XCTAssertFalse(DictionaryPostProcessor.isTooShort(alias), alias) }
+        XCTAssertEqual(replaced("성공", [DictionaryEntry(term: "송", aliases: ["성"])]), "성공")
+    }
+
+    func testSignsAtTheEdgeOfASpelling() {
+        let entries = [DictionaryEntry(term: "C++", aliases: ["c plus plus"]), DictionaryEntry(term: ".NET", aliases: ["dot net"]),
+                       DictionaryEntry(term: "@glyvox", aliases: ["at glyvox"]), DictionaryEntry(term: "🙂", aliases: ["smiley"])]
+        XCTAssertEqual(replaced("c plus plus, c++17, asp.net, dot net, at glyvox, a smiley🙂", entries),
+                       "C++, C++17, asp.net, .NET, @glyvox, a 🙂🙂")
+        XCTAssertEqual(replaced("Line one\r\nwith dot net\r\n", entries), "Line one\r\nwith .NET\r\n")
+    }
+
+    /// 500 entries over about two hours of speech, where each entry used to read the whole text again.
+    func testALargeVocabularyIsFastOnALongTranscript() {
+        let entries = (0..<500).map { DictionaryEntry(term: "Term\($0)", aliases: ["alias \($0)", "誤聽\($0)號", "термин\($0)"]) }
+        let sentence = "We talked about alias 7 and 誤聽42號 again, then термин499 came up in the meeting. "
+        let expected = "We talked about Term7 and Term42 again, then Term499 came up in the meeting. "
+        let text = String(repeating: sentence, count: 1_500)
+        let started = ContinuousClock.now
+        XCTAssertEqual(DictionaryPostProcessor.apply(text, entries: entries), String(repeating: expected, count: 1_500))
+        // Well under a second in a Release build; the limit leaves room for a slow Debug machine.
+        XCTAssertLessThan(ContinuousClock.now - started, .seconds(20))
+    }
+
     func testChineseScriptConversionKeepsJapaneseKanji() {
         // ChineseScriptConversion
         do {

@@ -1,6 +1,6 @@
 extension CommandCatalog {
     private static let entry = Shared.item("entry", "Term or entry ID.")
-    private static let misheard = ParameterSpec("misheard", .list([]), "Spellings to replace with the term.")
+    private static let misheard = ParameterSpec("misheard", .list([]), "Spellings to replace with the term. One Chinese, Japanese or Korean character is ignored.")
     private static let caseSensitive = ParameterSpec("case-sensitive", .toggle, "Match misheard spellings exactly.")
 
     static let dictionary: [CommandSpec] = [

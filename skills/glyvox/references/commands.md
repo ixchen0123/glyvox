@@ -463,7 +463,7 @@ Returns `entries[]: id, term, misheard[], caseSensitive`
 Add a term with the spellings it is misheard as.
 
 - `<term>`: Preferred spelling. Required.
-- `--misheard <list>`: Spellings to replace with the term.
+- `--misheard <list>`: Spellings to replace with the term. One Chinese, Japanese or Korean character is ignored.
 - `--[no-]case-sensitive`: Match misheard spellings exactly.
 
 Returns `entry`
@@ -478,7 +478,7 @@ Change an entry; what you leave out stays.
 
 - `<entry>`: Term or entry ID. Required.
 - `--term <string>`: New preferred spelling.
-- `--misheard <list>`: Spellings to replace with the term.
+- `--misheard <list>`: Spellings to replace with the term. One Chinese, Japanese or Korean character is ignored.
 - `--[no-]case-sensitive`: Match misheard spellings exactly.
 
 Returns `entry`
