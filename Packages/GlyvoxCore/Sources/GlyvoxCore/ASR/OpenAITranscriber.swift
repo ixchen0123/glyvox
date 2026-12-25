@@ -18,7 +18,9 @@ public struct OpenAITranscriber: Transcriber {
 
     public func prepare() async throws {}
 
-    func makeRequest(samples: [Float], hints: TranscriptionHints) throws -> URLRequest {
+    /// `recorded` is the length of the whole recording when `samples` is one of its parts: the
+    /// parts are sent at the same time and share the connection.
+    func makeRequest(samples: [Float], hints: TranscriptionHints, recorded: Int? = nil) throws -> URLRequest {
         guard !samples.isEmpty else { throw TranscriberError.emptyAudio }
         let key = try TranscriptionHTTP.requireKey(apiKey, provider: "OpenAI")
         var fields = [("model", model), ("response_format", "json")]
@@ -36,7 +38,7 @@ public struct OpenAITranscriber: Transcriber {
         let form = MultipartForm()
         var request = URLRequest(url: URL(string: "https://api.openai.com/v1/audio/transcriptions")!)
         request.httpMethod = "POST"
-        request.timeoutInterval = timeout
+        request.timeoutInterval = CloudSpeechTime.limit(atLeast: timeout, sampleCount: recorded ?? samples.count)
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         request.setValue(form.contentType, forHTTPHeaderField: "Content-Type")
         request.httpBody = form.body(fields: fields, wav: WAVEncoder.encode(samples: samples))
@@ -51,8 +53,8 @@ public struct OpenAITranscriber: Transcriber {
             let languages: [Language]?
             let usage: CloudOutputCap.Usage?
         }
-        let result = try await CloudOutputCap.transcribe(samples, model: model) { samples in
-            let reply = try await http.decode(Reply.self, from: makeRequest(samples: samples, hints: hints))
+        let result = try await CloudOutputCap.transcribe(samples, model: model) { [recorded = samples.count] samples in
+            let reply = try await http.upload(Reply.self, makeRequest(samples: samples, hints: hints, recorded: recorded))
             return .init(text: reply.text.trimmingCharacters(in: .whitespacesAndNewlines),
                          language: reply.languages?.first?.code, usage: reply.usage)
         }

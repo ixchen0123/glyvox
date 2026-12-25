@@ -24,8 +24,8 @@ struct TranscriptionHTTP: Sendable {
     }
 
     /// The reply whatever its status, for callers that need the headers of a refusal.
-    func exchange(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        try await HTTPDeadline.data(for: request, session: session, timeoutError: TranscriberError.timedOut,
+    func exchange(_ request: URLRequest, delegate: (any URLSessionTaskDelegate)? = nil) async throws -> (Data, HTTPURLResponse) {
+        try await HTTPDeadline.data(for: request, session: session, delegate: delegate, timeoutError: TranscriberError.timedOut,
                                     invalidResponse: TranscriberError.invalidResponse)
     }
 
@@ -39,7 +39,23 @@ struct TranscriptionHTTP: Sendable {
     }
 
     func decode<T: Decodable>(_ type: T.Type, from request: URLRequest) async throws -> T {
-        let data = try await send(request)
+        try Self.reply(type, from: await send(request))
+    }
+
+    /// `decode` for a request that carries the recording. A timeout after all of it was sent says
+    /// that the provider may charge for it (AD-415).
+    func upload<T: Decodable>(_ type: T.Type, _ request: URLRequest) async throws -> T {
+        let watch = UploadWatch()
+        do {
+            let (data, http) = try await exchange(request, delegate: watch)
+            try check(http, data)
+            return try Self.reply(type, from: data)
+        } catch {
+            throw watch.isComplete ? TranscriberError.afterUpload(error) : error
+        }
+    }
+
+    private static func reply<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
         guard let reply = try? JSONDecoder().decode(type, from: data) else { throw TranscriberError.invalidResponse }
         return reply
     }

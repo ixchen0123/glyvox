@@ -96,6 +96,36 @@ final class ProviderTransportTests: XCTestCase {
         XCTAssertLessThan(Date().timeIntervalSince(started), 2)
     }
 
+    /// AD-415: only a timeout after the whole recording was sent says that it may be charged, and
+    /// watching the upload leaves the redirect rule in force.
+    func testATimeoutSaysWhetherTheRecordingWasUploaded() async throws {
+        struct Reply: Decodable {}
+        let destination = try await TransportServer.start()
+        defer { destination.stop() }
+        let server = try await TransportServer.start(routes: [
+            "/wait": .init(status: 200, withholdResponse: true),
+            "/away": .init(status: 307, location: destination.url("destination").absoluteString),
+        ])
+        defer { server.stop() }
+        let session = ProviderTransport.makeSession()
+        defer { session.invalidateAndCancel() }
+        let http = TranscriptionHTTP(session: session)
+        var recording = markerRequest(server.url("wait"))
+        recording.timeoutInterval = 1
+        do { _ = try await http.upload(Reply.self, recording); XCTFail("Must time out") }
+        catch TranscriberError.timedOutAfterUpload {} catch { XCTFail("\(error)") }
+        XCTAssertEqual(server.requests.map(\.body), [recording.httpBody], "Sent once")
+
+        var nothing = URLRequest(url: server.url("wait"))
+        nothing.timeoutInterval = 0.1
+        do { _ = try await http.upload(Reply.self, nothing); XCTFail("Must time out") }
+        catch TranscriberError.timedOut {} catch { XCTFail("\(error)") }
+
+        do { _ = try await http.upload(Reply.self, markerRequest(server.url("away"))); XCTFail("Must be refused") }
+        catch TranscriberError.http(let status, _) { XCTAssertEqual(status, 307) } catch { XCTFail("\(error)") }
+        XCTAssertEqual(destination.connectionCount, 0)
+    }
+
     /// AD-361: opening Cloud in Models connected to OpenRouter for people who never chose it.
     func testOpenRouterIsAskedForItsListOnlyWhenChosenOrInUse() {
         for (provider, inUse, expected) in [

@@ -32,7 +32,7 @@ public struct SpeechmaticsTranscriber: Transcriber {
         guard !samples.isEmpty else { throw TranscriberError.emptyAudio }
         let key = try TranscriptionHTTP.requireKey(apiKey, provider: "Speechmatics")
         let config = try JSONSerialization.data(withJSONObject: payload(hints: hints))
-        let started = Date(), deadline = clock.now().addingTimeInterval(timeout)
+        let started = Date(), deadline = clock.now().addingTimeInterval(CloudSpeechTime.limit(atLeast: timeout, sampleCount: samples.count))
         var made: [CloudCopy] = []
         do {
             struct Created: Decodable { let id: String }
@@ -41,7 +41,7 @@ public struct SpeechmaticsTranscriber: Transcriber {
             create.setValue(form.contentType, forHTTPHeaderField: "Content-Type")
             create.httpBody = form.body(fields: [("config", String(decoding: config, as: UTF8.self))],
                                         wav: WAVEncoder.encode(samples: samples), fileField: "data_file", jsonFields: ["config"])
-            let created = try await http.decode(Created.self, from: create)
+            let created = try await http.upload(Created.self, create)
             guard CloudSpeechResources.isResourceID(created.id) else { throw TranscriberError.invalidResponse }
             made = [.init(.speechmaticsJob, created.id)]
             await copies?.add(made[0])
@@ -69,7 +69,7 @@ public struct SpeechmaticsTranscriber: Transcriber {
                               engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
         } catch {
             await CloudSpeechResources.release(made, key: key, http: http, copies: copies)
-            throw error
+            throw made.isEmpty ? error : TranscriberError.afterUpload(error)
         }
     }
 }

@@ -2073,6 +2073,40 @@
         }
       }
     },
+    "%@. Streams audio to %@ while you speak, even if you then cancel; live text becomes the transcript. If live text is interrupted, the recording is sent again and billed again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. Streams audio to %2$@ while you speak, even if you then cancel; live text becomes the transcript. If live text is interrupted, the recording is sent again and billed again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. Envía el audio a %2$@ mientras hablas, aunque después canceles; el texto en directo pasa a ser la transcripción. Si el texto en directo se interrumpe, la grabación se vuelve a enviar y se cobra otra vez."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@。話している間に音声を %2$@ へ送信します。あとでキャンセルしても同じです。ライブテキストがそのまま文字起こしになります。ライブテキストが途切れた場合は、録音をもう一度送信するため、料金がもう一度かかります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@。说话时会把音频实时发送到 %2$@，即使之后取消也一样；实时文字会直接成为转录文本。如果实时文字中断，会再发送一次录音，并再次计费。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@。說話時會把音訊串流到 %2$@，即使之後取消也一樣；即時文字直接成為逐字稿。即時文字中斷時，會再傳送一次錄音，並再次計費。"
+          }
+        }
+      }
+    },
     "%@. Streams audio to %@ while you speak, even if you then cancel; the recording is sent again for the transcript, so it’s billed twice." : {
       "localizations" : {
         "en" : {
@@ -2103,40 +2137,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@。說話時會把音訊串流到 %2$@，即使之後取消也一樣；完成後會再傳送一次錄音以取得逐字稿，因此會計費兩次。"
-          }
-        }
-      }
-    },
-    "%@. Streams audio to %@ while you speak, even if you then cancel; live text becomes the transcript." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@. Streams audio to %2$@ while you speak, even if you then cancel; live text becomes the transcript."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@. Envía el audio a %2$@ mientras hablas, aunque después canceles; el texto en directo pasa a ser la transcripción."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@。話している間に音声を %2$@ へ送信します。あとでキャンセルしても同じです。ライブテキストがそのまま文字起こしになります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@。说话时会把音频实时发送到 %2$@，即使之后取消也一样；实时文字会直接成为转录文本。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@。說話時會把音訊串流到 %2$@，即使之後取消也一樣；即時文字直接成為逐字稿。"
           }
         }
       }

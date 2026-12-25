@@ -125,6 +125,20 @@ public enum CloudLiveTranscript {
         }
     }
 
+    /// The most that audio not sent yet adds to `finishSeconds` (AD-415). Together they are 30
+    /// seconds, the shortest limit a cloud service gets for a recording (`CloudSpeechTime`), so
+    /// nobody waits longer for live text than for an ordinary request. About 44 seconds of unsent
+    /// audio reach it.
+    static let longestExtraSeconds: Double = 20
+
+    /// What the audio still to be sent at release adds to the wait. Transcribing again uploads and
+    /// pays for the whole recording, so finishing what is left is almost always sooner. Before any
+    /// audio was sent there is nothing to lose, and the wait stays as short as it was.
+    static func extraSeconds(sent: Int, of total: Int) -> Double {
+        guard sent > 0 else { return 0 }
+        return min(longestExtraSeconds, CloudSpeechTime.allowance(sampleCount: total - sent))
+    }
+
     /// The production connector: an ephemeral session with Glyvox's provider rules.
     public static let urlSessionConnector: StreamingConnector = { request in
         let task = webSocketSession.webSocketTask(with: request)
@@ -168,6 +182,8 @@ public final class CloudLiveTranscriptSession: LiveTranscriptSession, Sendable {
     private struct State {
         var appended = 0
         var published = ""
+        /// Samples handed to the network, of those appended.
+        var sent = 0
     }
     private let provider: any StreamingSpeechProvider
     private let audio: AsyncStream<[Float]>.Continuation
@@ -260,7 +276,7 @@ public final class CloudLiveTranscriptSession: LiveTranscriptSession, Sendable {
         if capture.count > appended { audio.yield(Array(capture[appended...])) }
         audio.finish()
         let started = ProcessInfo.processInfo.systemUptime
-        let seconds = finishSeconds
+        let seconds = finishSeconds + CloudLiveTranscript.extraSeconds(sent: state.withLock { $0.sent }, of: capture.count)
         let transcript = try? await OperationDeadline.run(seconds: seconds) {
             await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
         }
@@ -315,6 +331,7 @@ public final class CloudLiveTranscriptSession: LiveTranscriptSession, Sendable {
                 for await samples in stream {
                     try Task.checkCancellation()
                     try await socket.send(provider.audioFrame(CloudLiveTranscript.pcm16(samples, rate: provider.sampleRate)))
+                    self.state.withLock { $0.sent += samples.count }
                 }
                 try Task.checkCancellation()
                 for frame in provider.endFrames() { try await socket.send(frame) }
@@ -324,6 +341,8 @@ public final class CloudLiveTranscriptSession: LiveTranscriptSession, Sendable {
                 try parser.consume(try await receive(from: socket))
                 publish(final: parser.finalText, provisional: parser.provisional)
             }
+            // Fails only while audio or the end frames were not all sent, and then the provider may
+            // have ended before the last words (AD-415).
             try await sender.value
             return Transcript(text: parser.finalText.trimmingCharacters(in: .whitespacesAndNewlines),
                               language: parser.language, engine: provider.engineID, latencyMs: 0)

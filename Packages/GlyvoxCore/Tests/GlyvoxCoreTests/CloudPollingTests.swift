@@ -231,6 +231,40 @@ final class CloudPollingTests: XCTestCase {
         }
     }
 
+    /// AD-415: a long recording gets more time than the provider's own limit, and a short one the same.
+    func testTheDeadlineFollowsTheLengthOfTheRecording() async {
+        let long = [Float](repeating: 0.2, count: 200 * 16_000), hints = TranscriptionHints(language: "en")
+        for provider in Provider.allCases where provider != .sonioxMedia {
+            let time = ManualTime()
+            PollingURLProtocol.handler = { request in
+                switch request.httpMethod {
+                case "DELETE": .init()
+                case "POST": Self.created(provider, path: request.url!.path, request)
+                default: .init(body: Self.job(provider, isDone: false))
+                }
+            }
+            let session = Self.session()
+            defer { session.invalidateAndCancel() }
+            let engine: any Transcriber
+            switch provider {
+            case .assemblyAI:
+                var made = AssemblyAITranscriber(apiKey: "key", timeout: 40, session: session); made.clock = time.clock; engine = made
+            case .gemini:
+                var made = GeminiTranscriber(apiKey: "key", timeout: 40, session: session); made.clock = time.clock; engine = made
+            case .speechmatics:
+                var made = SpeechmaticsTranscriber(apiKey: "key", timeout: 40, session: session); made.clock = time.clock; engine = made
+            case .soniox:
+                var made = SonioxTranscriber(apiKey: "key", timeout: 40, session: session); made.clock = time.clock; engine = made
+            case .sonioxMedia: continue
+            }
+            do {
+                _ = try await engine.transcribe(samples: long, hints: hints)
+                XCTFail("\(provider) must fail")
+            } catch TranscriberError.timedOutAfterUpload {} catch { XCTFail("\(provider) \(error)") }
+            XCTAssertEqual(time.waits.reduce(0, +), 90, accuracy: 0.01, "\(provider)")
+        }
+    }
+
     /// No upload or job creation is repeated, whatever the failure.
     func testUploadsAndJobCreationAreNeverRepeated() async {
         for provider in Provider.allCases where provider != .sonioxMedia {
@@ -258,7 +292,8 @@ final class CloudPollingTests: XCTestCase {
     func testDeadlineBoundsPollingAndRetries() async {
         for provider in Provider.allCases where provider != .sonioxMedia {
             let slow = await run(provider, timeout: 40) { _ in .working }
-            guard case TranscriberError.timedOut? = slow.error else { XCTFail("\(provider) \(String(describing: slow.error))"); continue }
+            // The provider has the recording, and may charge for it (AD-415).
+            guard case TranscriberError.timedOutAfterUpload? = slow.error else { XCTFail("\(provider) \(String(describing: slow.error))"); continue }
             XCTAssertEqual(slow.waits.reduce(0, +), 40, accuracy: 0.01, "\(provider)")
             XCTAssertEqual(slow.deletes, deletions(provider), "\(provider)")
 

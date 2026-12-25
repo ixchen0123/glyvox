@@ -40,7 +40,7 @@ public struct DeepgramTranscriber: Transcriber {
         url.queryItems = query
         var request = URLRequest(url: url.url!)
         request.httpMethod = "POST"
-        request.timeoutInterval = timeout
+        request.timeoutInterval = CloudSpeechTime.limit(atLeast: timeout, sampleCount: samples.count)
         request.setValue("Token \(key)", forHTTPHeaderField: "Authorization")
         request.setValue("audio/wav", forHTTPHeaderField: "Content-Type")
         request.httpBody = WAVEncoder.encode(samples: samples)
@@ -80,7 +80,7 @@ public struct DeepgramTranscriber: Transcriber {
             let results: Results
         }
         let prepared = try preparedRequest(samples: samples, hints: hints)
-        let reply = try await http.decode(Reply.self, from: prepared.request)
+        let reply = try await http.upload(Reply.self, prepared.request)
         guard let channel = reply.results.channels.first, let text = channel.alternatives.first?.transcript else {
             throw TranscriberError.invalidResponse
         }

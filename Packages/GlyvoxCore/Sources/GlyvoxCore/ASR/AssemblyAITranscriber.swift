@@ -69,14 +69,15 @@ public struct AssemblyAITranscriber: Transcriber {
         let key = try TranscriptionHTTP.requireKey(apiKey, provider: "AssemblyAI")
         // Validate language before uploading audio.
         _ = try payload(audioURL: "", hints: hints)
-        let started = Date(), deadline = clock.now().addingTimeInterval(timeout)
-        var made: [CloudCopy] = []
+        let started = Date(), deadline = clock.now().addingTimeInterval(CloudSpeechTime.limit(atLeast: timeout, sampleCount: samples.count))
+        var made: [CloudCopy] = [], isUploaded = false
         do {
             struct Upload: Decodable { let upload_url: String }
             var upload = try CloudSpeechResources.request(Self.base.appendingPathComponent("upload"), method: "POST", key: key, prefix: "", deadline: deadline, now: clock.now())
             upload.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
             upload.httpBody = WAVEncoder.encode(samples: samples)
-            let audio = try await http.decode(Upload.self, from: upload).upload_url
+            let audio = try await http.upload(Upload.self, upload).upload_url
+            isUploaded = true
             guard let url = URL(string: audio), url.scheme == "https", url.host != nil else { throw TranscriberError.invalidResponse }
             struct Job: Decodable {
                 let id: String
@@ -130,7 +131,7 @@ public struct AssemblyAITranscriber: Transcriber {
             return transcript
         } catch {
             await CloudSpeechResources.release(made, key: key, http: http, copies: copies)
-            throw error
+            throw isUploaded ? TranscriberError.afterUpload(error) : error
         }
     }
 }

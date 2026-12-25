@@ -19078,6 +19078,34 @@
         }
       }
     },
+    "Transcription took too long. The provider may already have charged for it, and trying again uploads the audio again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La transcripción tardó demasiado. Puede que el proveedor ya la haya cobrado, y al volver a intentarlo se sube el audio otra vez."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしに時間がかかりすぎました。プロバイダがすでに課金している可能性があります。もう一度試すと、音声を再びアップロードします。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转录时间过长。提供商可能已经计费，再试一次会重新上传音频。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轉錄時間過長。供應商可能已經計費，再試一次會重新上傳音訊。"
+          }
+        }
+      }
+    },
     "Typewriter" : {
       "localizations" : {
         "es" : {

@@ -29,7 +29,7 @@ public struct ElevenLabsTranscriber: Transcriber {
 
         var request = URLRequest(url: URL(string: "https://api.elevenlabs.io/v1/speech-to-text")!)
         request.httpMethod = "POST"
-        request.timeoutInterval = timeout
+        request.timeoutInterval = CloudSpeechTime.limit(atLeast: timeout, sampleCount: samples.count)
         request.setValue(form.contentType, forHTTPHeaderField: "Content-Type")
         request.setValue(apiKey, forHTTPHeaderField: "xi-api-key")
         request.httpBody = form.body(fields: fields, wav: WAVEncoder.encode(samples: samples))
@@ -45,7 +45,7 @@ public struct ElevenLabsTranscriber: Transcriber {
             let language_code: String?
             let words: WordConfidence.Lenient<Word>?
         }
-        let reply = try await http.decode(Reply.self, from: makeRequest(samples: samples, hints: hints))
+        let reply = try await http.upload(Reply.self, makeRequest(samples: samples, hints: hints))
         let ms = Int(Date().timeIntervalSince(started) * 1000)
         var transcript = Transcript(text: reply.text.trimmingCharacters(in: .whitespacesAndNewlines), language: reply.language_code ?? hints.language, engine: id, latencyMs: ms)
         // Word entries carry the log probability of the word (AD-190); spacing

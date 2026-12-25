@@ -36,7 +36,7 @@ public struct GeminiTranscriber: Transcriber {
         guard !samples.isEmpty else { throw TranscriberError.emptyAudio }
         let key = try TranscriptionHTTP.requireKey(apiKey, provider: "Gemini")
         _ = try payload(fileURI: "", hints: hints)
-        let started = Date(), deadline = clock.now().addingTimeInterval(timeout)
+        let started = Date(), deadline = clock.now().addingTimeInterval(CloudSpeechTime.limit(atLeast: timeout, sampleCount: samples.count))
         var made: [CloudCopy] = []
         do {
             let wav = WAVEncoder.encode(samples: samples)
@@ -58,7 +58,7 @@ public struct GeminiTranscriber: Transcriber {
             upload.httpBody = wav
             struct File: Decodable { let name: String; let uri: String; let state: String? }
             struct Uploaded: Decodable { let file: File }
-            let uploaded = try await http.decode(Uploaded.self, from: upload).file
+            let uploaded = try await http.upload(Uploaded.self, upload).file
             let originalName = uploaded.name
             guard CloudCopy.isGeminiFile(originalName) else { throw TranscriberError.invalidResponse }
             made = [.init(.geminiFile, originalName)]
@@ -96,7 +96,7 @@ public struct GeminiTranscriber: Transcriber {
             return Transcript(text: text, language: hints.isoLanguage, engine: id, latencyMs: Int(Date().timeIntervalSince(started) * 1000))
         } catch {
             await CloudSpeechResources.release(made, key: key, http: http, copies: copies)
-            throw error
+            throw made.isEmpty ? error : TranscriberError.afterUpload(error)
         }
     }
 

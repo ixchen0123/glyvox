@@ -567,8 +567,37 @@ final class TranscriberWireTests: XCTestCase {
                 _ = try await OpenAITranscriber(apiKey: "key", timeout: 0.05, session: s)
                     .transcribe(samples: samples, hints: .init())
                 XCTFail("A stalled request must time out")
-            } catch TranscriberError.timedOut {} catch { XCTFail("\(error)") }
+            } catch TranscriberError.timedOut, TranscriberError.timedOutAfterUpload {} catch { XCTFail("\(error)") }
             XCTAssertLessThan(Date().timeIntervalSince(started), 2)
+        }
+    }
+
+    /// AD-415: every request that carries the recording gets time for its length. A minute of
+    /// speech changes nothing, and ten minutes stay below the 300 seconds other work allows for.
+    func testTheTimeForARequestFollowsTheRecording() throws {
+        XCTAssertEqual(CloudSpeechTime.limit(atLeast: 60, sampleCount: 0), 60)
+        XCTAssertEqual(CloudSpeechTime.limit(atLeast: 60, sampleCount: 200 * 16_000), 90, accuracy: 0.001)
+        let longest = CloudSpeechTime.limit(atLeast: 180, sampleCount: 600 * 16_000)
+        XCTAssertEqual(longest, 270, accuracy: 0.001)
+        XCTAssertLessThanOrEqual(longest + CloudLiveTranscript.finishSeconds + CloudLiveTranscript.longestExtraSeconds,
+                                 EngineFactory.sessionPinProcessingSeconds)
+        XCTAssertLessThan(longest, MediaJobRunner.sectionTimeout(seconds: 600))
+
+        let hints = TranscriptionHints(language: "en"), groq = URL(string: "https://api.groq.com/openai/v1")!
+        let requests: [(name: String, minimum: TimeInterval, make: ([Float]) throws -> URLRequest)] = [
+            ("OpenAI", 60, { try OpenAITranscriber(apiKey: "key").makeRequest(samples: $0, hints: hints) }),
+            ("Groq", 30, { try OpenAICompatibleTranscriber(baseURL: groq, model: "whisper-large-v3-turbo", apiKey: "key").makeRequest(samples: $0, hints: hints) }),
+            ("OpenRouter", 75, { try OpenRouterTranscriber(apiKey: "key").makeRequest(samples: $0, hints: hints) }),
+            ("ElevenLabs", 60, { try ElevenLabsTranscriber(apiKey: "key").makeRequest(samples: $0, hints: hints) }),
+            ("Deepgram", 60, { try DeepgramTranscriber(apiKey: "key").makeRequest(samples: $0, hints: hints) }),
+            ("Cartesia", 180, { try CartesiaTranscriber(apiKey: "key").makeRequest(samples: $0, hints: hints) }),
+            ("xAI", 180, { try XAITranscriber(apiKey: "key").makeRequest(samples: $0, hints: hints) }),
+            ("Mistral", 180, { try MistralTranscriber(apiKey: "key").makeRequest(samples: $0, hints: hints) }),
+        ]
+        let minute = [Float](repeating: 0.2, count: 60 * 16_000), ten = [Float](repeating: 0.2, count: 600 * 16_000)
+        for request in requests {
+            XCTAssertEqual(try request.make(minute).timeoutInterval, request.minimum, request.name)
+            XCTAssertEqual(try request.make(ten).timeoutInterval, 270, accuracy: 0.001, request.name)
         }
     }
 
@@ -607,7 +636,7 @@ final class TranscriberWireTests: XCTestCase {
             do {
                 _ = try await SonioxTranscriber(apiKey: "key", timeout: 0.08, session: s, pollInterval: 0.01).transcribe(samples: samples, hints: .init())
                 XCTFail("Polling must time out")
-            } catch TranscriberError.timedOut {} catch { XCTFail("\(error)") }
+            } catch TranscriberError.timedOutAfterUpload {} catch { XCTFail("\(error)") }
             XCTAssertLessThan(Date().timeIntervalSince(started), 2)
             XCTAssertEqual(Array(requests.paths.suffix(2)), ["DELETE /v1/transcriptions/\(jobID)", "DELETE /v1/files/\(fileID)"])
         }

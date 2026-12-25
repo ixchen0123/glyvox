@@ -140,6 +140,8 @@ public enum TranscriberError: Error, LocalizedError {
     /// The provider has several models and none is chosen (AD-289).
     case modelNotChosen
     case providerFailure(String, String)
+    /// The recording had reached the provider, which may charge for it (AD-415).
+    case timedOutAfterUpload
 
     public var errorDescription: String? {
         switch self {
@@ -155,6 +157,7 @@ public enum TranscriberError: Error, LocalizedError {
         case .appleUnavailable: return String(localized: "Apple speech recognition needs macOS 26 or newer.", bundle: .module)
         case .missingAPIKey(let provider): return String(localized: "Add your \(provider) API key on the Models page.", bundle: .module)
         case .timedOut: return String(localized: "Transcription took too long. Please try again.", bundle: .module)
+        case .timedOutAfterUpload: return String(localized: "Transcription took too long. The provider may already have charged for it, and trying again uploads the audio again.", bundle: .module)
         case .modelNotChosen: return RecordingPrerequisites.missingSpeechModel
         case .providerFailure(let provider, let message): return "\(provider): \(message.prefix(300))"
         }
@@ -163,6 +166,13 @@ public enum TranscriberError: Error, LocalizedError {
     /// The provider took the recording and then gave up on it. Its own words come last.
     static func jobFailed(_ provider: String, _ detail: String?) -> TranscriberError {
         .providerFailure(provider, FailureText.adding(detail, to: unprocessedRecording))
+    }
+
+    /// `error` once the provider has the recording: running out of time may still have cost
+    /// something. Every other reason stays as it is.
+    static func afterUpload(_ error: any Error) -> any Error {
+        if case TranscriberError.timedOut = error { return TranscriberError.timedOutAfterUpload }
+        return error
     }
 
     private static func meaning(of status: Int) -> String {

@@ -123,6 +123,47 @@ final class CloudLiveTranscriptTests: XCTestCase {
         XCTAssertEqual(values, [0, 32_767, -32_767, 32_767, 0])
         XCTAssertEqual(CloudLiveTranscript.resample([Float](repeating: 0.5, count: 16_000), to: 24_000).count, 24_000)
     }
+
+    // MARK: The wait at release (AD-415)
+
+    func testTheWaitFollowsTheAudioStillToBeSent() async throws {
+        let second = 16_000
+        XCTAssertEqual(CloudLiveTranscript.extraSeconds(sent: 0, of: 600 * second), 0, "Nothing is lost yet")
+        XCTAssertEqual(CloudLiveTranscript.extraSeconds(sent: 600 * second, of: 600 * second), 0)
+        XCTAssertEqual(CloudLiveTranscript.extraSeconds(sent: 10 * second, of: 20 * second), 4.5, accuracy: 0.001)
+        XCTAssertEqual(CloudLiveTranscript.extraSeconds(sent: second, of: 600 * second), CloudLiveTranscript.longestExtraSeconds)
+
+        // 10 seconds of audio left at release allow 4.5 seconds more than the 0.1 given here.
+        let server = FakeStreamingServer()
+        let session = CloudLiveTranscriptSession(provider: SonioxStreaming(hints: TranscriptionHints(), engineID: "soniox"),
+                                                 apiKey: "fake-key", connector: server.connector, finishSeconds: 0.1,
+                                                 onText: { _ in }, onIssue: { _ in })
+        server.openConnection()
+        session.append(speech(0.5))
+        try await waitUntil { server.sent.count == 2 }
+        // The frame is counted just after the server has it.
+        try await Task.sleep(for: .milliseconds(50))
+        let capture = speech(10.5)
+        let finishing = Task { await session.finishTranscript(capture: capture) }
+        try await waitUntil { server.sent.last == .text("") }
+        try await Task.sleep(for: .milliseconds(300))
+        server.reply(.text(#"{"tokens":[{"text":"Hello","is_final":true}],"finished":true}"#))
+        let transcript = await finishing.value
+        XCTAssertEqual(transcript?.text, "Hello")
+    }
+
+    /// A provider that says it finished has the whole recording only when all of it, and the end
+    /// of the input, were sent.
+    func testAFinishedAnswerCountsOnlyWhenEverythingWasSent() async {
+        for (failing, expected) in [(nil, "Hello"), (1, nil), (2, nil)] as [(Int?, String?)] {
+            let connection = FinishedConnection(failing: failing)
+            let session = CloudLiveTranscriptSession(provider: SonioxStreaming(hints: TranscriptionHints(), engineID: "soniox"),
+                                                     apiKey: "fake-key", connector: { _ in connection },
+                                                     onText: { _ in }, onIssue: { _ in })
+            let transcript = await session.finishTranscript(capture: speech(0.2))
+            XCTAssertEqual(transcript?.text, expected, "Failing frame: \(String(describing: failing))")
+        }
+    }
 }
 
 /// A provider whose streaming model is not the batch model.
@@ -231,4 +272,20 @@ final class FakeStreamingServer: Sendable {
         func receive() async throws -> StreamingFrame { try await server.receive() }
         func close() { server.close() }
     }
+}
+
+/// Says at once that it finished. The frame with the number `failing` cannot be sent: 0 is the
+/// configuration, 1 the audio and 2 the end of the input.
+private final class FinishedConnection: StreamingConnection {
+    private let failing: Int?
+    private let count = Locked(0)
+    init(failing: Int?) { self.failing = failing }
+    func send(_ frame: StreamingFrame) async throws {
+        let number = count.withLock { count in defer { count += 1 }; return count }
+        if number == failing { throw StreamingError.closed }
+    }
+    func receive() async throws -> StreamingFrame {
+        .text(#"{"tokens":[{"text":"Hello","is_final":true}],"finished":true}"#)
+    }
+    func close() {}
 }

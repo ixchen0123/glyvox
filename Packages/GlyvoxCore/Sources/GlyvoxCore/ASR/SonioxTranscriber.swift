@@ -37,7 +37,7 @@ public struct SonioxTranscriber: Transcriber {
         guard !samples.isEmpty else { throw TranscriberError.emptyAudio }
         let key = try TranscriptionHTTP.requireKey(apiKey, provider: "Soniox")
         let started = Date()
-        let deadline = clock.now().addingTimeInterval(timeout)
+        let deadline = clock.now().addingTimeInterval(CloudSpeechTime.limit(atLeast: timeout, sampleCount: samples.count))
         // The job goes before the file it reads.
         var made: [CloudCopy] = []
         do {
@@ -46,7 +46,7 @@ public struct SonioxTranscriber: Transcriber {
             var upload = try CloudSpeechResources.request(Self.base.appendingPathComponent("files"), method: "POST", key: key, deadline: deadline, now: clock.now())
             upload.setValue(form.contentType, forHTTPHeaderField: "Content-Type")
             upload.httpBody = form.body(fields: [], wav: WAVEncoder.encode(samples: samples))
-            let fileID = try await http.decode(Upload.self, from: upload).id
+            let fileID = try await http.upload(Upload.self, upload).id
             guard UUID(uuidString: fileID) != nil else { throw TranscriberError.invalidResponse }
             made = [.init(.sonioxFile, fileID)]
             await copies?.add(made[0])
@@ -91,7 +91,7 @@ public struct SonioxTranscriber: Transcriber {
             return transcript
         } catch {
             await CloudSpeechResources.release(made, key: key, http: http, copies: copies)
-            throw error
+            throw made.isEmpty ? error : TranscriberError.afterUpload(error)
         }
     }
 }
