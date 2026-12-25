@@ -85,6 +85,8 @@ enum RefinementLatencyVerification {
             "processingMs": timings.processingMs,
         ]
         result["stopToDeliveryMs"] = timings.stopToDeliveryMs.map { $0 as Any } ?? NSNull()
+        result["stopToPasteMs"] = timings.stopToPasteMs.map { $0 as Any } ?? NSNull()
+        result["targetRefreshMs"] = timings.targetRefreshMs.map { $0 as Any } ?? NSNull()
         result["pressToCaptureMs"] = timings.pressToCaptureMs.map { $0 as Any } ?? NSNull()
         return result
     }
