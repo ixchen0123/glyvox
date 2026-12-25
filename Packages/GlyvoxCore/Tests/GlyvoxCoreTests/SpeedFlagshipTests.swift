@@ -319,7 +319,8 @@ final class SendDecisionTests: XCTestCase {
             XCTAssertEqual(automatic(app, rules: ["another.app", app.uppercased()]), send, "\(app) has its own rule")
         }
         XCTAssertEqual(automatic(nil), unlisted)
-        for person in ["com.apple.mail", "com.tinyspeck.slackmacgap", "com.apple.MobileSMS", "com.apple.Safari", "com.google.Chrome",
+        for person in ["com.apple.mail", "com.tinyspeck.slackmacgap", "com.apple.MobileSMS", "com.apple.Safari", "com.google.Chrome", "com.openai.atlas",
+                       "com.mirror-browser", "org.mozilla.nightly",
                        "com.tdesktop.Telegram", "org.mozilla.thunderbird", "us.zoom.xos"] {
             for rules in [[], [person]] { XCTAssertEqual(automatic(person, rules: rules), .none, person) }
         }

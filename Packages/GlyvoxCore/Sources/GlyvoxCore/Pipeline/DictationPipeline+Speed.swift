@@ -81,7 +81,11 @@ extension DictationPipeline {
         "com.apple.Safari", "com.google.Chrome", "com.microsoft.edgemac", "org.mozilla.firefox",
         "company.thebrowser.Browser", "company.thebrowser.dia", "com.brave.Browser", "com.operasoftware.Opera",
         "com.vivaldi.Vivaldi", "com.kagi.kagimacOS", "app.zen-browser.zen", "org.chromium.Chromium",
-        "com.duckduckgo.macos.browser", "ai.perplexity.comet",
+        "com.duckduckgo.macos.browser", "ai.perplexity.comet", "com.openai.atlas",
+        // Bundle IDs from each browser's Homebrew cask, read on 2026-12-25.
+        "com.browseros.BrowserOS", "com.mirror-browser", "com.sigmaos.sigmaos", "org.mozilla.nightly", "net.waterfox.waterfox",
+        "io.gitlab.librewolf-community", "net.imput.helium", "org.torproject.torbrowser", "net.mullvad.mullvadbrowser",
+        "com.naver.Whale", "ru.yandex.desktop.yandex-browser",
     ]
 
     /// Email and chat apps `AppFamily` does not list. A profile never sends automatically in

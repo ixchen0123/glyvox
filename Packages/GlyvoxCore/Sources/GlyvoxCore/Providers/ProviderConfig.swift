@@ -1056,8 +1056,10 @@ extension LLMConfig {
 
 extension LogText {
     /// An engine's ID as the log may show it. A custom server's address, or a model that server names
-    /// after a file, can say whose it is; this Mac and the built-in services stay readable.
+    /// after a file, can say whose it is; this Mac and the built-in services stay readable. A fine-tuned
+    /// model's name holds the organization it belongs to, so only the model it is based on stays.
     static func engine(_ id: String) -> String {
+        let id = id.replacingOccurrences(of: "(^|[:/])(ft:[^:]+):.*", with: "$1$2", options: .regularExpression)
         let prefix = "openai-compatible:"
         guard id.hasPrefix(prefix) else { return id }
         let parts = id.dropFirst(prefix.count).split(separator: "/", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
@@ -1071,6 +1073,6 @@ extension LogText {
 
     static func engine(_ config: LLMConfig) -> String {
         config.kind == .openAICompatible ? engine("openai-compatible:\(config.endpoint?.host ?? "?")/\(config.model)")
-            : "\(config.kind.rawValue):\(config.model.isEmpty ? "default" : config.model)"
+            : engine("\(config.kind.rawValue):\(config.model.isEmpty ? "default" : config.model)")
     }
 }
