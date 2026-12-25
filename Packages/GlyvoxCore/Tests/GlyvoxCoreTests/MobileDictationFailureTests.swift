@@ -11,7 +11,7 @@ final class MobileDictationFailureTests: XCTestCase {
             try dictation.start()
             let result = await dictation.stop()
             XCTAssertNil(result)
-            XCTAssertEqual(dictation.lastError, "The model couldn’t run. Try again or choose another model in Models. (com.apple.coreml 7)")
+            XCTAssertEqual(dictation.kept?.reason, "The model couldn’t run. Try again or choose another model in Models. (com.apple.coreml 7)")
         }
 
         do { // SpeechOnline, whose error already explains itself
@@ -19,14 +19,14 @@ final class MobileDictationFailureTests: XCTestCase {
                                       speech: { throw TranscriberError.http(status: 401, body: "") }).dictation
             try dictation.start()
             _ = await dictation.stop()
-            XCTAssertEqual(dictation.lastError, "The speech provider rejected the API key. Check it in Models. (HTTP 401)")
+            XCTAssertEqual(dictation.kept?.reason, "The speech provider rejected the API key. Check it in Models. (HTTP 401)")
         }
 
-        do { // AnEngineThatStopsIsStillACancellation
+        do { // AnEngineThatStopsKeepsTheRecordingToo
             let dictation = try Setup(speech: { throw CancellationError() }).dictation
             try dictation.start()
             _ = await dictation.stop()
-            XCTAssertNil(dictation.lastError)
+            XCTAssertEqual(dictation.kept?.reason, "The speech model stopped before it finished.")
         }
 
         do { // RefinementKeepsTheWords

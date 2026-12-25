@@ -223,11 +223,14 @@ final class MobileDictationTests: XCTestCase {
         defer { kit.remove() }
         let snapshot = kit.dictation.currentSnapshot()
         let samples = (0..<16_000).map { Float(sin(Double($0) * 0.1)) * 0.3 }
-        let cases: [(any Error, String)] = [
-            (URLError(.notConnectedToInternet), "NSURLErrorDomain -1009"),
-            (RefinerError.http(status: 401, body: "account alex@example.test"), "RefinerError.http 401"),
+        // The person reads the next step: before the system's words, or in Glyvox's own, which already say it.
+        let own = RefinerError.http(status: 401, body: "account alex@example.test")
+        let cases: [(any Error, String, String)] = [
+            (URLError(.notConnectedToInternet), "NSURLErrorDomain -1009",
+             "The model couldn’t run. Try again or choose another model in Models. ("),
+            (own, "RefinerError.http 401", own.localizedDescription),
         ]
-        for (cause, expected) in cases {
+        for (cause, expected, words) in cases {
             let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in nil },
                                         transcriberBuilder: { FailingSpeech(id: $0.engineID, error: cause) })
             do {
@@ -235,7 +238,7 @@ final class MobileDictationTests: XCTestCase {
                 XCTFail("The failure was lost")
             } catch {
                 XCTAssertEqual(LogText.code(error), expected)
-                XCTAssertNotEqual(error.localizedDescription, cause.localizedDescription, "The person reads the next step")
+                XCTAssertTrue(error.localizedDescription.hasPrefix(words), error.localizedDescription)
             }
         }
     }
