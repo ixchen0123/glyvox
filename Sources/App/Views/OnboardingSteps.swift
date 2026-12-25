@@ -358,7 +358,7 @@ struct OnboardingShortcutStep: View {
                                                       (.toggle, String(localized: "Toggle"))], width: 200)
                     }
                     RowDivider()
-                    SettingRow(title: "Cancel a recording") { KeyCap(text: "esc") }
+                    SettingRow(title: "Hold to cancel a recording") { KeyCap(text: "esc") }
                 }
             }
             if FnKeyUsage.conflicts(with: hotkey) {

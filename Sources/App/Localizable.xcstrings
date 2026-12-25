@@ -8317,34 +8317,6 @@
         }
       }
     },
-    "Cancel a recording" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cancelar una grabación"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "録音をキャンセル"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "取消录音"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "取消錄音"
-          }
-        }
-      }
-    },
     "Cancel All" : {
       "localizations" : {
         "es" : {
@@ -13102,34 +13074,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要捨棄未儲存的變更嗎？"
-          }
-        }
-      }
-    },
-    "Discards the active recording" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descarta la grabación activa"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "進行中の録音を破棄します"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "丢弃正在进行的录音"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "捨棄進行中的錄音"
           }
         }
       }
@@ -40919,6 +40863,91 @@
         }
       }
     },
+    "Hold Esc to cancel recording" : {
+      "comment" : "Recording window: Esc was pressed only briefly while recording, which cancels nothing. Name the recording, so nobody takes it for the menu they wanted to close. Keep it short.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén pulsado Esc para cancelar la grabación"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esc を長押しで録音をキャンセル"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住 Esc 取消录音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住 Esc 取消錄音"
+          }
+        }
+      }
+    },
+    "Hold to cancel a recording" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén pulsado para cancelar una grabación"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長押しで録音をキャンセル"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住取消录音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住取消錄音"
+          }
+        }
+      }
+    },
+    "Hold to discard the active recording" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén pulsado para descartar la grabación activa"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長押しすると進行中の録音を破棄します"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住即可丢弃正在进行的录音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住即可捨棄進行中的錄音"
+          }
+        }
+      }
+    },
     "language files" : {
       "localizations" : {
         "es" : {
@@ -41840,6 +41869,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "唸出這句話"
+          }
+        }
+      }
+    },
+    "Recording discarded" : {
+      "comment" : "Recording window and VoiceOver: Esc was held, so the recording was thrown away",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabación descartada"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音を破棄しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已丢弃录音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已捨棄錄音"
           }
         }
       }
@@ -42854,6 +42912,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未允許插入文字"
+          }
+        }
+      }
+    },
+    "To cancel a recording, hold Esc." : {
+      "comment" : "VoiceOver, once after a recording during which Esc was pressed only briefly",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para cancelar una grabación, mantén pulsado Esc."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音をキャンセルするには、Esc を長押しします。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要取消录音，请按住 Esc。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要取消錄音，請按住 Esc。"
           }
         }
       }

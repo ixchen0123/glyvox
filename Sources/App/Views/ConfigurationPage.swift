@@ -122,7 +122,7 @@ struct ConfigurationPage: View {
                                               in: HotkeyTriggerState.delayRange, step: 50, unit: "ms")
                     }
                     RowDivider()
-                    SettingRow(title: "Cancel recording", subtitle: "Discards the active recording") {
+                    SettingRow(title: "Cancel recording", subtitle: "Hold to discard the active recording") {
                         KeyCap(text: "esc")
                     }
                     ExtraShortcutRows()

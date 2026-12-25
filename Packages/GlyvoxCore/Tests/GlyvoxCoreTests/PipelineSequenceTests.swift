@@ -29,7 +29,7 @@ final class PipelineSequenceTests: XCTestCase {
             // The short run cannot do everything, but it always reaches these brief moments.
             let isLong = seeds.count >= 1_000
             let situations: [PipelineSequenceWorld.Situation] = isLong ? .init(PipelineSequenceWorld.Situation.allCases)
-                : [.ignoredPress, .ignoredInGrace, .unsavedAndNowhereElse, .cancelledSend, .cancelledWaiting, .cancelledRefining, .leftRecording, .quitRecognizing, .quitRefining, .quitDelivering]
+                : [.escTapped, .escHeldRecording, .escHeldRecognizing, .ignoredPress, .ignoredInGrace, .unsavedAndNowhereElse, .cancelledSend, .cancelledWaiting, .cancelledRefining, .leftRecording, .quitRecognizing, .quitRefining, .quitDelivering]
             let missing = situations.filter { reached[$0] == nil }.map(\.rawValue)
                 + (isLong ? SequenceStep.Kind.allCases.filter { acted[$0] == nil }.map(\.rawValue) : [])
             XCTAssertTrue(missing.isEmpty, "Never happened: \(missing.joined(separator: ", "))")
@@ -497,6 +497,127 @@ final class PipelineSequenceTests: XCTestCase {
         }
     }
 
+    // MARK: - Holding Esc (AD-384)
+
+    /// Every app uses Esc. A press that was not held loses no sound, however often it comes, and the
+    /// recording window explains it for three seconds from the last release.
+    func testAShortEscLosesNothing() async throws {
+        for taps in [1, 5] {
+            let presses = (0..<taps).flatMap { _ in [SequenceStep.escDown, .wait(0.7), .escUp, .wait(0.1)] }
+            let steps = [.press, .wait(1)] + presses + [.wait(1), .release, .wait(0.4), .speech(.words)]
+            await assertHolds(steps)
+            await assertWorld(after: steps, line: #line) { world in
+                XCTAssertEqual(world.desktop.pasted.count, 1)
+                XCTAssertEqual(world.recorder.captured[1] ?? 0, 2.35 + 0.8 * Double(taps), accuracy: 0.05)
+                XCTAssertEqual(world.messages, [])
+            }
+        }
+        let world = try PipelineSequenceWorld()
+        defer { world.close() }
+        var changes = 0
+        world.pipeline.onCancelHintChange = { changes += 1 }
+        for step: SequenceStep in [.press, .wait(1), .escDown, .wait(0.5), .escUp, .wait(2.9), .escDown, .wait(0.1), .escUp, .wait(2.9)] { try await world.run(step) }
+        XCTAssertTrue(world.pipeline.showsCancelHint, "The last release counts")
+        XCTAssertEqual(changes, 1)
+        try await world.run(.wait(0.2))
+        XCTAssertFalse(world.pipeline.showsCancelHint)
+        XCTAssertEqual(changes, 2)
+    }
+
+    /// Cancelled once and without waiting for the release. Nothing is pasted or saved, and an earlier kept recording stays.
+    func testHoldingEscDiscardsTheRecording() async throws {
+        let kept: [SequenceStep] = [.press, .wait(4), .release, .wait(0.4), .speech(.fails), .wait(6)]
+        let held: [SequenceStep] = [.press, .wait(2), .escDown, .wait(0.84)]
+        await assertHolds(kept + held + [.wait(0.1), .wait(3), .escUp])
+        let world = try PipelineSequenceWorld()
+        defer { world.close() }
+        for step in kept + held { try await world.run(step) }
+        XCTAssertTrue(world.pipeline.isRecording)
+        let announce = world.pipeline.onStateChange
+        var discarded: [Bool] = []
+        world.pipeline.onStateChange = { [weak pipeline = world.pipeline] state in
+            discarded.append(pipeline?.isDiscardingRecording == true)
+            announce?(state)
+        }
+        for step: SequenceStep in [.wait(0.02), .wait(3), .escUp] { try await world.run(step) }
+        XCTAssertEqual(discarded, [true], "Said while the window still shows the recording")
+        XCTAssertFalse(world.pipeline.isDiscardingRecording)
+        XCTAssertFalse(world.pipeline.takeCancelHintToSpeak())
+        XCTAssertTrue(world.desktop.posted.isEmpty)
+        XCTAssertEqual(try world.history.recent(limit: 10).count, 0)
+        XCTAssertEqual(world.pipeline.pendingRecordings.count, 1)
+    }
+
+    /// The time is over just before a busy app hears of the release: a short press all the same.
+    func testAnEscWhoseReleaseArrivesLateDiscardsNothing() async {
+        let steps: [SequenceStep] = [.press, .wait(1), .escDown, .wait(0.82), .escUp, .wait(1), .release, .wait(0.4), .speech(.words)]
+        await assertHolds(steps)
+        await assertWorld(after: steps, line: #line) { world in
+            XCTAssertTrue(world.reached.contains(.escUpLate))
+            XCTAssertEqual(world.desktop.pasted.count, 1)
+        }
+    }
+
+    /// The recording ends while Esc is held: by the shortcut or at its limit. The same dictation is
+    /// cancelled once the time is over; letting go before keeps it.
+    func testHoldingEscAcrossTheEndOfTheRecording() async {
+        let endings: [[SequenceStep]] = [[.press, .wait(2), .escDown, .wait(0.2), .release, .wait(0.4)], [.toggle, .wait(2), .escDown, .wait(0.2), .toggle, .wait(0.4)],
+                                         [.press, .wait(29.5), .escDown, .wait(0.6)]]
+        for ending in endings {
+            for (rest, pasted) in [([SequenceStep.wait(0.3), .escUp], 0), ([.escUp, .wait(0.3)], 1)] {
+                let steps = ending + rest + [.speech(.words), .wait(1)]
+                await assertHolds(steps)
+                await assertWorld(after: steps, line: #line) { XCTAssertEqual($0.desktop.pasted.count, pasted, "\(steps)") }
+            }
+        }
+        // Once the words are known they stay in History, and nothing says that they are gone.
+        let known: [SequenceStep] = [.refines(true), .press, .wait(2), .escDown, .wait(0.1), .release, .wait(0.4), .speech(.words), .wait(0.4)]
+        await assertHolds(known)
+        await assertWorld(after: known, line: #line) { world in
+            XCTAssertTrue(world.reached.contains(.escHeldRefining))
+            XCTAssertTrue(world.desktop.posted.isEmpty)
+            XCTAssertEqual(try? world.history.recent(limit: 10).map(\.outputSucceeded), [false])
+        }
+        // Delivered before the time was over.
+        let delivered: [SequenceStep] = [.press, .wait(2), .escDown, .release, .wait(0.4), .speech(.words), .wait(1), .escUp]
+        await assertHolds(delivered)
+        await assertWorld(after: delivered, line: #line) { XCTAssertEqual($0.desktop.pasted.count, 1) }
+    }
+
+    /// The lock, sleep and another user end the hold as well as the recording, whose words are kept.
+    func testLeavingWhileEscIsHeldKeepsTheWords() async {
+        let steps: [SequenceStep] = [.toggle, .wait(2), .escDown, .wait(0.5), .sleeps, .wait(2), .wakes, .speech(.words)]
+        await assertHolds(steps)
+        await assertWorld(after: steps, line: #line) { XCTAssertEqual($0.desktop.pasted.count, 1) }
+    }
+
+    /// The text is already pasted, so one press is enough, and a hold from before does the same.
+    func testEscStopsASendThatWaits() async {
+        let held: [SequenceStep] = [.sendsWithShift(true), .press, .wait(2), .shift, .escDown, .release, .wait(0.4), .speech(.words), .wait(0.5)]
+        for steps in [Self.waitingToSend + [.escDown], held] {
+            await assertHolds(steps)
+            await assertWorld(after: steps + [.wait(5)], line: #line) { world in
+                XCTAssertTrue(world.reached.contains(.cancelledSend))
+                XCTAssertEqual(world.desktop.pasted.count, 1)
+                XCTAssertTrue(world.desktop.returns.isEmpty)
+            }
+        }
+    }
+
+    /// VoiceOver says it after the recording, once per launch, and not for a recording that was cancelled.
+    func testTheHintIsSpokenOncePerLaunch() async throws {
+        let world = try PipelineSequenceWorld()
+        defer { world.close() }
+        let tapped: [SequenceStep] = [.press, .wait(1), .escDown, .wait(0.1), .escUp]
+        for step in tapped + [.cancel] { try await world.run(step) }
+        XCTAssertFalse(world.pipeline.takeCancelHintToSpeak())
+        for step in tapped + [.release, .wait(0.4)] { try await world.run(step) }
+        XCTAssertTrue(world.pipeline.takeCancelHintToSpeak())
+        XCTAssertFalse(world.pipeline.takeCancelHintToSpeak())
+        for step in [.speech(.words), .wait(1)] + tapped + [.release, .wait(0.4)] { try await world.run(step) }
+        XCTAssertFalse(world.pipeline.takeCancelHintToSpeak())
+    }
+
     // MARK: - Leaving the Mac (AD-330, AD-335)
 
     /// The lock, sleep and another user end a recording however it began. The shortcut lets go for the
@@ -824,7 +945,7 @@ struct SequenceGenerator: RandomNumberGenerator {
     }
 
     private mutating func scene() -> [SequenceStep] {
-        switch pick([(12, 0), (4, 1), (3, 2), (2, 3), (2, 4), (3, 5), (2, 6), (2, 7), (2, 8), (2, 9), (2, 10), (2, 11), (4, 12)]) {
+        switch pick([(12, 0), (4, 1), (3, 2), (2, 3), (2, 4), (3, 5), (2, 6), (2, 7), (2, 8), (2, 9), (2, 10), (2, 11), (4, 12), (4, 13)]) {
         case 0: return dictation()
         case 1: return [.retry(pick([(3, .newest), (1, .oldest)]))] + results()
         case 2: return [setting(), setting()]
@@ -834,7 +955,7 @@ struct SequenceGenerator: RandomNumberGenerator {
             return next() % 2 == 0 ? retry : retry + [.retry(.newest), .history(works: true), .saveAgain] + results()
         case 4: return [.review] + results() + [.closeReview]
         case 6: return [.remove(scope()), .wait(pick([(1, 0), (1, 5)]))]
-        case 7: // Esc while Return waits to be pressed.
+        case 7: // Cancel while Return waits to be pressed.
             return [.output(.cursor), .sendsWithShift(true), .arrive(pick([(1, 0), (1, 1)])), .press, .wait(1), .shift, .release, .wait(0.4),
                     .speech(.words), .refinement(.words), pick([(3, .cancel), (1, .quit)])]
         case 9: // Quits before the words are known, while they are refined, or after they were pasted.
@@ -865,7 +986,8 @@ struct SequenceGenerator: RandomNumberGenerator {
             return [.output(.cursor), .wakes, .arrive(pick([(2, 0), (2, 1), (1, 3)])), .pastes(arrive: false), .replacesClipboard(true), .history(works: false),
                     .historySlow(next() % 3 == 0)] + dictation() + [.historySlow(false), .replacesClipboard(false), .pastes(arrive: true)] + ending
         case 12: return ignoredPress()
-        case 8: // Esc while an app that cannot confirm a paste still reads the clipboard.
+        case 13: return escape()
+        case 8: // Cancel while an app that cannot confirm a paste still reads the clipboard.
             return [.output(.cursor), .arrive(2), .press, .wait(1), .release, .wait(0.4), .speech(.words), .refinement(.words),
                     .press, .wait(0.5), .release, .wait(0.4), .speech(.words), .refinement(.words), .cancel]
         default:
@@ -898,6 +1020,29 @@ struct SequenceGenerator: RandomNumberGenerator {
         default: start + [.wait(0.4), press, .wait(held), .release, press, .wait(held), .release] + results()
         }
         return before + middle + after
+    }
+
+    /// Esc tapped or held while a dictation records, also across its end (AD-384).
+    private mutating func escape() -> [SequenceStep] {
+        let start: [SequenceStep] = [.wakes, .output(.cursor), .arrive(place()), .press, .wait(pick([(1, 0.2), (3, 1), (1, 4)]))]
+        let stop: [SequenceStep] = [.release, .wait(0.4)], words: [SequenceStep] = [.speech(.words), .refinement(.words)]
+        let held: Double = pick([(1, 0.1), (2, 0.5), (1, 0.7), (3, 1)])
+        switch next() % 9 {
+        case 0, 1: // Pressed for another app, once or several times.
+            let taps = (0...(next() % 4)).flatMap { _ in [SequenceStep.escDown, .wait(pick([(3, 0.1), (1, 0.7)])), .escUp, .wait(pick([(2, 0.2), (1, 2.5), (1, 4)]))] }
+            return start + taps + stop + results()
+        case 2: return start + [.escDown, .wait(held), .escUp] + stop + results()
+        case 3: return start + [.escDown, .wait(0.3)] + stop + [.wait(held), .escUp] + results()
+        case 4: return start + [.refines(true), .escDown, .wait(0.1)] + stop + [.speech(.words), .wait(held), .escUp, .refinement(.words)]
+        case 5: // Held into the moment in which Return waits, or pressed only then.
+            let first: [SequenceStep] = [.sendsWithShift(true), .refines(false)] + start + [.shift]
+            return next() % 2 == 0 ? first + [.escDown] + stop + words + [.wait(0.5), .escUp] : first + stop + words + [.escDown, .wait(0.1), .escUp, .wait(1)]
+        case 6: // A busy app hears of the release just after the time was over.
+            return start + [.escDown, .wait(0.82), .escUp] + (next() % 2 == 0 ? [] : [.escDown, .wait(held), .escUp]) + stop + results()
+        case 7: return start + [.escDown, .wait(0.3), .sleeps, .wait(1), .wakes] + results()
+        default: // The hint gives way to what Shift changed.
+            return [.sendsWithShift(true)] + start + [.escDown, .wait(0.1), .escUp, .shift, .wait(0.2)] + stop + results()
+        }
     }
 
     private mutating func dictation() -> [SequenceStep] {
@@ -938,7 +1083,7 @@ struct SequenceGenerator: RandomNumberGenerator {
     }
 
     private mutating func interruption() -> SequenceStep {
-        switch pick([(4, 0), (4, 1), (4, 2), (4, 3), (2, 4), (3, 5), (2, 6), (2, 7), (2, 8), (2, 9), (2, 10), (2, 11), (3, 12), (1, 13), (2, 14), (1, 15), (1, 16), (2, 17), (1, 18), (1, 19), (1, 20), (2, 21), (2, 22), (1, 23)]) {
+        switch pick([(4, 0), (4, 1), (4, 2), (4, 3), (2, 4), (3, 5), (2, 6), (2, 7), (2, 8), (2, 9), (2, 10), (2, 11), (3, 12), (1, 13), (2, 14), (1, 15), (1, 16), (2, 17), (1, 18), (1, 19), (1, 20), (2, 21), (2, 22), (1, 23), (2, 24), (2, 25), (1, 26)]) {
         case 0: .cancel
         case 1: .press
         case 2: .release
@@ -962,6 +1107,8 @@ struct SequenceGenerator: RandomNumberGenerator {
         case 21: .sleeps
         case 22: .wakes
         case 23: .command
+        case 24: .escDown
+        case 25, 26: .escUp
         default: .wait(pick([(1, 0.1), (2, 2), (1, 6)]))
         }
     }
