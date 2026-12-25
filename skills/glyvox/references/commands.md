@@ -726,7 +726,7 @@ List speech models.
 - `--search <string>`: Only models whose name or language contains this text.
 - `--all`: Include retired and experimental models.
 
-Returns `default, active, recommended, models[]: id, name, location, provider, installed, loaded, downloading, inUse, pinned, downloadSize, sizeBytes, languages[], detectsLanguage, tier`
+Returns `default, active, recommended, models[]: id, name, location, provider, installed, updateAvailable, loaded, downloading, inUse, pinned, downloadSize, sizeBytes, languages[], detectsLanguage, tier`
 
 ### `glyvox models show <model>`
 
@@ -738,11 +738,12 @@ Returns `model`
 
 ### `glyvox models download <model> [options]`
 
-Download a local model and wait for it. Control-C stops waiting and cancels the download. speakers needs the speaker-identification experiment.
+Download a local model and wait for it. Control-C stops waiting and cancels the download. speakers needs the speaker-identification experiment. With --update the installed files stay until the newer ones are complete and Glyvox is idle.
 
 - `<model>`: Model ID or name, apple-speech, or speakers. Required.
 - `--detach`: Return at once; the download goes on in the app.
 - `--use`: Make it the default when it is ready.
+- `--update`: Replace an installed model whose updateAvailable is true with its newer files.
 - `--language <string>`: Language and region for apple-speech, such as fr-FR.
 
 Returns `model, notice`

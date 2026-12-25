@@ -192,6 +192,7 @@ hours. The job list still shows the file names for 30 days, or until
 | Text cleaned up the way Glyvox does it | `refine --profile Clean` with the text on stdin |
 | A different profile in some apps | `rules add --app com.apple.mail --profile Email`, then `rules enable` |
 | A better or smaller speech model | `models list --json` (see `recommended`), `models download <id>` |
+| Newer files for an installed model | `updateAvailable` in `models list --json`; ask before `models download <id> --update`, a large download |
 | Another refinement model | `refinement models <provider>`, `refinement set --provider … --model …`, `refinement test` |
 | Any other setting | `settings describe <word>`, then `settings set <key> <value>` |
 

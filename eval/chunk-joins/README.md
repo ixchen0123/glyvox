@@ -169,7 +169,9 @@ may offer fewer long ones.
 What a fixed cut costs in words is not measured yet. The cutting rule itself was measured above, so this
 only checks that timed transcripts did not get worse, with a fixed sample: the check recordings alone
 (452 s without the talk), both ways on the same stretches, 525 decodes and 8,127 s of audio. It runs
-with Parakeet v3, which knows only the English and Spanish ones, and SenseVoice, one after the other:
+with Parakeet v3, which knows only the English and Spanish ones, and SenseVoice, one after the other.
+The Parakeet v3 numbers of 2026-12-25 were measured with its files from 2025-08, not with the ones Glyvox
+downloads now (`docs/local-speech-models.md`):
 
 ```bash
 uv run --with numpy python -I eval/chunk-joins/real.py jobs <work> 25 <work>/fixed.jsonl --rules now,fixed --group check

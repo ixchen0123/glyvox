@@ -526,6 +526,20 @@ public actor EngineFactory {
         _ = try? await serialize { if let engine = await self.local[engineID] { await self.unload(engine) } }
     }
 
+    /// Runs `exchange`, which replaces the files of a model, while nothing reads them. The model
+    /// leaves memory first, so its next load reads the new ones. False, with nothing done, while a
+    /// dictation holds the model or a stopped load still reads it (AD-402).
+    public func exchangeFiles(of engineID: String, _ exchange: @escaping @Sendable () throws -> Void) async throws -> Bool {
+        try await serialize { try await self.exchangeFilesExclusive(of: engineID, exchange) }
+    }
+
+    private func exchangeFilesExclusive(of engineID: String, _ exchange: @Sendable () throws -> Void) async throws -> Bool {
+        guard retiringLoads[engineID] == nil, !activePinnedEngineIDs().contains(engineID) else { return false }
+        if let engine = local[engineID] { await unload(engine) }
+        try exchange()
+        return true
+    }
+
     private func unloadAllExclusive(except keep: String? = nil) async {
         for engine in local.values where engine.id != keep {
             await unload(engine)

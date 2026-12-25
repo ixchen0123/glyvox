@@ -6957,6 +6957,35 @@
         }
       }
     },
+    "Downloaded. Installs when Glyvox is idle…" : {
+      "comment" : "Newer files of an installed speech model wait for the end of a dictation or transcription",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descargado. Se instalará cuando Glyvox esté inactivo…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロード済み。Glyvox の作業が終わるとインストールします…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下载，将在 Glyvox 空闲时安装…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下載，將在 Glyvox 閒置時安裝⋯"
+          }
+        }
+      }
+    },
     "Edit · %lld characters" : {
       "localizations" : {
         "es" : {
