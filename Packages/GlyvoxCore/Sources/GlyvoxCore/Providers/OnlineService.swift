@@ -64,5 +64,8 @@ public struct OnlineService: Hashable, Identifiable, Sendable {
     /// False for a server of one's own that has no address yet, so nothing can be sent.
     public var hasAddress: Bool { server.map(RecordingPrerequisites.isValidEndpoint) ?? true }
 
+    /// An address that would carry speech or text across the internet unencrypted.
+    public var needsHTTPS: Bool { server.map(OwnServerConnection.needsHTTPS) ?? false }
+
     private static func origin(_ address: String) -> String { BrowserContextURL.origin(from: address) ?? address }
 }

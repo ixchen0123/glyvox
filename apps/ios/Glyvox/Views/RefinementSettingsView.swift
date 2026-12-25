@@ -68,6 +68,10 @@ struct RefinementSettingsView: View {
                     }
                     // Not for an address that is still being typed.
                     if !editsAddress, !settings.llm.pointsAtThisPhone, let service = OnlineService(settings.llm) {
+                        if service.needsHTTPS {
+                            IssueNote(text: Text(verbatim: OwnServerConnection.httpsNeeded))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         ConsentNote(service: service)
                     }
                     APIKeyField(account: settings.llm.keyRef, provider: settings.llm.kind.title,

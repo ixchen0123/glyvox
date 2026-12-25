@@ -67,7 +67,7 @@ final class MobileContainer {
         // Goes on deleting dictation copies that a cloud speech provider still has (AD-324).
         let cloudCopies = CloudCopies(file: directory.appendingPathComponent("cloud-copies.json"))
         let ledger = consents.ledger
-        factory = EngineFactory(status: engineStatus, cloudCopies: cloudCopies, agreed: { ledger.allows($0) })
+        factory = EngineFactory(status: engineStatus, cloudCopies: cloudCopies, agreed: { ledger.allows($0) }, requiresHTTPS: true)
         Task { await cloudCopies.start() }
         downloads = ModelDownloadStore()
         let recorder = AudioRecorder()
@@ -89,6 +89,10 @@ final class MobileContainer {
         }
         transcribe.keepsRecording = { [weak dictation] in dictation?.kept != nil }
         controller.otherCaptureActive = { [weak transcribe] in transcribe?.isRecording == true }
+        consents.onWithdraw = { [weak controller, weak transcribe] service in
+            controller?.stopSending(to: service)
+            Task { await transcribe?.runner?.stopSending(to: service) }
+        }
         // Playing gives way to all of them.
         let player = self.player
         player.microphoneInUse = { [weak transcribe] in transcribe.map { $0.isRecording || $0.dictationHoldsMicrophone() } ?? false }

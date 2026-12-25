@@ -23,6 +23,8 @@ public enum EngineSetupIssue: Equatable, Sendable {
     case refinementModelUnchosen
     /// The person has not agreed that this service receives anything (AD-367). Only on iPhone.
     case consentMissing(OnlineService)
+    /// Plain http to a server that is not on the local network (AD-367). Only on iPhone.
+    case needsHTTPS(OnlineService.Use)
 
     public var message: String {
         switch self {
@@ -37,6 +39,7 @@ public enum EngineSetupIssue: Equatable, Sendable {
         case .refinementCLI: String(localized: "Claude Code or Codex wasn’t found. Set it up in Models, or turn refinement Off.", bundle: .module)
         case .refinementEndpoint: String(localized: "Check the refinement base URL in Models.", bundle: .module)
         case .refinementModelUnchosen: RecordingPrerequisites.missingRefinementModel
+        case .needsHTTPS: OwnServerConnection.httpsNeeded
         case .consentMissing(let service):
             switch service.use {
             case .speech: String(localized: "You haven’t agreed to send speech to \(service.name). Agree in Glyvox Settings → Online services.", bundle: .module)
@@ -50,7 +53,7 @@ public enum EngineSetupIssue: Equatable, Sendable {
         case .speechCatalogue, .speechModelMissing, .speechModelUnchosen: .modelMissing
         case .speechKeyMissing, .speechKeyLocked, .refinementKeyMissing, .refinementKeyLocked: .credential
         case .speechLanguage, .speechEndpoint, .appleIntelligence, .refinementCLI, .refinementEndpoint, .refinementModelUnchosen,
-             .consentMissing: .setup
+             .consentMissing, .needsHTTPS: .setup
         }
         var error = RecordingPrerequisiteError(message, kind: kind)
         error.issue = self
@@ -82,6 +85,8 @@ public struct EngineSetupFacts {
     public var cliInstalled: (LLMConfig) -> Bool?
     /// Whether the person agreed that this service receives speech or text.
     public var agreed: (OnlineService) -> Bool = { _ in true }
+    /// Whether plain http is refused outside the local network.
+    public var requiresHTTPS = false
 
     public init(installed: @escaping (ASRConfig) -> Bool?, key: @escaping (String) -> Key?,
                 appleIntelligence: @escaping () -> AppleIntelligence?, cliInstalled: @escaping (LLMConfig) -> Bool?) {
@@ -91,13 +96,19 @@ public struct EngineSetupFacts {
         self.cliInstalled = cliInstalled
     }
 
+    private func refusal(_ service: OnlineService?) -> EngineSetupIssue? {
+        guard let service else { return nil }
+        if requiresHTTPS, service.needsHTTPS { return .needsHTTPS(service.use) }
+        return agreed(service) ? nil : .consentMissing(service)
+    }
+
     public func speech(_ asr: ASRConfig) -> EngineSetupStatus {
         do { _ = try SpeechLanguagePolicy.resolve(asr) }
         catch { return .issue(.speechLanguage(error.localizedDescription)) }
         if asr.kind.isLocal { return Self.localModel(asr, installed: installed) }
         if asr.needsModel { return .issue(.speechModelUnchosen) }
         if asr.kind == .openAICompatible, !RecordingPrerequisites.isValidEndpoint(asr.baseURL) { return .issue(.speechEndpoint) }
-        if let service = OnlineService(asr), !agreed(service) { return .issue(.consentMissing(service)) }
+        if let issue = refusal(OnlineService(asr)) { return .issue(issue) }
         switch key(asr.keyRef) {
         case .locked: return .issue(.speechKeyLocked)
         // A custom server's key is optional.
@@ -120,7 +131,7 @@ public struct EngineSetupFacts {
     public func refinement(_ llm: LLMConfig) -> EngineSetupStatus {
         if llm.kind == .none { return .ready }
         if llm.kind == .openAICompatible, !RecordingPrerequisites.isValidEndpoint(llm.baseURL) { return .issue(.refinementEndpoint) }
-        if let service = OnlineService(llm), !agreed(service) { return .issue(.consentMissing(service)) }
+        if let issue = refusal(OnlineService(llm)) { return .issue(issue) }
         if llm.kind == .appleIntelligence {
             switch appleIntelligence() {
             case .unavailable(let reason): return .issue(.appleIntelligence(reason))

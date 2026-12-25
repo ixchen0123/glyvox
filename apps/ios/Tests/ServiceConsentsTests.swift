@@ -69,10 +69,33 @@ final class ServiceConsentsTests: XCTestCase {
         let next = ServiceConsents(defaults: defaults)
         XCTAssertEqual(next.services, [openAI, groq])
         XCTAssertTrue(next.ledger.allows(openAI))
+        var stopped: [OnlineService] = []
+        next.onWithdraw = { service in
+            XCTAssertFalse(next.ledger.allows(service), "refused before its work is stopped")
+            stopped.append(service)
+        }
         next.withdraw(openAI)
+        XCTAssertEqual(stopped, [openAI])
         XCTAssertFalse(next.ledger.allows(openAI))
         XCTAssertTrue(next.ledger.allows(groq))
         XCTAssertEqual(ServiceConsents(defaults: defaults).ids, ["speech:later-service", groq.id])
+    }
+
+    /// The app's own container asks these answers: without them the factory allows everything, as on the Mac.
+    func testTheAppRefusesWhatWasNotAgreedToAndPlainHTTPOutside() throws {
+        let container = MobileContainer(defaults: defaults, directory: folder)
+        defer { try? container.history?.close() }
+        let openAI = try XCTUnwrap(OnlineService(ASRConfig(kind: .openAI)))
+        XCTAssertNotNil(container.factory.refusal(to: openAI))
+        container.consents.agree(to: openAI)
+        XCTAssertNil(container.factory.refusal(to: openAI))
+        container.consents.withdraw(openAI)
+        XCTAssertNotNil(container.factory.refusal(to: openAI))
+
+        let open = try service(LLMConfig(kind: .openAICompatible, baseURL: "http://8.8.8.8:1234/v1"))
+        XCTAssertNil(container.consents.asking(open) {}, "nothing to ask about an address that is refused")
+        container.consents.agree(to: open)
+        XCTAssertEqual(container.factory.refusal(to: open)?.localizedDescription, OwnServerConnection.httpsNeeded)
     }
 
     /// A new transcription takes the options chosen now, and one under way keeps its own service.

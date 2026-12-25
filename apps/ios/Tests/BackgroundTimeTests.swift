@@ -147,6 +147,24 @@ final class BackgroundTimeTests: XCTestCase {
         XCTAssertTrue(kit.activities.open.isEmpty)
     }
 
+    /// AD-367: withdrawn while the speech is on its way: the app stops, keeps the recording and gives its time back.
+    func testWithdrawingStopsTheWorkUnderWay() async throws {
+        let kit = try ControllerFixture()
+        defer { kit.remove() }
+        let chosen = ASRConfig(kind: .openAICompatible, model: "m", language: "en"), service = try XCTUnwrap(OnlineService(chosen))
+        kit.settings.asr = chosen
+        kit.controller.start(origin: .app)
+        let stopping = Task { await kit.controller.stop() }
+        for _ in 0..<2_000 where kit.dictation.phase != .transcribing { try await Task.sleep(for: .milliseconds(5)) }
+        kit.agrees.withLock { $0 = false }
+        kit.controller.stopSending(to: service)
+        await stopping.value
+        XCTAssertEqual(kit.dictation.phase, .idle)
+        XCTAssertEqual(kit.dictation.kept?.reason, EngineSetupIssue.consentMissing(service).message)
+        XCTAssertNil(kit.controller.lastResult)
+        XCTAssertTrue(kit.open.isEmpty, "the background time is given back")
+    }
+
     /// AD-367: the app, its links, controls and shortcuts, the keyboard and a retry all meet the same check.
     func testNoWayInReachesAServiceThePersonHasNotAgreedTo() async throws {
         let kit = try ControllerFixture()

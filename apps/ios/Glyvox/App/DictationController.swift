@@ -176,6 +176,16 @@ final class DictationController {
         showFailure(keptNow: retrying || dictation.kept?.id != waiting)
     }
 
+    /// The person withdrew a service (AD-367): speech on its way there stops, and its recording waits.
+    func stopSending(to service: OnlineService) {
+        let current = attempt, waiting = dictation.kept?.id, retrying = dictation.isRetrying
+        guard dictation.stopSending(to: service) else { return }
+        attempt = UUID()
+        origin = nil
+        showFailure(keptNow: retrying || dictation.kept?.id != waiting)
+        backgroundTime.end(current)
+    }
+
     /// Drops the kept recording the user confirmed, unless another one took its place meanwhile.
     func discardKept(_ id: UUID) {
         guard dictation.kept?.id == id else { return }

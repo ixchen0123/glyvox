@@ -28,6 +28,8 @@ public actor EngineFactory {
     let cloudCopies: CloudCopies?
     /// Whether the person agreed that a service receives speech or text (AD-367).
     let agreed: @Sendable (OnlineService) -> Bool
+    /// Whether plain http is refused outside the local network (AD-367).
+    let requiresHTTPS: Bool
     private let streamingConnector: StreamingConnector
     private let now: @Sendable () -> Date
     /// Ends the wait for a model load. Tests move their own clock.
@@ -42,7 +44,7 @@ public actor EngineFactory {
                 modelLoadTimeout: TimeInterval = 120,
                 credentialReader: @escaping @Sendable (String) throws -> String? = { try Keychain.read($0) },
                 cloudCopies: CloudCopies? = nil,
-                agreed: @escaping @Sendable (OnlineService) -> Bool = { _ in true },
+                agreed: @escaping @Sendable (OnlineService) -> Bool = { _ in true }, requiresHTTPS: Bool = false,
                 transcriberBuilder: (@Sendable (ASRConfig) -> any Transcriber)? = nil,
                 refinerBuilder: (@Sendable (LLMConfig) -> (any Refiner)?)? = nil,
                 streamingConnector: @escaping StreamingConnector = CloudLiveTranscript.urlSessionConnector,
@@ -57,6 +59,7 @@ public actor EngineFactory {
         self.credentialReader = credentialReader
         self.cloudCopies = cloudCopies
         self.agreed = agreed
+        self.requiresHTTPS = requiresHTTPS
         self.now = now
         Task { await self.startIdleWatch() }
     }
@@ -86,7 +89,9 @@ public actor EngineFactory {
 
     /// The last check before anything leaves this device, whichever way the request came.
     nonisolated func refusal(to service: OnlineService?) -> RecordingPrerequisiteError? {
-        guard let service, !agreed(service) else { return nil }
+        guard let service else { return nil }
+        if requiresHTTPS, service.needsHTTPS { return EngineSetupIssue.needsHTTPS(service.use).error }
+        if agreed(service) { return nil }
         return EngineSetupIssue.consentMissing(service).error
     }
 

@@ -38,8 +38,9 @@ final class OwnServerTests: XCTestCase {
         }
     }
 
-    /// AD-367: http is open to the person's own network only, and the question says why in every language.
-    func testOnlyTheLocalNetworkIsOpenToPlainHTTP() throws {
+    /// AD-367: the exception iOS needs for the person's own network, and its question in every language. It also
+    /// lets public numeric addresses through, which Glyvox refuses itself (`ServiceConsentsTests`).
+    func testTheLocalNetworkExceptionAndItsQuestion() throws {
         let transport = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "NSAppTransportSecurity") as? [String: Bool])
         XCTAssertEqual(transport, ["NSAllowsLocalNetworking": true])
         let english = try XCTUnwrap(Bundle.main.infoDictionary?["NSLocalNetworkUsageDescription"] as? String)

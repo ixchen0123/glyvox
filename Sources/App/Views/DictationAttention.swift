@@ -134,6 +134,7 @@ extension DictationAttention {
              .refinementModelUnchosen: .refinement
         // Never on the Mac.
         case .consentMissing(let service): service.use == .speech ? .speechKey : .refinement
+        case .needsHTTPS(let use): use == .speech ? .speechKey : .refinement
         }
     }
 }

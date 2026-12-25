@@ -21,6 +21,8 @@ final class ServiceConsents {
     }
 
     @ObservationIgnored let ledger: Ledger
+    /// Stops what is on its way to a withdrawn service.
+    @ObservationIgnored var onWithdraw: (OnlineService) -> Void = { _ in }
     @ObservationIgnored private let defaults: UserDefaults
     private static let key = "ios.agreedServices"
 
@@ -40,13 +42,16 @@ final class ServiceConsents {
         save(ids + [service.id])
     }
 
-    /// The next request is refused. The service stays chosen, so nothing changes to another by itself.
-    func withdraw(_ service: OnlineService) { save(ids.filter { $0 != service.id }) }
+    /// Work under way stops and the next request is refused. The service stays chosen, so nothing changes to another by itself.
+    func withdraw(_ service: OnlineService) {
+        save(ids.filter { $0 != service.id })
+        onWithdraw(service)
+    }
 
     /// Does `action` at once when there is nothing to ask. Otherwise returns the question, whose
     /// Agree does it and whose Cancel leaves everything as it is.
     func asking(_ service: OnlineService?, _ action: @escaping @MainActor () -> Void) -> ConsentRequest? {
-        guard let service, service.hasAddress, !isAgreed(service) else {
+        guard let service, service.canReceive, !isAgreed(service) else {
             action()
             return nil
         }
@@ -71,6 +76,11 @@ final class ServiceConsents {
         ledger.replace(with: ids)
     }
     #endif
+}
+
+extension OnlineService {
+    /// Nothing to ask about a server without an address, or with one that is refused anyway.
+    var canReceive: Bool { hasAddress && !needsHTTPS }
 }
 
 /// A question that waits for its answer, and what follows when the person agrees.

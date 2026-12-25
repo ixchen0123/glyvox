@@ -43,6 +43,14 @@ final class RefinementModelListTests: XCTestCase {
         XCTAssertEqual(list.issue, failed + " Could not reach the provider. Check your internet connection and try again.")
     }
 
+    /// AD-367: the request would carry the key across the internet unencrypted.
+    func testAPublicAddressOverPlainHTTPIsNeverAsked() async {
+        let list = RefinementModelList { _ in XCTFail("asked"); return [] }
+        await list.load(for: LLMConfig(kind: .openAICompatible, baseURL: "http://8.8.8.8:1234/v1"))
+        XCTAssertEqual(list.issue, OwnServerConnection.httpsNeeded)
+        XCTAssertFalse(list.isLoading)
+    }
+
     func testWithoutAListItSaysWhy() async {
         var answers: [Result<[String], any Error>] = [.success([]), .failure(RefinerError.http(status: 401, body: "")), .success(["model"])]
         let list = RefinementModelList { _ in try answers.removeFirst().get() }

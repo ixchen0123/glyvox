@@ -67,6 +67,32 @@ final class OnlineServiceTests: XCTestCase {
         }
     }
 
+    /// A public address over plain http is refused before the key is read, also after an Agree. Only where asked for: the Mac may use it.
+    func testAPublicAddressNeedsHTTPS() async throws {
+        let open = LLMConfig(kind: .openAICompatible, baseURL: "http://8.8.8.8:1234/v1", model: "m")
+        var facts = EngineSetupFacts(installed: { _ in true }, key: { _ in .saved }, appleIntelligence: { .available }, cliInstalled: { _ in true })
+        XCTAssertEqual(facts.refinement(open), .ready)
+        facts.requiresHTTPS = true
+        XCTAssertEqual(facts.refinement(open), .issue(.needsHTTPS(.refinement)))
+        XCTAssertEqual(facts.speech(ASRConfig(kind: .openAICompatible, baseURL: open.baseURL, model: "m", language: "en")), .issue(.needsHTTPS(.speech)))
+        XCTAssertEqual(facts.refinement(server), .ready)
+
+        let built = Locked(0)
+        func factory(requiresHTTPS: Bool) -> EngineFactory {
+            EngineFactory(status: EngineStatus(), credentialReader: { _ in nil }, requiresHTTPS: requiresHTTPS,
+                          refinerBuilder: { _ in built.withLock { $0 += 1 }; return nil })
+        }
+        let refused = await factory(requiresHTTPS: true).refiner(for: open)
+        do {
+            _ = try await XCTUnwrap(refused).refine(RefineRequest(transcript: "hello", profile: RefinementProfile.defaults[0], context: .empty, family: .email, dictionary: []))
+            XCTFail("refined")
+        } catch { XCTAssertEqual(error.localizedDescription, OwnServerConnection.httpsNeeded) }
+        XCTAssertEqual(built.value, 0)
+        _ = await factory(requiresHTTPS: true).refiner(for: server)
+        _ = await factory(requiresHTTPS: false).refiner(for: open)
+        XCTAssertEqual(built.value, 2)
+    }
+
     // MARK: - Dictation
 
     /// Services chosen by an earlier version: the choice stays, and nothing records or is sent until the answer.
@@ -129,7 +155,109 @@ final class OnlineServiceTests: XCTestCase {
         XCTAssertEqual(kit.refinerCalls.value, 0)
     }
 
+    /// Withdrawing while the service works does not wait for its answer.
+    func testWithdrawnWhileTheSpeechIsOnItsWayStopsAndKeepsTheRecording() async throws {
+        let kit = try Kit(asr: speech, llm: server), service = try XCTUnwrap(OnlineService(speech))
+        kit.agree(service); kit.agree(OnlineService(server))
+        try kit.dictation.start()
+        XCTAssertFalse(kit.dictation.stopSending(to: service), "nothing is sent while it records")
+        XCTAssertEqual(kit.dictation.phase, .recording)
+        kit.speechWaits.value = true
+        let stopping = Task { await kit.dictation.stop() }
+        try await wait { kit.speechCalls.value == 1 }
+        XCTAssertFalse(kit.dictation.stopSending(to: try XCTUnwrap(OnlineService(server))), "another service")
+        kit.agreed.value = [try XCTUnwrap(OnlineService(server)).id]
+        XCTAssertTrue(kit.dictation.stopSending(to: service))
+        let stopped = await stopping.value
+        XCTAssertNil(stopped)
+        XCTAssertEqual(kit.dictation.phase, .idle)
+        let kept = try XCTUnwrap(kit.dictation.kept)
+        XCTAssertTrue(kept.reason.contains("send speech to Groq"), kept.reason)
+        try await wait { kit.interrupted.value == 1 }
+
+        // The same during its retry.
+        kit.agree(service)
+        let retrying = Task { await kit.dictation.retry() }
+        try await wait { kit.speechCalls.value == 2 }
+        XCTAssertTrue(kit.dictation.stopSending(to: service))
+        let retried = await retrying.value
+        XCTAssertNil(retried)
+        XCTAssertEqual(kit.dictation.kept?.id, kept.id)
+        XCTAssertFalse(kit.dictation.isRetrying)
+    }
+
+    func testWithdrawnWhileTheTextIsOnItsWayDeliversTheWordsAsSpoken() async throws {
+        let kit = try Kit(asr: speech, llm: server), service = try XCTUnwrap(OnlineService(server))
+        kit.agree(OnlineService(speech)); kit.agree(service)
+        kit.refinerWaits.value = true
+        try kit.dictation.start()
+        let stopping = Task { await kit.dictation.stop() }
+        try await wait { kit.refinerCalls.value == 1 }
+        kit.agreed.withLock { _ = $0.remove(service.id) }
+        XCTAssertFalse(kit.dictation.stopSending(to: service))
+        let stopped = await stopping.value
+        let result = try XCTUnwrap(stopped)
+        XCTAssertEqual(result.final, "send the notes to the whole team today")
+        XCTAssertEqual(result.refinementError?.contains("send text to"), true, result.refinementError ?? "")
+        XCTAssertEqual(kit.interrupted.value, 1)
+    }
+
+    private func wait(_ done: () -> Bool, file: StaticString = #filePath, line: UInt = #line) async throws {
+        for _ in 0..<4_000 where !done() { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(done(), "still waiting", file: file, line: line)
+    }
+
     // MARK: - Transcribe
+
+    /// Withdrawn during an upload: the job pauses, the list deletes what Soniox already has of every
+    /// unfinished transcript, and continuing later starts with a new upload.
+    func testWithdrawnDuringAnUploadPausesItAndDeletesTheCopies() async throws {
+        let root = TestScratch.directory.appendingPathComponent("OnlineService-\(UUID())")
+        let history = try HistoryStore(directory: root)
+        defer { try? history.close(); try? FileManager.default.removeItem(at: root) }
+        let fileID = "11111111-1111-4111-8111-111111111111", earlierID = "33333333-3333-4333-8333-333333333333"
+        let agreed = Locked(true), waits = Locked(true), uploads = Locked<[String?]>([]), handed = Locked<[CloudCopy]>([])
+        let runner = MediaJobRunner(history: history, directory: root,
+                                    factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in nil }, agreed: { _ in agreed.value }),
+                                    credentialReader: { _ in nil }, remoteCleanup: { _ in XCTFail("asked the provider") })
+        runner.handsOver = { copies in handed.withLock { $0 += copies }; return true }
+        runner.cloudTranscriber = { _, document, checkpoint in
+            uploads.withLock { $0.append(document.remoteFileID) }
+            if waits.value {
+                try await checkpoint(fileID, nil)
+                try await Task.sleep(for: .seconds(60))
+            }
+            return [TranscriptWord(start: 0, end: 1, text: "Hello")]
+        }
+        let asset = try history.saveRecording(samples: [Float](repeating: 0.125, count: 16_000), source: .meeting)
+        let configuration = MediaConfiguration(engine: .soniox), service = try XCTUnwrap(OnlineService(configuration.asr))
+        var earlier = try history.createDocument(asset: asset, title: "Earlier", configuration: configuration)
+        earlier.stage = .paused; earlier.remoteFileID = earlierID
+        earlier = try history.updateDocument(earlier)
+
+        runner.transcribeRecording(asset, configuration: configuration)
+        try await wait { runner.document?.remoteFileID == fileID }
+        let id = try XCTUnwrap(runner.document?.id)
+        // Another service's answer changes nothing here.
+        await runner.stopSending(to: try XCTUnwrap(OnlineService(speech)))
+        XCTAssertTrue(runner.isBusy)
+        agreed.value = false
+        await runner.stopSending(to: service)
+        XCTAssertFalse(runner.isBusy)
+        XCTAssertEqual(try history.document(id: id)?.stage, .paused)
+        XCTAssertEqual(Set(handed.value), [CloudCopy(.sonioxFile, fileID), CloudCopy(.sonioxFile, earlierID)])
+        for document in [id, earlier.id] { XCTAssertNil(try history.document(id: document)?.remoteFileID) }
+        XCTAssertNotNil(history.audioURL(for: asset))
+
+        runner.resume(id: id)
+        await runner.finished()
+        XCTAssertEqual(uploads.value, [nil], "nothing more is sent")
+        agreed.value = true; waits.value = false
+        runner.resume(id: id)
+        await runner.finished()
+        XCTAssertEqual(uploads.value, [nil, nil], "a new upload, not the deleted copy")
+        XCTAssertEqual(try history.document(id: id)?.stage, .completed)
+    }
 
     /// Soniox receives long recordings without the factory. A refused one stays, resumes once agreed
     /// to, and its copy can still be deleted after the answer was withdrawn.
@@ -173,12 +301,20 @@ final class OnlineServiceTests: XCTestCase {
 
 // MARK: - Fixtures
 
+private func holdIfAsked(_ waits: Locked<Bool>, _ interrupted: Locked<Int>) async throws {
+    guard waits.value else { return }
+    do { try await Task.sleep(for: .seconds(60)) } catch { interrupted.withLock { $0 += 1 }; throw error }
+}
+
 private struct ConsentSpeech: Transcriber {
     let id: String
     let calls: Locked<Int>
+    /// Works until it is cancelled, and then counts itself in `interrupted`.
+    var waits = Locked(false), interrupted = Locked(0)
     func prepare() async throws {}
     func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         calls.withLock { $0 += 1 }
+        try await holdIfAsked(waits, interrupted)
         return Transcript(text: "send the notes to the whole team today", language: "en", engine: id, latencyMs: 1)
     }
 }
@@ -186,9 +322,11 @@ private struct ConsentSpeech: Transcriber {
 private struct ConsentRefiner: Refiner {
     let id = "fixture-refiner"
     let calls: Locked<Int>
+    let waits: Locked<Bool>, interrupted: Locked<Int>
     func prewarmPrompt(_ request: RefineRequest, backend: RefinementPreparationBackend) async throws {}
     func refine(_ request: RefineRequest) async throws -> RefineResult {
         calls.withLock { $0 += 1 }
+        try await holdIfAsked(waits, interrupted)
         return RefineResult(text: "Send the notes to the whole team today.", engine: id, latencyMs: 1, promptVersion: "test")
     }
 }
@@ -209,6 +347,7 @@ private final class Kit {
     let dictation: MobileDictation
     let agreed = Locked<Set<String>>([])
     let speechCalls = Locked(0), refinerCalls = Locked(0)
+    let speechWaits = Locked(false), refinerWaits = Locked(false), interrupted = Locked(0)
     private let root = TestScratch.directory.appendingPathComponent("consent-\(UUID().uuidString)")
     private let suite = "glyvox.consent.\(UUID().uuidString)"
 
@@ -218,8 +357,8 @@ private final class Kit {
         settings.llm = llm
         let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in "fixture" },
                                     agreed: { [agreed] service in agreed.withLock { $0.contains(service.id) } },
-                                    transcriberBuilder: { [speechCalls] in ConsentSpeech(id: $0.engineID, calls: speechCalls) },
-                                    refinerBuilder: { [refinerCalls] _ in ConsentRefiner(calls: refinerCalls) })
+                                    transcriberBuilder: { [speechCalls, speechWaits, interrupted] in ConsentSpeech(id: $0.engineID, calls: speechCalls, waits: speechWaits, interrupted: interrupted) },
+                                    refinerBuilder: { [refinerCalls, refinerWaits, interrupted] _ in ConsentRefiner(calls: refinerCalls, waits: refinerWaits, interrupted: interrupted) })
         dictation = MobileDictation(settings: settings, profiles: ProfileStore(directory: root),
                                     dictionary: DictionaryStore(directory: root), factory: factory,
                                     history: nil, recorder: ConsentRecorder(), environment: {

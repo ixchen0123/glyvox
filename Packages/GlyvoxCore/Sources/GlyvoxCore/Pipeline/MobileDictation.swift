@@ -159,6 +159,8 @@ public final class MobileDictation {
     private var limitTask: Task<Void, Never>?
     /// The engine work of the current attempt, so a cancel frees the model for the next recording.
     @ObservationIgnored private var processing: Task<MobileDictationResult?, any Error>?
+    /// The refinement inside `processing`, which can end without ending the dictation.
+    @ObservationIgnored private var refining: Task<RefineResult, any Error>?
     /// The audio `processing` works on, in case the app runs out of time.
     @ObservationIgnored private var processedSamples: [Float]?
     private var pendingSamples: [Float]?
@@ -223,6 +225,7 @@ public final class MobileDictation {
             case .appleIntelligence, .refinementKeyMissing, .refinementKeyLocked, .refinementCLI, .refinementEndpoint,
                  .refinementModelUnchosen: .refinement
             case .consentMissing: .onlineServices
+            case .needsHTTPS(let use): use == .speech ? .speechModel : .refinement
             case .speechLanguage, nil: nil
             }
             return SetupProblem(message: FailureText.reason(error), page: page)
@@ -325,13 +328,31 @@ public final class MobileDictation {
     @discardableResult
     public func runOutOfTime() -> Bool {
         guard let samples = processedSamples else { return false }
+        Self.log.error("dictation ran out of background time retry=\(self.isRetrying)")
+        stopProcessing(samples, reason: String(localized: "iOS paused Glyvox before the text was ready.", bundle: .module))
+        return true
+    }
+
+    /// The person withdrew a service while it was working (AD-367). Unfinished speech recognition stops
+    /// and its recording waits for a retry; refinement stops and the words arrive as spoken.
+    /// True when a recording was stopped.
+    @discardableResult
+    public func stopSending(to service: OnlineService) -> Bool {
+        guard let samples = processedSamples, let snapshot else { return false }
+        if phase == .refining {
+            if OnlineService(snapshot.llm) == service { refining?.cancel() }
+            return false
+        }
+        guard OnlineService(snapshot.asr) == service else { return false }
+        stopProcessing(samples, reason: EngineSetupIssue.consentMissing(service).message)
+        return true
+    }
+
+    private func stopProcessing(_ samples: [Float], reason: String) {
         let retrying = isRetrying, stopped = limitStop
-        let reason = String(localized: "iOS paused Glyvox before the text was ready.", bundle: .module)
         cancel()
         limitStop = stopped
         if retrying { kept?.reason = reason } else { keep(samples, reason: reason) }
-        Self.log.error("dictation ran out of background time retry=\(retrying)")
-        return true
     }
 
     /// One pass over a capture; nil when it was cancelled meanwhile, whatever it returned.
@@ -346,6 +367,7 @@ public final class MobileDictation {
                 recordingLimit = nil
                 isRetrying = false
                 processing = nil
+                refining = nil
                 processedSamples = nil
             }
         }
@@ -353,7 +375,10 @@ public final class MobileDictation {
             if let reason = snapshot.profile.speechModel?.unavailableReason { throw RecordingPrerequisiteError(reason, kind: .modelMissing) }
             let factory = factory
             let work = Task { [weak self] in
-                try await Self.process(samples: samples, snapshot: snapshot, factory: factory, owner: current) { stage in
+                try await Self.process(samples: samples, snapshot: snapshot, factory: factory, owner: current, refining: { task in
+                    guard let self, self.token == current else { return task.cancel() }
+                    self.refining = task
+                }) { stage in
                     guard let self, self.token == current else { return }
                     self.phase = stage
                 }
@@ -525,6 +550,7 @@ public final class MobileDictation {
     private func check(_ snapshot: MobileDictationSnapshot) throws {
         var environment = self.environment()
         environment.agreed = factory.agreed
+        environment.requiresHTTPS = factory.requiresHTTPS
         try Self.check(snapshot, environment: environment)
     }
 
@@ -542,6 +568,7 @@ public final class MobileDictation {
     /// a speech failure; refinement never throws. Silence returns nothing to deliver.
     public static func process(samples: [Float], snapshot: MobileDictationSnapshot, factory: EngineFactory,
                                owner: UUID = UUID(),
+                               refining: @MainActor (Task<RefineResult, any Error>) -> Void = { _ in },
                                stage: @MainActor (Phase) -> Void = { _ in }) async throws -> MobileDictationResult? {
         // Silent recordings contain no speech; recognizers hallucinate on them
         // (AD-143), so nothing reaches delivery or history.
@@ -569,7 +596,7 @@ public final class MobileDictation {
             log.notice("refinement skipped: \(skipped, privacy: .public)")
         } else {
             stage(.refining)
-            await refine(&result, snapshot: snapshot, factory: factory, owner: owner)
+            await refine(&result, snapshot: snapshot, factory: factory, owner: owner, started: refining)
         }
         // Script normalisation, then the dictionary always has the last word.
         let normalised = ChineseScriptConverter.convert(result.refined, to: asr.effectiveChineseScript)
@@ -587,7 +614,8 @@ public final class MobileDictation {
 
     /// Best effort: errors, timeouts and fidelity rejections keep the raw transcript.
     static func refine(_ result: inout MobileDictationResult, snapshot: MobileDictationSnapshot,
-                       factory: EngineFactory, owner: UUID) async {
+                       factory: EngineFactory, owner: UUID,
+                       started onStart: @MainActor (Task<RefineResult, any Error>) -> Void = { _ in }) async {
         let transcript = result.transcript
         let llm = snapshot.llm
         let request = RefineRequest(
@@ -602,11 +630,15 @@ public final class MobileDictation {
             languageNoteOverrides: snapshot.languageNotes)
         let started = ProcessInfo.processInfo.systemUptime
         do {
-            let refined = try await OperationDeadline.run(seconds: llm.timeoutSeconds) {
-                guard let refiner = await factory.refiner(for: llm) else { throw RefinerError.invalidResponse }
-                let prepared = try await refiner.prepare(request, backend: .unmanaged, owner: owner)
-                return try await prepared.refine(request)
+            let work = Task {
+                try await OperationDeadline.run(seconds: llm.timeoutSeconds) {
+                    guard let refiner = await factory.refiner(for: llm) else { throw RefinerError.invalidResponse }
+                    let prepared = try await refiner.prepare(request, backend: .unmanaged, owner: owner)
+                    return try await prepared.refine(request)
+                }
             }
+            onStart(work)
+            let refined = try await withTaskCancellationHandler { try await work.value } onCancel: { work.cancel() }
             let allowsLanguageChange = !snapshot.profile.task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             let checked = RefinementFidelity.check(output: refined.text, transcript: transcript.text,
                                                    recentDictations: [], allowsLanguageChange: allowsLanguageChange)
@@ -620,7 +652,8 @@ public final class MobileDictation {
                 result.promptVersion = refined.promptVersion
             }
         } catch {
-            result.refinementError = OwnServerConnection.explanation(error, for: llm) ?? FailureText.reason(error)
+            // Withdrawn while it worked: say that, not that it was cancelled.
+            result.refinementError = factory.refusal(to: OnlineService(llm))?.message ?? OwnServerConnection.explanation(error, for: llm) ?? FailureText.reason(error)
         }
         result.llmMs = Int((ProcessInfo.processInfo.systemUptime - started) * 1000)
     }

@@ -67,7 +67,7 @@ struct OnlineServicesView: View {
         let speech = profiles.activeProfile.speechConfig(default: settings.asr)
         var found: [OnlineService] = []
         for service in [OnlineService(speech), OnlineService(settings.llm), OnlineService(transcribe.configuration.asr)] {
-            guard let service, service.hasAddress, !consents.isAgreed(service), !found.contains(service) else { continue }
+            guard let service, service.canReceive, !consents.isAgreed(service), !found.contains(service) else { continue }
             found.append(service)
         }
         return found
@@ -81,7 +81,7 @@ struct ConsentNote: View {
     @State private var request: ConsentRequest?
 
     var body: some View {
-        if service.hasAddress, !consents.isAgreed(service) {
+        if service.canReceive, !consents.isAgreed(service) {
             VStack(alignment: .leading, spacing: 8) {
                 IssueNote(text: text)
                     .fixedSize(horizontal: false, vertical: true)
