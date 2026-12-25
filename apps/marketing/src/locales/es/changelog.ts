@@ -3,6 +3,60 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-38-3": {
+    title: "Los cambios sin guardar de una transcripción se conservan al salir",
+    changes: [
+      {
+        title:
+          "Los cambios sin guardar de una transcripción se conservan al salir",
+        description:
+          "Si se abría otra página mientras editabas una transcripción, por ejemplo desde la barra de menús o porque un dictado no podía empezar, se perdían los cambios sin guardar. Ahora siguen ahí cuando vuelves a abrir esa transcripción, y su tarjeta en Transcribir indica «Cambios sin guardar». Glyvox pregunta antes de cerrarse. Si entretanto la misma parte ha cambiado en otro sitio, el editor te avisa antes de que guardar la reemplace.",
+      },
+      {
+        title: "Puedes salir de Glyvox con una ventana abierta",
+        description:
+          "Con el editor de transcripciones, los detalles de un modelo o una ventana parecida abiertos, Salir no hacía nada ni explicaba por qué. Cerrar la sesión e instalar una actualización se detenían por lo mismo. Ahora Glyvox se cierra, y pregunta antes si se perdería algo.",
+      },
+      {
+        title: "El atajo indica qué está haciendo Glyvox",
+        description:
+          "Si pulsabas el atajo mientras Transcribir descargaba un modelo, creaba un resumen o guardaba una grabación, Glyvox te pedía que esperaras a una transcripción o que detuvieras una grabación. Ahora indica lo que está en curso de verdad, también al iniciar un dictado desde Atajos de Apple.",
+      },
+      {
+        title: "Eliminar el historial cuenta aparte las transcripciones",
+        description:
+          "Antes de eliminar el historial, Glyvox llamaba dictado a todo lo que había en él, aunque solo transcribieras archivos. Ahora la confirmación muestra por separado cuántos dictados y cuántas transcripciones hay, y cuenta cada versión de una transcripción. Al eliminar archivos de audio, también indica si el tamaño incluye grabaciones interrumpidas o archivos que Transcribir no ha terminado.",
+      },
+      {
+        title:
+          "Otros dos navegadores en los que nunca se envía automáticamente",
+        description:
+          "0.38.2 no reconocía como navegadores las versiones recientes de LibreWolf y ungoogled-chromium. Si habías añadido una regla para uno de ellos, «Enviar automáticamente» todavía podía pulsar Return en una página web. Ya no lo hace.",
+      },
+      {
+        title:
+          "Los comandos glyvox avisan si un archivo ya puede tener tu texto",
+        description:
+          "Si un perfil añade tus dictados a un archivo y la escritura se interrumpe a medias, glyvox dictate stop indica ahora que el texto puede estar ya en él. Así tú o tu agente de IA podéis mirar el archivo antes de añadir nada otra vez. En 0.38.2, open, cleanup request y record start podían terminar con el código 6 porque una transcripción tenía cambios sin guardar. Ahora vuelven a ejecutarse. Los comandos que cambiarían esa transcripción siguen terminando con 6.",
+      },
+      {
+        title: "glyvox status y doctor dan más detalles",
+        description:
+          "glyvox status distingue ahora entre guardar una grabación, crear un resumen y descargar un modelo. glyvox doctor avisa si la skill de Glyvox en Claude Code o Codex es de una versión anterior. glyvox updates check responde enseguida aunque la ventana de actualización esté abierta. Antes esperaba a que la cerraras. Si escribes tus propios scripts, docs/cli.md en GitHub enumera los campos y valores nuevos. Si un agente de IA usa Glyvox, elige «Actualizar skill» en Ajustes.",
+      },
+      {
+        title: "La barra de menús muestra cuándo hay una versión nueva",
+        description:
+          "La ventana de actualización podía abrirse detrás de tus otras apps, así que era fácil no ver una versión nueva. Ahora el icono de la barra de menús muestra un pequeño punto y el menú empieza por «Actualizar a» y el número de versión. Elígelo para ver las novedades e instalarla. Si las actualizaciones se descargan automáticamente, el menú indica qué versión se instalará al salir de Glyvox. Elígela si no quieres esperar.",
+      },
+      {
+        title:
+          "Si falla la búsqueda de actualizaciones, ya no hay que esperar un día",
+        description:
+          "Si Glyvox estaba ocupado o sin conexión al buscar una versión nueva, esperaba otro día para volver a intentarlo, y Ajustes indicaba que acababa de comprobarlo. Ahora lo intenta de nuevo poco después de quedar libre y con conexión. Si instalas una actualización durante un dictado, una grabación o una transcripción, Glyvox explica ahora a qué está esperando.",
+      },
+    ],
+  },
   "0-38-2": {
     title: "El envío automático se queda en las apps de IA",
     changes: [
