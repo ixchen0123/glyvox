@@ -47,6 +47,49 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-38-6",
+    version: "0.38.6",
+    date: "2026-12-25",
+    title: "Know when your words weren’t recorded",
+    changes: [
+      {
+        title: "Glyvox tells you when a shortcut press recorded nothing",
+        description:
+          "Glyvox records one dictation at a time. If you pressed the shortcut while it was still processing the last one, nothing was recorded and nothing told you. The recording window now shows “Not recording” right away, and when the last dictation is done, Glyvox asks you to say it again. If you use Trigger Delay, a press is no longer lost when the last dictation ends during that delay.",
+        kind: "fixed",
+      },
+      {
+        title: "A notice when the microphone cuts out in Transcribe",
+        description:
+          "If your microphone stopped sending audio during a Transcribe recording, the rest was recorded without your voice, and only Recording Details mentioned it. When three seconds or more are missing, Glyvox now tells you after the recording stops, and from what time. What was missed can’t be recovered. A muted microphone usually gets no notice. If app audio ends early, only Recording Details says so.",
+        kind: "fixed",
+      },
+      {
+        title:
+          "Reminders that FaceTime and Phone calls may miss the other person",
+        description:
+          "When you record a FaceTime call, or an iPhone call you answered on your Mac, the other person’s voice may be missing, even with All Apps chosen. Glyvox now says so before you start, if you chose FaceTime or Phone, or if one of them is open and you chose All Apps. If you open one later while recording All Apps, the recording window tells you once. This is only a reminder: the other person may still be missing. On macOS 26 or later, it also points to Call Recording, Apple’s own way to record both sides, which isn’t available in every region.",
+        kind: "improved",
+      },
+      {
+        title: "Unnamed recordings follow your interface language",
+        description:
+          "In Transcribe, a recording you hadn’t named was called “Recording” or “Imported Recording” in every language. Its name now appears in the language Glyvox uses, also in the text file you export and in suggested names for exported transcripts, and you can search for it that way. Names you chose stay the same. JSON files and the glyvox command keep the English name.",
+        kind: "fixed",
+      },
+      {
+        title: "Loading status stays right when you load a model again",
+        description:
+          "In rare cases, if loading a speech model was stopped and the same model was loaded again right away, Home and Models no longer showed that it was loading. Dictation wasn’t affected.",
+        kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-38-5",
     version: "0.38.5",
     date: "2026-12-25",

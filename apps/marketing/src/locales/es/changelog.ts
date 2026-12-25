@@ -3,6 +3,38 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-38-6": {
+    title: "Sabrás cuándo no se grabó lo que dijiste",
+    changes: [
+      {
+        title: "Glyvox te avisa si pulsas el atajo y no se graba nada",
+        description:
+          "Glyvox graba un solo dictado a la vez. Si pulsabas el atajo mientras aún procesaba el anterior, no se grababa nada y nada te lo decía. Ahora la ventana de grabación muestra «No se graba» al momento y, cuando termina el dictado anterior, Glyvox te pide que lo repitas. Si usas «Retardo de activación», la pulsación ya no se pierde cuando el dictado anterior termina durante ese retardo.",
+      },
+      {
+        title: "Un aviso cuando el micrófono se corta en Transcribir",
+        description:
+          "Si el micrófono dejaba de enviar audio durante una grabación de Transcribir, el resto se grababa sin tu voz y solo lo mencionaba «Detalles de la grabación». Ahora, si faltan tres segundos o más, Glyvox te lo dice cuando la grabación se detiene, y desde qué momento. Lo que falta no se puede recuperar. Con el micrófono silenciado normalmente no hay aviso. Si el audio de las apps termina antes, solo lo indica «Detalles de la grabación».",
+      },
+      {
+        title:
+          "Un recordatorio de que en FaceTime y Teléfono puede faltar la otra persona",
+        description:
+          "Al grabar una llamada de FaceTime, o una llamada del iPhone que contestas en el Mac, puede faltar la voz de la otra persona, incluso con «Todas las apps». Ahora Glyvox te lo dice antes de empezar si has elegido FaceTime o Teléfono, o si uno de los dos está abierto y has elegido «Todas las apps». Si abres uno después, mientras grabas todas las apps, la ventana de grabación te avisa una vez. Es solo un recordatorio: la otra persona puede seguir faltando. En macOS 26 o posterior también te indica «Grabación de llamada», la opción de Apple para grabar a ambos, que no está disponible en todas las regiones.",
+      },
+      {
+        title: "Las grabaciones sin nombre siguen el idioma de la interfaz",
+        description:
+          "En Transcribir, una grabación a la que no habías puesto nombre se llamaba «Recording» o «Imported Recording» en todos los idiomas. Ahora, con la interfaz en español, aparece como «Grabación» o «Grabación importada», también en el archivo de texto que exportas y en el nombre sugerido al exportar una transcripción, y puedes buscarla así. Los nombres que has puesto tú no cambian. Los archivos JSON y el comando glyvox conservan el nombre en inglés.",
+      },
+      {
+        title:
+          "El estado de carga se muestra bien al volver a cargar un modelo",
+        description:
+          "En raras ocasiones, si se detenía la carga de un modelo de voz y se volvía a cargar el mismo enseguida, Inicio y Modelos dejaban de indicar que se estaba cargando. El dictado no se veía afectado.",
+      },
+    ],
+  },
   "0-38-5": {
     title:
       "Menos avisos erróneos de «Dictado copiado» en Mail y Documentos de Google",

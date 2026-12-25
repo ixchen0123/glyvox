@@ -5,6 +5,36 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-38-6": {
+    title: "說的話沒有錄到時，Glyvox 會告訴你",
+    changes: [
+      {
+        title: "處理中按快速鍵沒有錄到時，會告訴你",
+        description:
+          "Glyvox 一次只能錄一段聽寫。以前上一段還在處理時按快速鍵，這次說的話不會錄到，也沒有任何說明。現在錄音視窗會立刻顯示「沒有在錄音」，等上一段結束，再請你重說一次。如果你設了「觸發延遲」，上一段剛好在延遲的時間內結束時，這次按鍵也不會再失效。",
+      },
+      {
+        title: "在「轉錄」錄音時麥克風中斷，停止後會告訴你",
+        description:
+          "以前在「轉錄」錄音時，如果麥克風不再傳來聲音，後面就只剩 App 音訊，而且只有「錄音詳細資訊」會提到。現在少了 3 秒以上時，停止錄音後 Glyvox 會告訴你，並寫出從什麼時間開始。沒有錄到的部分救不回來。麥克風靜音時，通常不會提醒。App 音訊提早結束時，只會寫在「錄音詳細資訊」。",
+      },
+      {
+        title: "錄 FaceTime 或電話通話前，會提醒可能錄不到對方",
+        description:
+          "錄 FaceTime 通話，或在 Mac 上接聽的 iPhone 電話時，就算選了「所有 App」，也可能錄不到對方的聲音。現在如果你選了 FaceTime 或「電話」，或選了「所有 App」而其中一個已經打開，開始錄音前就會提醒你。選「所有 App」並開始錄音後才打開的話，錄音視窗會提醒一次。這只是提醒，仍然可能錄不到對方。在 macOS 26 以上，也會告訴你可以改用 Apple 的「通話錄音」錄下雙方，但部分地區不提供。",
+      },
+      {
+        title: "沒有取名的錄音，改用介面語言顯示",
+        description:
+          "以前在「轉錄」裡，沒有取名的錄音不論介面是什麼語言，都叫 Recording 或 Imported Recording。現在中文介面會顯示「錄音」或「匯入的錄音」，匯出的文字檔和匯出逐字稿時建議的檔名也一樣，也可以用這個名稱搜尋。你自己取的名稱不會變。JSON 檔和 glyvox 指令仍然使用英文名稱。",
+      },
+      {
+        title: "重新載入同一個語音模型時，會正確顯示正在載入",
+        description:
+          "以前停止載入語音模型後，馬上再載入同一個，首頁和「模型」頁偶爾不會顯示正在載入。聽寫不受影響。",
+      },
+    ],
+  },
   "0-38-5": {
     title: "在「郵件」和 Google 文件裡，更少誤報「聽寫內容已拷貝」",
     changes: [

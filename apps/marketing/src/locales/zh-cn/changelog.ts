@@ -3,6 +3,36 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-38-6": {
+    title: "说的话没有录到时，Glyvox 会告诉你",
+    changes: [
+      {
+        title: "处理中按快捷键没有录到时，会告诉你",
+        description:
+          "Glyvox 一次只能录一段听写。以前上一段还在处理时按快捷键，这次说的话不会录到，也没有任何提示。现在录音窗口会立刻显示“没有在录音”，等上一段结束，再请你重说一次。如果你设置了“触发延迟”，上一段刚好在延迟的时间内结束时，这次按键也不会再失效。",
+      },
+      {
+        title: "在“转录”中录音时麦克风中断，停止后会告诉你",
+        description:
+          "以前在“转录”中录音时，如果麦克风不再传来声音，后面就只剩 App 音频，而且只有“录音详细信息”会提到。现在少了 3 秒以上时，停止录音后 Glyvox 会告诉你，并写明从什么时间开始。没有录到的部分无法找回。麦克风静音时，通常不会提醒。App 音频提前结束时，只会写在“录音详细信息”中。",
+      },
+      {
+        title: "录制 FaceTime 或电话通话前，会提醒可能录不到对方",
+        description:
+          "录制 FaceTime 通话，或在 Mac 上接听的 iPhone 电话时，即使选了“所有 App”，也可能录不到对方的声音。现在如果你选了 FaceTime 或“电话”，或选了“所有 App”而其中一个已经打开，开始录音前就会提醒你。选“所有 App”并开始录音后才打开的话，录音窗口会提醒一次。这只是提醒，仍然可能录不到对方。在 macOS 26 及以上版本，也会告诉你可以改用 Apple 的“通话录音”录下双方，但部分地区不提供。",
+      },
+      {
+        title: "没有命名的录音，改用界面语言显示",
+        description:
+          "以前在“转录”中，没有命名的录音不管界面是什么语言，都叫 Recording 或 Imported Recording。现在中文界面会显示“录音”或“导入的录音”，导出的文本文件和导出转录稿时建议的文件名也一样，也可以用这个名称搜索。你自己起的名称不会变。JSON 文件和 glyvox 命令仍然使用英文名称。",
+      },
+      {
+        title: "重新加载同一个语音模型时，会正确显示正在加载",
+        description:
+          "以前停止加载语音模型后，马上再加载同一个，主页和“模型”页偶尔不会显示正在加载。听写不受影响。",
+      },
+    ],
+  },
   "0-38-5": {
     title: "在“邮件”和 Google 文档中，更少误报“听写内容已复制”",
     changes: [
