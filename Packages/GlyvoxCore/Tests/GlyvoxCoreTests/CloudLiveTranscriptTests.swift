@@ -110,6 +110,193 @@ final class CloudLiveTranscriptTests: XCTestCase {
         }
     }
 
+    // MARK: Ending a session (AD-411)
+
+    /// AssemblyAI bills the time a session is open, so every path tells it to stop, once,
+    /// before the connection closes.
+    func testAssemblyAIIsToldToStopOnceOnEveryPath() async throws {
+        let terminate = StreamingFrame.json(["type": "Terminate"])
+        let audio = speech(0.3)
+        let paths: [(name: String, stop: @Sendable (CloudLiveTranscriptSession, FakeStreamingServer) async -> Void, issues: Int)] = [
+            ("released", { session, _ in _ = await session.finishTranscript(capture: audio) }, 0),
+            ("cancelled", { session, _ in session.cancel() }, 0),
+            ("cancelled, released and cancelled again", { session, _ in
+                session.cancel()
+                _ = await session.finishTranscript(capture: audio)
+                session.cancel()
+            }, 0),
+            ("the service reports an error", { _, server in server.reply(.text(#"{"type":"Error","error":"Too busy"}"#)) }, 1),
+            ("an error and a release", { session, server in
+                server.reply(.text(#"{"type":"Error","error":"Too busy"}"#))
+                try? await waitUntil { server.closed }
+                _ = await session.finishTranscript(capture: audio)
+            }, 1),
+        ]
+        for path in paths {
+            let server = FakeStreamingServer()
+            let events = CloudEventLog()
+            let session = assemblyAI(server, events)
+            server.openConnection()
+            session.append(audio)
+            try await waitUntil { server.sent.count == 1 }
+            await path.stop(session, server)
+            try await waitUntil { server.closed }
+            XCTAssertEqual(server.sent, [.data(CloudLiveTranscript.pcm16(audio)), terminate], path.name)
+            XCTAssertEqual(server.closes, 1, path.name)
+            XCTAssertEqual(events.issues.count, path.issues, path.name)
+        }
+
+        do { // Cancelled while the connection opens
+            let server = FakeStreamingServer()
+            let session = assemblyAI(server, CloudEventLog())
+            session.append(audio)
+            try await waitUntil { server.request != nil }
+            session.cancel()
+            XCTAssertFalse(server.closed)
+            server.openConnection()
+            try await waitUntil { server.closed }
+            XCTAssertEqual(server.sent, [terminate], "No audio follows a cancelled recording")
+            XCTAssertEqual(server.closes, 1)
+        }
+    }
+
+    func testStoppingNeverHoldsUpTheDictationAndIsLimited() async throws {
+        let terminate = StreamingFrame.json(["type": "Terminate"])
+        do { // Nothing gets through any more
+            let server = FakeStreamingServer()
+            let limits = Locked([TimeInterval]()), isOver = Locked(false)
+            let session = CloudLiveTranscriptSession(
+                provider: AssemblyAIStreaming(batchModel: "universal-3-5-pro", hints: TranscriptionHints(), engineID: "a"),
+                apiKey: "fake-key", connector: server.connector,
+                stopSleep: { seconds in
+                    limits.withLock { $0.append(seconds) }
+                    while !isOver.value { try await Task.sleep(for: .milliseconds(1)) }
+                }, onText: { _ in }, onIssue: { _ in })
+            server.holdSends()
+            server.openConnection()
+            session.append(speech(0.3))
+            try await waitUntil { server.held.count == 1 }
+            let result = await session.finishTranscript(capture: speech(0.3))
+            XCTAssertNil(result)
+            try await waitUntil { limits.value == [CloudLiveTranscript.stopSeconds] }
+            XCTAssertFalse(server.closed, "The release returned while the connection was still ending")
+            isOver.withLock { $0 = true }
+            try await waitUntil { server.closed }
+            XCTAssertEqual(server.closes, 1)
+            XCTAssertTrue(server.sent.isEmpty)
+        }
+
+        do { // Audio already on its way goes first, and no more follows
+            let server = FakeStreamingServer()
+            let session = assemblyAI(server, CloudEventLog())
+            server.holdSends()
+            server.openConnection()
+            session.append(speech(0.3))
+            try await waitUntil { server.held.count == 1 }
+            session.append(speech(0.2))
+            session.cancel()
+            XCTAssertFalse(server.closed)
+            server.releaseSends()
+            try await waitUntil { server.closed }
+            XCTAssertEqual(server.sent, [.data(CloudLiveTranscript.pcm16(speech(0.3))), terminate])
+        }
+    }
+
+    /// The end frames of a session whose text becomes the transcript already end it.
+    func testStopFramesAreOnlySentWithoutEndFrames() async throws {
+        func session(_ server: FakeStreamingServer, seconds: Double = 20) -> CloudLiveTranscriptSession {
+            CloudLiveTranscriptSession(provider: StoppingStreaming(), apiKey: "fake-key", connector: server.connector,
+                                       finishSeconds: seconds, onText: { _ in }, onIssue: { _ in })
+        }
+        let audio = StreamingFrame.data(CloudLiveTranscript.pcm16(speech(0.2)))
+        do { // Finished
+            let server = FakeStreamingServer()
+            let live = session(server)
+            live.append(speech(0.2))
+            server.openConnection()
+            let capture = speech(0.2)
+            let finishing = Task { await live.finishTranscript(capture: capture) }
+            try await waitUntil { server.sent.count == 2 }
+            server.reply(.text(#"{"tokens":[{"text":"Hello","is_final":true}],"finished":true}"#))
+            let transcript = await finishing.value
+            XCTAssertEqual(transcript?.text, "Hello")
+            XCTAssertEqual(server.sent, [audio, .text("end")])
+            XCTAssertEqual(server.closes, 1)
+        }
+        do { // No answer in time
+            let server = FakeStreamingServer()
+            let live = session(server, seconds: 0.2)
+            live.append(speech(0.2))
+            server.openConnection()
+            try await waitUntil { server.sent.count == 1 }
+            let transcript = await live.finishTranscript(capture: speech(0.2))
+            XCTAssertNil(transcript)
+            try await waitUntil { server.closed }
+            XCTAssertEqual(server.sent.filter { $0 == .text("end") || $0 == .text("stop") }.count, 1)
+            XCTAssertEqual(server.closes, 1)
+        }
+        do { // The recording holds less than was streamed
+            let server = FakeStreamingServer()
+            let live = session(server)
+            live.append(speech(0.2))
+            server.openConnection()
+            try await waitUntil { server.sent.count == 1 }
+            let transcript = await live.finishTranscript(capture: speech(0.1))
+            XCTAssertNil(transcript)
+            try await waitUntil { server.closed }
+            XCTAssertEqual(server.sent, [audio, .text("stop")])
+        }
+        do { // Cancelled before the request was ready: no session is opened
+            let server = FakeStreamingServer()
+            let isAsked = Locked(false), isPrepared = Locked(false)
+            let live = CloudLiveTranscriptSession(
+                provider: StoppingStreaming(prepare: {
+                    isAsked.withLock { $0 = true }
+                    while !Task.isCancelled { await Task.yield() }
+                    isPrepared.withLock { $0 = true }
+                }), apiKey: "fake-key", connector: server.connector, onText: { _ in }, onIssue: { _ in })
+            server.openConnection()
+            try await waitUntil { isAsked.value }
+            live.cancel()
+            try await waitUntil { isPrepared.value }
+            try await Task.sleep(for: .milliseconds(50))
+            XCTAssertNil(server.request)
+        }
+    }
+
+    func testOnlyAssemblyAINeedsToBeToldAndTheOthersCloseAtOnce() async throws {
+        var told: Set<ASRProviderKind> = [], streamed: Set<ASRProviderKind> = []
+        for kind in ASRProviderKind.allCases {
+            for model in SpeechModelInfo.models(for: kind) {
+                let config = ASRConfig(kind: kind, model: model.id, language: "en")
+                guard let provider = CloudStreaming.provider(for: config, hints: TranscriptionHints(language: "en")) else { continue }
+                streamed.insert(kind)
+                guard let stop = provider.stopFrames().last else { continue }
+                told.insert(kind)
+                XCTAssertEqual(provider.endFrames().last, stop, "The end frames end the session too")
+            }
+        }
+        XCTAssertGreaterThan(streamed.count, 5)
+        XCTAssertEqual(told, [.assemblyAI])
+
+        let server = FakeStreamingServer()
+        let session = CloudLiveTranscriptSession(provider: SonioxStreaming(hints: TranscriptionHints(), engineID: "soniox"),
+                                                 apiKey: "fake-key", connector: server.connector,
+                                                 onText: { _ in }, onIssue: { _ in })
+        server.openConnection()
+        try await waitUntil { server.sent.count == 1 }
+        session.cancel()
+        XCTAssertTrue(server.closed)
+        XCTAssertEqual(server.closes, 1)
+        XCTAssertEqual(server.sent.count, 1, "Only the configuration was sent")
+    }
+
+    private func assemblyAI(_ server: FakeStreamingServer, _ events: CloudEventLog) -> CloudLiveTranscriptSession {
+        CloudLiveTranscriptSession(
+            provider: AssemblyAIStreaming(batchModel: "universal-3-5-pro", hints: TranscriptionHints(), engineID: "assemblyAI:universal-3-5-pro"),
+            apiKey: "fake-key", connector: server.connector, onText: { events.text($0) }, onIssue: { events.issue($0) })
+    }
+
     func testRegistryAndPCMConversion() {
         XCTAssertTrue(CloudStreaming.supports(ASRConfig(kind: .soniox, model: "stt-async-v5")))
         XCTAssertTrue(CloudStreaming.becomesTranscript(ASRConfig(kind: .soniox, model: "stt-async-v5")))
@@ -140,6 +327,22 @@ private struct DisplayOnlyStreaming: StreamingSpeechProvider {
     func makeParser() -> any StreamingParser { SonioxStreaming.Parser() }
 }
 
+/// Ends its sessions with "end" and stops them with "stop"; its text becomes the transcript.
+private struct StoppingStreaming: StreamingSpeechProvider {
+    var prepare: @Sendable () async -> Void = {}
+    var matchesBatchModel: Bool { true }
+    var engineID: String { "stopping" }
+    func request(apiKey: String) async throws -> URLRequest {
+        await prepare()
+        return URLRequest(url: URL(string: "wss://example.invalid/stream")!)
+    }
+    func startFrames() -> [StreamingFrame] { [] }
+    func audioFrame(_ pcm16: Data) -> StreamingFrame { .data(pcm16) }
+    func endFrames() -> [StreamingFrame] { [.text("end")] }
+    func stopFrames() -> [StreamingFrame] { [.text("stop")] }
+    func makeParser() -> any StreamingParser { SonioxStreaming.Parser() }
+}
+
 final class CloudEventLog: Sendable {
     private let state = Locked((texts: [String](), issues: [String]()))
     var texts: [String] { state.value.texts }
@@ -157,12 +360,31 @@ final class FakeStreamingServer: Sendable {
         var receiver: CheckedContinuation<StreamingFrame, Error>?
         var opener: CheckedContinuation<Void, Never>?
         var open = false
-        var closed = false
+        var closes = 0
+        var closed: Bool { closes > 0 }
+        var holdsSends = false
+        var held: [(frame: StreamingFrame, sender: CheckedContinuation<Void, Error>)] = []
     }
     private let state = Locked(State())
     var request: URLRequest? { state.value.request }
     var sent: [StreamingFrame] { state.value.sent }
     var closed: Bool { state.value.closed }
+    var closes: Int { state.value.closes }
+    /// Frames whose sending has begun and not ended.
+    var held: [StreamingFrame] { state.withLock { $0.held.map(\.frame) } }
+
+    /// From now on a frame stays on its way until `releaseSends` or the connection closes.
+    func holdSends() { state.withLock { $0.holdsSends = true } }
+
+    func releaseSends() {
+        let senders = state.withLock { state -> [CheckedContinuation<Void, Error>] in
+            state.holdsSends = false
+            state.sent += state.held.map(\.frame)
+            defer { state.held = [] }
+            return state.held.map(\.sender)
+        }
+        senders.forEach { $0.resume() }
+    }
 
     var connector: StreamingConnector {
         { [self] request in
@@ -197,10 +419,15 @@ final class FakeStreamingServer: Sendable {
         receiver?.resume(returning: frame)
     }
 
-    fileprivate func send(_ frame: StreamingFrame) throws {
-        try state.withLock { state in
-            guard !state.closed else { throw StreamingError.closed }
-            state.sent.append(frame)
+    fileprivate func send(_ frame: StreamingFrame) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            let immediate = state.withLock { state -> Result<Void, Error>? in
+                if state.closed { return .failure(StreamingError.closed) }
+                if state.holdsSends { state.held.append((frame, continuation)); return nil }
+                state.sent.append(frame)
+                return .success(())
+            }
+            if let immediate { continuation.resume(with: immediate) }
         }
     }
 
@@ -217,17 +444,18 @@ final class FakeStreamingServer: Sendable {
     }
 
     fileprivate func close() {
-        let receiver = state.withLock { state -> CheckedContinuation<StreamingFrame, Error>? in
-            state.closed = true
-            defer { state.receiver = nil }
-            return state.receiver
+        let (receiver, senders) = state.withLock { state -> (CheckedContinuation<StreamingFrame, Error>?, [CheckedContinuation<Void, Error>]) in
+            state.closes += 1
+            defer { state.receiver = nil; state.held = [] }
+            return (state.receiver, state.held.map(\.sender))
         }
         receiver?.resume(throwing: StreamingError.closed)
+        senders.forEach { $0.resume(throwing: StreamingError.closed) }
     }
 
     private struct Connection: StreamingConnection {
         let server: FakeStreamingServer
-        func send(_ frame: StreamingFrame) async throws { try server.send(frame) }
+        func send(_ frame: StreamingFrame) async throws { try await server.send(frame) }
         func receive() async throws -> StreamingFrame { try await server.receive() }
         func close() { server.close() }
     }

@@ -45,6 +45,7 @@ final class StreamingAdaptersAssemblySpeechmaticsElevenLabsTests: XCTestCase {
         XCTAssertEqual(items["encoding"], "pcm_s16le")
         XCTAssertEqual(items["sample_rate"], "16000")
         XCTAssertEqual(items["language_detection"], "true")
+        XCTAssertEqual(items["inactivity_timeout"], "30", "A session nobody can end is not left open for hours (AD-411)")
         XCTAssertEqual(jsonArray(items["language_codes"]), ["en", "es"])
         XCTAssertEqual(jsonArray(items["keyterms_prompt"]), ["Glyvox", "C++"])
         XCTAssertTrue(url.absoluteString.contains("%2B"), "A plus sign is not read as a space")
@@ -59,6 +60,7 @@ final class StreamingAdaptersAssemblySpeechmaticsElevenLabsTests: XCTestCase {
         XCTAssertTrue(provider.startFrames().isEmpty)
         XCTAssertEqual(provider.audioFrame(Data([1, 2, 3, 4])), .data(Data([1, 2, 3, 4])))
         XCTAssertEqual(provider.endFrames().map { $0.jsonObject?["type"] as? String }, ["ForceEndpoint", "Terminate"])
+        XCTAssertEqual(provider.stopFrames().map { $0.jsonObject?["type"] as? String }, ["Terminate"])
 
         let parser = provider.makeParser()
         try parser.consume(.text(#"{"type":"Begin","id":"x","expires_at":1}"#))

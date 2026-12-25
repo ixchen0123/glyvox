@@ -12,8 +12,19 @@ import Foundation
 /// that are tuned for utterances under about 10 seconds; the streaming API has no
 /// `code_switching`/`expected_languages`. So live text is display-only and the
 /// batch request still produces the transcript, even where the IDs coincide.
+///
+/// AssemblyAI bills the time a session is open and keeps one that was never terminated for up
+/// to three hours (https://www.assemblyai.com/docs/billing-and-pricing.md and
+/// https://www.assemblyai.com/docs/streaming/message-sequence.md, checked 2026-12-26). It does
+/// not say whether closing the connection ends one, so Glyvox always sends `Terminate` (AD-411).
 struct AssemblyAIStreaming: StreamingSpeechProvider {
     static let endpoint = URL(string: "wss://streaming.assemblyai.com/v3/ws")!
+    /// AssemblyAI ends a session by itself after this long without a message, for when `Terminate`
+    /// cannot reach it: the network is gone or Glyvox was ended. Without it there is no such limit.
+    /// Audio is sent all the time while recording, silence included. The longest expected break is
+    /// a microphone that takes three attempts to open again, about ten seconds; three times that
+    /// also outlasts a short network loss.
+    static let inactivitySeconds = 30
     /// The batch model the recording is transcribed with.
     let batchModel: String
     let hints: TranscriptionHints
@@ -33,7 +44,8 @@ struct AssemblyAIStreaming: StreamingSpeechProvider {
         var items = [URLQueryItem(name: "speech_model", value: streamingModel),
                      URLQueryItem(name: "encoding", value: "pcm_s16le"),
                      URLQueryItem(name: "sample_rate", value: String(sampleRate)),
-                     URLQueryItem(name: "language_detection", value: "true")]
+                     URLQueryItem(name: "language_detection", value: "true"),
+                     URLQueryItem(name: "inactivity_timeout", value: String(Self.inactivitySeconds))]
         // The batch request's expected languages: the selected language plus English. STT-3.7
         // gets the selected one alone: AssemblyAI warns that with several codes, speech in one
         // listed language can come back in another. It leans toward the list, never keeps to it.
@@ -73,6 +85,9 @@ struct AssemblyAIStreaming: StreamingSpeechProvider {
     /// ForceEndpoint finalizes the open turn; Terminate flushes and ends the
     /// session with a Termination message.
     func endFrames() -> [StreamingFrame] { [.json(["type": "ForceEndpoint"]), .json(["type": "Terminate"])] }
+
+    /// The transcript comes from the batch request, so the open turn is not asked for.
+    func stopFrames() -> [StreamingFrame] { [.json(["type": "Terminate"])] }
 
     func makeParser() -> any StreamingParser { Parser() }
 

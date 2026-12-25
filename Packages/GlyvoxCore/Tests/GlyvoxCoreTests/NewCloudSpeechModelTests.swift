@@ -170,7 +170,8 @@ final class NewCloudSpeechModelTests: XCTestCase {
             XCTAssertFalse(provider.matchesBatchModel)
             return Dictionary(uniqueKeysWithValues: provider.queryItems.map { ($0.name, $0.value ?? "") })
         }
-        let base = ["speech_model": "assemblyai-stt-3-7-realtime", "encoding": "pcm_s16le", "sample_rate": "16000", "language_detection": "true"]
+        let base = ["speech_model": "assemblyai-stt-3-7-realtime", "encoding": "pcm_s16le", "sample_rate": "16000",
+                    "language_detection": "true", "inactivity_timeout": "30"]
         XCTAssertEqual(try items(.init()), base)
         XCTAssertEqual(try items(terms), base.merging(["language_codes": #"["zh"]"#, "keyterms_prompt": #"["Glyvox"]"#]) { $1 })
     }
