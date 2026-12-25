@@ -75,6 +75,10 @@ final class ControlSessions: Sendable {
     }
 
     private let state = Mutex(State())
+    private let maximumReplyBytes: Int
+
+    init(maximumReplyBytes: Int = ControlProtocol.maximumReplyBytes) { self.maximumReplyBytes = maximumReplyBytes }
+
     var count: Int { state.withLock { $0.sessions.count } }
 
     private static let closed = ControlError(.appUnavailable, "Glyvox is not taking commands now.", next: "glyvox status")
@@ -84,7 +88,7 @@ final class ControlSessions: Sendable {
     func open() { state.withLock { $0.open = true } }
 
     func serve(_ connection: ControlConnection, perform: @escaping ControlSession.Perform) {
-        let session = ControlSession(connection: connection, perform: perform)
+        let session = ControlSession(connection: connection, maximumReplyBytes: maximumReplyBytes, perform: perform)
         let refusal = state.withLock { state -> ControlError? in
             guard state.open else { return Self.closed }
             guard state.sessions.count < ControlProtocol.maximumConnections else { return Self.full }
@@ -126,11 +130,13 @@ final class ControlSession: Sendable {
     }
 
     private let connection: ControlConnection
+    private let maximumReplyBytes: Int
     private let perform: Perform
     private let running = Mutex<Running?>(nil)
 
-    init(connection: ControlConnection, perform: @escaping Perform) {
+    init(connection: ControlConnection, maximumReplyBytes: Int, perform: @escaping Perform) {
         self.connection = connection
+        self.maximumReplyBytes = maximumReplyBytes
         self.perform = perform
     }
 
@@ -182,7 +188,7 @@ final class ControlSession: Sendable {
             }
             // Free the connection first: the tool may send its next command at once.
             guard take(cancellation) != nil else { return }
-            try? send(ControlReplyLine(id: request.id, reply: reply))
+            try? connection.send(line(reply, for: request.id))
         }
         running.withLock { current in
             if current?.cancellation === cancellation { current?.task = task }
@@ -207,6 +213,15 @@ final class ControlSession: Sendable {
             current = nil
             return value.id
         }
+    }
+
+    /// The tool refuses a longer line and could only say that the connection was lost.
+    private func line(_ reply: ControlReply, for id: String) throws -> Data {
+        let line = try ControlLine.encode(ControlReplyLine(id: id, reply: reply))
+        guard line.count > maximumReplyBytes else { return line }
+        return try ControlLine.encode(ControlReplyLine(id: id, reply: .failure(ControlError(
+            .unsupported, "The result is larger than \(maximumReplyBytes >> 20) MB, the most one command can return. "
+                + "Ask for less at a time, such as fewer items, a shorter period or only txt."))))
     }
 
     private func send(_ line: ControlReplyLine) throws { try connection.send(ControlLine.encode(line)) }

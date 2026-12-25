@@ -31,7 +31,7 @@ extension CommandCatalog {
                     options: [Shared.format, Shared.timestamps, Shared.outputFolder, Shared.overwrite,
                               ParameterSpec("timeout", .integer(1...86_400), "Seconds to wait before giving up; the job goes on.")],
                     result: "job; files[]", flags: .streams),
-        CommandSpec("jobs cancel", "Stop a job. Finished files keep their results.", arguments: [job], result: "job"),
+        CommandSpec("jobs cancel", "Stop a job. Finished files keep their results.", arguments: [job], result: "job, notice"),
         CommandSpec("jobs resume", "Continue a cancelled job. A paused one goes on by itself.", arguments: [job], result: "job, requeued"),
         CommandSpec("jobs retry", "Queue a job's failed and cancelled files again.", arguments: [job],
                     options: [ParameterSpec("without-speakers", .flag, "Finish files whose speaker identification failed, without speakers.")],

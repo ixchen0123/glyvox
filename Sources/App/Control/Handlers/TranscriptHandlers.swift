@@ -201,11 +201,10 @@ enum TranscriptHandlers {
         let title = try context.arguments.required("title").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, !title.contains(where: \.isNewline) else { throw ControlError.invalid("A title is one line of text.") }
         // Every version carries the title, and the recording keeps it for the next one.
-        for var document in entry.documents where document.title != title {
-            document.title = title
-            _ = try await save(document, context)
-        }
-        if let asset = entry.asset { _ = try await context.offMain { try history.renameRecording(id: asset.id, title: title) } }
+        for document in entry.documents { try checkIdle(document, context) }
+        do {
+            try await context.offMain { try history.renameTranscript(entry.documents, recordingID: entry.asset?.id, title: title) }
+        } catch { throw TranscriptionHandlers.failure(error) }
         NotificationCenter.default.post(name: .historyEntriesChanged, object: nil)
         let renamed = try await context.offMain { try history.transcript(id: entry.recordID) } ?? entry
         return ControlResult(["transcript": .object(summary(renamed))])

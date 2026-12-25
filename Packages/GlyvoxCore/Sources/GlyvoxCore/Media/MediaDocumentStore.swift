@@ -16,14 +16,16 @@ extension HistoryStore {
 
     /// Optimistic revision check prevents late callbacks from recreating removed/edited documents.
     @discardableResult public func updateDocument(_ document: TranscriptDocument) throws -> TranscriptDocument {
-        try dbQueue.write { db in
-            var next = document
-            next.revision += 1
-            try db.execute(sql: "UPDATE mediaDocument SET title = ?, text = ?, payload = ?, revision = ? WHERE id = ? AND revision = ?",
-                           arguments: [next.title, next.text, try JSONEncoder().encode(next), next.revision, next.id, document.revision])
-            guard db.changesCount == 1 else { throw MediaError.conflict }
-            return next
-        }
+        try dbQueue.write { db in try Self.updateDocument(document, in: db) }
+    }
+
+    static func updateDocument(_ document: TranscriptDocument, in db: Database) throws -> TranscriptDocument {
+        var next = document
+        next.revision += 1
+        try db.execute(sql: "UPDATE mediaDocument SET title = ?, text = ?, payload = ?, revision = ? WHERE id = ? AND revision = ?",
+                       arguments: [next.title, next.text, try JSONEncoder().encode(next), next.revision, next.id, document.revision])
+        guard db.changesCount == 1 else { throw MediaError.conflict }
+        return next
     }
 
     public func document(id: String) throws -> TranscriptDocument? {

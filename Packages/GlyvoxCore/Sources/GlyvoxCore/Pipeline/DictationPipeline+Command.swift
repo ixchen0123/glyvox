@@ -36,6 +36,10 @@ extension DictationPipeline {
     /// Between the shortcut or command and the first audio.
     public var isStartingDictation: Bool { recordingRequest != nil }
 
+    /// The profile the current recording uses, whatever chose it: the request, an app rule or
+    /// the active profile. Nil when nothing records.
+    public var recordingProfile: RefinementProfile? { recordingAtStart?.profile }
+
     /// A new dictation whose recording has ended and whose text is not done yet. Imports,
     /// Transcribe recordings, retries and History's review keep the app busy too, but are not one.
     public var isProcessingDictation: Bool {

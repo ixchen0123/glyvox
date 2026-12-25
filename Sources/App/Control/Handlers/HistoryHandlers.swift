@@ -212,16 +212,30 @@ enum HistoryHandlers {
 
     // MARK: - Shape
 
+    /// Whether a dictation's text arrived. `delivered` is also true for a paste the app in front
+    /// could not confirm, which only `deliveryStatus` tells apart. Both are null for no entry.
+    nonisolated static func delivery(_ record: DictationRecord?) -> [String: JSONValue] {
+        ["delivered": .optional(record.map { $0.deliveryStatus != .notDelivered }),
+         "deliveryStatus": .optional(record?.deliveryStatus.rawValue)]
+    }
+
     nonisolated private static func describe(_ record: DictationRecord, in history: HistoryStore) -> [String: JSONValue] {
-        ["id": .string(record.id.map(String.init) ?? ""), "createdAt": .date(record.createdAt), "text": .string(record.finalText),
-         "app": .optional(record.appName ?? record.appBundleId), "profile": .string(RefinementProfile.displayName(forSavedName: record.mode)),
-         "durationSeconds": .number(record.audioSeconds), "delivered": .bool(record.deliveryStatus != .notDelivered),
-         "hasAudio": .bool(history.audioURL(for: record) != nil)]
+        var value: [String: JSONValue] = [
+            "id": .string(record.id.map(String.init) ?? ""), "createdAt": .date(record.createdAt), "text": .string(record.finalText),
+            "app": .optional(record.appName ?? record.appBundleId), "profile": .string(RefinementProfile.displayName(forSavedName: record.mode)),
+            "durationSeconds": .number(record.audioSeconds), "hasAudio": .bool(history.audioURL(for: record) != nil),
+        ]
+        value.merge(delivery(record)) { $1 }
+        return value
     }
 
     nonisolated private static func describe(_ asset: RecordingAsset) -> [String: JSONValue] {
-        ["id": .string(asset.id), "createdAt": .date(asset.createdAt), "text": .null, "app": .null, "profile": .null,
-         "durationSeconds": .number(asset.duration), "delivered": .null, "hasAudio": true]
+        var value: [String: JSONValue] = [
+            "id": .string(asset.id), "createdAt": .date(asset.createdAt), "text": .null, "app": .null, "profile": .null,
+            "durationSeconds": .number(asset.duration), "hasAudio": true,
+        ]
+        value.merge(delivery(nil)) { $1 }
+        return value
     }
 
     nonisolated private static func detail(_ record: DictationRecord, in history: HistoryStore) -> [String: JSONValue] {
@@ -236,7 +250,7 @@ enum HistoryHandlers {
         switch format {
         case "csv":
             let columns = ["id", "createdAt", "app", "profile", "durationSeconds", "delivered", "hasAudio", "speechModel",
-                           "refinementModel", "text", "rawText"]
+                           "refinementModel", "text", "rawText", "deliveryStatus"]
             let rows = records.map { record in
                 let value = detail(record, in: history)
                 return columns.map { csvField(value[$0] ?? .null) }.joined(separator: ",")

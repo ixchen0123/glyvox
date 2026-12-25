@@ -5,7 +5,9 @@ import Synchronization
 public struct CommandEnvironment: Sendable {
     public var currentDirectory: URL
     public var version: String
-    public var writeOutput: @Sendable (Data) -> Void
+    /// False when the text did not get out, such as on a full disk. A reader that has seen
+    /// enough and closed the pipe is no failure.
+    public var writeOutput: @Sendable (Data) -> Bool
     public var writeError: @Sendable (Data) -> Void
     public var readInput: @Sendable () throws -> Data
     public var readSecret: @Sendable () throws -> String
@@ -19,7 +21,7 @@ public struct CommandEnvironment: Sendable {
     /// What only the tool knows, added to `doctor`.
     public var describeClient: @Sendable () -> JSONValue
 
-    public init(currentDirectory: URL, version: String, writeOutput: @escaping @Sendable (Data) -> Void,
+    public init(currentDirectory: URL, version: String, writeOutput: @escaping @Sendable (Data) -> Bool,
                 writeError: @escaping @Sendable (Data) -> Void, readInput: @escaping @Sendable () throws -> Data,
                 readSecret: @escaping @Sendable () throws -> String, inputIsTerminal: Bool, errorIsTerminal: Bool,
                 connect: @escaping @Sendable () throws(ControlError) -> ControlConnection, staging: ControlStaging,
@@ -64,11 +66,9 @@ public final class CommandRunner: Sendable {
         }
         switch invocation {
         case .help(let path, let global):
-            if global.json {
-                let commands = CommandCatalog.commands(under: path).map(CommandCatalog.json)
-                print(envelope("commands", data: ["commands": .array(commands)]))
-            } else {
-                print(HelpText.text(for: path))
+            let commands = CommandCatalog.commands(under: path).map(CommandCatalog.json)
+            guard print(global.json ? envelope("commands", data: ["commands": .array(commands)]) : HelpText.text(for: path)) else {
+                return unprinted(next: nil)
             }
             return .success
         case .command(let command):
@@ -265,6 +265,10 @@ public final class CommandRunner: Sendable {
                 staged.append(try JSONValue(encoding: StagedInput(staged: name, name: item.file.lastPathComponent,
                                                                   output: item.output, bytes: bytes)))
             } catch {
+                guard !FileCloner.isDiskFull(error) else {
+                    throw ControlError(.internal, "The disk has no room for a copy of “\(item.file.lastPathComponent)”. Free some space, then try again.",
+                                       details: ["path": .string(item.file.path)])
+                }
                 throw ControlError(.notFound, "“\(item.file.lastPathComponent)” could not be read.",
                                    details: ["path": .string(item.file.path)])
             }
@@ -298,12 +302,27 @@ public final class CommandRunner: Sendable {
             // Files were asked for and none came.
             data["files"] = []
         }
-        if command.global.json {
-            print(envelope(command.spec.id, data: data))
-        } else {
-            print(text ?? HumanOutput.text(data))
+        guard print(command.global.json ? envelope(command.spec.id, data: data) : text ?? HumanOutput.text(data)) else {
+            return unprinted(next: again(result, command: command))
         }
         return result.partial ? .partialFailure : .success
+    }
+
+    /// The command did its work and only its answer is lost, so success would hide that and
+    /// repeating the command could do the work twice (AD-359).
+    private func unprinted(next: String?) -> ControlExitCode {
+        let lines = ["glyvox: The result could not be written to stdout. The command itself has finished, so check before repeating it."]
+            + (next.map { ["Next: \($0)"] } ?? [])
+        environment.writeError(Data((lines.joined(separator: "\n") + "\n").utf8))
+        return .failure
+    }
+
+    /// The command that reads a job's result again, for a command that has one.
+    private func again(_ result: ControlResult, command: ParsedCommand) -> String? {
+        guard let job = result.data["job"]?["id"]?.stringValue else { return nil }
+        let returnsTexts = ["transcribe", "transcripts transcribe", "jobs wait", "jobs export"].contains(command.spec.id)
+        guard returnsTexts, !command.flag("detach"), outputFolder(command) == nil else { return "glyvox jobs show \(Self.quoted(job))" }
+        return collecting(job, with: "wait", for: command, overwrite: false)
     }
 
     /// Nil when the caller named no place, so texts go to stdout. `job` holds these results,
@@ -379,16 +398,17 @@ public final class CommandRunner: Sendable {
             .text(pretty: true)
     }
 
-    private func print(_ text: String) {
+    private func print(_ text: String) -> Bool {
         if environment.errorIsTerminal { environment.writeError(Data("\r\u{1B}[K".utf8)) }
-        environment.writeOutput(Data((text.hasSuffix("\n") ? text : text + "\n").utf8))
+        return environment.writeOutput(Data((text.hasSuffix("\n") ? text : text + "\n").utf8))
     }
 
     private func report(_ error: ControlError, command: String, global: GlobalOptions) -> ControlExitCode {
         if global.json {
             let value = (try? JSONValue(encoding: error)) ?? .null
-            print(JSONValue.object(["schema": .int(ControlProtocol.outputSchema), "command": .string(command), "error": value])
+            let printed = print(JSONValue.object(["schema": .int(ControlProtocol.outputSchema), "command": .string(command), "error": value])
                 .text(pretty: true))
+            if !printed { environment.writeError(Data("glyvox: \(error.message)\n".utf8)) }
         } else {
             var lines = ["glyvox: \(error.message)"]
             for candidate in error.details["candidates"]?.arrayValue ?? [] {

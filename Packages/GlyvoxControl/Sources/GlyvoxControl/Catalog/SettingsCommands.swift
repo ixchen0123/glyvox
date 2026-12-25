@@ -34,7 +34,7 @@ extension CommandCatalog {
                     result: "permissions[]: id, name, state (granted, partial, denied, notDetermined), next"),
         CommandSpec("cleanup preview", "Report what a cleanup would remove.",
                     arguments: [ParameterSpec("scope", .choice(cleanupScopes), "What to clean up.", required: true)],
-                    result: "scope, items[]: kind, count, bytes"),
+                    result: "scope, items[]: kind, count, bytes, countsAvailable, notice"),
         CommandSpec("cleanup request", "Open the app's own confirmation for a cleanup. Only a person can confirm it.",
                     arguments: [ParameterSpec("scope", .choice(cleanupScopes), "What to clean up.", required: true)],
                     result: "scope, requested", flags: .confirmInApp),

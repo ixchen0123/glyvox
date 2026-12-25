@@ -25,7 +25,8 @@ enum RecordingHandlers {
         do {
             try await pipeline.startFromAutomation(RecordingRequest(profileID: chosen?.id, showsWindow: true))
         } catch { throw TranscriptionHandlers.failure(error) }
-        let profile = chosen ?? container.effectiveProfile
+        // An app rule may have chosen it, for the app in front when the recording began.
+        let profile = pipeline.recordingProfile ?? chosen ?? container.effectiveProfile
         return ControlResult(["state": "recording", "profile": ["id": .string(profile.id.uuidString), "name": .string(profile.displayName)]])
     }
 
@@ -42,7 +43,7 @@ enum RecordingHandlers {
         if context.arguments.flag("detach") {
             // Cancelled before any speech: no text is on its way, as without --detach.
             if !pipeline.isProcessingDictation, try pipeline.stopFromAutomation() == .cancelledBeforeRecording { throw CancellationError() }
-            return ControlResult(["state": "processing", "text": .null, "delivered": .null])
+            return ControlResult(["state": "processing", "text": .null, "delivered": .null, "deliveryStatus": .null])
         }
         do { return finished(try await pipeline.finishFromAutomation()) } catch { throw TranscriptionHandlers.failure(error) }
     }
@@ -64,8 +65,8 @@ enum RecordingHandlers {
         guard let record = try await context.offMain({ try history.dictations(DictationFilter(), limit: 1).records.first }) else {
             throw ControlError(.notFound, "History has no dictation yet.", next: "glyvox dictate recordings list")
         }
-        return ControlResult(["text": .string(record.finalText), "createdAt": .date(record.createdAt),
-                              "delivered": .bool(record.deliveryStatus != .notDelivered)], text: record.finalText)
+        let data: [String: JSONValue] = ["text": .string(record.finalText), "createdAt": .date(record.createdAt)]
+        return ControlResult(data.merging(HistoryHandlers.delivery(record)) { $1 }, text: record.finalText)
     }
 
     /// Dictations kept after a failure. A failed review belongs to its sheet in History.
@@ -110,9 +111,8 @@ enum RecordingHandlers {
 
     private static func finished(_ finished: FinishedDictation) -> ControlResult {
         let text = finished.record?.finalText ?? finished.outcome.final
-        return ControlResult(["state": "done", "text": .string(text),
-                              "delivered": .optional(finished.record.map { $0.deliveryStatus != .notDelivered }),
-                              "scriptMayHaveRun": .bool(finished.outcome.scriptMayHaveRun)], text: text)
+        let data: [String: JSONValue] = ["state": "done", "text": .string(text), "scriptMayHaveRun": .bool(finished.outcome.scriptMayHaveRun)]
+        return ControlResult(data.merging(HistoryHandlers.delivery(finished.record)) { $1 }, text: text)
     }
 
     // MARK: - record
@@ -176,7 +176,10 @@ enum RecordingHandlers {
                 }
             } catch {
                 // The audio is safe, so the recording is reported along with what stopped the transcription.
-                context.notice("The recording is saved, but it was not queued for transcription: \((error as? ControlError)?.message ?? error.localizedDescription)")
+                let problem = ControlRouter.controlError(error)
+                context.notice("The recording is saved, but it was not queued for transcription: \(problem.message)")
+                data["transcribeError"] = ["code": .string(problem.code.rawValue), "message": .string(problem.message),
+                                           "next": .optional(problem.next)]
                 return ControlResult(data, partial: true)
             }
         }

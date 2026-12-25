@@ -182,7 +182,13 @@ enum TranscriptionHandlers {
         let deadline = ContinuousClock.now + .seconds(5)
         while queue.job(id)?.isFinished == false, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(50)) }
         guard let job = queue.job(id) else { throw ControlError.notFound("job", id, next: "glyvox jobs list") }
-        return ControlResult(["job": describe(job, in: context)])
+        var data = ["job": describe(job, in: context)]
+        if !job.isFinished {
+            let notice = "The job is still stopping. See whether it has with: glyvox jobs show \(id)"
+            context.notice(notice)
+            data["notice"] = .string(notice)
+        }
+        return ControlResult(data)
     }
 
     private static func resume(_ context: ControlContext) async throws -> ControlResult {

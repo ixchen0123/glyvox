@@ -1215,6 +1215,39 @@ final class PipelineAutomationTests: XCTestCase {
         }
     }
 
+    /// `dictate stop` while the microphone still starts, with and without waiting for the text:
+    /// nothing was said, so nothing is recorded, now or once the start is ready (AD-359).
+    func testCommandStopDuringStartupNeverOpensTheMicrophone() async throws {
+        for waits in [true, false] {
+            let gate = AutomationStartupGate()
+            let fixture = try Fixture(startupGate: gate)
+            let start = Task { () -> Bool in
+                do { try await fixture.pipeline.startFromAutomation(); return true } catch { return false }
+            }
+            defer { gate.release(); start.cancel(); fixture.cleanUp() }
+            try await waitUntil("Startup reaches suspended preflight") { gate.callCount == 1 }
+            XCTAssertTrue(fixture.pipeline.isStartingDictation)
+            XCTAssertEqual(fixture.recorder.startCount, 0)
+            if waits {
+                do { _ = try await fixture.pipeline.finishFromAutomation(); XCTFail("There is no text to return") }
+                catch { XCTAssertTrue(error is CancellationError) }
+            } else {
+                XCTAssertEqual(try fixture.pipeline.stopFromAutomation(), .cancelledBeforeRecording)
+            }
+            XCTAssertFalse(fixture.pipeline.isStartingDictation)
+
+            gate.release()
+            let started = await start.value
+            for _ in 0..<20 { await Task.yield() }
+            XCTAssertFalse(started, "The start must not report success")
+            XCTAssertEqual(fixture.recorder.startCount, 0, "The late preflight must not open the microphone")
+            XCTAssertFalse(fixture.recorder.isRecording)
+            XCTAssertFalse(fixture.pipeline.isBusy)
+            XCTAssertTrue(fixture.probe.scripts.isEmpty)
+            XCTAssertEqual(try fixture.history.count(), 0)
+        }
+    }
+
     /// The text is delivered once the pipeline says so. An error after that makes a caller
     /// dictate and paste it again (AD-359).
     func testCommandStopNeverFailsAfterDelivery() async throws {

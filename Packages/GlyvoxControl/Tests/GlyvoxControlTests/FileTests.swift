@@ -38,6 +38,16 @@ final class FileTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
     }
 
+    /// "Could not be read" sends people looking at their file while the disk is what is full.
+    func testAFullDiskIsNotAFileThatCannotBeRead() {
+        for error: any Error in [SocketError.system("copyfile", ENOSPC), SocketError.system("clonefile", EDQUOT), CocoaError(.fileWriteOutOfSpace)] {
+            XCTAssertTrue(FileCloner.isDiskFull(error), "\(error)")
+        }
+        for error: any Error in [SocketError.system("copyfile", EACCES), CocoaError(.fileReadNoSuchFile), SocketError.closed] {
+            XCTAssertFalse(FileCloner.isDiskFull(error), "\(error)")
+        }
+    }
+
     func testOutputsNeverReplaceWithoutOverwriteOrLeaveTheFolder() throws {
         let target = folder.appendingPathComponent("new/out.txt")
         try OutputWriter(overwrite: false).write("one", to: target)

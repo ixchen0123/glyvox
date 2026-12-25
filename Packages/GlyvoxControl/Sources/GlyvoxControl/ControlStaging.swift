@@ -60,6 +60,12 @@ public struct ControlStaging: Sendable {
 }
 
 public enum FileCloner {
+    /// Whether a copy failed because the disk, or this user's share of it, is full.
+    static func isDiskFull(_ error: any Error) -> Bool {
+        if case SocketError.system(_, let code) = error { return code == ENOSPC || code == EDQUOT }
+        return (error as? CocoaError)?.code == .fileWriteOutOfSpace
+    }
+
     /// `clonefile` shares the blocks; another volume gets a real copy.
     public static func clone(_ source: URL, to destination: URL) throws {
         var info = stat()

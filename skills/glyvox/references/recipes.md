@@ -52,7 +52,7 @@ Check who is who from the text, or ask; never guess names.
 glyvox jobs list --state queued,running,paused --json
 glyvox jobs show JOB --json
 glyvox jobs cancel JOB      # finished files keep their results
-glyvox jobs resume JOB      # continues a cancelled job
+glyvox jobs resume JOB      # continues a cancelled job, from the start with --keep none
 glyvox jobs retry JOB       # failed and cancelled files again
 ```
 

@@ -66,6 +66,8 @@ enum RuleHandlers {
             match = .family(family)
         default: throw ControlError.invalid("Give either --app or --family.", next: "glyvox help rules add")
         }
+        // An app has one rule, so adding another changes the one it has.
+        let previous = container.profiles.appRules.first { $0.match.covers(match) }?.profileID
         guard let rule = container.profiles.addAppRule(match, profileID: profile.id, appName: appName) else {
             throw ControlError.invalid("That app cannot have a rule.")
         }
@@ -73,7 +75,12 @@ enum RuleHandlers {
         if !container.profiles.choosesProfileByApp {
             context.notice("The rule is saved but not used yet. Turn rules on with: glyvox rules enable")
         }
-        return ControlResult(["rule": describe(rule, container)])
+        var data: [String: JSONValue] = ["rule": describe(rule, container), "replaced": .null]
+        if let previous {
+            let name = container.profiles.profiles.first { $0.id == previous }?.displayName
+            data["replaced"] = ["id": .string(previous.uuidString), "name": .optional(name)]
+        }
+        return ControlResult(data)
     }
 
     /// A running app by name, or any installed app by bundle ID. Folders are never searched.

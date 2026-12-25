@@ -136,6 +136,11 @@ written to a temporary sibling and renamed; an existing file is refused unless
   the `details` the app sent, Control-C included.
 - An error of `transcribe`, `transcripts transcribe` or `jobs wait` has `details.job.id`
   once the job exists, whatever ended the command, and `next` collects or continues it.
+- A result that cannot be written to stdout, such as on a full disk, ends with 1 and says
+  on stderr that the command itself finished; `Next:` reads a job's result again. A reader
+  that closes the pipe early is no failure. An error that cannot be written keeps its code.
+- One reply holds at most 64 MB. A larger result is `unsupported` and says to ask for less
+  at a time; the connection is not dropped.
 - An output folder is checked before the job starts: permissions and kind only, nothing
   is created. A write that still fails reports `details.written`, `details.unwritten`
   (`path`, `code`, `message`) and `details.job`, and `next` is `jobs export`. It never adds
@@ -178,6 +183,11 @@ written to a temporary sibling and renamed; an existing file is refused unless
 - `dictate cancel` pastes nothing. Words already recognized stay in History as not
   delivered, and `keptInHistory` says so. Once the text is pasted and only Return is
   pending, it stops Return as Esc does and `state` is `sendCancelled`.
+- `delivered` is also true for a paste the app in front could not confirm.
+  `deliveryStatus` tells them apart: `delivered`, `sentUnverified` or `notDelivered`.
+- `dictate start` reports the profile the recording uses, which an app rule may have chosen.
+- `record stop --transcribe` keeps the recording when its transcription cannot be queued:
+  it exits with 7 and `transcribeError` has the `code`, `message` and `next`.
 - `scriptMayHaveRun` (`dictate stop` and a retry) is true when the script failed after it
   could have started, so running it again may act twice.
 - `dictate start` waits 15 seconds. A speech model that needs longer goes on loading, and
@@ -192,8 +202,20 @@ written to a temporary sibling and renamed; an existing file is refused unless
   when one is missing (`details.missing`). They stop at the first failure and report
   `removed`, `failed` and `remaining`.
 - `jobs cancel` keeps the last checkpoint and `jobs resume` continues from it, so
-  there is no separate pause. `jobs retry --without-speakers` finishes a file
+  there is no separate pause. With `--keep none` a cancelled file leaves no partial text,
+  and resuming starts it from the beginning. A `notice` says when the job was still
+  stopping as the command answered. `jobs retry --without-speakers` finishes a file
   whose speaker identification failed.
+- `models download --use` says in `notice` why a finished download did not become the
+  default: another model was chosen meanwhile, or it lacks the current speech language.
+  A download stopped in the app answers `cancelled`.
+- `rules add` changes the rule an app or family already has; `replaced` names its former
+  profile. `profiles delete` previews `wasActive` and `shortcuts` beside `rules`.
+- `transcripts rename` changes the recording and every version together, or none of them.
+- `cleanup preview` has `countsAvailable`. When it is false the counts are null, not zero,
+  and `notice` says why. `settings set audio.keep` does the same in `removes`.
+- `keys set` and `keys remove` answer `setup_required` when a person has to allow access
+  and `internal` when the Keychain refused for another reason; the saved key is unchanged.
 - `models download` also takes `speakers` (while that experiment is on) and
   `apple-speech --language <code>`. `models test` checks a cloud speech provider's
   connection. `models list` gives `default` and `active` as null while the chosen

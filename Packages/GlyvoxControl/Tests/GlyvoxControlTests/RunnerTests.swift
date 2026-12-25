@@ -22,12 +22,16 @@ final class RunnerTests: XCTestCase {
     /// Runs the tool against a scripted app, which first sends `events` and then answers or,
     /// with `hangsUp`, ends the connection as a crash would.
     private func run(_ words: [String], input: String? = nil, secret: String = "", terminal: Bool = false, recorder: Recorder = Recorder(),
-                     events: [ControlEvent] = [], hangsUp: Bool = false,
+                     events: [ControlEvent] = [], hangsUp: Bool = false, printsNothing: Bool = false,
                      reply: @escaping @Sendable (ControlRequest) -> ControlReply = { _ in .result(ControlResult()) })
         -> (ControlExitCode, Recorder) {
         let environment = CommandEnvironment(
             currentDirectory: folder, version: "1.0",
-            writeOutput: { data in recorder.output.withLock { $0 += data } },
+            writeOutput: { data in
+                guard !printsNothing else { return false }
+                recorder.output.withLock { $0 += data }
+                return true
+            },
             writeError: { data in recorder.error.withLock { $0 += data } },
             readInput: { Data((input ?? "").utf8) }, readSecret: { secret },
             inputIsTerminal: input == nil, errorIsTerminal: terminal,
@@ -185,7 +189,7 @@ final class RunnerTests: XCTestCase {
             let output = Mutex(Data())
             let environment = CommandEnvironment(
                 currentDirectory: folder, version: "1.0",
-                writeOutput: { data in output.withLock { $0 += data } }, writeError: { _ in },
+                writeOutput: { data in output.withLock { $0 += data }; return true }, writeError: { _ in },
                 readInput: { Data() }, readSecret: { "" }, inputIsTerminal: true, errorIsTerminal: false,
                 connect: { () throws(ControlError) in
                     guard let (near, far) = try? ControlConnection.pair() else { throw ControlError(.internal, "pair") }
@@ -240,6 +244,32 @@ final class RunnerTests: XCTestCase {
     }
 
     /// Every result gone is not an empty success: the list says that no file came.
+    /// A full disk behind `> file` must not look like success, nor lead to the same work again.
+    func testAnAnswerThatCannotBePrintedIsAFailure() throws {
+        try Data("a".utf8).write(to: folder.appendingPathComponent("a.mp3"))
+        let done: @Sendable (ControlRequest) -> ControlReply = { _ in
+            .result(ControlResult(["job": ["id": "j-1"]], artifacts: [ControlArtifact(name: "a.txt", text: "words")]))
+        }
+        for json in [[], ["--json"]] {
+            var (code, recorder) = run(["transcribe", "a.mp3"] + json, printsNothing: true, reply: done)
+            XCTAssertEqual(code, .failure)
+            XCTAssertTrue(recorder.errorText.contains("has finished"))
+            XCTAssertTrue(recorder.errorText.contains("Next: glyvox jobs wait j-1\n"), recorder.errorText)
+            // The files are written, so only the list of them is lost.
+            (code, recorder) = run(["transcribe", "a.mp3", "--output-dir", "out", "--overwrite"] + json, printsNothing: true, reply: done)
+            XCTAssertEqual(code, .failure)
+            XCTAssertTrue(recorder.errorText.contains("Next: glyvox jobs show j-1\n"), recorder.errorText)
+            (code, recorder) = run(["profiles", "list"] + json, printsNothing: true)
+            XCTAssertEqual(code, .failure)
+            XCTAssertFalse(recorder.errorText.contains("Next:"))
+            XCTAssertEqual(run(["help", "status"] + json, printsNothing: true).0, .failure)
+        }
+        // An error keeps its own code, and its message still arrives.
+        let (code, recorder) = run(["profiles", "show", "x", "--json"], printsNothing: true) { _ in .failure(.notFound("profile", "x")) }
+        XCTAssertEqual(code, .notFound)
+        XCTAssertTrue(recorder.errorText.contains("No profile matches"))
+    }
+
     func testMissingResultsLeaveAnEmptyFileList() {
         let (code, recorder) = run(["jobs", "export", "j-1", "--json"]) { _ in
             .result(ControlResult(["job": ["id": "j-1"]], partial: true))

@@ -342,6 +342,18 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(csv.artifacts.first?.text).contains("\"one, \"\"two\"\"\""))
         let everything = try await run("history export").data["count"]
         XCTAssertEqual(everything, 2)
+        // A paste its app could not confirm counts as delivered, and only the status says so.
+        var unconfirmed = DictationRecord(createdAt: Date(), mode: "Clean", family: "other", rawTranscript: "four", refinedText: "four",
+                                          finalText: "four", asrEngine: "fixture", audioSeconds: 1, asrMs: 1, llmMs: 1, inserted: false)
+        unconfirmed.outputDestination = TextOutputDestination.cursor.rawValue
+        unconfirmed.outputSucceeded = true
+        let sent = try XCTUnwrap(try history.save(unconfirmed, samples: nil).id)
+        let status = try await run("history show", ["id": .string(String(sent))]).data["dictation"]
+        XCTAssertEqual(status?["delivered"], true)
+        XCTAssertEqual(status?["deliveryStatus"], "sentUnverified")
+        let latest = try await run("dictate last").data
+        XCTAssertEqual(latest["deliveryStatus"], "sentUnverified")
+        try history.delete(id: sent)
         var refusal = await error("history export", ["id": [plain], "app": "Notes"])
         XCTAssertEqual(refusal?.code, .invalidArgument)
 
@@ -462,6 +474,14 @@ final class ControlLibraryTests: XCTestCase {
 
         let title = try await run("transcripts rename", ["transcript": "Weekly", "title": "Monday"]).data["transcript"]?.objectValue?["title"]
         XCTAssertEqual(title, "Monday")
+        XCTAssertEqual(try history.transcript(id: asset.id)?.asset?.title, "Monday")
+        // One version that changed meanwhile leaves every title as it was.
+        let current = try XCTUnwrap(try history.document(id: document.id))
+        var stale = current
+        stale.revision -= 1
+        XCTAssertThrowsError(try history.renameTranscript([current, stale], recordingID: asset.id, title: "Friday"))
+        XCTAssertEqual(try history.document(id: document.id)?.title, "Monday")
+        XCTAssertEqual(try history.transcript(id: asset.id)?.asset?.title, "Monday")
         var refusal = await error("transcripts show", ["transcript": "Weekly"])
         XCTAssertEqual(refusal?.code, .notFound)
         refusal = await error("transcripts summarize", ["transcript": "Monday"])
@@ -693,6 +713,17 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertEqual(stopped["transcript"]?["title"], "Review")
         XCTAssertEqual(stopped["issue"]?.stringValue?.contains("The input went away."), true)
 
+        // The recording is safe even when its transcription cannot start, and the reason is in the result.
+        container.pipeline.mediaPreflight = { _, _, _ in throw RecordingPrerequisiteError("The speech model is not downloaded.") }
+        _ = try await run("record start", ["title": "Later", "microphone": false])
+        let unqueued = try await run("record stop", ["transcribe": true])
+        XCTAssertTrue(unqueued.partial)
+        XCTAssertEqual(unqueued.data["transcript"]?["title"], "Later")
+        XCTAssertNil(unqueued.data["job"])
+        XCTAssertEqual(unqueued.data["transcribeError"]?["code"], "setup_required")
+        XCTAssertNotNil(unqueued.data["transcribeError"]?["message"]?.stringValue)
+        container.pipeline.mediaPreflight = { _, _, _ in }
+
         // An ordinary stop has nothing to add.
         _ = try await run("record start", ["microphone": false])
         let plain = try await run("record stop").data
@@ -730,6 +761,7 @@ final class ControlLibraryTests: XCTestCase {
         let retried = try await run("dictate recordings retry")
         XCTAssertEqual(retried.text, "glide vox")
         XCTAssertEqual(retried.data["delivered"], true)
+        XCTAssertEqual(retried.data["deliveryStatus"], "delivered")
         XCTAssertEqual(retried.data["scriptMayHaveRun"], false)
         XCTAssertEqual(try String(contentsOf: notes, encoding: .utf8).contains("glide vox"), true)
         XCTAssertEqual(pipeline.pendingRecordings, [])
@@ -761,7 +793,10 @@ final class ControlLibraryTests: XCTestCase {
 
     func testCleanupOnlyCountsAndAsks() async throws {
         _ = try history.saveRecording(samples: Self.samples)
-        let items = try await run("cleanup preview", ["scope": "history-and-audio"]).data["items"]?.arrayValue
+        let preview = try await run("cleanup preview", ["scope": "history-and-audio"]).data
+        XCTAssertEqual(preview["countsAvailable"], true)
+        XCTAssertEqual(preview["notice"], .null)
+        let items = preview["items"]?.arrayValue
         XCTAssertEqual(items?.compactMap { $0.objectValue?["kind"] }, ["history", "audio"])
         XCTAssertEqual(items?.last?.objectValue?["count"], 1)
         let requested = try await run("cleanup request", ["scope": "audio"]).data

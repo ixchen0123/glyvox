@@ -18,6 +18,9 @@ With `--json`, stdout holds exactly one object:
 
 - A `notice` in `data` or in a job's item says the result differs from what was
   asked, for example the recognized words because refinement failed. Pass it on.
+- `delivered` is also true for a paste that could not be confirmed; `deliveryStatus` is
+  then `sentUnverified`. Say so instead of promising that the text is there.
+- `countsAvailable: false` from `cleanup preview` means that the counts are unknown, not zero.
 - `gaps` in a job's item or a transcript lists speech the model could not transcribe,
   as `start` and `end` in seconds; it is absent when there is none. The text and the
   txt and JSON files mark those places, VTT names them in a comment and SRT leaves
@@ -54,7 +57,11 @@ Keep output small: `--limit`, `--offset` and `--since` on lists, `--output-dir` 
   `details.job.id` in the error, whether the app quit, the connection was lost or the
   command was interrupted. Collect it with `glyvox jobs wait <id>`.
 - Control-C cancels the job of `transcribe`; `glyvox jobs resume <id>` continues it.
+  It starts from the beginning when the job had `--keep none`.
   Control-C on `jobs wait` only stops waiting.
+- Exit code 1 with "could not be written to stdout" means that the command finished and only
+  its answer is lost. Make room or fix the redirection, then run the `Next:` command, never
+  the same one again.
 - When a result file cannot be written, the transcription itself is finished.
   `details.written` and `details.unwritten` list the files, and `details.next` writes
   them again without another transcription. If a file of the user's has the same name,
@@ -102,7 +109,8 @@ exits with 8. `--dry-run` prints the same and exits with 0.
   `glyvox dictate last`. Never start another one to replace it.
 - `record stop` waits for a recording that is being saved. If it ended by itself
   earlier, `details.lastRecording` names the saved one. `issue` says what went wrong
-  with a recording that was saved.
+  with a recording that was saved. With `--transcribe`, `transcribeError` means that the
+  recording is safe but was not queued; follow its `next`, then use `transcripts transcribe`.
 - `dictate cancel` returns `keptInHistory`: `true` when words were already recognized.
   They are then in History as not delivered; tell a user who wanted them gone.
   `state` is `sendCancelled` when the text was already pasted and only Return was stopped:
