@@ -83,6 +83,7 @@ final class DictationController {
         }
         listener.observe(.start) { [weak self] in self?.keyboardAskedToStart() }
         listener.observe(.stop) { [weak self] in Task { await self?.stop() } }
+        listener.observe(.discard) { [weak self] in self?.discardRecording() }
         listener.observe(.retry) { [weak self] in self?.keyboardAskedToRetry() }
         listener.observe(.consumed) { [weak self] in self?.keyboardConsumed() }
         // A new process has no input open: any session from before is over.
@@ -195,6 +196,7 @@ final class DictationController {
     /// Drops the kept recording the user confirmed, unless another one took its place meanwhile.
     func discardKept(_ id: UUID) {
         guard dictation.kept?.id == id else { return }
+        if notice == Self.discardedNotice(earlierWaits: true) { notice = Self.discardedNotice(earlierWaits: false) }
         dictation.discardKept()
         publish()
     }
@@ -218,8 +220,24 @@ final class DictationController {
         publish(message: Self.keyboardMessage(dictation.lastError, stopped: stopped, interruption: interruption))
     }
 
-    /// Stops a retry, whose recording then stays. Nothing calls it during a recording: that would
-    /// discard what was said.
+    /// The person throws away what they are saying (AD-371): it is neither transcribed, sent, copied
+    /// nor saved. A recording that waits for a retry stays, and so does the keyboard session. Once
+    /// the recording ended it is too late: its words are on their way, and nothing claims otherwise.
+    func discardRecording() {
+        guard dictation.phase == .recording else { return }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        countdownTask?.cancel()
+        dictation.cancel()
+        origin = nil
+        interruption = nil
+        let discarded = Self.discardedNotice(earlierWaits: dictation.kept != nil)
+        notice = discarded
+        if isSessionActive { extendSession(message: discarded) } else { publish(message: discarded) }
+        Self.log.notice("recording discarded")
+    }
+
+    /// Stops a retry, whose recording then stays. `discardRecording()` is the only one that throws
+    /// words away.
     func cancel() {
         backgroundTime.end(attempt)
         attempt = UUID()
@@ -386,6 +404,12 @@ final class DictationController {
                 return copied
             }
         }
+    }
+
+    /// Retry stands beside it while an earlier recording waits, and never brings back this one.
+    static func discardedNotice(earlierWaits: Bool) -> String {
+        earlierWaits ? String(localized: "Recording discarded. The earlier one is still here to retry.")
+            : String(localized: "Recording discarded")
     }
 
     static func refinementNotice(rejected: Bool) -> String {

@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// One large microphone key over a row of punctuation, space, delete and return; `123` puts digits
-/// and more punctuation in its place, at the same height. The keys use the app's raised material;
+/// and more punctuation in its place, at the same height. During a recording Cancel takes the place
+/// of `123`, the comma and the period. The keys use the app's raised material;
 /// the globe key appears when iOS asks for it.
 struct KeyboardView: View {
     let model: KeyboardModel
@@ -32,8 +33,20 @@ struct KeyboardView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 10)
         .foregroundStyle(.primary)
-        .onChange(of: model.mode) { _, mode in
+        .onChange(of: model.asksToCancel) { _, asks in
+            if asks { announce(String(localized: "Tap again to discard the recording")) }
+        }
+        .onChange(of: model.mode) { old, mode in
             switch mode {
+            // Straight from a recording: it was discarded, and its key is gone.
+            case .ready where old.isRecording:
+                microphoneFocused = true
+                if let message = model.message {
+                    // Said even though the focus moves at the same time.
+                    var said = AttributedString(message)
+                    said.accessibilitySpeechAnnouncementPriority = .high
+                    AccessibilityNotification.Announcement(said).post()
+                }
             // Only a recording that stopped by itself has something to say while it is processed.
             case .processing: announce(model.message)
             // The microphone key was just dimmed.
@@ -62,7 +75,7 @@ struct KeyboardView: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: 64)
                 }
-                .buttonStyle(KeyStyle(sunk: isRecording, dimmed: model.nextStep != nil, radius: 16))
+                .buttonStyle(KeyStyle(sunk: model.mode.isRecording, dimmed: model.nextStep != nil, radius: 16))
                 .disabled(model.mode == .processing)
                 .accessibilityLabel(Text(microphoneLabel))
                 .accessibilityHint(Text(verbatim: model.nextStep ?? ""))
@@ -135,33 +148,10 @@ struct KeyboardView: View {
                 .buttonStyle(KeyStyle(reach: gap / 2))
                 .accessibilityLabel(Text("Next Keyboard"))
             }
-            Button { model.numbersTapped() } label: {
-                Text(verbatim: "123")
-                    .font(.subheadline.weight(.medium))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .frame(width: 44, height: 44)
-            }
-            .buttonStyle(KeyStyle(sunk: showsNumbers, dimmed: !model.canShowNumbers, reach: gap / 2))
-            // Read as a switch, with the system's own words for on and off.
-            .accessibilityRepresentation {
-                Toggle(isOn: Binding(get: { showsNumbers }, set: { _ in model.numbersTapped() })) {
-                    Text("Numbers and Punctuation")
-                }
-            }
-            .disabled(!model.canShowNumbers)
-            if showsNumbers {
-                numbersMicrophone(width: quickMarks ? 80 + gap : 44, reach: gap / 2)
-            } else if quickMarks {
-                ForEach(model.quickMarks, id: \.self) { mark in
-                    Button { model.insert(mark) } label: {
-                        KeyText(mark).frame(width: 40, height: 44)
-                    }
-                    .buttonStyle(KeyStyle(reach: gap / 2))
-                    .accessibilityLabel(Text(verbatim: KeyboardMarks.name(of: mark)))
-                    .accessibilityAddTraits(.isKeyboardKey)
-                }
-                .typesettingLanguage(Locale.Language(identifier: model.markRows[0].language))
+            if model.mode.isRecording {
+                cancelKey(width: quickMarks ? 136 : 88, reach: gap / 2)
+            } else {
+                numbersAndMarks(quickMarks: quickMarks, gap: gap)
             }
             Button { model.insertSpace() } label: {
                 ViewThatFits(in: .horizontal) {
@@ -188,6 +178,52 @@ struct KeyboardView: View {
         }
     }
 
+    /// As wide as the keys it replaces, or as a word needs where the comma and period have left.
+    /// Not a keyboard key for VoiceOver: touch typing would press it when the finger lifts.
+    private func cancelKey(width: CGFloat, reach: CGFloat) -> some View {
+        Button { model.cancelTapped() } label: {
+            Text(model.asksToCancel ? LocalizedStringKey("Tap Again") : LocalizedStringKey("Cancel"))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .padding(.horizontal, 4)
+                .frame(width: width, height: 44)
+        }
+        .buttonStyle(KeyStyle(sunk: model.asksToCancel, reach: reach))
+        .accessibilityLabel(Text("Cancel Recording"))
+        .accessibilityHint(model.asksToCancel ? Text("Tap again to discard the recording") : Text(verbatim: ""))
+    }
+
+    @ViewBuilder private func numbersAndMarks(quickMarks: Bool, gap: CGFloat) -> some View {
+        Button { model.numbersTapped() } label: {
+            Text(verbatim: "123")
+                .font(.subheadline.weight(.medium))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .frame(width: 44, height: 44)
+        }
+        .buttonStyle(KeyStyle(sunk: showsNumbers, dimmed: !model.canShowNumbers, reach: gap / 2))
+        // Read as a switch, with the system's own words for on and off.
+        .accessibilityRepresentation {
+            Toggle(isOn: Binding(get: { showsNumbers }, set: { _ in model.numbersTapped() })) {
+                Text("Numbers and Punctuation")
+            }
+        }
+        .disabled(!model.canShowNumbers)
+        if showsNumbers {
+            numbersMicrophone(width: quickMarks ? 80 + gap : 44, reach: gap / 2)
+        } else if quickMarks {
+            ForEach(model.quickMarks, id: \.self) { mark in
+                Button { model.insert(mark) } label: {
+                    KeyText(mark).frame(width: 40, height: 44)
+                }
+                .buttonStyle(KeyStyle(reach: gap / 2))
+                .accessibilityLabel(Text(verbatim: KeyboardMarks.name(of: mark)))
+                .accessibilityAddTraits(.isKeyboardKey)
+            }
+            .typesettingLanguage(Locale.Language(identifier: model.markRows[0].language))
+        }
+    }
+
     private func numbersMicrophone(width: CGFloat, reach: CGFloat) -> some View {
         Button {
             model.numbersMicrophoneTapped()
@@ -206,11 +242,6 @@ struct KeyboardView: View {
     private func announce(_ sentences: String?...) {
         let present = sentences.compactMap(\.self)
         if !present.isEmpty { AccessibilityNotification.Announcement(present.joined(separator: " ")).post() }
-    }
-
-    private var isRecording: Bool {
-        if case .recording = model.mode { return true }
-        return false
     }
 
     @ViewBuilder private var microphoneSymbol: some View {

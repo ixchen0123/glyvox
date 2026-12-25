@@ -123,13 +123,15 @@ import SwiftUI
 /// `-GlyvoxKeyboardOutcome copied|unrefined|mismatch` adds what became of its text, or with
 /// `not-agreed` why nothing starts, `-GlyvoxKeyboardInterrupted` a call that ended the recording, or the
 /// session when there is no outcome,
+/// `discarded` the notice after Cancel, `-GlyvoxKeyboardCancel` presses Cancel once during a recording,
 /// and `-GlyvoxKeyboardNoAccess` turns Full Access off.
 /// `-GlyvoxKeyboardNumbers <1|2|3>` opens the digits on that row of marks, `-GlyvoxKeyboardField url|number`
 /// stands in for such a field, `-GlyvoxKeyboardNoGlobe` hides the globe key and
 /// `-GlyvoxKeyboardWidth <points>` shows the keyboard of a narrower iPhone.
 struct KeyboardPreviewScreen: View {
     @State private var model = KeyboardModel(
-        proxy: { PreviewField.current }, hasFullAccess: { !ProcessInfo.processInfo.arguments.contains("-GlyvoxKeyboardNoAccess") }, nextKeyboard: {})
+        proxy: { PreviewField.current }, hasFullAccess: { !ProcessInfo.processInfo.arguments.contains("-GlyvoxKeyboardNoAccess") }, nextKeyboard: {},
+        cancelWaits: { true })
 
     var body: some View {
         VStack(spacing: 0) {
@@ -160,6 +162,7 @@ struct KeyboardPreviewScreen: View {
             case "copied": String(localized: "Dictation copied")
             case "unrefined": DictationController.refinementNotice(rejected: false)
             case "mismatch": DictationController.refinementNotice(rejected: true)
+            case "discarded": DictationController.discardedNotice(earlierWaits: arguments.contains("-GlyvoxKeyboardKept"))
             case "not-agreed": OnlineService(ASRConfig(kind: .openAI)).map { EngineSetupIssue.consentMissing($0).message }
             default: nil
             }
@@ -175,6 +178,7 @@ struct KeyboardPreviewScreen: View {
                 message: message, updatedAt: now,
                 keepsRecording: arguments.contains("-GlyvoxKeyboardKept") ? true : nil, recordingLimit: 600)
             model.appear()
+            if arguments.contains("-GlyvoxKeyboardCancel") { model.cancelTapped() }
             if let row = Self.value("-GlyvoxKeyboardNumbers").flatMap(Int.init) {
                 if model.page == .microphone { model.numbersTapped() }
                 for _ in 1..<max(row, 1) { model.moreMarksTapped() }

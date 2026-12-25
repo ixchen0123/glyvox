@@ -17,6 +17,11 @@ final class KeyboardModel {
         /// `limit`: seconds after which the recording stops by itself.
         case recording(since: Date?, limit: TimeInterval?)
         case processing
+
+        var isRecording: Bool {
+            if case .recording = self { return true }
+            return false
+        }
     }
 
     enum Page {
@@ -26,7 +31,12 @@ final class KeyboardModel {
         case numbers
     }
 
-    private(set) var mode: Mode = .needsSession
+    private(set) var mode: Mode = .needsSession {
+        didSet { if mode != oldValue { stopAskingToCancel() } }
+    }
+    /// Cancel was pressed once. Only a second press throws the recording away: people who reach for
+    /// `123` there, out of habit, would otherwise lose what they said (AD-371).
+    private(set) var asksToCancel = false
     private(set) var page: Page = .microphone
     private(set) var markRows: [KeyboardMarkRow]
     private(set) var markRowIndex = 0
@@ -65,6 +75,9 @@ final class KeyboardModel {
     @ObservationIgnored private let post: (KeyboardBridge.Signal) -> Void
     @ObservationIgnored private let openStore: () -> KeyboardBridge.Store?
     @ObservationIgnored private let answerTimeout: Duration
+    @ObservationIgnored private let cancelTimeout: Duration
+    @ObservationIgnored private let cancelWaits: () -> Bool
+    @ObservationIgnored private var cancelTask: Task<Void, Never>?
     @ObservationIgnored private let interfaceLanguage: String
     @ObservationIgnored private let preferredLanguages: [String]
     @ObservationIgnored private var fieldKind = KeyboardField.text
@@ -81,6 +94,8 @@ final class KeyboardModel {
     init(proxy: @escaping () -> UITextDocumentProxy?, hasFullAccess: @escaping () -> Bool,
          nextKeyboard: @escaping () -> Void,
          answerTimeout: Duration = .seconds(1.5),
+         cancelTimeout: Duration = .seconds(3),
+         cancelWaits: @escaping () -> Bool = { UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning },
          interfaceLanguage: String = Bundle.main.preferredLocalizations.first ?? "en",
          preferredLanguages: [String] = KeyboardMarks.preferredLanguages,
          openStore: @escaping () -> KeyboardBridge.Store? = { KeyboardBridge.Store() },
@@ -89,6 +104,8 @@ final class KeyboardModel {
         self.hasFullAccess = hasFullAccess
         self.nextKeyboard = nextKeyboard
         self.answerTimeout = answerTimeout
+        self.cancelTimeout = cancelTimeout
+        self.cancelWaits = cancelWaits
         self.openStore = openStore
         self.post = post
         self.interfaceLanguage = interfaceLanguage
@@ -144,7 +161,37 @@ final class KeyboardModel {
         }
     }
 
+    /// The first press only asks; the recording goes on until the second. With VoiceOver or Switch
+    /// Control the question stays, since hearing it alone takes most of the three seconds.
+    func cancelTapped() {
+        let shown = mode
+        refresh()
+        // Another recording than the one on the key, or none any more: this press was not meant for it.
+        guard mode == shown, case .recording = mode else { return }
+        UIDevice.current.playInputClick()
+        guard !asksToCancel else {
+            stopAskingToCancel()
+            // The request stays: when this comes too late, its text still arrives here.
+            post(.discard)
+            return
+        }
+        asksToCancel = true
+        guard !cancelWaits() else { return }
+        cancelTask = Task { [weak self, cancelTimeout] in
+            try? await Task.sleep(for: cancelTimeout)
+            guard !Task.isCancelled else { return }
+            self?.stopAskingToCancel()
+        }
+    }
+
+    private func stopAskingToCancel() {
+        cancelTask?.cancel()
+        cancelTask = nil
+        if asksToCancel { asksToCancel = false }
+    }
+
     func microphoneTapped() {
+        stopAskingToCancel()
         // A dimmed key still looks again: an app that answered late, or not at all, may be
         // running after all, and its session then takes this press (AD-352).
         let looksAgain = nextStep != nil || mode == .processing
@@ -207,6 +254,7 @@ final class KeyboardModel {
     /// it any more. A request the app has not answered is withdrawn, so no recording begins that
     /// nobody would stop; if it began already, the stop ends it.
     func leave() {
+        stopAskingToCancel()
         guard let request else { return }
         self.request = nil
         startTimeout?.cancel()
@@ -278,6 +326,7 @@ final class KeyboardModel {
 
     /// Types what the key shows, with or without Full Access.
     func insert(_ text: String) {
+        stopAskingToCancel()
         proxy()?.insertText(text)
         UIDevice.current.playInputClick()
     }
@@ -287,6 +336,7 @@ final class KeyboardModel {
     func insertReturn() { insert("\n") }
 
     func deleteBackward() {
+        stopAskingToCancel()
         proxy()?.deleteBackward()
         UIDevice.current.playInputClick()
     }
