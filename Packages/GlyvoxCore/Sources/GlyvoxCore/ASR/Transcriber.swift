@@ -110,6 +110,9 @@ public struct Transcript: Sendable, Equatable {
 public protocol Transcriber: Sendable {
     /// Stable identifier for history records, e.g. "whisperkit:large-v3-v20240930_turbo".
     var id: String { get }
+    /// Whether Glyvox keeps a model in memory for it. The system keeps the one of Apple Speech, so
+    /// there is nothing to unload.
+    var holdsModel: Bool { get }
     /// False while a local model still has to be loaded or compiled.
     func isReady() async -> Bool
     /// Load models, warm caches. Safe to call repeatedly.
@@ -121,6 +124,7 @@ public protocol Transcriber: Sendable {
 }
 
 public extension Transcriber {
+    var holdsModel: Bool { true }
     func isReady() async -> Bool { true }
     func unload() async {}
 }

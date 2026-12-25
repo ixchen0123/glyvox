@@ -6,6 +6,7 @@ import Speech
 /// language asset on first use. Fast, on the Neural Engine, supports zh_TW.
 public actor AppleSpeechTranscriber: Transcriber {
     public nonisolated let id: String
+    public nonisolated var holdsModel: Bool { false }
     private let localeIdentifier: String
 
     private let readsConfidence: Bool

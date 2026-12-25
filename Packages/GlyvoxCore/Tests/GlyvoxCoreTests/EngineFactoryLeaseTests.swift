@@ -75,6 +75,36 @@ final class EngineFactoryLeaseTests: XCTestCase {
         await factory.unloadAll()
     }
 
+    /// AD-407: the system keeps the model of Apple Speech, so another model never waits for its answer.
+    func testOtherModelsNeverAskAppleSpeech() async throws {
+        let apple = ASRConfig(kind: .apple, appleLocale: "en-US")
+        let otherConfig = ASRConfig(kind: .parakeet)
+        let other = TimedSpeech(id: otherConfig.engineID)
+        let (system, timer) = (StalledSystem(), ManualTimer())
+        defer { system.release("") }
+        let checks = OSAllocatedUnfairLock(initialState: 0)
+        let engine = AppleSpeechTranscriber(locale: apple.effectiveAppleLocale, sleep: timer.sleep, isInstalled: {
+            if checks.withLock({ $0 += 1; return $0 }) > 1 { _ = await system.answer() }
+            return true
+        })
+        let status = EngineStatus()
+        let factory = factory(status: status) { config in
+            if config.kind == .apple { return engine }
+            return other
+        }
+        try await factory.prepare(apple)
+        XCTAssertEqual(status.state(for: apple.engineID), .ready)
+        // The system is silent from now on. A question would end at once and be counted.
+        timer.fire()
+        let switched = try await factory.transcribe([0.1], hints: .init(), config: otherConfig)
+        XCTAssertEqual(switched.engine, otherConfig.engineID)
+        XCTAssertEqual(status.state(for: apple.engineID), .notLoaded)
+        let freed = await factory.unloadForMemoryPressure(minimumIdleSeconds: 0)
+        XCTAssertEqual(freed.unloaded, [otherConfig.engineID])
+        await factory.unloadAll()
+        XCTAssertEqual(checks.withLock { $0 }, 1, "Only Apple Speech itself needs the answer")
+    }
+
     /// Cancelled loads publish no late readiness, timeouts allow switching but no duplicate native load, and unloadAll waits for retired loaders.
     func testCancelledOrTimedOutLoadsRetireWithoutBlockingOtherModels() async throws {
         // CancelledLoadDoesNotBlockAnotherModelOrPublishLateReadiness

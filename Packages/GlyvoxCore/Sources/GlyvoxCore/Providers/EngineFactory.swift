@@ -547,6 +547,10 @@ public actor EngineFactory {
     }
 
     private func unload(_ engine: any Transcriber) async {
+        guard engine.holdsModel else {
+            // Even asking whether it is ready could hold up another model while the system is silent (AD-407).
+            return await MainActor.run { if status.state(for: engine.id) == .ready { status.set(engine.id, .notLoaded) } }
+        }
         guard await engine.isReady() else { return }
         await engine.unload()
         await MainActor.run { status.set(engine.id, .notLoaded) }
@@ -582,7 +586,7 @@ public actor EngineFactory {
             (status.lastUsedAt, Set(local.values.map(\.id).filter { status.hasPendingLoad(for: $0) }))
         }
         for (key, engine) in local.sorted(by: { $0.key < $1.key }) {
-            guard retiringLoads[engine.id] == nil, !pendingLoads.contains(engine.id),
+            guard engine.holdsModel, retiringLoads[engine.id] == nil, !pendingLoads.contains(engine.id),
                   await engine.isReady() else { continue }
             if pinned.contains(key) || pinned.contains(engine.id) {
                 result.keptPinned.append(engine.id)
