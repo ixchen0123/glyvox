@@ -97,15 +97,38 @@ EXCLUDED_CASES = {
     "WordConfidenceTests/testDumpCuesForEvaluation": "Measures installed speech models with recordings",
 }
 CORE_TESTS = Path("Packages/GlyvoxCore/Tests/GlyvoxCoreTests")
+CONTROL_TESTS = Path("Packages/GlyvoxControl/Tests/GlyvoxControlTests")
+APP_TESTS = Path("Tests/GlyvoxAppTests")
+
+
+def mac_lines(text):
+    """The lines a Mac build compiles: without those only for iOS."""
+    blocks = []  # For each open #if: its condition, and whether this part of it is only for iOS.
+    for line in text.splitlines():
+        code = line.strip()
+        if code.startswith("#if "):
+            blocks.append((code[4:], code[4:] in ("os(iOS)", "!os(macOS)")))
+        elif code == "#else":
+            blocks[-1] = (blocks[-1][0], blocks[-1][0] == "os(macOS)")
+        elif code == "#endif":
+            blocks.pop()
+        elif not any(only_ios for _, only_ios in blocks):
+            yield line
 
 
 def core_tests(root):
     """Every test in the Core test sources, as {class: {test, ...}}."""
+    return declared_tests(root / CORE_TESTS)
+
+
+def declared_tests(folder):
+    """Every test the sources in `folder` declare, as {class: {test, ...}}. One written inside another
+    function by mistake counts too: XCTest never finds it, so it has to be missed here."""
     classes, extended = {}, []
-    for path in sorted((root / CORE_TESTS).rglob("*.swift")):
+    for path in sorted(folder.rglob("*.swift")):
         current = None
-        for line in path.read_text().splitlines():
-            if match := re.match(r"(?:@\w+ )*(?:(?:public|final|open) )*class (\w+): XCTestCase\b", line):
+        for line in mac_lines(path.read_text()):
+            if match := re.match(r"(?:@\w+ )*(?:(?:public|final|open) )*class (\w+): (?:XC|\w+)TestCase\b", line):
                 current = classes.setdefault(match[1], set())
             elif match := re.match(r"(?:@\w+ )*extension (\w+)", line):
                 current = set()
@@ -232,6 +255,48 @@ def test_results(tree):
     return results
 
 
+def executed_tests(tree, target):
+    """The tests of `target` that ran, as {class/test}, whatever their result."""
+    found = set()
+
+    def walk(node):
+        if node.get('nodeType') == 'Test Case' and f"/{target}/" in node.get('nodeIdentifierURL', ''):
+            found.add(node['nodeIdentifier'].removesuffix('()'))
+        for child in node.get('children', []):
+            walk(child)
+
+    for node in tree.get('testNodes', []):
+        walk(node)
+    return found
+
+
+def unrun_tests(tree, root, provider_keys=False):
+    """Declared tests that did not run and are not excluded, as target/class/test. A missing brace can put
+    one inside the test before it, where it compiles and never runs."""
+    missing = []
+    for target, folder in (("GlyvoxCoreTests", CORE_TESTS), (CONTROL_TEST_TARGET, CONTROL_TESTS), (APP_TEST_TARGET, APP_TESTS)):
+        core = target == "GlyvoxCoreTests"
+        if provider_keys and not core:
+            continue
+        executed = executed_tests(tree, target)
+        ran = {name.split("/")[0] for name in executed}
+        for suite, tests in declared_tests(root / folder).items():
+            for name in (f"{suite}/{test}" for test in tests):
+                if provider_keys:
+                    expected = {suite, name} & set(provider_key_names())
+                else:
+                    # A full run also runs the excluded classes; then all of such a class counts.
+                    expected = not core or name not in EXCLUDED_CASES and (suite not in EXCLUDED_SUITES or suite in ran)
+                if expected and name not in executed:
+                    missing.append(f"{target}/{name}")
+    return sorted(missing)
+
+
+def verify_all_ran(tree, root, provider_keys=False):
+    if missing := unrun_tests(tree, root, provider_keys):
+        raise RuntimeError(f"Declared but never ran, perhaps inside another test: {', '.join(missing)}")
+
+
 def verify_provider_tests(tree, names=None):
     """Require that every selected provider test ran and passed: a selector that matches nothing is no failure to Xcode."""
     names = provider_key_names() if names is None else names
@@ -299,7 +364,9 @@ def test_tree(result):
 
 
 def verify_app_result(result, output):
-    report = verify_app_tests(test_tree(result))
+    tree = test_tree(result)
+    verify_all_ran(tree, Path(__file__).resolve().parents[1])
+    report = verify_app_tests(tree)
     (output / 'app-tests.json').write_text(json.dumps(report, indent=2) + "\n")
     print(f"PASS: {report['passed']} {APP_TEST_TARGET} and {report['controlPassed']} {CONTROL_TEST_TARGET} "
           "cases executed and passed", flush=True)
@@ -364,7 +431,9 @@ def main():
     if args.provider_keys:
         if code == 0:
             try:
-                print(f"PASS: {verify_provider_tests(test_tree(result))} provider cases with stand-in keys", flush=True)
+                tree = test_tree(result)
+                verify_all_ran(tree, root, provider_keys=True)
+                print(f"PASS: {verify_provider_tests(tree)} provider cases with stand-in keys", flush=True)
             except RuntimeError as error:
                 print(f"Provider test gate failed: {error}", file=sys.stderr)
                 return 1

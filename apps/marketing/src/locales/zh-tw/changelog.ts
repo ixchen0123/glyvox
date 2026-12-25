@@ -5,6 +5,51 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-38-2": {
+    title: "自動送出只留給 AI App",
+    changes: [
+      {
+        title: "「自動送出」只用在 AI App",
+        description:
+          "「自動送出」是給 AI App 用的，但以前只要 Glyvox 認不出那是瀏覽器、郵件或聊天 App，也會按下 Return，訊息可能在你看過之前就送出去。現在只會在 Glyvox 認得的 AI App、程式碼編輯器和終端機送出。想在其他 App 使用，例如安裝成 App 的 ChatGPT 網頁版，請在「依 App 套用模式」替它加入規則，並選擇同一個模式。瀏覽器和已知的郵件、聊天 App，就算有規則也不會自動送出。在其他 App，或無法確認貼上的終端機（例如 Warp），Glyvox 會貼上文字，並告訴你一次「沒有送出」。",
+      },
+      {
+        title: "按下 Return 之前，都可以取消送出",
+        description:
+          "貼上文字後，在 Glyvox 按下 Return 之前，現在都可以取消送出：按 Esc、用 Apple「捷徑」的「取消聽寫」，或執行 glyvox dictate cancel，效果都一樣，已貼上的文字會留著。以前只有 Esc 有用，而且最後一刻會來不及。Return 按下之後就收不回來了。「停止聽寫」和「取消聽寫」還會回傳實際做了什麼。前一段錄音還沒結束時，「開始聽寫」不再誤報成功；語音模型還在載入時，也會告訴你。",
+      },
+      {
+        title: "編輯快速鍵不再送出 App 名稱",
+        description:
+          "以前就算關閉「讀取 App 情境」，用編輯快速鍵時，文字所在 App 的名稱和類型還是會一起送給潤稿供應商。現在不會了。",
+      },
+      {
+        title: "log 不再寫出麥克風的名稱",
+        description:
+          "問題回報表單會請你附上 Glyvox 的 log。裡面以前看得到麥克風的名稱、你在哪個 App 聽寫，以及 Claude Code 安裝在哪裡，這些可能包含你的名字。現在都會隱藏。舊版留下的內容可能還看得到，分享前請先看過。",
+      },
+      {
+        title: "連線更少，設定說得更清楚",
+        description:
+          "以前在「模型」打開「雲端」，就算沒有使用 OpenRouter 也會連到它。現在只有選了 OpenRouter，或正在使用它時才會連線。Glyvox 用 Claude Code 潤稿時，會關閉它的使用統計和錯誤報告。「設定」也說得更清楚：「讀取 App 情境」會送出什麼；使用線上模型的即時文字時，你一邊說，音訊就一邊送出，之後取消也一樣。",
+      },
+      {
+        title: "檔案和腳本會回報真正的結果",
+        description:
+          "檔案一直被其他程式占用時，Glyvox 現在最多等 10 秒，就把文字留在「記錄」。以前會一直等下去，這時結束 Glyvox 可能會遺失文字。腳本已經完成，就不會再因為它留在背景的程式而被說成失敗。檔案路徑裡的 {app} 現在會填入開始錄音時最前面的 App 名稱，不再是 Unknown App。",
+      },
+      {
+        title: "訊息不再請你去找不存在的東西",
+        description:
+          "以前 Glyvox 可能請你復原根本沒有開始的錄音，或到「記錄」拷貝沒有存進去的文字。現在結束 Glyvox 時，會說明正在加入的檔案和正在產生的摘要會怎麼樣。讀不到模式或詞彙的檔案時，按「重新載入」就會再讀一次；以前那裡的「重新儲存」按了沒有反應。",
+      },
+      {
+        title: "glyvox 指令會說明已經做完什麼",
+        description:
+          "指令中斷或只做到一半時，錯誤現在會說明已經做完什麼，例如哪一個轉錄還在 Glyvox 裡。你或 AI 代理程式可以直接去拿結果，不必重新轉錄。逐字稿在 Glyvox 裡打開著、還有沒儲存的修改時，指令也不會去動它。部分結果和結束碼也改了，例如要拿的結果已經不在時，結束碼是 7，不是 0。如果你自己寫腳本，GitHub 上的 docs/cli.md 列出了改變的結束碼。如果你讓 AI 代理程式使用 Glyvox，請在「設定」選擇「更新技能」。",
+      },
+    ],
+  },
   "0-38-1": {
     title: "已完成的逐字稿會保持完成",
     changes: [

@@ -1259,7 +1259,9 @@ and Local releases below.
   `CLIRefiner.hostTextGuard`, which tells the model to ignore them (and Codex's global file in
   that fallback). `scripts/cli-refiner-isolation.json` lists all of this;
   `CLIRefinerIsolationTests` keeps Swift equal to it, and `scripts/verify-cli-refiner-context.py`
-  checks the real requests through a local proxy after either CLI updates. `CLIFlagSupport`
+  checks the real requests through a local proxy after either CLI updates, with fast mode and
+  `--models` too. Every Claude Code start sets `DISABLE_TELEMETRY=1` and
+  `DISABLE_ERROR_REPORTING=1`, also for help and the model list (`Tool.launchEnvironment`). `CLIFlagSupport`
   leaves out options and `-c` keys an installed version does not accept. Claude Code never
   inherits `CLAUDE*` variables (a Glyvox started from a Claude session would describe that
   session's folders and scratchpad to the model) except the login, certificate and provider ones
@@ -1378,9 +1380,13 @@ and Local releases below.
   requires opt-in. Browser URL metadata is captured as HTTP(S) origin only: scheme,
   host and explicit port, with no userinfo, path, query or fragment. New prompts
   and history receive that minimized value; do not rewrite existing history.
+  The setting's description names everything the prompt receives with it on (AD-361): a change
+  to what `PromptBuilder.userMessage` sends updates that text and the website's privacy page in
+  every language.
   Cursor insertion remains independent of this setting. The Edit shortcut is the
   one explicit exception: pressing it reads only the focused selection, once,
-  through `AppContextReader.readSelection` (no title, URL or nearby text).
+  through `AppContextReader.readSelection` (no title, URL or nearby text). With Read app
+  context off, refinement gets the selection and the instruction, never the app's name or kind.
   History names the destination app either way (AD-159): without the opt-in,
   `DictationPipeline.historyApp` takes the captured insertion target's bundle ID,
   else the app frontmost at recording start, named locally
@@ -1789,6 +1795,10 @@ telemetry setting or a usage-data request to the app; the website keeps only the
 anonymous totals above. Local
 statistics (Home, `SpeedMetricsStore`) stay on the Mac. `NoTelemetryTests` in
 `scripts/test-release.py` checks the build configuration.
+Log lines keep device names, file paths, app identifiers and system error text `.private`
+(AD-361): the public bug report form asks people to paste them. Name an input with
+`Microphone.logText`, an engine with `LogText.engine` and an error with `LogText.code`;
+`PublicLogTests` in `test-release.py` checks every public value.
 
 ## Free distribution
 
@@ -1971,6 +1981,7 @@ scripts and docs cite.
   passing App cases (`app-tests.json`).
   Every Core test class is listed in `scripts/test-local-e2e.py`, either to run or in
   `EXCLUDED_SUITES`/`EXCLUDED_CASES` with a reason; `test-release.py` names any that is not (AD-333).
+  A declared test that did not run and is not excluded fails the run (`verify_all_ran`).
   `python3 scripts/test-local-e2e.py --provider-keys` runs the cloud-provider tests whose keys
   and replies are both made up, from products already built; CI runs it after the first list.
   A suite that reads saved keys, runs Claude Code or Codex, or needs an installed model
@@ -2151,6 +2162,8 @@ scripts and docs cite.
   Mistral Voxtral Mini Transcribe 3 (preview) and Voxtral Mini Transcribe,
   Gemini Transcribe 1 and Gemini 3.5 Transcribe, plus OpenRouter
   (see `docs/transcription-apis.md`). Each direct provider uses its native speech API.
+  Models asks OpenRouter for its list only while it is chosen or in use
+  (`OpenRouterSpeechCatalog.isNeeded`).
   Cartesia file transcription requires an explicit language. AssemblyAI requests
   include only the selected batch model; never send the 3.6 streaming ID to the
   batch endpoint or silently replace it with 3.5 Pro. AssemblyAI-STT-3.7 has its own
@@ -2253,6 +2266,13 @@ generated references and stored properties disagree.
   output (timestamps, speakers, srt, vtt) uses no refinement.
 - JSON field names, error codes and exit codes are public: add, never rename or
   remove, inside schema 1.
+- An error says what the command already did (AD-359). `ControlError.mayHaveRun` marks a
+  request that reached the app; an error of a waiting command names its job; a deletion goes
+  through `DeletionProgress`. `next` never opens the microphone, never carries `--yes` and
+  never leads to a second transcription of a finished job.
+- A count that cannot be read is null with a `notice`, never zero. A command that changes a
+  transcript calls `checkIdle`, and one that shows another page calls
+  `CommandFailure.checkMayOpen`, so changes typed in the open editor are never lost.
 - `skills/glyvox` is the public skill, bundled in the app. Write `SKILL.md`,
   `output.md` and `recipes.md` by hand; generate `commands.md` and `settings.md` with
   `scripts/generate-cli-reference.py`. `.agents/skills` holds maintainer skills only.
@@ -2269,7 +2289,11 @@ through `CLIProcess`, without shell interpolation. Bound pipes and execution.
 Never retry uncertain delivery or fall back to pasting. Quitting ends a running script and what
 it started (`ScriptDelivery.stopForQuit`); what a finished script leaves running is never touched. Keep final text and
 accurate delivery status in history. Review-only transcription and disabled
-insertion must never execute scripts. See `docs/automation.md`.
+insertion must never execute scripts. Stop and Cancel return a result and never fail for
+having nothing to do; Cancel stops a pending Return as Esc does (AD-360). A start is refused
+during the release grace. One that times out while its model loads leaves the load running
+(`continuedModelLoads`), never opens the microphone and says so. `scriptMayHaveRun` is false
+only when the script certainly never started. See `docs/automation.md`.
 
 ## Send after pasting, profile destinations and shortcuts
 
@@ -2280,14 +2304,19 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
 - Return is pressed once, only after a paste the original field confirmed and
   while focus is still there (`TextInserter.pressReturn`, no modifier flags,
   never retried). Shift pressed while recording toggles a lock (`sendLocked`,
-  polled modifier flags) unless the shortcut uses Shift; a profile's
-  `sendsAutomatically` sends to AI chats and agents only. `sendDecision` is the
-  only place the rules live: never automatic in browsers (web apps with their
-  own bundle IDs count as apps), email, work chat or personal messaging; email
+  polled modifier flags) unless the shortcut uses Shift; `sendDecision` is the only
+  place the rules live. A profile's `sendsAutomatically` sends only in apps on
+  `SpeedMetricsSnapshot.aiDestinationPrefixes`, or in one whose own rule, never a
+  family's, chooses that profile (AD-360). `neverSendsAutomatically` (browsers, email,
+  work chat, personal messaging) wins over a rule; a web app needs its own rule. Add a
+  bundle ID only with a source, and its copy in `eval/speed/speedlib.py`. An app without
+  a send is explained once per launch; known browsers, email and chat apps never are. Email
   never sends; editors that cannot confirm send only with a Shift lock and
   `sendsWhenUnconfirmed`; retries, edits, practice and a recording stopped at its limit never send. The cancel
   window counts from the release and overlaps processing (1 s Shift, 0.5 s
   automatic); Esc during it keeps the paste and sends nothing.
+  A send can be cancelled until Return is pressed: `pressReturn` asks `isWithdrawn` last,
+  and `isSendPending` ends in the same step as the key. Never put an `await` between them.
 - Optional Review before pasting (AD-190) opens only when `ReviewMarks` finds
   something to check in a cursor dictation (`HighRiskFlags`, words the speech
   model was unsure of, speech-guard corrections; spoken numbers compared by value,
@@ -2311,7 +2340,11 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
   Only or Add to File (`FileAppendDelivery`: `{date}`, `{time}`, `{app}` only,
   coordinated writes, one line per dictation; a missing folder blocks recording
   before capture). History stores `copy` and `file`; both count as delivered
-  when they succeed.
+  when they succeed. `FileAppendDelivery` waits at most 10 seconds, or until Glyvox quits:
+  `busy` means that nothing was or will be written, `uncertain` that writing began (AD-360).
+  A failed write takes back only its own bytes. A script's own exit decides its result
+  (`outputGrace`); what it leaves running keeps a stderr it can write to, since a closed pipe
+  would end it. Claude Code and Codex are read to the end.
 - At most two profile shortcuts and one Edit shortcut (`HotkeyService.applyExtras`,
   one Carbon or event-tap channel each; duplicates are refused). A profile
   shortcut replaces app rules and the captured-destination follow. The Edit
@@ -2480,6 +2513,11 @@ back fields they do not know (`NewerFields`), and an unreadable setting never de
 anything. A changed default that people rely on is written down once before it changes.
 
 Nothing the app does by itself deletes or replaces data it cannot account for (AD-319).
+A profiles or vocabulary file that cannot be read is never written over (AD-358): `unreadableOriginal`
+offers Reload, which asks before it replaces changes made meanwhile, and only `hasUnsavedChanges`
+counts as unsaved. `fileExists` also says no for a folder that cannot be entered: before saving over,
+skipping or reporting something as removed, ask `UnreadableFile.isMissing`. A list that was not read
+is never replaced and is read again before its next use.
 Audio expires only under a saved choice: automatic cleanup takes its cutoff from
 `AppSettings.savedAudioCutoff()`, and a retention control asks through `asksBeforeChoosing`.
 `HistoryStore.pruneAudio` keeps links while the Recordings folder is missing and keeps files no
@@ -2564,7 +2602,9 @@ shortest sequence of each fault as a fixed test. Once quitting is approved,
 `DictationPipeline.beginQuitting` refuses new recordings and `AppContainer.finishShutdown` saves the
 words already recognized before anything else stops (AD-327). `QuitReview` lists only the
 work that is there, says what is lost and what is kept, and names Discard only when something is
-lost (AD-329). An answer still holds when the same dictation went on behind the question; another
+lost (AD-329). It says that audio is kept only when Glyvox holds it: a file being added, a summary
+and a model download have their own sentences (AD-358). A message sends people to History only while
+the text is saved there or still being saved (`pointsToHistory`). An answer still holds when the same dictation went on behind the question; another
 dictation, a failed save or new unsaved work asks again, with another title and what is new first. Random sequences count only steps
 that had an effect and fail the long run when a kind of step never happened. The first release while the destination is still
 being found ends the recording, whatever is pressed after it, except a cancel. A failure that saving

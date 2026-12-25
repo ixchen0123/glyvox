@@ -463,6 +463,34 @@ private struct Helper {
             self.assertEqual(runner['core_tests'](Path(scratch)),
                              {'ATests': {'testOne', 'testTwo', 'testThree'}, 'BTests': {'testOne'}})
 
+    def test_a_test_that_is_declared_but_never_runs_is_named(self):
+        runner = runpy.run_path(str(Path(__file__).with_name('test-local-e2e.py')))
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            for folder, text in (
+                # testTwo follows a missing brace; the class only for iOS is never built here.
+                ('CORE_TESTS', 'final class ATests: XCTestCase {\n    func testOne() {\n    func testTwo() {}\n    }\n}\n'
+                               'final class KeychainAccessTests: XCTestCase {\n    func testKeys() {}\n}\n'
+                               'final class FastModeTests: XCTestCase {\n    func testFast() {}\n}\n'
+                               '#if os(iOS)\nfinal class PhoneTests: XCTestCase {\n    func testPhone() {}\n}\n#endif\n'),
+                ('CONTROL_TESTS', 'final class BTests: XCTestCase {\n    func testOne() {}\n}\n'),
+                ('APP_TESTS', 'final class CTests: ControlTestCase {\n    #if os(macOS)\n    func testOne() {}\n    #else\n'
+                              '    func testPhone() {}\n    #endif\n}\n')):
+                (root / runner[folder]).mkdir(parents=True)
+                (root / runner[folder] / 'Tests.swift').write_text(text)
+
+            def unrun(*names, **options):
+                return runner['unrun_tests']({'testNodes': [{'nodeType': 'Test Plan', 'children': [
+                    {'nodeType': 'Test Case', 'nodeIdentifier': name.split('/', 1)[1] + '()',
+                     'nodeIdentifierURL': f'test://com.apple.xcode/glyvox/{name}'} for name in names]}]}, root, **options)
+            app = ['GlyvoxControlTests/BTests/testOne', 'GlyvoxAppTests/CTests/testOne']
+            self.assertEqual(unrun('GlyvoxCoreTests/ATests/testOne', *app), ['GlyvoxCoreTests/ATests/testTwo'])
+            core = ['GlyvoxCoreTests/ATests/testOne', 'GlyvoxCoreTests/ATests/testTwo']
+            self.assertEqual(unrun(*core, *app), [])
+            self.assertEqual(unrun(*core), sorted(app))
+            self.assertEqual(unrun(provider_keys=True), ['GlyvoxCoreTests/FastModeTests/testFast'])
+            self.assertEqual(unrun('GlyvoxCoreTests/FastModeTests/testFast', provider_keys=True), [])
+
     def test_app_test_gate_requires_executed_passing_app_cases(self):
         runner = runpy.run_path(str(Path(__file__).with_name('test-local-e2e.py')))
         verify = runner['verify_app_tests']

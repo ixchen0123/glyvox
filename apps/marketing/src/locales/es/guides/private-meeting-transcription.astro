@@ -234,8 +234,8 @@ const guide = guidesFor(locale).find(
       <li>
         Para empezar una grabación se necesitan unos 2 GB de espacio libre. La
         grabación se detiene tras 15 segundos sin recibir audio, cuando el disco
-        está casi lleno o cuando el Mac entra en reposo. Glyvox conserva lo
-        grabado hasta entonces.
+        está casi lleno o cuando el Mac entra en reposo o cambia a otro usuario.
+        Glyvox conserva lo grabado hasta entonces.
       </li>
       <li>
         Si Glyvox se cierra de forma inesperada durante una grabación,
@@ -243,7 +243,9 @@ const guide = guidesFor(locale).find(
         guardar lo que se grabó. Puede faltar el final.
       </li>
       <li>
-        No puedes dictar mientras Transcribir está grabando o transcribiendo.
+        No puedes dictar mientras Transcribir está grabando, ni mientras
+        transcribe algo que iniciaste en la ventana. Los archivos que el comando
+        glyvox puso en cola se pausan mientras dictas y luego continúan.
       </li>
       <li>
         La identificación de hablantes en archivos largos necesita suficiente

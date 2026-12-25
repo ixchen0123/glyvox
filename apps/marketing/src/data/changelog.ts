@@ -47,6 +47,66 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-38-2",
+    version: "0.38.2",
+    date: "2026-12-25",
+    title: "Automatic sending stays with AI apps",
+    changes: [
+      {
+        title: "Send automatically works only in AI apps",
+        description:
+          "Send automatically is meant for AI apps, but it also pressed Return in any app Glyvox didn’t recognize as a browser, email or chat app, so a message could go out before you read it. It now sends only in AI apps Glyvox knows, code editors and terminals. To use it in another app, such as ChatGPT installed as a web app, add a rule for that app under Profile by app and choose the same profile there. Browsers and known email and chat apps never send automatically, even with a rule. In any other app, and in terminals that can’t confirm a paste, such as Warp, Glyvox pastes the text and tells you once that it wasn’t sent.",
+        kind: "fixed",
+      },
+      {
+        title: "You can stop Return until it is pressed",
+        description:
+          "After pasting, you can now keep Glyvox from sending right up to the moment it presses Return: with Esc, Cancel Dictation in Apple Shortcuts or glyvox dictate cancel. The pasted text stays. Before, only Esc worked, and not at the last moment. Once Return is pressed, it can’t be taken back. Stop Dictation and Cancel Dictation also return what they did. Start Dictation no longer reports success while an earlier recording is still ending, and it says when the speech model is still loading.",
+        kind: "fixed",
+      },
+      {
+        title: "The Edit shortcut no longer shares the app’s name",
+        description:
+          "Even with Read app context off, using the Edit shortcut also told your refinement provider the name and type of the app your text was in. It no longer does.",
+        kind: "fixed",
+      },
+      {
+        title: "The log no longer names your microphone",
+        description:
+          "The bug report form asks for Glyvox’s log. It showed the name of your microphone, the app you dictated into and where Claude Code is installed, which can include your own name. These are now hidden. Entries from earlier versions may still show them, so read a log before you share it.",
+        kind: "fixed",
+      },
+      {
+        title: "Fewer connections and clearer settings",
+        description:
+          "Opening Cloud in Models connected to OpenRouter even if you didn’t use it. Glyvox now connects only when you choose OpenRouter or already use it. When Glyvox runs Claude Code to refine your words, it turns off Claude Code’s usage statistics and error reports. Settings now says more clearly what Read app context sends, and that live text from an online model sends your audio while you speak, even if you then cancel.",
+        kind: "fixed",
+      },
+      {
+        title: "Files and scripts report what really happened",
+        description:
+          "If another program keeps a file busy, Glyvox now stops waiting after 10 seconds and keeps your text in History. Before, it could wait without end, and quitting then could lose the text. A script that has finished is no longer reported as failed because of something it left running. {app} in a file path is now the name of the app in front when you start recording, not Unknown App.",
+        kind: "fixed",
+      },
+      {
+        title: "Messages no longer point to something that isn’t there",
+        description:
+          "Glyvox could ask you to recover a recording that never started, or to copy text from History that hadn’t been saved there. When you quit, it now says what happens to a file you are adding or a summary in progress. If your profiles or vocabulary can’t be read, Reload reads the file again. The Retry Saving button shown there before did nothing.",
+        kind: "fixed",
+      },
+      {
+        title: "glyvox commands say what is already done",
+        description:
+          "When a command is interrupted or stops partway, its error now says what is already done, such as which transcription is still in Glyvox. You or your AI agent can collect the result instead of transcribing again. Commands also leave a transcript alone while it is open in Glyvox with changes you haven’t saved. Some results and exit codes changed: for example, collecting a result that is no longer there now ends with 7, not 0. If you write your own scripts, docs/cli.md on GitHub lists the exit codes that changed. If an AI agent uses Glyvox, choose Update Skill in Settings.",
+        kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-38-1",
     version: "0.38.1",
     date: "2026-12-25",
