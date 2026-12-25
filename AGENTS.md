@@ -903,8 +903,8 @@ and Local releases below.
   reflect both settings. Hide these controls for None without resetting them.
   None hides recordings and ordinary results only: `HUDStyle.shown(for:required:)`
   shows failures, notices that require attention and the reason a text was copied instead
-  of pasted in Classic for their five seconds. Copy Only, Copy Last Dictation and practice
-  stay quiet (AD-297).
+  of pasted in Classic for their five seconds, and what the window says about Esc (AD-384).
+  Copy Only, Copy Last Dictation and practice results stay quiet (AD-297).
   Timer-free recording reserves no label space before the limit countdown; processing labels remain visible
   in all five visible presets. Cube uses shaded rotating face plates; Sonic shows only
   braided ribbons, with no cube. Orbit uses interlocking silver gyroscope rings;
@@ -983,6 +983,11 @@ and Local releases below.
   with the microphone off. Both reach the window only through `DictationPipeline.hudLimit`.
   A press ignored during processing shows Not recording in the same white capsule beside the
   status until that dictation ends, so the window widens once (AD-378).
+  A press of Esc while recording shows how to cancel until three seconds after the key comes up
+  (AD-384), in the place and style of Send ↩ or Edit, never the white capsule; changing the send
+  lock takes that place back. After a full hold the picture freezes and says Recording discarded for
+  a second before it fades, but not when recognized words went to History. VoiceOver says either
+  only with the microphone off, the hint once per launch.
 - Native menu items never wrap, so the widest title sets the menu-bar menu's
   width. Keep that menu about 270 points wide: pass every dynamic title (status,
   issues, notices, device, profile and provider names) through `MenuTitle.fit`,
@@ -1435,7 +1440,21 @@ and Local releases below.
   confident `NLLanguageRecognizer` change between Latin-script languages on 30 or
   more letters, closely related pairs exempt, counts; shorter Latin-script text
   counts when the output keeps under a third of the spoken words and the
-  recognizer's best guesses differ, AD-228), is discarded for the raw transcript and recorded as a refinement error. Prompts get
+  recognizer's best guesses differ, AD-228), is discarded for the raw transcript and recorded as a refinement error.
+  So is a cleanup that lost most of the speech (`omitsMost`, AD-385), but only with unedited Clean
+  instructions, base rules and language notes, and without a TASK or selected text
+  (`RefineRequest.keepsLength`). Let a loss through rather than reject a right answer: words taken
+  back (so whatever keeps the end of the speech passes), fillers, repetition, spoken numbers and
+  spelled letters all make a right answer short. A changed default for Clean's instructions keeps the
+  outgoing text in `RefineRequest.cleanInstructions`. Every answer but a transcript summary, which
+  is meant to be short, is judged through `check(output:for:)`, never with conditions of its own.
+  Numbers written as digits, spoken signs and dropped fillers are neither another language nor a loss
+  (`withoutSpokenForms`, AD-387): both checks read the transcript without them, only while the output
+  adds no words, and never to reject what the whole transcript allows. An answer that passes
+  the language check only that way must also hold the same numbers in the same order (`hasSameNumbers`,
+  through `SpokenNumbers.match`); one that cannot be read only equals itself. A translated unit or
+  month is a translation, and only a 24-hour time may replace 下午. In doubt about a translation or a
+  number keep rejecting: the raw transcript loses nothing. Prompts get
   recent dictations only as `<recent_terms>` (names and technical terms), never
   sentences: small models returned them instead of the new speech, and each copy
   fed the next prompt. Recent dictations include delivered ones the delivery tail
@@ -1652,6 +1671,13 @@ language pickers list every locale the OS supports, the user's languages first.
 Settings > Keyboard shortcuts owns Trigger Delay: 0–1000 ms, default 0,
 with typed entry and 50 ms steps. Delay only shortcut starts, also in Toggle while an earlier
 dictation is processed; Toggle stop/cancel and menu/App Intent actions stay immediate.
+Esc is the exception (AD-384): every app uses it, so while a dictation records it cancels only when
+held for 0.8 seconds, and a shorter press loses nothing. The hold cancels the dictation it began in,
+also when that recording ends meanwhile. Return waits for an Esc still held from the recording, and a
+hold that is full during the paste leaves it unsent. After the 0.8 seconds wait `cancelSettleSeconds`
+more for a release that a busy main thread held up, and judge only by what Carbon reported
+(`EscapeKey`): reading the keyboard may need a permission. Keep Esc registered until the key comes up,
+or the app in front gets the rest of the press.
 Delayed shortcuts use the Accessibility
 event tap instead of Carbon. Buffer ordinary shortcut key events and return them
 in order on a short press; discard them only when the hold qualifies. Modifier
@@ -1664,7 +1690,8 @@ Never start model loading, microphone capture or the HUD before the threshold.
 Keep repeat, release, cancellation and persistence regressions in the core suite.
 Profile and Edit shortcuts (AD-104) use the same delay and Hold/Toggle behavior.
 One hold runs one action (`HotkeyService.holder`, AD-328), and whatever hides a release (sleep,
-another user, a changed shortcut, a stopped monitor, a password field) must end the hold.
+another user, a changed shortcut, a stopped monitor, a password field) must end the hold; for Esc
+that cancels nothing.
 Letting go of a larger combination starts nothing. A shortcut whose keys include a
 modifier-only one never starts at Trigger Delay 0; `HotkeyService.overlap` says so in Settings and
 changes nothing. Ask macOS only through `HotkeySystem`: tests
@@ -2112,7 +2139,8 @@ scripts and docs cite.
   `GLYVOX_RENDER_HUD_DISCO=1` with `GLYVOX_RENDER_HUD_DISCO_INTENSITY=<0…1>`
   renders the recording-window previews at that Disco intensity.
   `GLYVOX_RENDER_HUD_IGNORED_PRESS=states|styles` with `--render-hud <png>` draws the recording
-  window for a press during processing. `GLYVOX_RENDER_CALL_APP=1` renders `meeting-setup` and
+  window for a press during processing, `GLYVOX_RENDER_HUD_CANCEL=states|styles` what it says about
+  Esc. `GLYVOX_RENDER_CALL_APP=1` renders `meeting-setup` and
   `meeting-recording` as if FaceTime were open.
   `GLYVOX_RENDER_SHORTCUTS=1` with `--e2e-local` shows what Settings says about the shortcuts in
   the isolated settings without registering any.
@@ -2372,12 +2400,13 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
   `sendsWhenUnconfirmed`, an xterm.js terminal once its paste's receiver window ends;
   retries, edits, practice and a recording stopped at its limit never send. The cancel
   window counts from the release and overlaps processing (1 s Shift, 0.5 s
-  automatic); Esc during it keeps the paste and sends nothing.
+  automatic); one press of Esc, or Cancel Dictation in the menu, during it keeps the paste and sends
+  nothing.
   A send can be cancelled until Return is pressed: `pressReturn` asks `isWithdrawn` last,
   and `isSendPending` ends in the same step as the key. Never put an `await` between them.
 - Optional Review before pasting (AD-190) opens only when `ReviewMarks` finds
   something to check in a cursor dictation (`HighRiskFlags`, words the speech
-  model was unsure of, speech-guard corrections; spoken numbers compared by value,
+  model was unsure of, speech-guard corrections; amounts compared through `SpokenNumbers`,
   never punctuation, case, spacing, fillers, Vocabulary replacements or ordinary
   rewording, nor a name refinement takes from Vocabulary or `<recent_terms>`, and
   removed words only when they held a number, negation or name);
@@ -2389,7 +2418,14 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
   every filler `PromptBuilder.languageNotes` removes; change them together.
 - `HighRiskFlags` (version 0, no engine confidence) flags numbers and negations
   refinement changed, names it introduced, code-like words not in Vocabulary
-  (`identifiersHoldSend`) and speech-guard corrections. With review off, holding flags keep the
+  (`identifiersHoldSend`) and speech-guard corrections. Flags and review compare amounts only through
+  `SpokenNumbers.match` (AD-388), by meaning: 百分之五十 is 50%, 三點半 is 3:30. In a sentence it is the
+  only check on a number refinement wrote: `RefinementFidelity` uses it just for an answer whose
+  language nothing but numbers and signs can show (AD-387). Give an amount a reading only where the
+  words can mean nothing else; what cannot be read only equals itself. A percentage is no plain number, and a lost
+  digit, a swapped month and day and the other half of the day always mark. A new language needs its
+  words checked against every nearby number, not only the right one. AD-398 lists known misses.
+  With review off, holding flags keep the
   text pasted and unsent; the HUD lists at most three snippets
   (`FlagHandling.showAndWait`) or only says it was not sent. Ordinary cleanup
   never flags. History stores `flags` (JSON), `sendRequest` and `submitted`

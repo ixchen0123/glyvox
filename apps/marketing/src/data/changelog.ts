@@ -47,6 +47,37 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-38-7",
+    version: "0.38.7",
+    date: "2026-12-25",
+    title: "Hold Esc to cancel a recording",
+    changes: [
+      {
+        title: "A short press of Esc no longer discards your recording",
+        description:
+          "When you record without holding the shortcut, you now hold Esc to cancel. If you only tap it, the recording window reminds you.",
+        kind: "improved",
+      },
+      {
+        title: "Fewer false alarms when refinement writes numbers as digits",
+        description:
+          "Refinement can write “fifty percent” as 50%. If you use Send after pasting or Review before pasting, Glyvox could take that for a different number and not send, or ask you to check it. It now compares what the numbers mean, not how they’re written. In languages such as Chinese, Japanese, Korean and Russian, a phone number, percentage, time or email address dictated on its own could also be pasted as raw text. That happens less often now. Glyvox can still misjudge some dates, times and units, and it doesn’t catch every number that changed.",
+        kind: "fixed",
+      },
+      {
+        title:
+          "Glyvox checks whether refinement left out most of what you said",
+        description:
+          "A refinement model can shorten a long dictation to a sentence or two. With the Clean profile and its default instructions, Glyvox now uses the raw text when it notices this, and tells you. It can’t notice every case.",
+        kind: "improved",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-38-6",
     version: "0.38.6",
     date: "2026-12-25",
