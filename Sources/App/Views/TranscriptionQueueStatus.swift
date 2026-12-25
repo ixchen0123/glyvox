@@ -33,18 +33,19 @@ struct TranscriptionQueueSummary: Equatable {
 
 extension TranscriptionQueueSummary {
     /// Nil with nothing left to transcribe, so Transcribe looks as it does without a queue.
-    @MainActor init?(_ queue: TranscriptionQueue) {
+    @MainActor init?(_ queue: TranscriptionQueue, asset: (String) -> RecordingAsset? = { _ in nil }) {
         let items = queue.jobs.flatMap(\.items).filter { !$0.state.isFinished }
         guard !items.isEmpty else { return nil }
         if let activity = queue.activity {
             let others = items.count { $0.id != activity.itemID }
-            self.init(title: activity.name, phase: .running(activity: activity.label),
+            let current = items.first { $0.id == activity.itemID }
+            self.init(title: current?.shownName(asset) ?? activity.name, phase: .running(activity: activity.label),
                       secondsRemaining: activity.secondsRemaining,
                       progress: activity.progress, filesAfter: others)
         } else {
             // The file the queue continues with: a started one before new ones.
             let next = items.first { $0.state == .paused } ?? items[0]
-            self.init(title: next.name, phase: next.state == .paused ? .paused : .waiting, filesAfter: items.count - 1)
+            self.init(title: next.shownName(asset), phase: next.state == .paused ? .paused : .waiting, filesAfter: items.count - 1)
         }
     }
 }
@@ -73,13 +74,13 @@ struct TranscriptionQueueResult: Identifiable, Equatable {
 }
 
 @MainActor extension TranscriptionQueueResult {
-    static func all(_ jobs: [TranscriptionJob], now: Date = Date()) -> [TranscriptionQueueResult] {
-        let rows = jobs.reversed().compactMap { TranscriptionQueueResult($0, now: now) }
+    static func all(_ jobs: [TranscriptionJob], now: Date = Date(), asset: (String) -> RecordingAsset? = { _ in nil }) -> [TranscriptionQueueResult] {
+        let rows = jobs.reversed().compactMap { TranscriptionQueueResult($0, now: now, asset: asset) }
         // Files that need a decision first, newest job first.
         return rows.filter { $0.outcome != .done } + rows.filter { $0.outcome == .done }
     }
 
-    private init?(_ job: TranscriptionJob, now: Date) {
+    private init?(_ job: TranscriptionJob, now: Date, asset: (String) -> RecordingAsset?) {
         let failed = job.items.filter { $0.state == .failed }, cancelled = job.items.filter { $0.state == .cancelled }
         // A failure waits for an answer; the rest is news for as long as the queue keeps its files.
         let recent = job.finishedAt.map { now.timeIntervalSince($0) < TranscriptionQueue.retention } ?? true
@@ -91,7 +92,8 @@ struct TranscriptionQueueResult: Identifiable, Equatable {
 
         id = job.id
         outcome = !failed.isEmpty ? .failed : !cancelled.isEmpty ? .cancelled : .done
-        title = files.count == 1 ? first.name : String(localized: "\(first.name) and \(files.count - 1) more")
+        let name = first.shownName(asset)
+        title = files.count == 1 ? name : String(localized: "\(name) and \(files.count - 1) more")
         let reasons = Set(failed.compactMap(\.error?.message))
         if outcome == .done {
             status = String(localized: "Transcribed")
@@ -105,7 +107,7 @@ struct TranscriptionQueueResult: Identifiable, Equatable {
             status = parts.joined(separator: " · ")
         }
         if reasons.count > 1 || (reasons.count == 1 && !cancelled.isEmpty) {
-            details = failed.compactMap { item in item.error.map { "\(item.name): \($0.message)" } }
+            details = failed.compactMap { item in item.error.map { "\(item.shownName(asset)): \($0.message)" } }
         }
         canRetry = failed.contains(where: \.canContinue)
         canResume = cancelled.contains(where: \.canContinue)
@@ -117,6 +119,14 @@ struct TranscriptionQueueResult: Identifiable, Equatable {
 private extension TranscriptionItem {
     /// The queue still has audio or a checkpoint to go on with.
     var canContinue: Bool { input != nil || recordingID != nil || documentID != nil }
+}
+
+extension TranscriptionItem {
+    /// A file keeps its name. A saved recording nobody named reads as it does in the library (AD-380).
+    func shownName(titles: RecordingTitle = .localized, _ asset: (String) -> RecordingAsset?) -> String {
+        guard let recordingID else { return name }
+        return titles.text(name, asset: asset(recordingID))
+    }
 }
 
 extension TranscriptionQueue {

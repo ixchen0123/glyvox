@@ -7752,6 +7752,35 @@
         }
       }
     },
+    "Imported Recording" : {
+      "comment" : "Title of an imported recording nobody named",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabación importada"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込んだ録音"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入的录音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入的錄音"
+          }
+        }
+      }
+    },
     "Improved recognition over original Whisper; accepts dictionary context as a text prompt." : {
       "localizations" : {
         "es" : {
@@ -11524,6 +11553,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自動辨識多語混合。選取的語言僅作為提示。"
+          }
+        }
+      }
+    },
+    "Recording" : {
+      "comment" : "Title of a recording nobody named",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabación"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音"
           }
         }
       }

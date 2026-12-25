@@ -156,7 +156,7 @@ struct MeetingsPage: View {
         #if DEBUG
         if let state = RenderMode.value("MEDIA_JOB") { return MeetingJobStatus.Job(preview: state) }
         #endif
-        return container.media.flatMap { $0.isBusy ? MeetingJobStatus.Job($0) : nil }
+        return container.media.flatMap { $0.isBusy ? MeetingJobStatus.Job($0, asset: $0.document?.recordingID.flatMap { asset($0) }) : nil }
     }
     /// One press starts the recording; the setup sheet opens only when it has something to ask.
     private func start(_ asset: RecordingAsset) {
@@ -169,11 +169,13 @@ struct MeetingsPage: View {
             presentation = .transcription(.recording(asset))
         }
     }
+    /// A listed recording, which tells whether somebody named it.
+    private func asset(_ id: String) -> RecordingAsset? { entries.lazy.compactMap(\.asset).first { $0.id == id } }
     private var queueSummary: TranscriptionQueueSummary? {
         #if DEBUG
         if let state = RenderMode.value("QUEUE") { return TranscriptionQueuePreview.summary(state) }
         #endif
-        return container.mediaQueue.flatMap(TranscriptionQueueSummary.init)
+        return container.mediaQueue.flatMap { queue in TranscriptionQueueSummary(queue) { asset($0) } }
     }
     private var queueLocked: Bool {
         #if DEBUG
@@ -185,7 +187,7 @@ struct MeetingsPage: View {
         #if DEBUG
         if let state = RenderMode.value("QUEUE") { return TranscriptionQueuePreview.results(state) }
         #endif
-        return TranscriptionQueueResult.all(container.mediaQueue?.jobs ?? [])
+        return TranscriptionQueueResult.all(container.mediaQueue?.jobs ?? []) { asset($0) }
     }
     private func attempt(_ action: (TranscriptionQueue) throws -> Void) {
         guard let queue = container.mediaQueue, !container.pipeline.isMaintainingData else { return }
@@ -280,8 +282,8 @@ private struct MeetingJobStatus: View {
 }
 
 extension MeetingJobStatus.Job {
-    @MainActor init(_ media: MediaJobRunner) {
-        self.init(title: media.document?.title ?? String(localized: "Preparing Media…"),
+    @MainActor init(_ media: MediaJobRunner, asset: RecordingAsset?) {
+        self.init(title: media.document.map { RecordingTitle.localized.text($0.title, asset: asset) } ?? String(localized: "Preparing Media…"),
                   activity: media.isRefining ? String(localized: "Refining…") : media.activity,
                   // A full bar that waits for refinement would look stuck.
                   progress: media.isRefining ? nil : media.progress, secondsRemaining: media.secondsRemaining,
@@ -381,7 +383,7 @@ private struct MeetingLibraryCard: View {
     private var header: some View {
         HStack(alignment: .top, spacing: Theme.controlSpacing) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(entry.title).appFont(.body, weight: .semibold).lineLimit(1)
+                Text(entry.shownTitle).appFont(.body, weight: .semibold).lineLimit(1)
                 Text(metadata).supportingText().accessibilityLabel(metadata.spoken)
             }
             Spacer(minLength: 0)

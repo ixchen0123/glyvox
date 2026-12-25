@@ -214,6 +214,8 @@ transcript has unsaved changes: the app now keeps those changes when its editor 
   transcription being set up in Transcribe) or `maintenance`. More values can be added.
   Before 0.38.3, `recording-audio` also covered saving, and `transcribing-file` a summary
   and that download. A queued job gives way to dictation, so it does not show here.
+- `title` is the saved one. A recording nobody named is `Recording` or `Imported Recording` in
+  every language, also in exported file names; the app shows it in its own language.
 - `dictate stop` waits for a dictation that is starting or already being processed, and
   `record stop` for a recording being saved. Without one, `next` names where the text or
   recording is, and `record stop` and `record status` give `lastRecording`. Once the text
