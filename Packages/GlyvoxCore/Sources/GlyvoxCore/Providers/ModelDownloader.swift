@@ -157,13 +157,13 @@ public actor ModelDownloader {
     /// Whether anything is on its way, including what no page tracks, such as the speaker model.
     public var isBusy: Bool { !active.isEmpty }
 
-    private func exclusive(_ key: String, _ work: () async throws -> Void) async throws {
-        guard !active.contains(key) else { throw DownloadError.alreadyInProgress }
-        active.insert(key)
-        defer { active.remove(key) }
+    private func exclusive(_ model: String, _ work: () async throws -> Void) async throws {
+        guard !active.contains(model) else { throw DownloadError.alreadyInProgress }
+        active.insert(model)
+        defer { active.remove(model) }
         do { try await work() } catch {
             if !Task.isCancelled {
-                Self.log.error("download failed key=\(key, privacy: .public) error=\(String(describing: error), privacy: .public)")
+                Self.log.error("download failed model=\(model, privacy: .public) error=\(LogText.code(error), privacy: .public)")
             }
             throw Self.explained(error)
         }

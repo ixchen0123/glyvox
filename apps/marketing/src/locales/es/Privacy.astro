@@ -5,10 +5,16 @@ import GuideSection from "../../components/GuideSection.astro";
 <GuideSection id="dictation" title="Dictado en tu Mac">
   <p>
     Los modelos locales de voz y de refinamiento procesan el dictado en tu Mac.
-    Los proveedores de voz en la nube reciben tu audio. Los proveedores de
-    refinamiento en la nube reciben tu transcripción, el contexto que actives y,
-    cuando usas el atajo «Editar», el texto que seleccionaste. Tus claves de
-    proveedor se guardan en el Llavero de macOS.
+    Los proveedores de voz en la nube reciben tu audio y muchos también reciben
+    tu idioma y tu vocabulario. Los proveedores de refinamiento en la nube,
+    incluidos los planes de Claude y ChatGPT, reciben tu transcripción, tu
+    vocabulario, el nombre y las instrucciones del perfil, el contexto que
+    actives y, cuando usas el atajo «Editar», el texto que seleccionaste. Tus
+    claves de proveedor se guardan en el Llavero de macOS.
+  </p>
+  <p>
+    Si muestras texto en directo de un modelo de voz en la nube, tu audio se
+    envía mientras hablas, aunque después canceles.
   </p>
   <p>
     Tu historial de dictados se guarda en tu Mac. Glyvox solo conserva el audio
@@ -30,7 +36,9 @@ import GuideSection from "../../components/GuideSection.astro";
     hay nada que desactivar. La app solo se conecta donde tú la configuras: los
     proveedores de voz y de refinamiento en la nube que elijas, las descargas de
     modelos que inicies y, en la app que descargas, la búsqueda de
-    actualizaciones.
+    actualizaciones. Los modelos se descargan de Hugging Face. Si no responde,
+    unos pocos pueden descargarse de GitHub. La búsqueda de actualizaciones se
+    conecta a GitHub.
   </p>
   <p>
     Cloudflare aloja este sitio y gestiona las solicitudes de red y el control

@@ -463,6 +463,34 @@ private struct Helper {
             self.assertEqual(runner['core_tests'](Path(scratch)),
                              {'ATests': {'testOne', 'testTwo', 'testThree'}, 'BTests': {'testOne'}})
 
+    def test_a_test_that_is_declared_but_never_runs_is_named(self):
+        runner = runpy.run_path(str(Path(__file__).with_name('test-local-e2e.py')))
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            for folder, text in (
+                # testTwo follows a missing brace; the class only for iOS is never built here.
+                ('CORE_TESTS', 'final class ATests: XCTestCase {\n    func testOne() {\n    func testTwo() {}\n    }\n}\n'
+                               'final class KeychainAccessTests: XCTestCase {\n    func testKeys() {}\n}\n'
+                               'final class FastModeTests: XCTestCase {\n    func testFast() {}\n}\n'
+                               '#if os(iOS)\nfinal class PhoneTests: XCTestCase {\n    func testPhone() {}\n}\n#endif\n'),
+                ('CONTROL_TESTS', 'final class BTests: XCTestCase {\n    func testOne() {}\n}\n'),
+                ('APP_TESTS', 'final class CTests: ControlTestCase {\n    #if os(macOS)\n    func testOne() {}\n    #else\n'
+                              '    func testPhone() {}\n    #endif\n}\n')):
+                (root / runner[folder]).mkdir(parents=True)
+                (root / runner[folder] / 'Tests.swift').write_text(text)
+
+            def unrun(*names, **options):
+                return runner['unrun_tests']({'testNodes': [{'nodeType': 'Test Plan', 'children': [
+                    {'nodeType': 'Test Case', 'nodeIdentifier': name.split('/', 1)[1] + '()',
+                     'nodeIdentifierURL': f'test://com.apple.xcode/glyvox/{name}'} for name in names]}]}, root, **options)
+            app = ['GlyvoxControlTests/BTests/testOne', 'GlyvoxAppTests/CTests/testOne']
+            self.assertEqual(unrun('GlyvoxCoreTests/ATests/testOne', *app), ['GlyvoxCoreTests/ATests/testTwo'])
+            core = ['GlyvoxCoreTests/ATests/testOne', 'GlyvoxCoreTests/ATests/testTwo']
+            self.assertEqual(unrun(*core, *app), [])
+            self.assertEqual(unrun(*core), sorted(app))
+            self.assertEqual(unrun(provider_keys=True), ['GlyvoxCoreTests/FastModeTests/testFast'])
+            self.assertEqual(unrun('GlyvoxCoreTests/FastModeTests/testFast', provider_keys=True), [])
+
     def test_app_test_gate_requires_executed_passing_app_cases(self):
         runner = runpy.run_path(str(Path(__file__).with_name('test-local-e2e.py')))
         verify = runner['verify_app_tests']
@@ -1196,6 +1224,76 @@ class NoTelemetryTests(unittest.TestCase):
         self.assertNotIn('telemetry', (self.ROOT / 'scripts/release.py').read_text())
 
 
+class ConnectionTests(unittest.TestCase):
+    ROOT = Path(__file__).resolve().parents[1]
+
+    def test_no_connection_keeps_cookies(self):
+        # AD-361: the shared session keeps cookies and a cache on disk between launches.
+        users = [str(path.relative_to(self.ROOT)) for folder in ('Sources', 'Packages', 'apps/ios')
+                 for path in (self.ROOT / folder).rglob('*.swift')
+                 if not re.search(r'/(?:\.build|Tests)/', str(path.relative_to(self.ROOT)))
+                 and re.search(r'URLSession(?:\?)?(?: = )?\.shared\b', path.read_text())]
+        self.assertEqual(users, [], 'Use ProviderTransport, or a session of its own')
+
+
+class PublicLogTests(unittest.TestCase):
+    """AD-361: people paste their log into public reports, so its public parts name nobody."""
+    ROOT = Path(__file__).resolve().parents[1]
+    # Debug self-tests are not in any release and need the name of the microphone under test.
+    SKIPPED = ('Sources/App/Debug/', '/Tests/', '/.build/')
+    # Text of an error, names of devices, apps, profiles and people, paths, keys and addresses.
+    PRIVATE = re.compile(
+        r'localizedDescription|FailureText|NSUserName|NSHomeDirectory|userInfo'
+        r'|String\((?:describing|reflecting): *(?:\w+\.)?(?:error|reason|cause|failure|underlying)\b'
+        r'|\.(?:name|displayName|localizedName|title|uid|path|host|absoluteString|engine|text|transcript)\b(?!\()'
+        r'|(?i:executable|bundle_?id\w*|bundleURL|baseURL|endpoint|engineLabel|engineID|warmKey)|\b[kK]ey\b'
+        r'|^\s*(?:error|url|file|folder|directory|path)\b(?!\.(?:domain|code)\b)', re.M)
+    # These take such a value and give back what may be said about it.
+    SAFE = re.compile(r'LogText\.(?:code|engine)\(|AppFamily\.classify\(|Self\.drawsOwnText\(|String\(describing: type\(of: ')
+
+    @classmethod
+    def public_values(cls, source):
+        """Every value a log message marks as public, on one line or several."""
+        for mark in re.finditer(r'privacy:\s*\.public\b', source):
+            depth, start = 1, mark.start()
+            while start > 0 and depth:
+                start -= 1
+                depth += {')': 1, '(': -1}.get(source[start], 0)
+            yield source[start + 1:mark.start()].strip().rstrip(',')
+
+    @classmethod
+    def wrong(cls, source):
+        return [value for value in cls.public_values(source) if not cls.SAFE.match(value) and cls.PRIVATE.search(value)]
+
+    def test_public_log_values_name_no_device_file_or_person(self):
+        found, checked = [], 0
+        for folder in ('Sources', 'Packages', 'apps/ios'):
+            for path in sorted((self.ROOT / folder).rglob('*.swift')):
+                name = str(path.relative_to(self.ROOT))
+                if any(part in f'/{name}' if part.startswith('/') else name.startswith(part) for part in self.SKIPPED):
+                    continue
+                source = path.read_text()
+                checked += len(list(self.public_values(source)))
+                found += [f'{name}: {value}' for value in self.wrong(source)]
+                # These write everything in the open.
+                found += [f'{name}: {call}' for call in re.findall(r'\b(?:NSLog|os_log)\(', source)]
+        self.assertEqual(found, [], 'Use LogText, device.logText or privacy: .private')
+        self.assertGreater(checked, 50, 'The check no longer finds the log messages')
+
+    def test_the_check_refuses_what_the_log_once_said(self):
+        for value in ('device.name', 'error.localizedDescription', 'reason.localizedDescription', 'String(describing: error)',
+                      'key', 'self.session?.key ?? "none"', 'target.bundleID ?? "?"', 'executable', 'refiner.executable',
+                      'snapshot.profile.name', 'folder.path', 'device.uid', 'llmConfig.engineLabel', 'snapshot.asr.engineID',
+                      'result.engine', 'error', 'String(describing: failure.error)', 'url', 'config.baseURL'):
+            self.assertEqual(self.wrong(f'log.error("x=\\({value}, privacy: .public) y=\\(count)")'), [value])
+        self.assertEqual(self.wrong('log.notice("""\n  app=\\(target.bundleID ?? "?",\n  privacy: .public) \\\n  """)'), ['target.bundleID ?? "?"'])
+        for value in ('LogText.code(error)', 'device.logText', 'pending.label', 'LogText.engine(result.engine)', 'level.description',
+                      'String(describing: type(of: error))', 'hotkey.displayString', 'error.domain', 'copy.provider.rawValue',
+                      'AppFamily.classify(bundleID: target.bundleID).rawValue', 'Self.reason(error)'):
+            self.assertEqual(self.wrong(f'log.error("x=\\({value}, privacy: .public)")'), [])
+        self.assertEqual(self.wrong('log.error("name=\\(device.name, privacy: .private) id=\\(device.id)")'), [])
+
+
 class AccessibilityAccessTests(unittest.TestCase):
     ROOT = Path(__file__).resolve().parents[1]
 
@@ -1214,16 +1312,27 @@ class DisposableSettingsTests(unittest.TestCase):
     # a folder that is deleted, or settings the app really shares. Tests use TestScratch.defaults and
     # Debug tools DebugScratch.defaults.
     ALLOWED = {
-        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/TestScratch.swift': 'file.path',
-        'Sources/App/Debug/DebugScratch.swift': 'file.path',
-        'Sources/App/Debug/LocalE2E.swift': 'ControlTarget.isolatedPreferences(directory.path)',
-        'Sources/App/Views/OnboardingSteps.swift': '"com.apple.HIToolbox"',
-        'apps/ios/Shared/AppGroup.swift': 'identifier',
-        'scripts/verify-app-icons.swift': 'folder.appendingPathComponent("preferences").path',
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/TestScratch.swift': ('file.path', 'TestScratch.domain("in-memory")'),
+        'Sources/App/Debug/DebugScratch.swift': ('file.path',),
+        'Sources/App/Debug/LocalE2E.swift': ('ControlTarget.isolatedPreferences(directory.path)',),
+        'Sources/App/Views/OnboardingSteps.swift': ('"com.apple.HIToolbox"',),
+        'apps/ios/Shared/AppGroup.swift': ('identifier',),
+        'scripts/verify-app-icons.swift': ('folder.appendingPathComponent("preferences").path',),
     }
     # What any test may pass: a path inside the scratch folder it removes.
-    IN_TESTS = {'folder.appendingPathComponent("preferences").path', 'root.appendingPathComponent("preferences").path',
-                'target.preferences', 'TestScratch.domain(suite)'}
+    IN_TESTS = {'folder.appendingPathComponent("preferences").path', 'target.preferences'}
+    # AD-356: macOS writes these settings again after every change. Only what is about the file itself,
+    # or about how macOS clears settings, may use them; every other test keeps its settings in memory.
+    ON_DISK = {
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/AppSettingsTests.swift',            # Reset clears the pinned models
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/DataCleanupTests.swift',            # what Reset leaves in the domain
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/PreferenceResetTests.swift',        # a file that cannot be written
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/RefinementModelChoiceTests.swift',  # the first launch after Reset
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/SpeechModelChoiceTests.swift',      # the first launch after Reset
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/TestScratch.swift',
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/TestScratchTests.swift',            # the file and where it goes
+        'Tests/GlyvoxAppTests/CleanupSequenceWorld.swift',                             # Reset looks at the file (AD-346)
+    }
 
     def test_settings_opened_by_name_stay_out_of_the_preferences_folder(self):
         found = {}
@@ -1240,8 +1349,13 @@ class DisposableSettingsTests(unittest.TestCase):
                     name, argument = path.relative_to(self.ROOT), text[start.end():end - 1].strip()
                     if 'Tests' not in name.parts or argument not in self.IN_TESTS:
                         found.setdefault(str(name), set()).add(argument)
-        self.assertEqual(found, {name: {argument} for name, argument in self.ALLOWED.items()},
+        self.assertEqual(found, {name: set(arguments) for name, arguments in self.ALLOWED.items()},
                          'Use TestScratch.defaults or DebugScratch.defaults')
+
+    def test_only_tests_about_the_file_keep_settings_on_disk(self):
+        users = {str(path.relative_to(self.ROOT)) for folder in ('Packages', 'Tests') for path in (self.ROOT / folder).rglob('*.swift')
+                 if '/.build/' not in str(path) and 'defaultsOnDisk(' in path.read_text()}
+        self.assertEqual(users, self.ON_DISK, 'Use TestScratch.defaults, or list the file with its reason')
 
     def test_debug_tools_keep_their_files_where_they_are_removed(self):
         # AD-343: renders left more than a thousand folders of sample data.

@@ -206,7 +206,7 @@ final class AppContainer {
             history = try HistoryStore(directory: dir)
         } catch {
             history = nil
-            Self.log.error("history unavailable: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("history unavailable: \(LogText.code(error), privacy: .public)")
         }
 
         #if DEBUG
@@ -258,6 +258,12 @@ final class AppContainer {
             if self?.pipeline.holdsRecordingWindow != true { self?.indicator?.deliveryCompleted() }
             self?.settings.onboarding.noteDelivery()
         }
+    }
+
+    /// The sheet that sets up a transcription downloads its models. Nothing is transcribed, but
+    /// dictation and other downloads wait for it all the same (AD-358).
+    var isInstallingMediaModels = false {
+        didSet { pipeline.isProcessingMedia = isInstallingMediaModels }
     }
 
     /// Makes what Transcribe works with, once: at launch, or as soon as History opens later, whichever
@@ -419,7 +425,7 @@ final class AppContainer {
         let log = Self.log
         typedCharactersTask = Task.detached(priority: .utility) {
             do { try await history.countTypedCharacters() } catch is CancellationError {} catch {
-                log.error("dictations not counted: \(error.localizedDescription, privacy: .public)")
+                log.error("dictations not counted: \(LogText.code(error), privacy: .public)")
             }
         }
     }
@@ -535,13 +541,14 @@ final class AppContainer {
     @discardableResult func finishShutdown() async -> Bool {
         // Words that are already known reach History before anything they need is stopped (AD-327).
         try? await OperationDeadline.run(seconds: quitSaveSeconds.first) { @MainActor [pipeline] in await pipeline.finishDeliveryForQuit() }
+        FileAppendDelivery.stopForQuit()
         await ScriptDelivery.stopForQuit()
         // Stops at a checkpoint; the next launch goes on from there.
         await mediaQueue?.suspendWork()
         await meeting?.prepareForQuit()
         await models.shutdown()
         guard pipeline.hasWordsToSave else { return true }
-        // A script that was still running has been stopped above, so its text can be saved now.
+        // A script or a wait for a busy file has been stopped above, so its text can be saved now.
         try? await OperationDeadline.run(seconds: quitSaveSeconds.last) { @MainActor [pipeline] in await pipeline.finishDeliveryForQuit() }
         guard pipeline.hasWordsToSave else { return true }
         Self.log.error("Quit before a dictation was saved in History")
@@ -702,7 +709,7 @@ final class AppContainer {
               missingSetupStep == .permissions else { return false }
         if settings.onboarding.isComplete { return true }
         do { return try history?.hasDeliveredDictation() ?? false } catch {
-            Self.log.error("launch: cannot read earlier dictations: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("launch: cannot read earlier dictations: \(LogText.code(error), privacy: .public)")
             return false
         }
     }

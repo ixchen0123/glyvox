@@ -256,7 +256,7 @@ public final class MobileDictation {
             self.limitStop = reason
             self.onAutomaticStop?()
         }
-        Self.log.notice("recording started engine=\(snapshot.asr.engineID, privacy: .public)")
+        Self.log.notice("recording started engine=\(LogText.engine(snapshot.asr.engineID), privacy: .public)")
     }
 
     /// Stops recording and processes the capture. Nil when there is nothing to
@@ -365,7 +365,7 @@ public final class MobileDictation {
             let reason = error is CancellationError
                 ? String(localized: "The speech model stopped before it finished.", bundle: .module)
                 : error.localizedDescription
-            Self.log.error("dictation failed: \(reason, privacy: .public)")
+            Self.log.error("dictation failed: \(LogText.code(error), privacy: .public)")
             return .failed(reason)
         }
     }
@@ -482,7 +482,7 @@ public final class MobileDictation {
         do {
             return try history.save(record, samples: samples)
         } catch {
-            Self.log.error("history save failed: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("history save failed: \(LogText.code(error), privacy: .public)")
             unsaved = Unsaved(id: result.id, reason: FailureText.because(Self.notSaved, error))
             return nil
         }
@@ -562,7 +562,7 @@ public final class MobileDictation {
     }
 
     static func refinementSkipReason(_ transcript: Transcript, snapshot: MobileDictationSnapshot) -> String? {
-        guard snapshot.profile.usesLLM else { return "\(snapshot.profile.name): no LLM" }
+        guard snapshot.profile.usesLLM else { return "profile without refinement" }
         let words = ApproximateWordCount.of(transcript.text)
         guard words >= snapshot.llm.minWordsForLLM else { return "short utterance (\(words) words)" }
         guard snapshot.llm.kind != .none else { return "LLM off" }
@@ -595,7 +595,7 @@ public final class MobileDictation {
             let checked = RefinementFidelity.check(output: refined.text, transcript: transcript.text,
                                                    recentDictations: [], allowsLanguageChange: allowsLanguageChange)
             if let violation = checked.violation {
-                log.notice("refinement rejected: \(String(describing: violation), privacy: .public) engine=\(refined.engine, privacy: .public)")
+                log.notice("refinement rejected: \(String(describing: violation), privacy: .public) engine=\(LogText.engine(refined.engine), privacy: .public)")
                 result.refinementError = violation.message
                 result.refinementRejected = true
             } else {

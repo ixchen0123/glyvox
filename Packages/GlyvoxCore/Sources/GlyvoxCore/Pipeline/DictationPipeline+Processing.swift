@@ -281,7 +281,7 @@ extension DictationPipeline {
         guard let report = await deliver(final, output: snapshot.output, target: target, token: token,
                                          delivery: delivery, stopRequested: stopRequested, speed: speed,
                                          isEdit: snapshot.request.intent == .editSelection,
-                                         keptSelection: keptSelection, timings: &timings) else {
+                                         keptSelection: keptSelection, app: snapshot.profileApp, timings: &timings) else {
             holdsRecordingWindow = false
             return
         }
@@ -380,7 +380,7 @@ extension DictationPipeline {
                 } onCancel: { live.cancel() }
                 guard isCurrent(token) else { return nil }
                 if let reused {
-                    Self.log.notice("live text became the transcript engine=\(reused.engine, privacy: .public) finishMs=\(reused.latencyMs)")
+                    Self.log.notice("live text became the transcript engine=\(LogText.engine(reused.engine), privacy: .public) finishMs=\(reused.latencyMs)")
                     return reused
                 }
                 Self.log.notice("live text did not cover the recording; transcribing it again")
@@ -520,7 +520,7 @@ extension DictationPipeline {
                                                    recentDictations: context.recentDictations,
                                                    allowsLanguageChange: allowsLanguageChange)
             if let violation = checked.violation {
-                Self.log.notice("refinement rejected: \(String(describing: violation), privacy: .public) engine=\(result.engine, privacy: .public)")
+                Self.log.notice("refinement rejected: \(String(describing: violation), privacy: .public) engine=\(LogText.engine(result.engine), privacy: .public)")
                 stage.llmError = violation.message
                 stage.llmRejected = true
                 stage.failure = .unusable
@@ -544,7 +544,7 @@ extension DictationPipeline {
         timings.cliWarmupMs = preparation?.cliDuration ?? 0
         timings.promptPrefixMs = preparation?.prefixDuration ?? 0
         let logged = timings
-        Self.log.notice("refinement timing totalMs=\(llmMs) setupMs=\(logged.refinerSetupMs) modelPreparationMs=\(logged.modelPreparationMs) cliWarmupMs=\(logged.cliWarmupMs) promptPrefixMs=\(logged.promptPrefixMs) preparationWaitMs=\(logged.preparationWaitMs) requestMs=\(logged.refinementRequestMs) engine=\(llmConfig.engineLabel, privacy: .public)")
+        Self.log.notice("refinement timing totalMs=\(llmMs) setupMs=\(logged.refinerSetupMs) modelPreparationMs=\(logged.modelPreparationMs) cliWarmupMs=\(logged.cliWarmupMs) promptPrefixMs=\(logged.promptPrefixMs) preparationWaitMs=\(logged.preparationWaitMs) requestMs=\(logged.refinementRequestMs) engine=\(LogText.engine(llmConfig), privacy: .public)")
         return stage
     }
 

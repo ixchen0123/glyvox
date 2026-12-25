@@ -3,7 +3,7 @@
 
     python3 -B scripts/test-speed-metrics.py
 """
-import contextlib, hashlib, importlib.util, io, json, pathlib, sys, tempfile, unittest
+import contextlib, hashlib, importlib.util, io, json, pathlib, re, sys, tempfile, unittest
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -104,6 +104,16 @@ class ClopperPearsonTests(unittest.TestCase):
         for a, b, x in ((2, 3, 0.4), (0.5, 7, 0.1), (30, 2, 0.95)):
             self.assertAlmostEqual(S.betainc(a, b, x), 1 - S.betainc(b, a, 1 - x), places=12)
         self.assertAlmostEqual(S.betainc(2, 3, 0.4), 0.5248, places=12)
+
+
+class DestinationTests(unittest.TestCase):
+    def test_prefixes_match_the_app(self):
+        """The app decides automatic sending with these lists; the report must count the same apps."""
+        core = ROOT / "Packages/GlyvoxCore/Sources/GlyvoxCore"
+        listed = re.search(r"aiDestinationPrefixes = \[(.*?)\]", (core / "Pipeline/SpeedMetrics.swift").read_text(), re.S)
+        self.assertEqual(re.findall(r'"([^"]+)"', listed[1]), [prefix for prefix, _ in S.AI_APP_PREFIXES])
+        families = re.findall(r'\("([^"]+)", \.(code|terminal)\)', (core / "Context/AppFamily.swift").read_text().split("urlTable")[0])
+        self.assertEqual(families, list(S.CODE_TERMINAL_PREFIXES))
 
 
 class ReportTests(unittest.TestCase):

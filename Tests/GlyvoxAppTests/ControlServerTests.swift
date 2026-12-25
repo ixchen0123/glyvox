@@ -47,9 +47,14 @@ final class ControlServerTests: ControlTestCase {
 
     func testDestructiveCommandsPreviewUntilConfirmed() async throws {
         let made = container.profiles.add(RefinementProfile(name: "Scratch", instructions: "x"))
+        container.settings.profileHotkeys = [ProfileHotkey(profileID: made.id)]
+        defer { container.settings.profileHotkeys = [] }
         let refusal = await error("profiles delete", ["profile": ["scratch"]])
         XCTAssertEqual(refusal?.code, .confirmationRequired)
-        XCTAssertEqual(refusal?.details["preview"]?.objectValue?["removed"]?.arrayValue?.count, 1)
+        let preview = refusal?.details["preview"]?["removed"]
+        XCTAssertEqual(preview?.arrayValue?.count, 1)
+        XCTAssertEqual(preview?[0]?["shortcuts"], 1)
+        XCTAssertEqual(preview?[0]?["wasActive"], .bool(container.profiles.activeProfileID == made.id))
         _ = try await data("profiles delete", ["profile": ["scratch"], "dry-run": true])
         XCTAssertTrue(container.profiles.profiles.contains { $0.id == made.id })
         _ = try await data("profiles delete", ["profile": ["scratch"], "yes": true])
@@ -81,6 +86,42 @@ final class ControlServerTests: ControlTestCase {
         container.settings.commandLineEnabled = false
         try await waitUntil { !self.container.controlServer.isListening }
         XCTAssertThrowsError(try connect())
+    }
+
+    /// One connection too many hears why, and that nothing ran, instead of a lost connection (AD-359).
+    func testTooManyConnectionsAreToldToWait() throws {
+        let sessions = ControlSessions()
+        let ends = try (0..<ControlProtocol.maximumConnections).map { _ in try ControlConnection.pair() }
+        for end in ends { sessions.serve(end.1) { _, _, _ in .result(ControlResult()) } }
+        defer { sessions.close(ControlError(.appUnavailable, "Done.")) }
+        XCTAssertEqual(sessions.count, ControlProtocol.maximumConnections)
+        func refusal() throws -> ControlError? {
+            let (near, far) = try ControlConnection.pair()
+            sessions.serve(far) { _, _, _ in XCTFail("Not served"); return .result(ControlResult()) }
+            do { _ = try ControlClient(connection: near).perform(command: "status", args: [:], version: "test") { _ in }; return nil } catch { return error }
+        }
+        let full = try refusal()
+        XCTAssertEqual(full?.code, .busy)
+        XCTAssertNil(full?.details["mayHaveRun"])
+        // Turned off or quitting is another matter than being full.
+        sessions.close(ControlError(.appUnavailable, "Done."))
+        XCTAssertEqual(try refusal()?.code, .appUnavailable)
+    }
+
+    /// The tool drops a longer line, and could only say that the connection was lost (AD-359).
+    func testAnAnswerThatIsTooLargeSaysSo() throws {
+        let sessions = ControlSessions(maximumReplyBytes: 2_000)
+        defer { sessions.close(ControlError(.appUnavailable, "Done.")) }
+        func ask(_ length: Int) throws(ControlError) -> ControlResult {
+            guard let (near, far) = try? ControlConnection.pair() else { throw ControlError(.internal, "pair") }
+            sessions.serve(far) { _, _, _ in .result(ControlResult(["text": .string(String(repeating: "a", count: length))])) }
+            return try ControlClient(connection: near).perform(command: "history export", args: [:], version: "test") { _ in }
+        }
+        XCTAssertEqual(try ask(1_000).data["text"]?.stringValue?.count, 1_000)
+        XCTAssertThrowsError(try ask(3_000)) { error in
+            XCTAssertEqual((error as? ControlError)?.code, .unsupported)
+            XCTAssertNil((error as? ControlError)?.details["mayHaveRun"])
+        }
     }
 
     func testStartingRemovesWhatAnEarlierCopyStaged() throws {

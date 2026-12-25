@@ -103,7 +103,7 @@ extension MeetingAudioStore {
     public static func removeDraft(id: String, in directory: URL) throws {
         guard UUID(uuidString: id) != nil else { return }
         let root = directory.appendingPathComponent("MeetingStaging"), folder = root.appendingPathComponent(id)
-        guard FileManager.default.fileExists(atPath: folder.path) else { return }
+        guard !UnreadableFile.isMissing(folder) else { return }
         try ensureDirectory(root)
         try ensureDirectory(folder)
         try FileManager.default.removeItem(at: folder)

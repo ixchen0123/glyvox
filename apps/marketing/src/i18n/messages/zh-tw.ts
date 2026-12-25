@@ -141,7 +141,7 @@ export const zhTw: Messages = {
       speechCloud: "音訊送到供應商，使用你自己的 API 金鑰。",
       refinementMac:
         '由本機模型潤稿，<span class="keep">文字不離開 Mac。</span>',
-      refinementPlan: "沿用你已付費的 Claude 或 ChatGPT 訂閱。",
+      refinementPlan: "逐字稿送到 Claude 或 ChatGPT，使用你自己的訂閱。",
       refinementCloud: "逐字稿送到你選的供應商。",
     },
     agent: {
@@ -234,7 +234,7 @@ export const zhTw: Messages = {
       data: [
         "哪些資料會離開我的 Mac？",
         [
-          "用本機模型辨識和潤稿，處理都在 Mac 上完成。雲端辨識會把音訊傳給供應商，雲端潤稿會傳送文字與你開啟的情境資訊。貼上文字的 App 也可能自行同步。詳見",
+          "用本機模型辨識和潤稿，處理都在 Mac 上完成。雲端辨識會把音訊傳給供應商，雲端潤稿會傳送文字、詞彙、模式指示與你開啟的情境資訊。貼上文字的 App 也可能自行同步。詳見",
           { link: "localGuide", text: "本機或雲端聽寫" },
           "。",
         ],

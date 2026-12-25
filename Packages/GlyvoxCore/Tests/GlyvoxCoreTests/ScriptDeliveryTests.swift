@@ -111,6 +111,53 @@ final class ScriptDeliveryTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertEqual(kill(child, 0), 0)
     }
+
+    /// AD-360: a child that keeps the script's output open no longer turns finished work into a
+    /// timeout, and a script that failed still says so.
+    func testAChildThatHoldsTheOutputDoesNotHoldBackTheResult() async throws {
+        func script(status: Int32) throws -> ScriptFixture {
+            try ScriptFixture(body: "/bin/cat > received.txt\n/bin/sleep 60 &\nprintf '%s' \"$!\" > child.txt\nexit \(status)\n")
+        }
+        for status in [Int32(0), 7] {
+            let fixture = try script(status: status)
+            defer { fixture.remove() }
+            let started = ContinuousClock.now
+            var exited: Int32 = 0
+            do {
+                try await ScriptDelivery.send(text: "text", to: fixture.script.path, timeout: 55, scripts: CLIToolProcesses(endsGroup: false))
+            } catch ScriptDelivery.Failure.exited(let code, _) { exited = code }
+            XCTAssertEqual(exited, status)
+            XCTAssertLessThan(ContinuousClock.now - started, .seconds(40))
+            XCTAssertEqual(try fixture.read("received.txt"), "text")
+            let child = try XCTUnwrap(pid_t(try fixture.read("child.txt")))
+            XCTAssertEqual(kill(child, 0), 0, "It goes on after its script")
+            kill(child, SIGKILL)
+        }
+    }
+
+    /// What a script left running still writes after the result is in. That must not end it (AD-360).
+    func testAChildThatWritesAfterItsScriptFinishesItsWork() async throws {
+        // The child waits for the result, writes more than a pipe holds to each stream, then does its work.
+        let fixture = try ScriptFixture(body: """
+        /bin/cat > received.txt
+        (
+          until [ -e delivered ]; do /bin/sleep 0.05; done
+          /usr/bin/head -c 200000 /dev/zero
+          /usr/bin/head -c 200000 /dev/zero >&2
+          /usr/bin/touch finished
+        ) &
+        printf '%s' "$!" > child.txt
+
+        """)
+        defer { fixture.remove() }
+        try await ScriptDelivery.send(text: "text", to: fixture.script.path, timeout: 30, scripts: CLIToolProcesses(endsGroup: false))
+        let child = try XCTUnwrap(pid_t(try fixture.read("child.txt")))
+        defer { kill(child, SIGKILL) }
+        try Data().write(to: fixture.directory.appendingPathComponent("delivered"))
+        try await waitUntil("the child finishes after the result") {
+            FileManager.default.fileExists(atPath: fixture.directory.appendingPathComponent("finished").path)
+        }
+    }
 }
 
 private struct ScriptFixture {

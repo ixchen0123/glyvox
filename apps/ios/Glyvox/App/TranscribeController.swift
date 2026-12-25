@@ -284,7 +284,7 @@ final class TranscribeController {
         self.recording = nil
         isPreparing = true
         issue = cause.map { PhoneFailure.recordingStopped($0) }
-        if let cause { Self.log.error("recording stopped by itself: \(cause.localizedDescription, privacy: .public)") }
+        if let cause { Self.log.error("recording stopped by itself: \(LogText.code(cause), privacy: .public)") }
         saving = Task {
             await backgroundTime.hold(UUID(), expired: {}) { await save(recording, cause: cause) }
             isPreparing = false
@@ -309,7 +309,7 @@ final class TranscribeController {
                 ?? FailureText.reason(MeetingError.noAudio)
         } catch {
             issue = PhoneFailure.recordingSave(explained(error), stoppedBy: cause ?? recording.failure)
-            Self.log.error("recording could not be saved: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("recording could not be saved: \(LogText.code(error), privacy: .public)")
         }
     }
 
@@ -473,7 +473,7 @@ final class TranscribeController {
         do {
             unusedRecordings = try await Task.detached(priority: .userInitiated) { try history.unusedRecordings(excluding: waiting) }.value
         } catch {
-            Self.log.error("recordings without a transcript could not be counted: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("recordings without a transcript could not be counted: \(LogText.code(error), privacy: .public)")
         }
     }
 

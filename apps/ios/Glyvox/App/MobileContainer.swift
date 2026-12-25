@@ -59,7 +59,7 @@ final class MobileContainer {
         } catch {
             history = nil
             historyClosed = PhoneFailure.historyClosed(error)
-            Self.log.error("history unavailable: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("history unavailable: \(LogText.code(error), privacy: .public)")
         }
         // Goes on deleting dictation copies that a cloud speech provider still has (AD-324).
         let cloudCopies = CloudCopies(file: directory.appendingPathComponent("cloud-copies.json"))
@@ -127,7 +127,7 @@ final class MobileContainer {
             audioCleanupIssue = nil
         } catch {
             audioCleanupIssue = PhoneFailure.audioCleanup(error)
-            Self.log.error("saved audio could not be removed: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("saved audio could not be removed: \(LogText.code(error), privacy: .public)")
         }
     }
 

@@ -19,6 +19,11 @@ export const siteLinks = {
   build: `${repository}#build-from-source`,
   // The glyvox command's full reference.
   commandLine: `${repository}/blob/main/docs/cli.md`,
+  // Homebrew's own pages about an app that is already installed and one that updates itself.
+  homebrewAdopt:
+    "https://docs.brew.sh/Tips-and-Tricks#adopt-a-manually-installed-app-as-a-cask",
+  homebrewUpdates:
+    "https://docs.brew.sh/FAQ#how-does-brew-upgrade-handle-apps-that-update-themselves",
   issues: `${repository}/issues`,
   // The issue form chooser (.github/ISSUE_TEMPLATE): bug report or feature request.
   newIssue: `${repository}/issues/new/choose`,

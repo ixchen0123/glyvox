@@ -143,7 +143,7 @@ private struct SpeedMeasurementRows: View {
                 .buttonStyle(SoftButtonStyle())
                 .accessibilityLabel("Refresh measurements")
         }
-        .task { await load() }
+        .task(id: container.history == nil) { await load() }
     }
 
     private var summary: String {
@@ -226,7 +226,7 @@ struct ProfileOutputSettings: View {
                 if choice == .file {
                     RowDivider()
                     SettingRow(title: "File",
-                               detail: FileAppendDelivery.unavailableReason(template: output?.filePath ?? "")
+                               detail: FileAppendDelivery.templateIssue(output?.filePath ?? "")
                                 ?? String(localized: "Each dictation is added as a new line. {date}, {time} and {app} are filled in.")) {
                         HStack(spacing: 8) {
                             TextField("File path", text: Binding(
@@ -245,7 +245,7 @@ struct ProfileOutputSettings: View {
                 RowDivider()
                 SettingRow(title: "Send automatically",
                            detail: deliversToCursor
-                            ? String(localized: "For AI chats and agents: presses Return when nothing needs a look. Never in browsers, email or chat apps.")
+                            ? String(localized: "Presses Return after a confirmed paste in AI apps, code editors, terminals and apps with their own rule, never in browsers, email or chat apps")
                             : String(localized: "Choose Insert at Cursor to send automatically")) {
                     Toggle("Send automatically", isOn: $sendsAutomatically)
                         .labelsHidden().toggleStyle(.softSwitch)

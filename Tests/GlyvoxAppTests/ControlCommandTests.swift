@@ -12,7 +12,13 @@ final class ControlCommandTests: ControlTestCase {
         let added = try await data("rules add", ["family": "email", "profile": "Concise"])
         let id = try XCTUnwrap(added["rule"]?["id"]?.stringValue)
         XCTAssertEqual(added["rule"]?["family"], "email")
+        XCTAssertEqual(added["replaced"], .null)
         XCTAssertFalse(container.profiles.choosesProfileByApp)
+        // One kind of app has one rule: adding again changes it, and says what it was.
+        let again = try await data("rules add", ["family": "email", "profile": "Clean"])
+        XCTAssertEqual(again["rule"]?["id"], .string(id))
+        XCTAssertEqual(again["replaced"]?["name"], "Concise")
+        XCTAssertEqual(container.profiles.appRules.count, 1)
 
         let enabled = try await data("rules enable")
         XCTAssertEqual(enabled["enabled"], true)
@@ -222,7 +228,9 @@ final class ControlCommandTests: ControlTestCase {
         var download = try await command()
         container.downloadInSetup(other.config(from: used))
         try await arrive(entry)
-        guard case .result = await download.value else { return XCTFail("The download itself succeeded") }
+        guard case .result(let late) = await download.value else { return XCTFail("The download itself succeeded") }
+        XCTAssertEqual(late.data["notice"]?.stringValue?.contains("another model was chosen meanwhile"), true)
+        XCTAssertEqual(late.data["model"]?["installed"], true)
         XCTAssertEqual(container.settings.asr, used, "The command's model must not replace a newer choice")
         XCTAssertEqual(container.settings.onboarding.chosenSpeech?.kind, .parakeet)
         try await arrive(other)
@@ -236,8 +244,28 @@ final class ControlCommandTests: ControlTestCase {
         try await arrive(other)
         XCTAssertEqual(container.settings.asr, used)
         try await arrive(entry)
-        _ = await download.value
+        guard case .result(let last) = await download.value else { return XCTFail("The download succeeded") }
+        XCTAssertNil(last.data["notice"])
         XCTAssertTrue(entry.isSelected(container.settings.asr), "The last one asked for is used")
+
+        // The language changed meanwhile to one the model lacks: it is there but not used, and says so.
+        try LocalModels.remove(entry.config(from: used))
+        container.settings.asr = used
+        download = try await command()
+        container.settings.asr.language = "fr"
+        try await arrive(entry)
+        guard case .result(let unused) = await download.value else { return XCTFail("The download succeeded") }
+        XCTAssertFalse(entry.isSelected(container.settings.asr))
+        XCTAssertEqual(unused.data["notice"]?.stringValue?.contains("--language <code>"), true)
+
+        // Stopped in Models: the command was cancelled, which is no failed download.
+        try LocalModels.remove(entry.config(from: used))
+        container.settings.asr = used
+        download = try await command()
+        container.downloads.cancel(entry.config(from: used))
+        guard case .failure(let stopped) = await download.value else { return XCTFail("The download was cancelled") }
+        XCTAssertEqual(stopped.code, .cancelled)
+        try SetupMac.install(entry.config(from: used))
 
         // A model that is there already is used at once, and no download begins for it.
         container.settings.asr = used
@@ -353,6 +381,22 @@ final class ControlCommandTests: ControlTestCase {
         })
         let refusal = await error("keys set", ["provider": "anthropic", "secret": "new"])
         XCTAssertEqual(refusal?.code, .setupRequired)
+    }
+
+    /// The Keychain can refuse without waiting for anybody's approval, which is no setup step.
+    func testAKeyTheKeychainRefusesIsNotCalledLocked() async {
+        for state in [ControlKeychain.State.missing, .saved] {
+            container.controlKeychain = ControlKeychain(state: { _ in state }, read: { _ in nil }, write: { _, _ in false })
+            let refusal = await error("keys set", ["provider": "anthropic", "secret": "new"])
+            XCTAssertEqual(refusal?.code, .internal)
+            XCTAssertEqual(refusal?.next, "glyvox keys list")
+        }
+        let refusal = await error("keys remove", ["provider": "anthropic", "yes": true])
+        XCTAssertEqual(refusal?.code, .internal)
+        container.controlKeychain = ControlKeychain(state: { _ in .saved }, read: { _ in throw Keychain.AccessError.authorizationRequired },
+                                                    write: { _, _ in XCTFail("Written without approval"); return true })
+        let locked = await error("keys set", ["provider": "anthropic", "secret": "new"])
+        XCTAssertEqual(locked?.code, .setupRequired)
     }
 
     /// Settings' three rows over the same installers the command uses, in a disposable home.

@@ -25,6 +25,23 @@ const locale: Locale = "es";
         el comando <code>glyvox</code>. Glyvox sigue buscando sus propias
         actualizaciones.
       </p>
+      <p>
+        ¿Ya instalaste Glyvox desde el DMG? Ejecuta en su lugar{" "}
+        <code>brew install --cask --adopt ixchen0123/tap/glyvox</code> y
+        Homebrew{" "}
+        <a href={siteLinks.homebrewAdopt}>
+          se hará cargo de la copia que ya tienes
+        </a>
+        .
+      </p>
+      <p>
+        Al ejecutar <code>brew upgrade</code>,{" "}
+        <a href={siteLinks.homebrewUpdates}>
+          Homebrew también puede actualizar Glyvox
+        </a>{" "}
+        y cerrarla para hacerlo. Termina o detén antes cualquier grabación o
+        transcripción.
+      </p>
     </Disclosure>
     <Disclosure summary="macOS pregunta antes de abrir Glyvox">
       <p>
@@ -328,6 +345,17 @@ const locale: Locale = "es";
         de instalarlas. Para que se instalen al salir, activa «Descargar
         actualizaciones automáticamente» en Ajustes ▸ Actualizaciones. Para
         buscar ahora, elige ahí «Buscar actualizaciones…».
+      </p>
+      <p>
+        Si la actualización sigue fallando, sal de Glyvox desde la barra de
+        menús, vuelve a{" "}
+        <a href={downloadPath("es", "support")}>descargar Glyvox.dmg</a>,
+        arrastra Glyvox a Aplicaciones y elige Reemplazar. Tus ajustes, el
+        historial y los modelos se conservan.
+      </p>
+      <p>
+        Si Glyvox no se abre sola después de actualizarse, ábrela desde
+        Aplicaciones.
       </p>
     </Disclosure>
     <Disclosure summary="¿Qué versión tengo?">

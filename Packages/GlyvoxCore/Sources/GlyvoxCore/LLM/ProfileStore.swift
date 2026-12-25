@@ -29,8 +29,11 @@ public final class ProfileStore {
     /// The saved file could not be read and is kept under another name. Saving again does not
     /// hide this: it stays until the person dismisses it (AD-326).
     public private(set) var setAsideNotice: String?
-    /// The saved file could not be opened, so nothing is saved over it until the next launch.
+    /// The saved file could not be read or moved, so nothing is written over it (AD-358).
+    /// `reload` reads it again; saving again cannot help.
     public private(set) var unreadableOriginal = false
+    /// Something was changed since, or a save failed: quitting now would lose it.
+    public private(set) var hasUnsavedChanges = false
     private let fileURL: URL
 
     private struct Persisted: Codable {
@@ -285,23 +288,61 @@ public final class ProfileStore {
         String(localized: "Profiles could not be read. The original is preserved as \(copy.lastPathComponent) in the data folder. Defaults are shown until you restore your file.", bundle: .module)
     }
 
+    private static var blockedText: String {
+        String(localized: "Profiles could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions, then choose Reload.", bundle: .module)
+    }
+
+    private static func decode(_ data: Data) -> Persisted? { try? JSONDecoder().decode(Persisted.self, from: data) }
+
     private func load() {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else {
+        guard !UnreadableFile.isMissing(fileURL) else {
             // Nothing was saved since the file was set aside, so the defaults still need an explanation.
             setAsideNotice = UnreadableFile.newestCopy(of: fileURL).map(Self.setAsideText)
             return
         }
         let data = try? Data(contentsOf: fileURL)
-        guard let data, let p = try? JSONDecoder().decode(Persisted.self, from: data) else {
+        guard let data, let p = Self.decode(data) else {
             // A file that could not be opened may be intact, so it stays where it is.
             if data != nil, let backup = UnreadableFile.setAside(fileURL) {
                 setAsideNotice = Self.setAsideText(backup)
             } else {
                 unreadableOriginal = true
-                persistenceError = String(localized: "Profiles could not be read or backed up. Saving is blocked to protect the original. Check the data folder permissions and reopen Glyvox.", bundle: .module)
+                persistenceError = Self.blockedText
             }
             return
         }
+        use(p, from: data)
+    }
+
+    /// Reads a file again that could not be read before. Changes made meanwhile are replaced only
+    /// when the person has agreed; without such changes there is nothing to ask.
+    @discardableResult
+    public func reload(replacingChanges: Bool = false) -> FileReload {
+        guard unreadableOriginal else { return .done }
+        if !UnreadableFile.isMissing(fileURL) {
+            let data = try? Data(contentsOf: fileURL)
+            if let data, let saved = Self.decode(data) {
+                guard replacingChanges || !hasUnsavedChanges else { return .wouldReplaceChanges }
+                use(saved, from: data)
+                hasUnsavedChanges = false
+                persistenceError = nil
+                unreadableOriginal = false
+                return .done
+            }
+            guard data != nil, let copy = UnreadableFile.setAside(fileURL) else {
+                persistenceError = FailureText.sentences(UnreadableFile.stillUnreadable, Self.blockedText)
+                return .stillUnreadable
+            }
+            setAsideNotice = Self.setAsideText(copy)
+        }
+        // Nothing is left to protect, so what is shown can be saved.
+        unreadableOriginal = false
+        persistenceError = nil
+        if hasUnsavedChanges { save() }
+        return .done
+    }
+
+    private func use(_ p: Persisted, from data: Data) {
         if let understood = try? JSONEncoder().encode(p) { newerFields = NewerFields(saved: data, understood: understood) }
         var loaded = p.profiles
         // Built-ins added in later versions appear even in older files.
@@ -328,10 +369,14 @@ public final class ProfileStore {
         }
     }
 
-    public func retrySave() { save() }
+    /// A blocked file is read again instead, and changes made meanwhile stay until `reload` may replace them.
+    public func retrySave() {
+        if unreadableOriginal { reload() } else { save() }
+    }
 
     @discardableResult
     private func save() -> Bool {
+        hasUnsavedChanges = true
         guard !unreadableOriginal else { return false }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -343,6 +388,7 @@ public final class ProfileStore {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try data.write(to: fileURL, options: .atomic)
             persistenceError = nil
+            hasUnsavedChanges = false
             return true
         } catch {
             persistenceError = FailureText.sentences(String(localized: "Changes are not saved. Keep Glyvox open and retry after checking storage.", bundle: .module), error.localizedDescription)

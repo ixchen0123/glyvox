@@ -65,6 +65,11 @@ struct TranscriptionQueueResult: Identifiable, Equatable {
     var canRemove = true
     /// The job kept nothing in Transcribe and its command has not collected the text.
     var holdsOnlyCopy = false
+    /// What Remove leaves. Transcribe has nothing of a job that holds the only copy.
+    var removalHelp: String {
+        holdsOnlyCopy ? String(localized: "The command that asked for it has not collected it yet, and it was not kept in Transcribe.")
+            : String(localized: "Transcripts and recordings in Transcribe are kept")
+    }
 }
 
 @MainActor extension TranscriptionQueueResult {
@@ -189,8 +194,8 @@ struct TranscriptionQueueStatus: View {
         .confirmationDialog("Remove this transcript?", isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
                             titleVisibility: .visible, presenting: confirming) { result in
             Button("Remove", role: .destructive) { remove(result) }
-        } message: { _ in
-            Text("The command that asked for it has not collected it yet, and it was not kept in Transcribe.")
+        } message: { result in
+            Text(verbatim: result.removalHelp)
         }
     }
 
@@ -240,7 +245,7 @@ struct TranscriptionQueueStatus: View {
                 }
                 if result.canRemove {
                     Button("Remove") { if result.holdsOnlyCopy { confirming = result } else { remove(result) } }
-                        .help("Transcripts and recordings in Transcribe are kept")
+                        .help(result.removalHelp)
                         .accessibilityIdentifier("meetings.queue.remove.\(result.id)")
                 }
             }

@@ -435,10 +435,16 @@ enum SettingsHandlers {
         binding.prepare = { container, value in
             var change = try await prepare(container, value)
             guard let wanted = AudioRetention.allCases.first(where: { .string($0.rawValue) == value }) else { return change }
-            let settings = container.settings, history = container.history
+            let settings = container.settings
             let cutoff = wanted.cutoff()
             guard cutoff ?? .distantFuture > settings.savedAudioCutoff() ?? .distantFuture else { return change }
-            let audio = try await Task.detached { try history?.dictationAudio(olderThan: cutoff) }.value ?? (count: 0, seconds: 0)
+            guard let history = container.history else {
+                // Zero would promise that nothing goes.
+                change.removes = ["recordings": .null, "seconds": .null,
+                                  "notice": "The history could not be read, so the recordings this deletes are not counted."]
+                return change
+            }
+            let audio = try await Task.detached { try history.dictationAudio(olderThan: cutoff) }.value
             // Nothing expires while no choice is saved, so choosing one can delete too. Usually there is nothing yet.
             if cutoff ?? .distantFuture > settings.audioRetention.cutoff() ?? .distantFuture || audio.count > 0 {
                 change.removes = ["recordings": .int(audio.count), "seconds": .number(audio.seconds)]

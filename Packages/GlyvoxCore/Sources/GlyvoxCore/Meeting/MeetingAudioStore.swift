@@ -32,7 +32,7 @@ public enum MeetingError: LocalizedError {
         case .permission: return String(localized: "Allow Microphone and Screen & System Audio Recording in System Settings, then try again.", bundle: .module)
         case .noDisplay: return String(localized: "No display is available for app audio capture. Connect a display and try again.", bundle: .module)
         case .sourceGone: return String(localized: "The selected app is no longer running. Choose it again.", bundle: .module)
-        case .diskSpace: return String(localized: "Recording stopped because disk space is low. Free space, then recover the saved audio from Transcribe.", bundle: .module)
+        case .diskSpace: return String(localized: "There isn’t enough disk space to save the recording. Free up space, then recover it from Transcribe.", bundle: .module)
         case .noAudio: return String(localized: "No audio was received. Check the selected app, microphone and permissions.", bundle: .module)
         case .diskSpaceToStart(let bytes):
             return String(localized: "Recording didn’t start because disk space is low. Free up space until \(bytes.formatted(.byteCount(style: .file))) is available, then try again.", bundle: .module)
@@ -163,7 +163,7 @@ public enum MeetingAudioStore {
     public static func drafts(in directory: URL) throws -> [MeetingDraft] { try scanDrafts(in: directory).drafts }
     public static func scanDrafts(in directory: URL) throws -> (drafts: [MeetingDraft], unreadable: Int) {
         let root = directory.appendingPathComponent("MeetingStaging")
-        guard FileManager.default.fileExists(atPath: root.path) else { return ([], 0) }
+        guard !UnreadableFile.isMissing(root) else { return ([], 0) }
         try ensureDirectory(root)
         var drafts: [MeetingDraft] = []; var unreadable = 0
         for folder in try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) where UUID(uuidString: folder.lastPathComponent) != nil {
@@ -339,7 +339,7 @@ public enum MeetingAudioStore {
     }
     public static func removeDrafts(in directory: URL) throws {
         let root = directory.appendingPathComponent("MeetingStaging")
-        if FileManager.default.fileExists(atPath: root.path) { try ensureDirectory(root); try FileManager.default.removeItem(at: root) }
+        if !UnreadableFile.isMissing(root) { try ensureDirectory(root); try FileManager.default.removeItem(at: root) }
     }
 }
 

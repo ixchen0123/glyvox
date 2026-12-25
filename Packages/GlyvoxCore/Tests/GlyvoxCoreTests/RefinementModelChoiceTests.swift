@@ -67,7 +67,7 @@ final class RefinementModelChoiceTests: XCTestCase {
         #if os(macOS)
         // Reset All leaves marks behind that must not read as an earlier version's setup.
         let suite = "glyvox-model-choice-\(UUID().uuidString)"
-        let defaults = TestScratch.defaults(suite)
+        let defaults = TestScratch.defaultsOnDisk(suite)
         defer { TestScratch.removeDefaults(suite) }
         defaults.set(try JSONEncoder().encode(LLMConfig(kind: .openAI, model: "old")), forKey: "settings.llm")
         AppResetAdapters.resetPreferences(in: defaults, domains: [TestScratch.domain(suite)])

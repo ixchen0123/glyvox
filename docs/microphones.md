@@ -151,7 +151,10 @@ that unselected inputs, including loopback, remain excluded. Hardware signal
 checks still need a person to speak into the selected microphone.
 
 Read `microphone-test` and `recorder` messages under the `com.ixchen.glyvox`
-log subsystem. A sample count alone cannot prove success: also check interruption
+log subsystem. `recorder` names an input by its connection and Core Audio number
+(`device=bluetooth id=57`), the same in every line until the device is connected
+again. Its name is private, since people paste this log into public reports and a
+microphone often carries its owner's name (AD-361). A sample count alone cannot prove success: also check interruption
 callbacks, resumed capture and the route. The self-test does not cover physical
 unplugging or speaking while holding the real shortcut.
 

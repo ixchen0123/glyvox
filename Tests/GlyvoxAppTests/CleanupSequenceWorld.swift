@@ -99,7 +99,8 @@ final class CleanupMac: Sendable {
     let state = Mutex(State())
     struct Refusal: LocalizedError { var errorDescription: String? { "Refused by the test." } }
 
-    func actions(settings suite: String) -> ResetActions {
+    /// With `inMemory` the settings are not on disk, and clearing them says nothing about macOS.
+    func actions(settings suite: String, inMemory: Bool = false) -> ResetActions {
         ResetActions(
             removeCaches: { self.state.withLock { $0.hasCaches = false } },
             removeKeys: { try self.state.withLock { guard $0.keychainWorks else { throw Refusal() }; $0.keys = [] } },
@@ -107,6 +108,14 @@ final class CleanupMac: Sendable {
                 self.state.withLock { $0.preferenceResets += 1 }
                 let isKept = self.state.withLock { $0.settingsStay > 0 }
                 var reset = PreferenceReset()
+                if inMemory {
+                    let memory = MemoryDefaults(suite)
+                    reset.clear = { _ in
+                        for name in memory.names { memory.removeObject(forKey: name) }
+                        for (name, mark) in AppResetAdapters.resetMarks { memory.set(mark, forKey: name) }
+                    }
+                    reset.names = { _ in (memory.names, memory.names) }
+                }
                 let clear = reset.clear
                 reset.clear = { domain in
                     guard self.state.withLock({ state in
@@ -194,13 +203,13 @@ final class CleanupSequenceWorld {
               !root.path.contains("Application Support") else { fatalError("The test folder is not disposable") }
         directory = root.appendingPathComponent("launch-0", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        TestScratch.defaults(suite).set(true, forKey: Self.settingsKey)
+        TestScratch.defaultsOnDisk(suite).set(true, forKey: Self.settingsKey)
         container = Self.open(directory, suite: suite, mac: mac)
         await prepare()
     }
 
     private static func open(_ directory: URL, suite: String, mac: CleanupMac) -> AppContainer {
-        let settings = AppSettings(defaults: TestScratch.defaults(suite))
+        let settings = AppSettings(defaults: TestScratch.defaultsOnDisk(suite))
         settings.asr = ASRConfig(kind: .openAI, model: "gpt-transcribe", language: "en")
         settings.llm = LLMConfig(kind: .none)
         settings.commandLineEnabled = true
@@ -663,7 +672,7 @@ final class CleanupSequenceWorld {
         }
         let again = read(settings), before = file()
         Thread.sleep(forTimeInterval: 0.2)
-        return "; read again: \(again), file \(before); 0.2 s later: \(read(TestScratch.defaults(suite))), file \(file())"
+        return "; read again: \(again), file \(before); 0.2 s later: \(read(TestScratch.defaultsOnDisk(suite))), file \(file())"
     }
 
     private func check() throws {
@@ -703,7 +712,7 @@ final class CleanupSequenceWorld {
                 throw fail(.doneMeansGone, "Settings stayed, and Reset went on")
             }
         }
-        let settings = TestScratch.defaults(suite)
+        let settings = TestScratch.defaultsOnDisk(suite)
         let choice = settings.bool(forKey: Self.settingsKey)
         if cleanup.finishedScope == .reset {
             resetBegan = true

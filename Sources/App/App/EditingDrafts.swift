@@ -159,6 +159,17 @@ final class EditingDrafts {
         }
     }
 
+    // MARK: - Transcript
+
+    /// The transcript version whose open editor holds unsaved changes. The changes stay in the
+    /// editor; this only lets the `glyvox` command keep off them (AD-359).
+    private(set) var editedTranscript: String?
+
+    /// An editor speaks only for its own version, so one that closes late clears no other.
+    func noteTranscript(_ id: String, isEdited: Bool) {
+        if isEdited { editedTranscript = id } else if editedTranscript == id { editedTranscript = nil }
+    }
+
     // MARK: - Leaving
 
     /// Something typed would be lost by quitting now.

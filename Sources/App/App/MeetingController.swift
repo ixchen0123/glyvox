@@ -150,7 +150,9 @@ final class MeetingController {
                 issue = error is CancellationError ? issue ?? String(localized: "Recording start cancelled.") : MeetingError.notStarted(error)
                 if let capture = session {
                     _ = try? await capture.stop(reason: issue)
-                    _ = try? MeetingAudioStore.discardEmpty(id: capture.id, directory: directory)
+                    // A capture that ended by itself says where its audio is, but none had arrived (AD-358).
+                    if (try? MeetingAudioStore.discardEmpty(id: capture.id, directory: directory)) == true,
+                       issue.map(Self.namesPage) == true { issue = MeetingError.didNotStart }
                 }
                 session = nil; finish(); refreshDrafts()
             }

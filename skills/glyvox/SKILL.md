@@ -25,11 +25,14 @@ glyvox status --json
 - **`ready` is false:** run `glyvox doctor --json`. Each failed check names the
   command or page that fixes it. Permissions and API keys need the user.
 
-- **Exit code 9, `app_unavailable`:** the app could not be reached. In a sandboxed
-  shell, such as Codex's default one, the command can neither connect to Glyvox nor
-  start it. Run it again outside the sandbox if your tools can ask for that.
-  Otherwise ask the user to open Glyvox and allow the command outside the sandbox,
-  then stop.
+- **Exit code 9, `app_unavailable`:** look at `error.details.mayHaveRun` first.
+  - Not there: the app was never reached and nothing ran. In a sandboxed shell, such
+    as Codex's default one, the command can neither connect to Glyvox nor start it.
+    Run it again outside the sandbox if your tools can ask for that. Otherwise ask the
+    user to open Glyvox and allow the command outside the sandbox, then stop.
+  - `true`: the connection was lost after the command arrived, so it may have run.
+    Never send it again as it was: a transcription could be paid for twice. Follow
+    `details.next`, or look at the result first, for example with `glyvox jobs list`.
 
 The app does not have to be open; a command starts it in the background without a
 window.
@@ -139,7 +142,9 @@ then run the rest.
    command that waits, `jobs wait` or `jobs export`. When `--timeout` runs out the
    job goes on; run `jobs wait` again, or look with `glyvox jobs show <id> --json`.
    For a few short files, leave out `--detach` and give `transcribe` the
-   `--output-dir` itself.
+   `--output-dir` itself. If such a command ends early or cannot write a file, the
+   error has the job in `details.job.id`: collect it as `details.next` says instead of
+   transcribing again.
 
 6. **Check every file, then report honestly.** Read each item of
    `glyvox jobs show <id> --json`, not a sample. An item with a `notice` finished
@@ -147,8 +152,10 @@ then run the rest.
    refinement failed. Unless the recordings must stay private (rule 5), read every
    result for what the user asked for, such as filler words still there, and for
    sentences that make no sense, which were probably misheard. Say what is not right
-   and in which files. Exit code 7 means some files failed: name them with
-   their `error`, then offer `glyvox jobs retry <id>`.
+   and in which files. Exit code 7 means some files have no result: name them with
+   their `error`. Offer `glyvox jobs retry <id>` only for files whose `state` is
+   `failed`. A `done` file with an `error` was transcribed, but its text is no longer
+   in the app; getting it again means transcribing it again, so ask first.
 
    Before you finish, tell the user what is still not right in each file, any model
    you switched to, and which trial transcripts are still in the app.

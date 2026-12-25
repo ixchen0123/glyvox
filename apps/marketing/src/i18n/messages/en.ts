@@ -140,7 +140,8 @@ export const en: Messages = {
       speechMac: "Audio never leaves your Mac.",
       speechCloud: "Audio goes to the provider, on your own API key.",
       refinementMac: "A local model cleans up the transcript. It stays here.",
-      refinementPlan: "Uses the Claude or ChatGPT plan you already pay for.",
+      refinementPlan:
+        "The transcript goes to Claude or ChatGPT, on your own plan.",
       refinementCloud: "The transcript goes to the provider you pick.",
     },
     agent: {
@@ -252,7 +253,7 @@ export const en: Messages = {
       data: [
         "What leaves my Mac?",
         [
-          "Local speech recognition and cleanup run on your Mac. Cloud recognition sends audio to your provider. Cloud cleanup sends text and any context you enable. The app you paste into may sync the result. See ",
+          "Local speech recognition and cleanup run on your Mac. Cloud recognition sends audio to your provider. Cloud cleanup sends text, your vocabulary, the profile instructions and any context you enable. The app you paste into may sync the result. See ",
           { link: "localGuide", text: "local or cloud dictation" },
           ".",
         ],

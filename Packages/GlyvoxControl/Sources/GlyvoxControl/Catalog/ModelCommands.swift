@@ -24,7 +24,7 @@ extension CommandCatalog {
                     options: [ParameterSpec("detach", .flag, "Return at once; the download goes on in the app."),
                               ParameterSpec("use", .flag, "Make it the default when it is ready."),
                               ParameterSpec("language", .string, "Language and region for apple-speech, such as fr-FR.")],
-                    result: "model", flags: .streams,
+                    result: "model, notice", flags: .streams,
                     notes: "Control-C stops waiting and cancels the download. speakers needs the speaker-identification experiment."),
         CommandSpec("models cancel", "Cancel a download.", arguments: [model], result: "model"),
         CommandSpec("models delete", "Delete a downloaded model's files.", arguments: [model],

@@ -82,7 +82,8 @@ struct HomePage: View {
             }
             .accessibilityIdentifier("home.period")
         }
-        .task(id: period) { await reload() }
+        // Also when History opens late or a failed save works later (AD-354).
+        .task(id: Shown(period: period, revision: container.pipeline.historyRevision)) { await reload() }
         // The time saved appears once older dictations are counted (AD-293).
         .task(id: overview.stats.hasTypedCharacters) {
             guard !overview.stats.hasTypedCharacters, let counting = container.typedCharactersTask else { return }
@@ -91,10 +92,10 @@ struct HomePage: View {
             await reload()
         }
         .refreshesSetupCredentials(container)
-        .onChange(of: container.pipeline.lastOutcome) { _, _ in Task { await reload() } }
-        // Retry Saving can open a History that could not be opened at launch.
-        .onChange(of: container.history == nil) { _, _ in Task { await reload() } }
     }
+
+    /// What the numbers on the page were read for.
+    private struct Shown: Equatable { let period: Period, revision: Int }
 
     private var historyContent: HomeHistoryContent {
         HomeHistoryContent(loaded: hasLoadedOverview, available: historyAvailable,

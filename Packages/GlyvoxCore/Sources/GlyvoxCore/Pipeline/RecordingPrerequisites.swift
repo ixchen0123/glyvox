@@ -3,7 +3,7 @@ import Foundation
 
 public struct RecordingPrerequisiteError: LocalizedError, Sendable {
     /// Which prerequisite failed. Used only for anonymous failure categories.
-    public enum Kind: Sendable { case permission, microphone, modelMissing, credential, setup, setupChanged, away }
+    public enum Kind: Sendable { case permission, microphone, modelMissing, credential, setup, setupChanged, away, loading }
     public let message: String
     public let kind: Kind
     /// What refused, when it was the speech or refinement setup.

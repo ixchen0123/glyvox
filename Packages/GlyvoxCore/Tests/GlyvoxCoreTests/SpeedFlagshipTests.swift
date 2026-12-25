@@ -299,20 +299,35 @@ final class HighRiskFlagsTests: XCTestCase {
 final class SendDecisionTests: XCTestCase {
     private let flag = DictationFlag(kind: .number, text: "50", snippet: "to 50 seconds")
 
-    /// Automatic send only for AI chats and agents; Shift waits longer and respects confirmation.
+    /// Automatic send only for AI apps, code editors, terminals and apps the user made a rule for
+    /// (AD-360); Shift waits longer and respects confirmation.
     func testAutomaticSendIsOnlyForAIChatsAndShiftSendRespectsConfirmation() {
-        let options = SpeedOptions()
-        XCTAssertEqual(DictationPipeline.sendDecision(request: .auto, delivered: .delivered, bundleID: "com.openai.chat",
-                                                      flags: [], options: options), .send(window: DictationPipeline.aiSendWindow))
-        for person in ["com.apple.mail", "com.tinyspeck.slackmacgap", "com.apple.MobileSMS", "com.apple.Safari", "com.google.Chrome"] {
-            XCTAssertEqual(DictationPipeline.sendDecision(request: .auto, delivered: .delivered, bundleID: person,
-                                                          flags: [], options: options), .none, person)
+        func automatic(_ bundleID: String?, _ delivered: TextDeliveryStatus = .delivered, rules: [String] = []) -> SendDecision {
+            DictationPipeline.sendDecision(request: .auto, delivered: delivered, bundleID: bundleID, flags: [],
+                                           options: SpeedOptions(ownRuleApps: rules))
         }
-        XCTAssertEqual(DictationPipeline.sendDecision(request: .auto, delivered: .delivered,
-                                                      bundleID: "com.google.Chrome.app.abcdef", flags: [], options: options),
-                       .send(window: DictationPipeline.aiSendWindow), "An installed web app has its own bundle ID")
-        XCTAssertEqual(DictationPipeline.sendDecision(request: .auto, delivered: .sentUnverified, bundleID: "dev.warp.Warp-Stable",
-                                                      flags: [], options: options), .none, "Never automatic without confirmation")
+        let send = SendDecision.send(window: DictationPipeline.aiSendWindow)
+        let unlisted = SendDecision.blocked("Pasted, not sent.")
+        for app in ["com.openai.chat", "com.openai.codex", "com.anthropic.claudefordesktop", "com.google.GeminiMacOS",
+                    "com.google.antigravity-ide", "com.microsoft.VSCode", "com.todesktop.230313mzl4w4u92", "com.apple.Terminal"] {
+            XCTAssertEqual(automatic(app), send, app)
+        }
+        // An installed web app can be Gmail as easily as ChatGPT, and an unknown app can be a chat.
+        for app in ["com.google.Chrome.app.abcdef", "com.apple.Safari.WebApp.1234", "com.apple.Notes", "example.new-chat"] {
+            XCTAssertEqual(automatic(app), unlisted, app)
+            XCTAssertEqual(automatic(app, rules: ["another.app"]), unlisted, app)
+            XCTAssertEqual(automatic(app, rules: ["another.app", app.uppercased()]), send, "\(app) has its own rule")
+        }
+        XCTAssertEqual(automatic(nil), unlisted)
+        for person in ["com.apple.mail", "com.tinyspeck.slackmacgap", "com.apple.MobileSMS", "com.apple.Safari", "com.google.Chrome", "com.openai.atlas",
+                       "com.mirror-browser", "org.mozilla.nightly",
+                       "com.tdesktop.Telegram", "org.mozilla.thunderbird", "us.zoom.xos"] {
+            for rules in [[], [person]] { XCTAssertEqual(automatic(person, rules: rules), .none, person) }
+        }
+        for rules in [[], ["dev.warp.Warp-Stable"]] {
+            XCTAssertEqual(automatic("dev.warp.Warp-Stable", .sentUnverified, rules: rules),
+                           .blocked("Pasted, not sent: this app can't confirm the paste."), "Never automatic without confirmation")
+        }
 
         var shiftOptions = SpeedOptions()
         XCTAssertEqual(DictationPipeline.sendDecision(request: .shift, delivered: .delivered, bundleID: "com.tinyspeck.slackmacgap",
@@ -328,6 +343,33 @@ final class SendDecisionTests: XCTestCase {
                                                       flags: [], options: shiftOptions), .none)
         XCTAssertEqual(DictationPipeline.sendDecision(request: nil, delivered: .delivered, bundleID: "com.openai.chat",
                                                       flags: [flag], options: shiftOptions), .none)
+    }
+
+    /// AD-360 only takes sends away: whatever is sent now was sent by the rule before it.
+    func testAutomaticSendReachesNoAppItDidNotReachBefore() {
+        func sentBefore(_ bundleID: String?, _ delivered: TextDeliveryStatus) -> Bool {
+            !DictationPipeline.isBrowser(bundleID) && delivered == .delivered
+                && ![.email, .workChat, .personalChat].contains(AppFamily.classify(bundleID: bundleID))
+        }
+        let apps: [String?] = [nil, "", "example.app", "com.google.Chrome.app.abcdef", "com.apple.Safari.WebApp.1234", "com.microsoft.edgemac.app.abcdef"]
+            + DictationPipeline.browserBundlePrefixes + DictationPipeline.otherPeopleAppPrefixes
+            + SpeedMetricsSnapshot.aiDestinationPrefixes + AppFamily.bundlePrefixes(for: Set(AppFamily.allCases))
+        var sent = 0
+        for app in apps {
+            for delivered in [TextDeliveryStatus.delivered, .sentUnverified, .notDelivered] {
+                for rules in [[], [app ?? ""]] {
+                    let decision = DictationPipeline.sendDecision(request: .auto, delivered: delivered, bundleID: app, flags: [],
+                                                                  options: SpeedOptions(ownRuleApps: rules))
+                    guard case .send = decision else { continue }
+                    sent += 1
+                    XCTAssertTrue(sentBefore(app, delivered), "\(app ?? "no app") \(delivered) \(rules)")
+                }
+            }
+        }
+        XCTAssertGreaterThan(sent, 2 * SpeedMetricsSnapshot.aiDestinationPrefixes.count)
+        for prefix in SpeedMetricsSnapshot.aiDestinationPrefixes {
+            XCTAssertFalse(DictationPipeline.neverSendsAutomatically(in: prefix), prefix)
+        }
     }
 
     func testAdvisoryIdentifiersCannotHideAnAutomaticSendHold() {
@@ -475,6 +517,113 @@ final class FileAppendDeliveryTests: XCTestCase {
         let fresh = directory.appendingPathComponent("{app}.md")
         try await FileAppendDelivery.append("Only", template: fresh.path, app: "Journal")
         XCTAssertEqual(try String(contentsOf: directory.appendingPathComponent("Journal.md"), encoding: .utf8), "Only\n")
+    }
+
+    /// AD-360: a folder named after the app is unknown until recording starts, so Settings and
+    /// Home check only the folders before it.
+    func testSettingsDoNotRefuseAFolderNamedAfterTheApp() throws {
+        let directory = TestScratch.directory.appendingPathComponent("append-template-\(UUID())")
+        try FileManager.default.createDirectory(at: directory.appendingPathComponent("Journal"), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let template = directory.path + "/{app}/{date}.md"
+        XCTAssertNil(FileAppendDelivery.templateIssue(template))
+        XCTAssertNil(FileAppendDelivery.unavailableReason(template: template, app: "Journal"))
+        XCTAssertNotNil(FileAppendDelivery.unavailableReason(template: template, app: "Mail"), "Recording knows the app")
+        XCTAssertNil(FileAppendDelivery.templateIssue(directory.path + "/{app}.md"))
+        for wrong in ["", "{app}/x.md", "notes/{app}/x.md", directory.path + "/missing/{app}/x.md", directory.path + "/missing/x.md", directory.path] {
+            XCTAssertNotNil(FileAppendDelivery.templateIssue(wrong), wrong)
+        }
+    }
+
+    /// AD-360: another program can hold a file for as long as it likes. At the deadline, or when
+    /// Glyvox quits, the wait ends, and the text is not added behind the person's back later.
+    func testABusyFileEndsTheWaitAndIsNeverWrittenLater() async throws {
+        let directory = TestScratch.directory.appendingPathComponent("append-busy-\(UUID())")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("log.md"), path = file.path
+        try Data("Before\n".utf8).write(to: file)
+        let isHeld = Locked(false), release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+        DispatchQueue(label: "test.file-holder").async {
+            NSFileCoordinator().coordinate(writingItemAt: file, options: [], error: nil) { _ in
+                isHeld.value = true
+                _ = release.wait(timeout: .now() + 60)
+            }
+        }
+        try await waitUntil("the file is held") { isHeld.value }
+
+        let writes = FileWrites()
+        do {
+            try await FileAppendDelivery.append("Late", template: path, app: nil, timeout: 0.2, writes: writes)
+            XCTFail("The file is still held")
+        } catch FileAppendDelivery.Failure.busy {}
+        XCTAssertEqual(writes.count, 0)
+
+        let quitting = Task { try await FileAppendDelivery.append("Quit", template: path, app: nil, timeout: 300, writes: writes) }
+        try await waitUntil("the write waits") { writes.count == 1 }
+        writes.giveUpAll()
+        do {
+            try await quitting.value
+            XCTFail("The file is still held")
+        } catch FileAppendDelivery.Failure.busy {}
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "Before\n")
+
+        release.signal()
+        try await FileAppendDelivery.append("After", template: path, app: nil, timeout: 300, writes: writes)
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "Before\nAfter\n")
+    }
+
+    /// AD-360: once writing began, nobody can say that nothing was added.
+    func testAWriteThatBeganAndDoesNotEndIsUncertain() async throws {
+        let directory = TestScratch.directory.appendingPathComponent("append-uncertain-\(UUID())")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let path = directory.appendingPathComponent("log.md").path
+        let hasBegun = Locked(false), release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+        let writes = FileWrites()
+        let task = Task {
+            try await FileAppendDelivery.append("Text", template: path, app: nil, timeout: 300, writes: writes) { _, _ in
+                hasBegun.value = true
+                _ = release.wait(timeout: .now() + 60)
+            }
+        }
+        try await waitUntil("writing begins") { hasBegun.value }
+        writes.giveUpAll()
+        do {
+            try await task.value
+            XCTFail("The write has not ended")
+        } catch FileAppendDelivery.Failure.uncertain {}
+    }
+
+    /// AD-360: a disk that fills up halfway leaves no half line and no empty file, and what
+    /// another program added meanwhile stays.
+    func testAFailedWriteLeavesTheFileAsItWas() throws {
+        let directory = TestScratch.directory.appendingPathComponent("append-failed-\(UUID())")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let half: (FileHandle, Data) throws -> Void = { handle, line in
+            try handle.write(contentsOf: line.prefix(line.count / 2))
+            throw CocoaError(.fileWriteOutOfSpace)
+        }
+        func isDiskFull(_ error: any Error) -> Bool { (error as? CocoaError)?.code == .fileWriteOutOfSpace }
+        let file = directory.appendingPathComponent("log.md")
+        try Data("Existing".utf8).write(to: file)
+        XCTAssertThrowsError(try FileAppendDelivery.appendLine("A longer line", to: file, write: half)) { XCTAssertTrue(isDiskFull($0), "\($0)") }
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "Existing")
+
+        let fresh = directory.appendingPathComponent("fresh.md")
+        XCTAssertThrowsError(try FileAppendDelivery.appendLine("A longer line", to: fresh, write: half)) { XCTAssertTrue(isDiskFull($0), "\($0)") }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fresh.path))
+
+        XCTAssertThrowsError(try FileAppendDelivery.appendLine("Mine", to: file, write: { handle, line in
+            try handle.write(contentsOf: line.prefix(3) + Data("Theirs".utf8))
+            throw CocoaError(.fileWriteOutOfSpace)
+        })) { error in
+            guard case FileAppendDelivery.Failure.uncertain = error else { return XCTFail("\(error)") }
+        }
+        XCTAssertTrue(try String(contentsOf: file, encoding: .utf8).hasSuffix("Theirs"))
     }
 }
 
@@ -1046,18 +1195,109 @@ final class SpeedPipelineTests: XCTestCase {
             XCTAssertFalse(fixture.pipeline.holdsRecordingWindow)
         }
 
+        // Esc, a shortcut and a command do the same (AD-360).
+        let cancels: [@MainActor (DictationPipeline) throws -> Void] = [
+            { $0.cancelPendingSend() },
+            { XCTAssertEqual(try $0.cancelFromAutomation(), .sendCancelled) },
+            {
+                let cancelled = try $0.cancelFromCommand()
+                XCTAssertEqual(cancelled.result, .sendCancelled)
+                XCTAssertTrue(cancelled.keepsText)
+            },
+        ]
+        for cancel in cancels {
+            let fixture = try SpeedFixture(speech: "Message for the team")
+            defer { fixture.cleanUp() }
+            fixture.setActiveProfile(output: nil, sendsAutomatically: true)
+            fixture.pipeline.startRecording()
+            try await waitUntil("recording") { fixture.pipeline.isRecording }
+            fixture.pipeline.stopAndProcess()
+            try await waitUntil("send pending") { fixture.pipeline.isSendPending }
+            try cancel(fixture.pipeline)
+            try await fixture.finished()
+            XCTAssertEqual(fixture.probe.insertedTexts.count, 1, "The paste stays")
+            XCTAssertEqual(fixture.probe.returns, 0, "Nothing is sent")
+            XCTAssertEqual(try fixture.history.recent().first?.submitted, false)
+        }
+    }
+
+    /// AD-360: an app the profile does not send in says so once until Glyvox quits, beside any
+    /// other notice; known browsers, email and chat apps never do.
+    func testAnAppWithoutAutomaticSendIsExplainedOnce() async throws {
         let fixture = try SpeedFixture(speech: "Message for the team")
         defer { fixture.cleanUp() }
         fixture.setActiveProfile(output: nil, sendsAutomatically: true)
-        fixture.pipeline.startRecording()
-        try await waitUntil("recording") { fixture.pipeline.isRecording }
-        fixture.pipeline.stopAndProcess()
-        try await waitUntil("send pending") { fixture.pipeline.isSendPending }
-        fixture.pipeline.cancelPendingSend()
-        try await fixture.finished()
-        XCTAssertEqual(fixture.probe.insertedTexts.count, 1, "Esc keeps the paste")
-        XCTAssertEqual(fixture.probe.returns, 0, "Esc sends nothing")
-        XCTAssertEqual(try fixture.history.recent().first?.submitted, false)
+        var notices: [String] = []
+        fixture.pipeline.onStateChange = { if case .notice(let text, let attention) = $0 { notices.append(text); XCTAssertTrue(attention) } }
+        func dictate(into app: String, confirmed: Bool = true) async throws -> [String] {
+            notices = []
+            fixture.app.value = app
+            fixture.confirmsPaste.value = confirmed
+            try await fixture.dictate()
+            let saved = try XCTUnwrap(fixture.history.recent().first)
+            XCTAssertEqual(saved.sendRequest, SendRequest.auto.rawValue, app)
+            XCTAssertEqual(saved.submitted, false, app)
+            return notices
+        }
+        let unlisted = "Pasted, not sent.", unconfirmed = "Pasted, not sent: this app can't confirm the paste."
+        for (app, confirmed, expected) in [("example.chat", true, [unlisted]), ("example.chat", true, []), ("example.other", true, [unlisted]),
+                                           ("dev.warp.Warp-Stable", false, [unconfirmed]), ("dev.warp.Warp-Stable", false, []),
+                                           ("com.apple.Safari", true, []), ("com.apple.mail", true, []), ("com.tdesktop.Telegram", true, []),
+                                           ("example.chat", true, [])] as [(String, Bool, [String])] {
+            let shown = try await dictate(into: app, confirmed: confirmed)
+            XCTAssertEqual(shown, expected, app)
+        }
+        XCTAssertEqual(fixture.probe.insertedTexts.count, 9, "Every text is still pasted once")
+        XCTAssertEqual(fixture.probe.returns, 0)
+        fixture.app.value = "com.openai.codex"
+        fixture.confirmsPaste.value = true
+        try await fixture.dictate()
+        XCTAssertEqual(fixture.probe.returns, 1)
+
+        // Beside the reason the text is raw, never instead of it.
+        let speech = "Please tell the team that the meeting moved"
+        let offline = try SpeedFixture(speech: speech, refinement: ScriptedEditRefiner(failure: RefinerError.offline))
+        defer { offline.cleanUp() }
+        offline.setActiveProfile(output: nil, sendsAutomatically: true)
+        offline.app.value = "example.chat"
+        try await offline.dictate()
+        guard case .notice(let text, _) = offline.pipeline.state else { return XCTFail("Both reasons must be shown") }
+        XCTAssertEqual(text, "You’re offline; raw text inserted.\nPasted, not sent.")
+    }
+
+    /// AD-360: only the app's own rule for this profile allows Return there, captured when the
+    /// recording starts. A family's rule, another profile's or switched-off rules do not.
+    func testAnAppsOwnRuleAllowsAutomaticSend() async throws {
+        let fixture = try SpeedFixture(speech: "Message for the team")
+        defer { fixture.cleanUp() }
+        fixture.setActiveProfile(output: nil, sendsAutomatically: true)
+        let profiles = fixture.profiles, profile = profiles.activeProfileID
+        let app = "com.google.Chrome.app.abcdef"
+        fixture.app.value = app
+        profiles.setChoosesProfileByApp(true)
+        let rule = try XCTUnwrap(profiles.addAppRule(.app(bundleID: app), profileID: profile))
+        try await fixture.dictate()
+        XCTAssertEqual(fixture.probe.returns, 1)
+
+        profiles.setChoosesProfileByApp(false)
+        try await fixture.dictate()
+        XCTAssertEqual(fixture.probe.returns, 1, "Rules are off")
+
+        profiles.setChoosesProfileByApp(true)
+        profiles.setProfile(RefinementProfile.verbatimID, forRule: rule.id)
+        XCTAssertEqual(fixture.pipeline.recordingSnapshot(app: app, request: .init(profileID: profile)).speed.ownRuleApps, [],
+                       "A shortcut's profile is not the one the app's rule chose")
+
+        fixture.app.value = "com.apple.Notes"
+        _ = profiles.addAppRule(.family(.document), profileID: profile)
+        try await fixture.dictate()
+        XCTAssertEqual(fixture.probe.returns, 1, "A family's rule names no app")
+
+        fixture.app.value = "com.apple.mail"
+        _ = profiles.addAppRule(.app(bundleID: "com.apple.mail"), profileID: profile)
+        try await fixture.dictate()
+        XCTAssertEqual(fixture.probe.returns, 1, "Never in email, whatever the rule")
+        XCTAssertEqual(fixture.probe.insertedTexts.count, 4)
     }
 
     /// AD-298: speech lost while the microphone was silent is mentioned after the paste, in one
@@ -1217,6 +1457,45 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertEqual(fixture.probe.returns, 0)
     }
 
+    /// AD-360: `{app}` is the app in front when recording started, both before the microphone
+    /// opens and when the text is added.
+    func testAFileNamedAfterTheAppGetsItsName() async throws {
+        let fixture = try SpeedFixture(speech: "Buy milk")
+        defer { fixture.cleanUp() }
+        fixture.pipeline.applicationName = { $0 == "com.openai.chat" ? "ChatGPT" : nil }
+        fixture.setActiveProfile(output: ProfileOutput(kind: .file, filePath: fixture.directory.path + "/{app}/{app}.md"), sendsAutomatically: false)
+        fixture.pipeline.startRecording()
+        try await waitUntil("blocked") { fixture.probe.blocked == 1 }
+        XCTAssertEqual(fixture.recorder.startCount, 0, "The app's folder does not exist")
+
+        let folder = fixture.directory.appendingPathComponent("ChatGPT")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try await fixture.dictate()
+        XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("ChatGPT.md"), encoding: .utf8), "Buy milk\n")
+    }
+
+    /// AD-360: text that was not added and text that may have been are told apart, in the notice and in History.
+    func testAFileThatStaysBusySaysWhetherTheTextMayBeThere() async throws {
+        let fixture = try SpeedFixture(speech: "Buy milk")
+        defer { fixture.cleanUp() }
+        let file = fixture.directory.appendingPathComponent("today.md")
+        fixture.setActiveProfile(output: ProfileOutput(kind: .file, filePath: file.path), sendsAutomatically: false)
+        let kept = "Your text is kept in History."
+        for (failure, summary, reason) in [
+            (.busy, "The text could not be added to the file.", "The file was busy, for example syncing or in use by another app."),
+            (.uncertain, "The text may already be in the file, in full or in part.", "Check the file before you add the text again."),
+        ] as [(FileAppendDelivery.Failure, String, String)] {
+            fixture.fileFailure.value = failure
+            try await fixture.dictate()
+            guard case .notice(let text, _) = fixture.pipeline.state else { return XCTFail("The failure must be explained") }
+            XCTAssertEqual(text, "\(summary) \(kept) \(reason)")
+            let saved = try XCTUnwrap(fixture.history.recent().first)
+            XCTAssertEqual(saved.error, "\(summary) \(reason)")
+            XCTAssertEqual(saved.deliveryStatus, .notDelivered)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+
     /// A copy-only profile copies without pasting, a file profile appends and a missing
     /// folder blocks recording, and a profile shortcut uses its own profile.
     func testProfileOutputsCopyOrAppendAndProfileShortcutsUseTheirProfile() async throws {
@@ -1296,6 +1575,51 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertEqual(fixture.probe.insertedTexts, ["EDITED: hey whats up"], "Edits always replace the selection at the cursor")
         XCTAssertEqual(fixture.probe.returns, 0)
         XCTAssertNil(try fixture.history.recent().first?.flags)
+    }
+
+    /// AD-361: an edit sent refinement the name and kind of the app with Read app context off. Only the
+    /// selection goes out then, also when a kept recording is retried; History still names the app.
+    func testAnEditSendsRefinementOnlyTheSelectionUnlessContextIsOn() async throws {
+        let selected = AppContext(bundleId: "com.apple.mail", appName: "Mail", windowTitle: "Offer for Alex",
+                                  selectedText: "hey whats up", processID: 101)
+        for (readsContext, retried) in [(false, false), (false, true), (true, false)] {
+            let label = "context=\(readsContext) retried=\(retried)"
+            let requests = Locked<[RefineRequest]>([])
+            let fixture = try SpeedFixture(speech: "Make it formal", refinement: ScriptedEditRefiner(answer: "Dear Alex, hello.", requests: requests))
+            defer { fixture.cleanUp() }
+            fixture.settings.useAppContext = readsContext
+            // Names in earlier dictations are context too.
+            try fixture.history.save(DictationRecord(createdAt: Date(timeIntervalSinceNow: -60), appBundleId: "com.apple.mail", appName: "Mail",
+                                                     mode: "Clean", family: "email", rawTranscript: "Ask GlyphBase", refinedText: "Ask GlyphBase",
+                                                     finalText: "Ask GlyphBase", asrEngine: "fixture", audioSeconds: 1, asrMs: 1, llmMs: 0,
+                                                     inserted: true, outputDestination: "cursor", outputSucceeded: true))
+            fixture.context.value = selected
+            if retried { fixture.speech.failure.value = TranscriberError.http(status: 500, body: "") }
+            fixture.pipeline.startRecording(RecordingRequest(intent: .editSelection))
+            try await waitUntil("recording") { fixture.pipeline.isRecording }
+            fixture.pipeline.stopAndProcess()
+            if retried {
+                try await waitUntil("the recording is kept") { !fixture.pipeline.isBusy && fixture.pipeline.recoveries.count == 1 }
+                fixture.speech.failure.value = nil
+                fixture.pipeline.retryRecording()
+            }
+            try await waitUntil("refinement is asked") { !requests.value.isEmpty }
+            try await fixture.finished()
+            let request = try XCTUnwrap(requests.value.last, label)
+            let message = PromptBuilder.userMessage(for: request)
+            XCTAssertTrue(message.contains("<selected_text>\nhey whats up\n</selected_text>"), label)
+            for detail in ["app: Mail", "destination: email", "window: Offer for Alex", "GlyphBase"] {
+                XCTAssertEqual(message.contains(detail), readsContext, "\(label): \(detail)")
+            }
+            XCTAssertEqual(request.family, readsContext ? .email : .general, label)
+            if !readsContext {
+                XCTAssertTrue(message.hasPrefix("<context>\ndestination: general\n</context>\n\n<selected_text>"), message)
+                XCTAssertFalse(PromptBuilder.systemPrompt(for: request).contains("Mail"), label)
+            }
+            let record = try XCTUnwrap(fixture.history.recent().first, label)
+            // The fixture's paste destination is ChatGPT, which names the app without the opt-in.
+            XCTAssertEqual(record.appBundleId, readsContext ? "com.apple.mail" : "com.openai.chat", label)
+        }
     }
 
     /// Ways refinement ends without a usable answer (AD-261).
@@ -1663,8 +1987,13 @@ private struct SpeedFixture {
     let probe: SpeedProbe
     let metrics: SpeedMetricsStore
     let speech: SpeedSpeech
+    /// Adding to a file fails with this instead of writing.
+    let fileFailure = Locked<FileAppendDelivery.Failure?>(nil)
     let keyboard = Locked<UInt64>(0)
     let context = Locked(AppContext.empty)
+    /// The app in front: ChatGPT's desktop app unless a test changes it.
+    let app = Locked("com.openai.chat")
+    let confirmsPaste = Locked(true)
     /// Disposable: copy-only delivery never touches the user's clipboard.
     let clipboard = NSPasteboard.withUniqueName()
 
@@ -1684,6 +2013,7 @@ private struct SpeedFixture {
         recorder = SpeedTestRecorder()
         let probe = SpeedProbe()
         self.probe = probe
+        let fileFailure = self.fileFailure
         let transcriber = SpeedSpeech(text: speech, delay: speechDelay)
         self.speech = transcriber
         var refinerBuilder: (@Sendable (LLMConfig) -> (any Refiner)?)?
@@ -1692,10 +2022,11 @@ private struct SpeedFixture {
                                     transcriberBuilder: { _ in transcriber }, refinerBuilder: refinerBuilder)
         profiles = ProfileStore(directory: directory)
         let context = self.context
-        // An untrusted fake OS: the destination is ChatGPT's desktop app, with no field to read.
+        let app = self.app, confirmsPaste = self.confirmsPaste
+        // An untrusted fake OS whose app in front has no field to read.
         let environment = TextInserter.Environment(
-            frontmostApplication: { .init(processID: 101, bundleID: "com.openai.chat") },
-            application: { _ in .init(processID: 101, bundleID: "com.openai.chat") },
+            frontmostApplication: { .init(processID: 101, bundleID: app.value) },
+            application: { _ in .init(processID: 101, bundleID: app.value) },
             activate: { _ in true }, isTrusted: { false }, applicationFocus: { _ in nil }, systemFocus: { nil },
             focusedWindow: { _ in nil }, processID: { _ in nil }, readAttribute: { _, _ in (.failure, nil) },
             enableWebAccessibility: { _ in false }, postPaste: { false }, pasteboard: clipboard)
@@ -1705,12 +2036,15 @@ private struct SpeedFixture {
             inserter: TextInserter(environment: environment),
             insertText: { text, _, _ in
                 probe.insert(text)
-                return InsertionResult(method: .accessibility, notice: nil)
+                var result = InsertionResult(method: .accessibility, notice: nil)
+                result.isVerified = confirmsPaste.value
+                return result
             },
             // The coordinated write has its own test above. Here it would make the
             // pipeline's deadline wait on filecoordinationd, which a loaded CI runner
             // served more than 8 s late (AD-221); the routing under test is the same.
             appendToFile: { text, template, app in
+                if let failure = fileFailure.value { throw failure }
                 if let reason = FileAppendDelivery.unavailableReason(template: template, app: app) {
                     throw FileAppendDelivery.Failure.unavailable(reason)
                 }
@@ -1724,7 +2058,7 @@ private struct SpeedFixture {
         pipeline.pressReturn = { _ in probe.pressReturn(); return true }
         metrics = SpeedMetricsStore(directory: directory)
         pipeline.metrics = metrics
-        pipeline.frontmostBundleID = { "com.openai.chat" }
+        pipeline.frontmostBundleID = { app.value }
         pipeline.onRecordingBlocked = { probe.block() }
     }
 
@@ -1794,11 +2128,14 @@ private actor SpeedSpeech: Transcriber {
     let delay: Double
     /// `TranscriptionHints.scoresWords` of every request, in order.
     private(set) var scoredWords: [Bool] = []
+    /// Set to make recognition fail.
+    let failure = Locked<(any Error)?>(nil)
     init(text: String, delay: Double) { self.text = text; self.delay = delay }
     func prepare() async throws {}
     func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         scoredWords.append(hints.scoresWords)
         if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
+        if let failure = failure.value { throw failure }
         return Transcript(text: text, engine: id, latencyMs: 1)
     }
 }

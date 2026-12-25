@@ -1,4 +1,6 @@
 import Foundation
+import Synchronization
+import XCTest
 
 /// The folder every test keeps its disposable files in. GlyvoxAppTests compiles this file too.
 ///
@@ -19,22 +21,40 @@ enum TestScratch {
         return folder
     }()
 
-    /// One test's own settings, in a file of this process's scratch folder. Asking `UserDefaults`
-    /// for a plain name puts the file in ~/Library/Preferences, and removing that domain only
-    /// empties it: test runs once left more than 100,000 there (AD-302). The same `suite` opens
-    /// the same settings again.
+    /// One test's own settings, in this process's memory. The same `suite` opens the same settings again.
+    ///
+    /// macOS writes a settings file opened by its path again after every change, so long test runs wrote
+    /// gigabytes (AD-356). Only a test about the file or about how macOS clears settings needs
+    /// `defaultsOnDisk`. `GLYVOX_TEST_SETTINGS_ON_DISK=1` puts the random sequences back on files, to
+    /// measure the difference.
     static func defaults(_ suite: String) -> UserDefaults {
+        if ProcessInfo.processInfo.environment["GLYVOX_TEST_SETTINGS_ON_DISK"] == "1" { return defaultsOnDisk(suite) }
+        if onDisk.withLock({ $0.contains(suite) }) { XCTFail("“\(suite)” is on disk: use defaultsOnDisk") }
+        return MemoryDefaults(suite)
+    }
+
+    /// The same through macOS, in a file of this process's scratch folder. Asking `UserDefaults`
+    /// for a plain name puts the file in ~/Library/Preferences, and removing that domain only
+    /// empties it: test runs once left more than 100,000 there (AD-302).
+    static func defaultsOnDisk(_ suite: String) -> UserDefaults {
+        if MemoryDefaults.isOpen(suite) { XCTFail("“\(suite)” is in memory: use defaults") }
+        onDisk.withLock { _ = $0.insert(suite) }
         let file = URL(fileURLWithPath: domain(suite))
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         return UserDefaults(suiteName: file.path)!
     }
 
-    /// The name `suite` has as a preference domain: an absolute path, without `.plist`.
+    private static let onDisk = Mutex<Set<String>>([])
+
+    /// The name a `suite` on disk has as a preference domain: an absolute path, without `.plist`.
     static func domain(_ suite: String) -> String {
         settings.appendingPathComponent(suite, isDirectory: true).appendingPathComponent("preferences").path
     }
 
     static func removeDefaults(_ suite: String) {
+        MemoryDefaults.empty(suite)
+        // Asking macOS to remove settings writes too.
+        guard onDisk.withLock({ $0.contains(suite) }) else { return }
         UserDefaults.standard.removePersistentDomain(forName: domain(suite))
         try? FileManager.default.removeItem(at: settings.appendingPathComponent(suite))
     }
@@ -88,4 +108,66 @@ enum TestScratch {
     }
 
     private final class Anchor {}
+}
+
+/// Settings that never reach macOS. Every typed method of `UserDefaults`, such as `bool(forKey:)`,
+/// goes through `object`, `set` and `removeObject`, so its conversions stay macOS's own. What a suite does not
+/// have comes from launch arguments, registered values and global settings, as in any other.
+/// Nothing in Glyvox observes settings, so no change is announced.
+class MemoryDefaults: UserDefaults {
+    /// Each value as a property list, which is what a file would give back: a copy, never the object itself.
+    private final class Values: Sendable { let saved = Mutex<[String: Data]>([:]) }
+    private static let suites = Mutex<[String: Values]>([:])
+    private let values: Values
+
+    init(_ suite: String) {
+        values = Self.suites.withLock { suites in
+            let values = suites[suite] ?? Values()
+            suites[suite] = values
+            return values
+        }
+        // No file has this name and nothing writes to it.
+        super.init(suiteName: TestScratch.domain("in-memory"))!
+    }
+
+    static func isOpen(_ suite: String) -> Bool { suites.withLock { $0[suite] != nil } }
+    /// Whoever still has the suite open finds it empty.
+    static func empty(_ suite: String) { suites.withLock { $0[suite] }?.saved.withLock { $0 = [:] } }
+
+    var names: Set<String> { Set(values.saved.withLock { $0.keys }) }
+
+    override func object(forKey key: String) -> Any? {
+        guard let data = values.saved.withLock({ $0[key] }) else { return super.object(forKey: key) }
+        return try? PropertyListSerialization.propertyList(from: data, format: nil)
+    }
+
+    /// The one conversion that differs here: macOS takes only these words of a saved text for yes.
+    override func bool(forKey key: String) -> Bool {
+        guard let text = object(forKey: key) as? String else { return super.bool(forKey: key) }
+        return ["yes", "true", "1"].contains(text.lowercased())
+    }
+
+    override func set(_ value: Any?, forKey key: String) {
+        guard let value else { return removeObject(forKey: key) }
+        // `UserDefaults` stops the program here as well.
+        guard PropertyListSerialization.propertyList(value, isValidFor: .binary),
+              let data = try? PropertyListSerialization.data(fromPropertyList: value, format: .binary, options: 0) else {
+            fatalError("“\(key)” cannot be saved in settings: \(type(of: value))")
+        }
+        values.saved.withLock { $0[key] = data }
+    }
+
+    override func removeObject(forKey key: String) { values.saved.withLock { _ = $0.removeValue(forKey: key) } }
+
+    override func dictionaryRepresentation() -> [String: Any] {
+        var all = super.dictionaryRepresentation()
+        for name in names { all[name] = object(forKey: name) }
+        return all
+    }
+
+    // Domains belong to macOS: a test that clears or reads one has to use the real thing.
+    override func persistentDomain(forName name: String) -> [String: Any]? { needsDisk(); return nil }
+    override func setPersistentDomain(_ domain: [String: Any], forName name: String) { needsDisk() }
+    override func removePersistentDomain(forName name: String) { needsDisk() }
+    private func needsDisk() { XCTFail("Settings in memory have no domain: use TestScratch.defaultsOnDisk") }
 }

@@ -5,8 +5,13 @@ import GuideSection from "../../components/GuideSection.astro";
 <GuideSection id="dictation" title="在你的 Mac 上听写">
   <p>
     本地语音识别和润色模型在你的 Mac
-    上处理听写。云端语音服务商会收到你的音频，云端润色服务商会收到你的转录文本、你开启的上下文，以及你用编辑快捷键时选中的文字。服务商密钥保存在
+    上处理听写。云端语音服务商会收到你的音频，许多服务商还会收到你选择的语言和词汇。云端润色服务商（包括
+    Claude 和 ChatGPT
+    套餐）会收到你的转录文本、词汇、模式的名称和指令、你开启的上下文，以及你用编辑快捷键时选中的文字。服务商密钥保存在
     macOS 钥匙串中。
+  </p>
+  <p>
+    如果用云端语音模型显示实时文字，你说话时音频就会发送出去，即使之后取消也一样。
   </p>
   <p>
     听写历史记录保存在你的 Mac 上，音频要你自己开启才会保留。两者都可以在“设置”
@@ -21,7 +26,8 @@ import GuideSection from "../../components/GuideSection.astro";
     不收集任何使用数据、统计分析或崩溃报告，不会把你的使用情况发给 Glyvox
     的开发者，也没有需要关闭的选项。App
     只连接你自己设置的地方：你选择的云端语音和润色服务商、你开始的模型下载，以及下载版
-    App 的更新检查。
+    App 的更新检查。模型从 Hugging Face 下载，少数模型在连不上时可以改从 GitHub
+    下载。更新检查连接 GitHub。
   </p>
   <p>
     本网站由 Cloudflare 托管。Cloudflare

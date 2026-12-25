@@ -20,6 +20,7 @@ source = args.source.read_text().replace('import GlyvoxCore\n', '')
 explicit = 'func noteLLMUsed(_ instance: String, config: LLMConfig)' in source
 call = 'lifecycle.noteLLMUsed(instance, config: config)' if explicit else 'lifecycle.noteLLMUsed(instance)'
 load_call = 'try await lifecycle.prepareLLM(config: config)'
+(root/'LogText.swift').write_text((repository/'Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/LogText.swift').read_text())
 (root/'OperationDeadline.swift').write_text((repository/'Packages/GlyvoxCore/Sources/GlyvoxCore/Pipeline/OperationDeadline.swift').read_text())
 stubs = r'''
 import Foundation
@@ -774,7 +775,7 @@ func require(_ condition: @autoclosure () -> Bool, _ message: String) throws {
 }
 '''.replace('__NOTE_CALL__', call).replace('__LOAD_CALL__', load_call)
 (root/'Verification.swift').write_text(stubs)
-if not compile_fixture('-swift-version', '5', root/'ModelLifecycle.swift', root/'OperationDeadline.swift', root/'Verification.swift',
+if not compile_fixture('-swift-version', '5', root/'ModelLifecycle.swift', root/'OperationDeadline.swift', root/'LogText.swift', root/'Verification.swift',
                        binary=root/'verify', timeout=60):
     raise SystemExit(0)
 result = subprocess.run([str(root/'verify')], timeout=30)

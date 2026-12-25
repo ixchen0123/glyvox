@@ -315,13 +315,29 @@ struct SidebarIcon: View {
     }
 }
 
+/// How many words History holds, for the sidebar's footer.
+@MainActor @Observable
+final class WordTotal {
+    private(set) var words: Int
+
+    init(words: Int = 0) { self.words = words }
+
+    /// Summed in SQL from stored counts, off the main actor. A cancelled count is dropped, and
+    /// one that could not be read keeps the last known number.
+    func refresh(from history: HistoryStore?) async {
+        guard let history else { words = 0; return }
+        let count = await Task.detached { try? history.totalWords() }.value
+        guard !Task.isCancelled, let count else { return }
+        words = count
+    }
+}
+
 struct SidebarView: View {
     @Environment(\.usesFlatSurfaces) private var flatSurfaces
     @Environment(AppContainer.self) private var container
     let openMicrophone: () -> Void
     var overlayFocus: FocusState<WindowOverlay?>.Binding
-    @State private var wordsDictated = 0
-    @State private var wordCountRefresh = UUID()
+    @State var total = WordTotal()
 
     private var isCollapsed: Bool { container.navigation.sidebarCollapsed }
 
@@ -394,24 +410,8 @@ struct SidebarView: View {
         }
         .padding(.horizontal, Theme.sidebarContentInset)
         .refreshesSetupCredentials(container)
-        .task(id: container.pipeline.lastOutcome) { await refreshWordCount() }
-        .onReceive(NotificationCenter.default.publisher(for: .historyEntriesChanged)) { _ in
-            Task { await refreshWordCount() }
-        }
-        .onChange(of: container.pipeline.isSavingHistory) { _, saving in
-            if !saving { Task { await refreshWordCount() } }
-        }
-    }
-
-    /// Summed in SQL from stored counts, off the main actor, after a save or
-    /// deletion; never on redraw. A newer refresh rejects an older result.
-    private func refreshWordCount() async {
-        guard let history = container.history else { return }
-        let token = UUID()
-        wordCountRefresh = token
-        let count = await Task.detached { (try? history.totalWords()) ?? 0 }.value
-        guard !Task.isCancelled, wordCountRefresh == token else { return }
-        wordsDictated = count
+        // Only when History opens or changes, never on redraw; a newer change cancels an older count.
+        .task(id: container.pipeline.historyRevision) { await total.refresh(from: container.history) }
     }
 
     private func navigationGroup(_ pages: [Page]) -> some View {
@@ -496,8 +496,8 @@ struct SidebarView: View {
     }
 
     private var footerLine: String {
-        guard wordsDictated > 0 else { return String(localized: "Ready to dictate") }
-        return String(localized: "\(wordsDictated.formatted()) words dictated")
+        guard total.words > 0 else { return String(localized: "Ready to dictate") }
+        return String(localized: "\(total.words.formatted()) words dictated")
     }
 }
 

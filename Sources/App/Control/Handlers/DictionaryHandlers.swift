@@ -153,7 +153,7 @@ enum DictionaryHandlers {
     private static func checkSaved(_ store: DictionaryStore) throws {
         guard store.persistenceError != nil else { return }
         throw ControlError(.internal, "The change is in use but could not be saved to disk. Check free space and folder access.",
-                           next: "glyvox doctor")
+                           next: "glyvox doctor --retry")
     }
 
     nonisolated private static func describe(_ entry: DictionaryEntry) -> JSONValue {

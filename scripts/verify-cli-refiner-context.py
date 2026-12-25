@@ -565,6 +565,48 @@ def run_tool(tool: str, mode: str, variant: str, model: str | None, claude_env: 
     }
 
 
+def claude_models(claude_env: list[str]) -> dict:
+    """The models Claude Code lists for the app (CLIModelCatalog): it is only asked to start, and
+    the proxy answers whatever it sends. Nothing else of its reply, which names the account, is kept."""
+    executable = locate("claude")
+    if not executable:
+        return {"tool": "claude", "status": "unverified", "reason": "CLI not installed"}
+    with tempfile.TemporaryDirectory(prefix="glyvox-cli-context-") as temp:
+        capture = Capture("fake", ANTHROPIC)
+        server = start_proxy(capture, None)
+        args = [executable, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"]
+        args += [part for group in SPEC["claudeCode"]["flagGroups"] for part in group]
+        env = base_environment()
+        for item in claude_env:
+            key, _, value = item.partition("=")
+            env[key] = value
+        env["ANTHROPIC_BASE_URL"] = f"http://127.0.0.1:{server.server_address[1]}"
+        process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                   text=True, cwd=temp, env=env)
+        limit = threading.Timer(60, process.kill)
+        limit.start()
+        models = []
+        try:
+            process.stdin.write(json.dumps({"type": "control_request", "request_id": "models",
+                                            "request": {"subtype": "initialize"}}) + "\n")
+            process.stdin.flush()
+            for line in process.stdout:
+                message = json.loads(line) if line.startswith("{") else {}
+                if message.get("type") == "control_response":
+                    models = (message["response"].get("response") or {}).get("models") or []
+                    break
+        finally:
+            limit.cancel()
+            process.kill()
+            process.wait()
+            server.shutdown()
+    asked = [r for r in capture.requests if model_path(r["path"]) and r["method"] == "POST"]
+    problems = ([] if models else ["no model list"]) + ([f"{len(asked)} model request(s)"] if asked else [])
+    kept = ("value", "resolvedModel", "supportsEffort", "supportedEffortLevels", "supportsFastMode")
+    return {"tool": "claude", "status": "fail" if problems else "pass", "problems": problems,
+            "models": [{key: model[key] for key in kept if key in model} for model in models]}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tool", choices=["claude", "codex", "all"], default="all")
@@ -590,6 +632,8 @@ def main() -> int:
                         help="Claude Code as the app's warm session runs it: stream-json input and output")
     parser.add_argument("--show", action="store_true",
                         help="print the request's layout: each system block, message and its role, emails masked")
+    parser.add_argument("--models", action="store_true",
+                        help="Claude Code: list its models as the app does, without a model request")
     parser.add_argument("--max-calls", type=int, default=2, help="live mode: refuse more CLI runs than this")
     parser.add_argument("--json", help="write the report here")
     options = parser.parse_args()
@@ -600,6 +644,10 @@ def main() -> int:
     global FAKE_ERROR_TYPE
     FAKE_ERROR_TYPE = options.fake_error_type
     EXTRA_CLAUDE_ARGS.extend(options.claude_arg)
+    if options.models:
+        report = claude_models(options.claude_env)
+        print(json.dumps(report, indent=2))
+        return 1 if report["status"] == "fail" else 0
     tools = ["claude", "codex"] if options.tool == "all" else [options.tool]
     if options.mode == "live" and len(tools) > options.max_calls:
         parser.error("--max-calls is lower than the number of live runs")

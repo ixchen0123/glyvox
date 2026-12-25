@@ -7,16 +7,19 @@ import GlyvoxControl
 
 signal(SIGPIPE, SIG_IGN)
 
-/// Blocks until every byte is out; a closed pipe ends the command quietly.
-@Sendable func write(_ data: Data, to descriptor: Int32) {
+/// Blocks until every byte is out; a closed pipe ends the command quietly. False when the
+/// bytes could not be written, such as on a full disk.
+@discardableResult
+@Sendable func write(_ data: Data, to descriptor: Int32) -> Bool {
     data.withUnsafeBytes { bytes in
         var offset = 0
         while offset < bytes.count {
             let count = Darwin.write(descriptor, bytes.baseAddress! + offset, bytes.count - offset)
             if count > 0 { offset += count; continue }
             if count < 0, errno == EINTR || errno == EAGAIN { usleep(1_000); continue }
-            return
+            return count < 0 && errno == EPIPE
         }
+        return true
     }
 }
 
@@ -51,7 +54,7 @@ let folder = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDi
 let local = LocalCommands(app: app, currentDirectory: folder)
 let runner = CommandRunner(environment: CommandEnvironment(
     currentDirectory: folder, version: app.version,
-    writeOutput: { write($0, to: STDOUT_FILENO) }, writeError: { write($0, to: STDERR_FILENO) },
+    writeOutput: { write($0, to: STDOUT_FILENO) }, writeError: { _ = write($0, to: STDERR_FILENO) },
     readInput: readInput, readSecret: readSecret,
     inputIsTerminal: isatty(STDIN_FILENO) == 1, errorIsTerminal: isatty(STDERR_FILENO) == 1,
     connect: { () throws(ControlError) in try target.connect() },

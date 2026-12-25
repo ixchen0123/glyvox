@@ -48,6 +48,13 @@ struct SpeedOptions: Sendable, Equatable {
     var sendsWhenUnconfirmed = false
     var showsFlagsAfterDictation = false
     var reviewBeforePasting = false
+    /// Apps whose own rule chooses this profile: the user allowed it to send there (AD-360).
+    var ownRuleApps: [String] = []
+
+    func hasOwnRule(for bundleID: String?) -> Bool {
+        guard let bundleID else { return false }
+        return ownRuleApps.contains { $0.caseInsensitiveCompare(bundleID) == .orderedSame }
+    }
 }
 
 /// What happens after a delivered dictation that asked to send (AD-104).
@@ -74,14 +81,34 @@ extension DictationPipeline {
         "com.apple.Safari", "com.google.Chrome", "com.microsoft.edgemac", "org.mozilla.firefox",
         "company.thebrowser.Browser", "company.thebrowser.dia", "com.brave.Browser", "com.operasoftware.Opera",
         "com.vivaldi.Vivaldi", "com.kagi.kagimacOS", "app.zen-browser.zen", "org.chromium.Chromium",
-        "com.duckduckgo.macos.browser", "ai.perplexity.comet",
+        "com.duckduckgo.macos.browser", "ai.perplexity.comet", "com.openai.atlas",
+        // Bundle IDs from each browser's Homebrew cask, read on 2026-12-25.
+        "com.browseros.BrowserOS", "com.mirror-browser", "com.sigmaos.sigmaos", "org.mozilla.nightly", "net.waterfox.waterfox",
+        "io.gitlab.librewolf-community", "net.imput.helium", "org.torproject.torbrowser", "net.mullvad.mullvadbrowser",
+        "com.naver.Whale", "ru.yandex.desktop.yandex-browser",
     ]
 
-    /// A Safari or Chrome web app has its own bundle ID and counts as an app.
+    /// Email and chat apps `AppFamily` does not list. A profile never sends automatically in
+    /// them, even with a rule; Shift, prompts and rules for app families are unaffected (AD-360).
+    static let otherPeopleAppPrefixes = [
+        "com.tdesktop.Telegram", "com.automattic.beeper.desktop", "im.riot.app", "com.viber.osx", "us.zoom.xos",
+        "com.electron.lark", "com.larksuite.larkApp", "com.alibaba.DingTalkMac",
+        "org.mozilla.thunderbird", "com.mimestream.Mimestream", "com.superhuman.", "notion.mail.id",
+    ]
+
+    /// A Safari or Chrome web app has its own bundle ID and counts as an app, but it can hold
+    /// anything, mail included: a profile sends in one only under that app's own rule.
     static func isBrowser(_ bundleID: String?) -> Bool {
         guard let bundleID else { return false }
         if bundleID.hasPrefix("com.apple.Safari.WebApp") || bundleID.hasPrefix("com.google.Chrome.app.") { return false }
         return browserBundlePrefixes.contains { bundleID.hasPrefix($0) }
+    }
+
+    /// Known browsers, email and chat apps, where an automatic send could reach a person.
+    static func neverSendsAutomatically(in bundleID: String?) -> Bool {
+        if isBrowser(bundleID) { return true }
+        if [.email, .workChat, .personalChat].contains(AppFamily.classify(bundleID: bundleID)) { return true }
+        return bundleID.map { id in otherPeopleAppPrefixes.contains { id.hasPrefix($0) } } ?? false
     }
 
     func speedOptions(for profile: RefinementProfile) -> SpeedOptions {
@@ -89,7 +116,18 @@ extension DictationPipeline {
                      identifiersHoldSend: settings.identifiersHoldSend,
                      sendsWhenUnconfirmed: settings.sendsWhenUnconfirmed,
                      showsFlagsAfterDictation: settings.showsFlagsAfterDictation,
-                     reviewBeforePasting: profile.reviewBeforePasting)
+                     reviewBeforePasting: profile.reviewBeforePasting,
+                     ownRuleApps: profile.sendsAutomatically ? ownRuleApps(choosing: profile.id) : [])
+    }
+
+    /// Apps with their own rule for this profile while rules are on. A rule for a whole family
+    /// names no app, so it allows nothing.
+    private func ownRuleApps(choosing profileID: UUID) -> [String] {
+        guard profiles.choosesProfileByApp else { return [] }
+        return profiles.appRules.compactMap { rule in
+            guard rule.profileID == profileID, case .app(let bundleID) = rule.match else { return nil }
+            return bundleID
+        }
     }
 
     /// The Edit shortcut always refines: a profile that skips refinement edits
@@ -112,18 +150,22 @@ extension DictationPipeline {
     static func sendDecision(request: SendRequest?, delivered: TextDeliveryStatus, bundleID: String?,
                              flags: [DictationFlag], options: SpeedOptions) -> SendDecision {
         guard let request, delivered != .notDelivered else { return .none }
-        let family = AppFamily.classify(AppContext(bundleId: bundleID))
+        let unconfirmed = String(localized: "Pasted, not sent: this app can't confirm the paste.", bundle: .module)
         switch request {
         case .auto:
-            // Automatic sends are for AI chats and agents, never people or a browser.
-            guard !isBrowser(bundleID), ![.email, .workChat, .personalChat].contains(family) else { return .none }
-            guard delivered == .delivered else { return .none }
+            // A message to a person cannot be taken back: only apps known to be for AI, or ones
+            // the user chose, get Return. Any other app gets the paste alone (AD-360).
+            guard !neverSendsAutomatically(in: bundleID) else { return .none }
+            guard SpeedMetricsSnapshot.isAIDestination(bundleID) || options.hasOwnRule(for: bundleID) else {
+                return .blocked(String(localized: "Pasted, not sent.", bundle: .module))
+            }
+            guard delivered == .delivered else { return .blocked(unconfirmed) }
         case .shift:
-            if family == .email {
+            if AppFamily.classify(bundleID: bundleID) == .email {
                 return .blocked(String(localized: "Pasted, not sent: email apps don't send with Return.", bundle: .module))
             }
             if delivered == .sentUnverified, !options.sendsWhenUnconfirmed {
-                return .blocked(String(localized: "Pasted, not sent: this app can't confirm the paste.", bundle: .module))
+                return .blocked(unconfirmed)
             }
         }
         let holding = HighRiskFlags.holdingSend(flags)
@@ -184,13 +226,15 @@ extension DictationPipeline {
         shiftMonitor = nil
     }
 
-    /// Esc during the cancel window keeps the pasted text but presses nothing.
+    /// Esc keeps the pasted text and presses nothing, until the moment Return is pressed.
     public func cancelPendingSend() {
         guard isSendPending else { return }
         sendCancelled = true
     }
 
-    /// Waits out the cancel window, then presses Return once in the original field.
+    /// Waits out the cancel window, then presses Return once in the original field. The send stays
+    /// pending while Return waits for held keys, and stops being so in the step that presses it, so
+    /// a cancel either stops Return or finds nothing to stop. Nil when it was cancelled.
     func performSend(window: Double, target: InsertionTarget?, stopRequested: TimeInterval?, token: UUID) async -> Bool? {
         isSendPending = true
         sendCancelled = false
@@ -201,8 +245,13 @@ extension DictationPipeline {
             await clock.sleep(0.02)
         }
         guard !sendCancelled, isCurrent(token) else { return nil }
-        if let pressReturn { return await pressReturn(target) }
-        return await inserter.pressReturn(target: target)
+        if let pressReturn {
+            isSendPending = false
+            return await pressReturn(target)
+        }
+        let isWithdrawn = { self.sendCancelled || !self.isCurrent(token) }
+        let pressed = await inserter.pressReturn(target: target, isWithdrawn: isWithdrawn, willPress: { self.isSendPending = false })
+        return !pressed && isWithdrawn() ? nil : pressed
     }
 
     // MARK: - Metrics

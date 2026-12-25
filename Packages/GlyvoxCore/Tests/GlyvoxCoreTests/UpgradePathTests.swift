@@ -314,7 +314,7 @@ final class UpgradePathTests: XCTestCase {
         for writes in 0...8 {
             let suite = UUID().uuidString
             _ = defaults(old, suite)
-            let stopping = try XCTUnwrap(StoppingDefaults(suiteName: TestScratch.domain(suite)))
+            let stopping = StoppingDefaults(suite)
             stopping.writesLeft = writes
             _ = AppSettings(defaults: stopping, preferredLanguages: ["en-US"])
             let next = AppSettings(defaults: TestScratch.defaults(suite), preferredLanguages: ["en-US"])
@@ -496,6 +496,102 @@ final class UpgradePathTests: XCTestCase {
         XCTAssertEqual(ProfileStore(directory: folder).baseRules, "Changed.")
     }
 
+    /// Retry Saving did nothing for a file that could not be read, and quitting warned about changes
+    /// that nobody had made (AD-358).
+    func testAFileThatCouldNotBeReadIsReadAgainAndNeverReplacesChangesUnasked() throws {
+        let vocabulary = folder.appendingPathComponent("dictionary.json")
+        let original = profiles(), words = Data(#"[{"id":"44444444-0000-4000-8000-000000000001","term":"Glyvox","aliases":[],"caseSensitive":false}]"#.utf8)
+        try original.write(to: profilesFile)
+        try words.write(to: vocabulary)
+        let saved = ProfileStore(directory: folder)
+
+        func blocked() throws -> (ProfileStore, DictionaryStore) {
+            for file in [profilesFile, vocabulary] { try setPermissions(0o000, file) }
+            return (ProfileStore(directory: folder), DictionaryStore(directory: folder))
+        }
+        func unblock() throws { for file in [profilesFile, vocabulary] { try setPermissions(0o644, file) } }
+
+        // Nothing was changed: nothing would be lost, and nothing has to be asked.
+        var (store, dictionary) = try blocked()
+        XCTAssertTrue(store.unreadableOriginal && dictionary.unreadableOriginal)
+        XCTAssertFalse(store.hasUnsavedChanges || dictionary.hasUnsavedChanges)
+        XCTAssertEqual(store.reload(), .stillUnreadable)
+        XCTAssertEqual(dictionary.reload(), .stillUnreadable)
+        for error in [store.persistenceError, dictionary.persistenceError] {
+            XCTAssertTrue(error?.hasPrefix("The file still can’t be read. ") == true, "The button did something: \(error ?? "")")
+        }
+        try unblock()
+        XCTAssertEqual(store.reload(), .done)
+        XCTAssertEqual(dictionary.reload(), .done)
+        XCTAssertEqual(store.profiles, saved.profiles)
+        XCTAssertEqual(store.baseRules, saved.baseRules)
+        XCTAssertEqual(dictionary.entries.map(\.term), ["Glyvox"])
+        XCTAssertNil(store.persistenceError)
+        XCTAssertNil(dictionary.persistenceError)
+        XCTAssertFalse(store.unreadableOriginal || dictionary.unreadableOriginal)
+
+        // Changed meanwhile: both versions stay until the person has chosen.
+        (store, dictionary) = try blocked()
+        store.setBaseRules("Changed.")
+        dictionary.add(DictionaryEntry(term: "Added"))
+        XCTAssertTrue(store.hasUnsavedChanges && dictionary.hasUnsavedChanges)
+        try unblock()
+        store.retrySave()
+        dictionary.retrySave()
+        XCTAssertEqual(store.reload(), .wouldReplaceChanges)
+        XCTAssertEqual(dictionary.reload(), .wouldReplaceChanges)
+        XCTAssertEqual(store.baseRules, "Changed.")
+        XCTAssertEqual(dictionary.entries.map(\.term), ["Added"])
+        XCTAssertNotNil(store.persistenceError)
+        XCTAssertNotNil(dictionary.persistenceError)
+        XCTAssertEqual(try Data(contentsOf: profilesFile), original)
+        XCTAssertEqual(try Data(contentsOf: vocabulary), words)
+        XCTAssertEqual(store.reload(replacingChanges: true), .done)
+        XCTAssertEqual(dictionary.reload(replacingChanges: true), .done)
+        XCTAssertEqual(store.baseRules, saved.baseRules)
+        XCTAssertEqual(dictionary.entries.map(\.term), ["Glyvox"])
+        XCTAssertFalse(store.hasUnsavedChanges || dictionary.hasUnsavedChanges)
+
+        // Saving works again after that.
+        store.setBaseRules("Later.")
+        dictionary.add(DictionaryEntry(term: "Later"))
+        XCTAssertEqual(ProfileStore(directory: folder).baseRules, "Later.")
+        XCTAssertEqual(DictionaryStore(directory: folder).entries.map(\.term), ["Glyvox", "Later"])
+
+        // The file is gone: what is shown is all there is, so it is saved.
+        (store, dictionary) = try blocked()
+        store.setBaseRules("Kept.")
+        dictionary.add(DictionaryEntry(term: "Kept"))
+        for file in [profilesFile, vocabulary] { try FileManager.default.removeItem(at: file) }
+        XCTAssertEqual(store.reload(), .done)
+        XCTAssertEqual(dictionary.reload(), .done)
+        XCTAssertEqual(ProfileStore(directory: folder).baseRules, "Kept.")
+        XCTAssertEqual(DictionaryStore(directory: folder).entries.map(\.term), ["Kept"])
+
+        // A folder that cannot be entered is not an empty one, so nothing in it is replaced.
+        let kept = try Data(contentsOf: profilesFile)
+        try setPermissions(0o000, folder)
+        (store, dictionary) = (ProfileStore(directory: folder), DictionaryStore(directory: folder))
+        XCTAssertTrue(store.unreadableOriginal && dictionary.unreadableOriginal)
+        store.setBaseRules("Not over the saved file.")
+        try setPermissions(0o755, folder)
+        store.retrySave()
+        XCTAssertEqual(try Data(contentsOf: profilesFile), kept)
+
+        // Damaged instead of blocked: it is set aside as at launch, and what is shown is saved.
+        try setPermissions(0o000, profilesFile)
+        store = ProfileStore(directory: folder)
+        store.setBaseRules("Written while it was blocked.")
+        try setPermissions(0o644, profilesFile)
+        let damaged = Data("{".utf8)
+        try damaged.write(to: profilesFile)
+        XCTAssertEqual(store.reload(), .done)
+        XCTAssertNotNil(store.setAsideNotice)
+        XCTAssertEqual(ProfileStore(directory: folder).baseRules, "Written while it was blocked.")
+        let copies = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasPrefix("profiles.") && $0 != "profiles.json" }
+        XCTAssertEqual(try copies.map { try Data(contentsOf: folder.appendingPathComponent($0)) }, [damaged])
+    }
+
     // MARK: - Counters
 
     func testSpeedCountersAreKeptOrSetAsideUntilHistoryIsRemoved() async throws {
@@ -516,6 +612,15 @@ final class UpgradePathTests: XCTestCase {
         try setPermissions(0o644, file)
         XCTAssertEqual(try Data(contentsOf: file), old)
 
+        // Nor when the folder cannot be entered, which is not the same as no counts (AD-358).
+        try setPermissions(0o000, folder)
+        store = SpeedMetricsStore(directory: folder)
+        await store.noteAcceptedPress()
+        do { try await store.clear(); XCTFail("The counts are still there") } catch {}
+        try setPermissions(0o700, folder)
+        await store.noteAcceptedPress()
+        XCTAssertEqual(try Data(contentsOf: file), old)
+
         let damaged = Data("damaged".utf8)
         try damaged.write(to: file)
         store = SpeedMetricsStore(directory: folder)
@@ -532,7 +637,7 @@ final class UpgradePathTests: XCTestCase {
 }
 
 /// Stops saving after a number of writes, as if the app had ended there. One test on the main actor uses it.
-private final class StoppingDefaults: UserDefaults, @unchecked Sendable {
+private final class StoppingDefaults: MemoryDefaults {
     var writesLeft = 0
     private func mayWrite() -> Bool { writesLeft -= 1; return writesLeft >= 0 }
     override func set(_ value: Any?, forKey key: String) { if mayWrite() { super.set(value, forKey: key) } }

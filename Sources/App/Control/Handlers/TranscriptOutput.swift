@@ -69,6 +69,21 @@ enum TranscriptOutput {
 /// Errors from the app's stores and pipelines that a command can explain better
 /// than `internal`. Nil leaves the router's own mapping.
 enum CommandFailure {
+    /// The person's changes exist only in the open editor. Changing the saved transcript would
+    /// leave them unsavable, and only the person may give them up (AD-359).
+    static let editedTranscript = ControlError(
+        .busy, "This transcript is open in Glyvox with changes that are not saved. Ask the user to save or discard them, then repeat the command.",
+        next: "glyvox status")
+
+    /// Another page closes the open transcript, along with changes that are not saved.
+    @MainActor
+    static func checkMayOpen(_ page: Page, _ container: AppContainer) throws(ControlError) {
+        guard container.navigation.drafts.editedTranscript == nil || container.navigation.page == page else {
+            throw ControlError(.busy, "A transcript is open in Glyvox with changes that are not saved, and another page would close it. "
+                                   + "Ask the user to save or discard them, then repeat the command.", next: "glyvox status")
+        }
+    }
+
     static func error(for error: any Error) -> ControlError? {
         switch error {
         case let error as TranscriptionQueueError:
@@ -111,7 +126,7 @@ enum CommandFailure {
             }
         case let error as DictationCommandError:
             switch error {
-            case .notRecording: ControlError(.notFound, "No dictation is in progress.", next: "glyvox dictate start")
+            case .notRecording: ControlError(.notFound, "No dictation is in progress. An earlier one may have finished by itself.", next: "glyvox dictate last")
             case .noSpeech(kept: false): ControlError(.notFound, "No speech was heard, so there is no text.")
             case .noSpeech(kept: true):
                 ControlError(.notFound, "No speech was recognized, so there is no text. The recording is kept.",

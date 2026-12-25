@@ -15,19 +15,22 @@ enum CleanupHandlers {
     private static func preview(_ context: ControlContext) async throws -> ControlResult {
         let (name, scope) = try scope(context)
         let preview = try await context.container.cleanupPreview(allowUnavailable: scope == .reset)
-        guard preview.countsAvailable else {
-            context.notice("The history could not be read, so nothing is counted.")
-            return ControlResult(["scope": .string(name), "items": []])
-        }
+        // An empty list would read as "nothing would be removed".
+        let counted = preview.countsAvailable
+        let notice = counted ? nil : "The history could not be read, so its entries are not counted. Reset App still removes them."
+        if let notice { context.notice(notice) }
         var items: [JSONValue] = []
-        if scope.removesHistory { items.append(["kind": "history", "count": .int(preview.historyCount), "bytes": .null]) }
-        if scope.removesAudio { items.append(["kind": "audio", "count": .int(preview.recordingCount), "bytes": .int(Int(preview.audioBytes))]) }
+        if scope.removesHistory { items.append(["kind": "history", "count": counted ? .int(preview.historyCount) : .null, "bytes": .null]) }
+        if scope.removesAudio {
+            items.append(["kind": "audio", "count": counted ? .int(preview.recordingCount) : .null, "bytes": .int(Int(preview.audioBytes))])
+        }
         if scope == .reset { items.append(["kind": "app-data", "count": .null, "bytes": .int(Int(preview.managedBytes))]) }
-        return ControlResult(["scope": .string(name), "items": .array(items)])
+        return ControlResult(["scope": .string(name), "items": .array(items), "countsAvailable": .bool(counted), "notice": .optional(notice)])
     }
 
     private static func request(_ context: ControlContext) async throws -> ControlResult {
         let (name, scope) = try scope(context)
+        try CommandFailure.checkMayOpen(.configuration, context.container)
         guard context.container.requestCleanup(scope) else {
             throw ControlError(.busy, "Glyvox cannot open the confirmation now. Finish the work in progress, or answer the one already open.",
                                next: "glyvox status")

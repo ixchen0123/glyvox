@@ -379,6 +379,40 @@ final class CloudCopiesTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.contains("unreadable") }.count, 1)
     }
 
+    /// AD-358: a list that cannot be reached is not an empty one. Its IDs are the only way to delete those copies.
+    func testAListThatCannotBeReachedIsNeverReplacedAndIsReadLater() async throws {
+        let requests = Locked<[String]>([]), time = Time()
+        let session = Self.session { request in requests.withLock { $0.append(request.url!.lastPathComponent) }; return 200 }
+        func permit(_ mode: Int, _ url: URL) throws {
+            try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: url.path)
+        }
+        let folder = directory!
+        defer { try? permit(0o700, folder) }
+        for (index, blocked) in [folder, file].enumerated() {
+            let earlier = CloudCopy(.speechmaticsJob, "earlier\(index)"), meanwhile = CloudCopy(.speechmaticsJob, "meanwhile\(index)")
+            await list(session, time).add(earlier)
+            let saved = try Data(contentsOf: file)
+            try permit(0, blocked)
+            let copies = list(session, time)
+            await copies.start()
+            await copies.add(meanwhile)
+            let tookOver = await copies.release([meanwhile])
+            XCTAssertFalse(tookOver, "Not on disk, so its dictation deletes it before it ends")
+            try permit(blocked == folder ? 0o700 : 0o600, blocked)
+            XCTAssertEqual(try Data(contentsOf: file), saved, blocked.lastPathComponent)
+
+            // The next use reads it again, and both are on disk.
+            await copies.add(.init(.speechmaticsJob, "later\(index)"))
+            let text = try String(contentsOf: file, encoding: .utf8)
+            for name in ["earlier", "meanwhile", "later"] { XCTAssertTrue(text.contains("\(name)\(index)"), name) }
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [file.lastPathComponent], "Nothing was damaged")
+            requests.withLock { $0 = [] }
+            await copies.deleteNow()
+            XCTAssertEqual(requests.value, ["earlier\(index)"], "The others are still in use")
+            try FileManager.default.removeItem(at: file)
+        }
+    }
+
     func testACopyOfTheAppWithoutTheDataFolderWritesNothing() async throws {
         let copies = CloudCopies(file: nil, credentialReader: { _ in "fixture-key" }, session: Self.session { _ in 200 }, clock: Time().still)
         await copies.start()

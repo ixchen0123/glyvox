@@ -27,6 +27,20 @@ const locale: Locale = "ja";
         コマンドもリンクされます。アップデートの確認は、これまでどおり Glyvox
         が行います。
       </p>
+      <p>
+        すでに DMG から Glyvox をインストールしている場合は、代わりに{" "}
+        <code>brew install --cask --adopt ixchen0123/tap/glyvox</code>{" "}
+        を実行すると、Homebrew が
+        <a href={siteLinks.homebrewAdopt}>今あるアプリを引き継ぎます</a>。
+      </p>
+      <p>
+        <code>brew upgrade</code> を実行すると、
+        <a href={siteLinks.homebrewUpdates}>
+          Homebrew が Glyvox もアップデートする
+        </a>
+        ことがあり、そのために Glyvox
+        を終了することもあります。録音や文字起こしは、先に終えるか停止してください。
+      </p>
     </Disclosure>
     <Disclosure summary="Glyvox を開く前に macOS が確認を求める">
       <p>
@@ -296,6 +310,16 @@ const locale: Locale = "ja";
       <p>
         ダウンロードしたアプリは 1 日に 1
         回アップデートを確認し、新しいバージョンがあると、インストールするかどうかを尋ねます。終了時に自動でインストールするには、「設定」▸「アップデート」で「アップデートを自動的にダウンロード」をオンにします。すぐに確認するには、同じページで「アップデートを確認…」を選んでください。
+      </p>
+      <p>
+        アップデートに何度も失敗する場合は、メニューバーから Glyvox を終了し、
+        <a href={downloadPath("ja", "support")}>Glyvox.dmg をダウンロード</a>
+        し直します。Glyvox
+        を「アプリケーション」にドラッグし、「置き換える」を選んでください。設定、履歴、モデルはそのまま残ります。
+      </p>
+      <p>
+        アップデートのあと Glyvox
+        が自動で開かない場合は、「アプリケーション」から開いてください。
       </p>
     </Disclosure>
     <Disclosure summary="使っているバージョンを知りたい">

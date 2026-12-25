@@ -5,9 +5,9 @@ page expose **Check for Updates…**. Automatic checks default to once a day whi
 the app runs. Automatic downloading is opt-in under Settings → Updates;
 downloaded updates install when the app quits. Sparkle persists these preferences.
 
-Checks are skipped during active dictation; requested restarts wait for it to
-finish. Quitting still
-goes through `AppDelegate.applicationShouldTerminate` and `ModelLifecycle.shutdown`.
+Checks are skipped while a dictation, recording or transcription is running;
+requested restarts wait for it to finish. Quitting still goes through
+`AppDelegate.applicationShouldTerminate` and `ModelLifecycle.shutdown`.
 Renders and self-tests do not start the production updater.
 
 ## Feed and signing

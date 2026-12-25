@@ -140,7 +140,7 @@ final class ModelLifecycle {
         guard config.kind.isLocal else { return unloadSpeechModels() }
         speechLoadTask = Task {
             do { try await factory.prepare(config) }
-            catch { Self.log.error("speech load failed: \(error.localizedDescription, privacy: .public)") }
+            catch { Self.log.error("speech load failed: \(LogText.code(error), privacy: .public)") }
             // A pressure pass that found this load holding the lease runs now.
             if !dictationBusy && !llmStopping { memoryPressure?.resumeDeferred() }
         }
@@ -205,7 +205,7 @@ final class ModelLifecycle {
         let config = requestedConfig ?? settings.llm
         do { _ = try await prepareLLMBackend(config: config, followsSelection: requestedConfig == nil) }
         catch is CancellationError {}
-        catch { Self.log.error("LLM preparation failed: \(error.localizedDescription, privacy: .public)") }
+        catch { Self.log.error("LLM preparation failed: \(LogText.code(error), privacy: .public)") }
     }
 
     private func prepareLLMBackend(config: LLMConfig, followsSelection: Bool) async throws -> RefinementPreparationBackend {

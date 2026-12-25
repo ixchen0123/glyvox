@@ -25,16 +25,25 @@ enum RecordingHandlers {
         do {
             try await pipeline.startFromAutomation(RecordingRequest(profileID: chosen?.id, showsWindow: true))
         } catch { throw TranscriptionHandlers.failure(error) }
-        let profile = chosen ?? container.effectiveProfile
+        // An app rule may have chosen it, for the app in front when the recording began.
+        let profile = pipeline.recordingProfile ?? chosen ?? container.effectiveProfile
         return ControlResult(["state": "recording", "profile": ["id": .string(profile.id.uuidString), "name": .string(profile.displayName)]])
     }
 
     private static func stopDictation(_ context: ControlContext) async throws -> ControlResult {
         let pipeline = context.container.pipeline
-        guard pipeline.isRecording else { throw TranscriptionHandlers.failure(DictationCommandError.notRecording) }
+        guard pipeline.isRecording || pipeline.isStartingDictation || pipeline.isProcessingDictation else {
+            // Never `dictate start`: that opens the microphone when the text may already be there.
+            guard kept(context).isEmpty else {
+                throw ControlError(.notFound, "No dictation is in progress. One that could not be transcribed is kept.",
+                                   next: "glyvox dictate recordings list")
+            }
+            throw TranscriptionHandlers.failure(DictationCommandError.notRecording)
+        }
         if context.arguments.flag("detach") {
-            try pipeline.stopFromAutomation()
-            return ControlResult(["state": "processing", "text": .null, "delivered": .null])
+            // Cancelled before any speech: no text is on its way, as without --detach.
+            if !pipeline.isProcessingDictation, try pipeline.stopFromAutomation() == .cancelledBeforeRecording { throw CancellationError() }
+            return ControlResult(["state": "processing", "text": .null, "delivered": .null, "deliveryStatus": .null])
         }
         do { return finished(try await pipeline.finishFromAutomation()) } catch { throw TranscriptionHandlers.failure(error) }
     }
@@ -42,17 +51,22 @@ enum RecordingHandlers {
     private static func cancelDictation(_ context: ControlContext) async throws -> ControlResult {
         let pipeline = context.container.pipeline
         guard pipeline.isBusy else { throw TranscriptionHandlers.failure(DictationCommandError.notRecording) }
-        do { try pipeline.cancelFromAutomation() } catch { throw TranscriptionHandlers.failure(error) }
-        return ControlResult(["state": "cancelled"])
+        do {
+            let cancelled = try pipeline.cancelFromCommand()
+            // Something else keeps the app busy, such as a file or a recording in Transcribe.
+            guard cancelled.result != .nothingToCancel else { throw DictationCommandError.notRecording }
+            return ControlResult(["state": cancelled.result == .sendCancelled ? "sendCancelled" : "cancelled",
+                                  "keptInHistory": .bool(cancelled.keepsText)])
+        } catch { throw TranscriptionHandlers.failure(error) }
     }
 
     private static func lastDictation(_ context: ControlContext) async throws -> ControlResult {
         let history = try context.history
         guard let record = try await context.offMain({ try history.dictations(DictationFilter(), limit: 1).records.first }) else {
-            throw ControlError(.notFound, "History has no dictation yet.", next: "glyvox dictate start")
+            throw ControlError(.notFound, "History has no dictation yet.", next: "glyvox dictate recordings list")
         }
-        return ControlResult(["text": .string(record.finalText), "createdAt": .date(record.createdAt),
-                              "delivered": .bool(record.deliveryStatus != .notDelivered)], text: record.finalText)
+        let data: [String: JSONValue] = ["text": .string(record.finalText), "createdAt": .date(record.createdAt)]
+        return ControlResult(data.merging(HistoryHandlers.delivery(record)) { $1 }, text: record.finalText)
     }
 
     /// Dictations kept after a failure. A failed review belongs to its sheet in History.
@@ -97,8 +111,8 @@ enum RecordingHandlers {
 
     private static func finished(_ finished: FinishedDictation) -> ControlResult {
         let text = finished.record?.finalText ?? finished.outcome.final
-        return ControlResult(["state": "done", "text": .string(text),
-                              "delivered": .optional(finished.record.map { $0.deliveryStatus != .notDelivered })], text: text)
+        let data: [String: JSONValue] = ["state": "done", "text": .string(text), "scriptMayHaveRun": .bool(finished.outcome.scriptMayHaveRun)]
+        return ControlResult(data.merging(HistoryHandlers.delivery(finished.record)) { $1 }, text: text)
     }
 
     // MARK: - record
@@ -115,6 +129,7 @@ enum RecordingHandlers {
         // Core Graphics answers this without asking; starting without it would ask.
         guard meeting.mayCaptureApps() else { throw appAudioDenied }
         guard !meeting.isBusy, !container.pipeline.isBusy, container.media?.isBusy != true else { throw CommandFailure.busyDictating }
+        try CommandFailure.checkMayOpen(.meetings, container)
         var app: MeetingAudioSource?
         if let query = context.arguments.string("app") { app = try await source(query, meeting) }
         let microphone = container.settings.microphone
@@ -128,16 +143,29 @@ enum RecordingHandlers {
 
     private static func stopRecording(_ context: ControlContext) async throws -> ControlResult {
         let meeting = try meeting(context)
-        guard meeting.state == .recording else {
-            throw ControlError(.notFound, "No recording is in progress.", next: "glyvox record status")
+        if meeting.state == .starting { do { try await meeting.started() } catch { throw TranscriptionHandlers.failure(error) } }
+        switch meeting.state {
+        case .recording: await meeting.stop()
+        // It ended by itself, or someone else stopped it: its save is this command's answer too.
+        case .finishing: while meeting.state == .finishing { try await Task.sleep(for: .milliseconds(50)) }
+        case .idle, .starting:
+            guard let last = await lastRecording(meeting, context) else {
+                throw ControlError(.notFound, "No recording is in progress.",
+                                   next: meeting.drafts.isEmpty ? "glyvox record status" : "glyvox record drafts")
+            }
+            throw ControlError(.notFound, "No recording is in progress. The last one is saved in Transcribe.",
+                               next: "glyvox transcripts show \(last.id)", details: ["lastRecording": last.value])
         }
-        await meeting.stop()
         guard let asset = meeting.saved else {
-            throw ControlError(.internal, meeting.issue ?? "The recording could not be saved. Its audio is kept for recovery in Transcribe.",
+            throw ControlError(.internal, meeting.issue ?? "The recording could not be saved. Any captured audio remains available for recovery in Transcribe.",
                                next: "glyvox open transcribe")
         }
         let title = try await title(of: asset, context)
         var data = ["transcript": saved(asset, title: title)]
+        if let issue = meeting.issue ?? asset.captureIssue {
+            context.notice(issue)
+            data["issue"] = .string(issue)
+        }
         if context.arguments.flag("transcribe") {
             do {
                 let options = try context.jobOptions()
@@ -149,7 +177,10 @@ enum RecordingHandlers {
                 }
             } catch {
                 // The audio is safe, so the recording is reported along with what stopped the transcription.
-                context.notice("The recording is saved, but it was not queued for transcription: \((error as? ControlError)?.message ?? error.localizedDescription)")
+                let problem = ControlRouter.controlError(error)
+                context.notice("The recording is saved, but it was not queued for transcription: \(problem.message)")
+                data["transcribeError"] = ["code": .string(problem.code.rawValue), "message": .string(problem.message),
+                                           "next": .optional(problem.next)]
                 return ControlResult(data, partial: true)
             }
         }
@@ -166,7 +197,7 @@ enum RecordingHandlers {
         }
         return ControlResult(["state": .string(state(of: meeting)), "title": running && !meeting.title.isEmpty ? .string(meeting.title) : .null,
                               "startedAt": running ? .date(meeting.startedAt) : .null, "elapsedSeconds": running ? .number(meeting.elapsed) : .null,
-                              "sources": .array(sources)])
+                              "sources": .array(sources), "lastRecording": await lastRecording(meeting, context)?.value ?? .null])
     }
 
     private static func sources(_ context: ControlContext) async throws -> ControlResult {
@@ -206,8 +237,12 @@ enum RecordingHandlers {
             let isKept = meeting.drafts.contains { $0.id == draft.id }
             throw ControlError(isKept ? .internal : .notFound, meeting.issue ?? "The recording could not be recovered. Its audio is still there.", next: next)
         }
-        if let issue = meeting.issue { context.notice(issue) }
-        return ControlResult(["transcript": saved(asset, title: try await title(of: asset, context))])
+        var data = ["transcript": saved(asset, title: try await title(of: asset, context))]
+        if let issue = meeting.issue {
+            context.notice(issue)
+            data["issue"] = .string(issue)
+        }
+        return ControlResult(data)
     }
 
     // MARK: - Helpers
@@ -224,6 +259,15 @@ enum RecordingHandlers {
 
     private static func saved(_ asset: RecordingAsset, title: String) -> JSONValue {
         ["id": .string(asset.id), "title": .string(title), "durationSeconds": .number(asset.duration)]
+    }
+
+    /// The last recording saved since Glyvox opened, while it is still in Transcribe. One that
+    /// ended by itself is found here, with the reason.
+    private static func lastRecording(_ meeting: MeetingController, _ context: ControlContext) async -> (id: String, value: JSONValue)? {
+        guard let asset = meeting.saved, let history = try? context.history,
+              let entry = try? await context.offMain({ try history.transcript(id: asset.id) }) else { return nil }
+        return (asset.id, ["id": .string(asset.id), "title": .string(entry.title), "durationSeconds": .number(asset.duration),
+                           "reason": .optional(meeting.issue ?? asset.captureIssue)])
     }
 
     private static func meeting(_ context: ControlContext) throws -> MeetingController {

@@ -145,7 +145,7 @@ export const ja: Messages = {
       refinementMac:
         'ローカルモデルが<span class="keep">文字起こしを</span><span class="keep">整えます。</span><span class="keep">テキストはここに残ります。</span>',
       refinementPlan:
-        "すでに支払っている Claude や ChatGPT のプランを使います。",
+        "文字起こしは、ご自身のプランで Claude か ChatGPT に送られます。",
       refinementCloud: "文字起こしは選んだプロバイダに送られます。",
     },
     agent: {
@@ -257,7 +257,7 @@ export const ja: Messages = {
       data: [
         "Mac の外に送られるものは？",
         [
-          "ローカルモデルの処理は Mac 内で完結します。クラウドで音声認識を行うと音声が、クラウドで整形するとテキストと有効にしたコンテキストがプロバイダに送信されます。ペースト先のアプリがテキストを同期する場合もあります。",
+          "ローカルモデルの処理は Mac 内で完結します。クラウドで音声認識を行うと音声が、クラウドで整形するとテキスト、語彙、モードの指示、有効にしたコンテキストがプロバイダに送信されます。ペースト先のアプリがテキストを同期する場合もあります。",
           { link: "localGuide", text: "ローカルとクラウドの違い" },
           "もご覧ください。",
         ],

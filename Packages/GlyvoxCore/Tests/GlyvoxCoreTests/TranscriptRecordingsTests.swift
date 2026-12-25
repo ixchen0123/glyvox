@@ -108,6 +108,30 @@ final class TranscriptRecordingsTests: XCTestCase {
         XCTAssertEqual(try files(folder).count, 1)
     }
 
+    /// AD-358: a draft that stays behind unseen would bring the deleted recording back.
+    func testDraftsThatCannotBeReachedAreNotReportedAsGone() throws {
+        let (_, folder) = try store()
+        let drafts = folder.deletingLastPathComponent().appendingPathComponent("Drafts", isDirectory: true)
+        let staging = drafts.appendingPathComponent("MeetingStaging", isDirectory: true)
+        try FileManager.default.createDirectory(at: drafts, withIntermediateDirectories: true)
+        let writer = try MeetingAudioWriter(directory: drafts, microphone: true)
+        try writer.append(Array(repeating: 0.5, count: 16_000), track: .microphone, at: 0)
+        func permit(_ mode: Int, _ url: URL) throws {
+            try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: url.path)
+        }
+        defer { for url in [drafts, staging] { try? permit(0o700, url) } }
+        for blocked in [staging, drafts] {
+            try permit(0, blocked)
+            XCTAssertThrowsError(try MeetingAudioStore.removeDraft(id: writer.id, in: drafts))
+            XCTAssertThrowsError(try MeetingAudioStore.scanDrafts(in: drafts))
+            if blocked == drafts { XCTAssertThrowsError(try MeetingAudioStore.removeDrafts(in: drafts)) }
+            try permit(0o700, blocked)
+            XCTAssertEqual(try MeetingAudioStore.drafts(in: drafts).map(\.id), [writer.id])
+        }
+        try MeetingAudioStore.removeDrafts(in: drafts)
+        XCTAssertEqual(try MeetingAudioStore.drafts(in: drafts).count, 0)
+    }
+
     func testRecordingsWithoutATranscriptAreCountedAndDeletedOnlyWhenAsked() throws {
         let (history, folder) = try store()
         XCTAssertEqual(try history.unusedRecordings(), UnusedRecordings())

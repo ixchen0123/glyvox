@@ -51,7 +51,11 @@ enum CLIProcess {
     /// refused request would otherwise hold the dictation until the deadline.
     /// `tools` keeps track of a subscription tool, so quitting can stop it, and ends whatever
     /// the tool started along with it. Without it only the process itself is stopped.
+    /// Something the process started can hold its output open after it has ended. With `outputGrace`
+    /// the result waits only that long for it, stdout goes nowhere, and stderr stays readable until
+    /// its last writer is done: a closed pipe would end that program (AD-360). nil reads both to their end.
     static func run(_ process: Process, input: String, timeout: TimeInterval, tools: CLIToolProcesses? = nil,
+                    outputGrace: TimeInterval? = nil,
                     watchLine: (@Sendable (_ line: Data, _ fromStderr: Bool) throws -> Void)? = nil) async throws -> Output {
         try Task.checkCancellation()
         guard timeout.isFinite, timeout > 0 else { throw RefinerError.timeout }
@@ -63,9 +67,10 @@ enum CLIProcess {
                 let handles = [stdin.fileHandleForReading, stdin.fileHandleForWriting,
                                stdout.fileHandleForReading, stdout.fileHandleForWriting,
                                stderr.fileHandleForReading, stderr.fileHandleForWriting]
-                defer { handles.forEach { try? $0.close() } }
+                var openHandles = handles
+                defer { openHandles.forEach { try? $0.close() } }
                 process.standardInput = stdin
-                process.standardOutput = stdout
+                process.standardOutput = outputGrace == nil ? stdout : FileHandle.nullDevice
                 process.standardError = stderr
                 // Keep the child's ends blocking. Only our three endpoints are nonblocking.
                 let inputFD = stdin.fileHandleForWriting.fileDescriptor
@@ -88,13 +93,32 @@ enum CLIProcess {
                     throw Failure.launchFailed(error.localizedDescription)
                 }
                 defer { if let tools { tools.stop(process) } else { stop(process) } }
-                return try pump(process, stdin: stdin.fileHandleForWriting,
-                                stdout: outputFD, stderr: errorFD, input: Data(input.utf8),
-                                deadline: deadline, control: control, watchLine: watchLine)
+                let output = try pump(process, stdin: stdin.fileHandleForWriting,
+                                      stdout: outputGrace == nil ? outputFD : -1, stderr: errorFD, input: Data(input.utf8),
+                                      deadline: deadline, control: control, outputGrace: outputGrace, watchLine: watchLine)
+                if outputGrace != nil {
+                    openHandles.removeAll { $0 === stderr.fileHandleForReading }
+                    discardRest(of: stderr.fileHandleForReading)
+                }
+                return output
             }
         } onCancel: {
             control.cancel()
         }
+    }
+
+    /// Reads and drops what is still written to `handle`, which is nonblocking, until every writer has
+    /// closed it. Waits on no thread: the source holds itself and the handle until it is cancelled.
+    private static func discardRest(of handle: FileHandle) {
+        let descriptor = handle.fileDescriptor
+        let source = DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: .global(qos: .utility))
+        source.setEventHandler {
+            var buffer = [UInt8](repeating: 0, count: 16_384)
+            let count = Darwin.read(descriptor, &buffer, buffer.count)
+            if count == 0 || count < 0 && errno != EAGAIN && errno != EINTR { source.cancel() }
+        }
+        source.setCancelHandler { try? handle.close() }
+        source.resume()
     }
 
     /// A prewarmed process shares the same bounded, simultaneous input/output pump.
@@ -124,14 +148,16 @@ enum CLIProcess {
     /// threads when an exited child leaves its pipes open in a descendant.
     private static func pump(_ process: Process, stdin: FileHandle, stdout: Int32, stderr: Int32,
                              input: Data, deadline: TimeInterval, control: RunCancellation,
+                             outputGrace: TimeInterval? = nil,
                              consumeLine: ((Data) throws -> Bool)? = nil,
                              watchLine: ((Data, Bool) throws -> Void)? = nil) throws -> Output {
-        var inputOpen = true, outputOpen = true, errorOpen = stderr >= 0
+        var inputOpen = true, outputOpen = stdout >= 0, errorOpen = stderr >= 0
         var sent = 0
         var lineStart = 0
         var lineScan = 0
         var out = BoundedOutput(), err = BoundedOutput()
         var outWatch = LineScanner(), errWatch = LineScanner()
+        var readsOutputUntil = TimeInterval.infinity
         while true {
             try checkDeadline(deadline, control: control)
             let running = process.isRunning
@@ -139,7 +165,9 @@ enum CLIProcess {
                 try? stdin.close()
                 inputOpen = false
             }
-            if !running && !outputOpen && !errorOpen {
+            let now = ProcessInfo.processInfo.systemUptime
+            if !running, let outputGrace { readsOutputUntil = min(readsOutputUntil, now + outputGrace) }
+            if !running && (!outputOpen && !errorOpen || now >= readsOutputUntil) {
                 if sent != input.count && process.terminationStatus == 0 { throw Failure.incompleteInput }
                 return Output(status: process.terminationStatus,
                               stdout: String(decoding: out.data, as: UTF8.self),

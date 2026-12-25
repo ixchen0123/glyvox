@@ -97,6 +97,8 @@ struct ControlRouter {
         case is CancellationError: ControlError(.cancelled, "Stopped.")
         case let error as RecordingPrerequisiteError where error.kind == .away:
             ControlError(.userAway, "Dictation stops and cannot start while the Mac is locked, asleep or showing another user. Start it again when someone is back.")
+        case let error as RecordingPrerequisiteError where error.kind == .loading:
+            ControlError(.busy, "The speech model is still loading. Try again in a moment.", next: "glyvox status")
         case let error as RecordingPrerequisiteError: ControlError(.setupRequired, error.localizedDescription, next: "glyvox doctor")
         default: ControlError(.internal, error.localizedDescription)
         }

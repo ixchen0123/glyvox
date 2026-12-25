@@ -101,28 +101,32 @@ const cells = (row: EjaAsrResult) => [
           macOS 27.3, it is called System &amp; App Protection Override. When
           macOS warns you, click “Override System Protections”, not “Choose
           Apps”: with only some apps, the default shortcut does nothing and
-          pasting works only in those apps.
+          pasting works only in those apps. Then click OK on all five items,
+          choose “Allow System &amp; App Protection Override” and enter your Mac
+          login password.
         </p>
       </li>
       <li>
         <h3>Download and select a local speech model</h3>
         <p>
           Open Models and choose a local model that supports your language.
-          Glyvox downloads models only when you request them. An installed model
-          loads automatically when you start dictating. If your network can’t
-          reach the download, Models may offer SenseVoice from another source,
-          for Chinese, Cantonese, English, Japanese and Korean.
+          Glyvox downloads models only when you request them. If you choose
+          Apple Speech, macOS downloads any missing language files. An installed
+          model loads automatically when you start dictating. If your network
+          can’t reach the download, Models may offer SenseVoice from another
+          source, for Chinese, Cantonese, English, Japanese and Korean.
         </p>
       </li>
       <li>
         <h3>Choose local cleanup, or skip it</h3>
         <p>
           On a new installation, refinement is off. To clean up on this Mac,
-          open Models → Refinement and choose Apple Intelligence on a supported
-          system, or connect LM Studio or Ollama running locally and choose one
-          of its models. Glyvox hasn’t compared them, so it doesn’t recommend
-          one. For speech-to-text without AI cleanup, leave refinement off, or
-          turn off Refine transcript for your active profile in Profiles.
+          open Models → Refinement. Choose Apple Intelligence on a supported
+          system. Or start LM Studio or Ollama on this Mac, choose Local /
+          self-hosted, select it under Server and choose one of its models.
+          Glyvox hasn’t compared them, so it doesn’t recommend one. For
+          speech-to-text without AI cleanup, leave refinement off, or turn off
+          Refine transcript for your active profile in Profiles.
         </p>
       </li>
       <li>

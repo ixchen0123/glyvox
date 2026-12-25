@@ -65,7 +65,9 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
             Self.log.notice("updater started")
         } catch {
             startupError = String(localized: "Updates are unavailable in this build.")
-            Self.log.error("updater could not start: \(error.localizedDescription, privacy: .public)")
+            // As LogText.code, which this file cannot use.
+            let error = error as NSError
+            Self.log.error("updater could not start: \(error.domain, privacy: .public) \(error.code)")
         }
     }
 

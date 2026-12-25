@@ -38,6 +38,16 @@ final class FileTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
     }
 
+    /// "Could not be read" sends people looking at their file while the disk is what is full.
+    func testAFullDiskIsNotAFileThatCannotBeRead() {
+        for error: any Error in [SocketError.system("copyfile", ENOSPC), SocketError.system("clonefile", EDQUOT), CocoaError(.fileWriteOutOfSpace)] {
+            XCTAssertTrue(FileCloner.isDiskFull(error), "\(error)")
+        }
+        for error: any Error in [SocketError.system("copyfile", EACCES), CocoaError(.fileReadNoSuchFile), SocketError.closed] {
+            XCTAssertFalse(FileCloner.isDiskFull(error), "\(error)")
+        }
+    }
+
     func testOutputsNeverReplaceWithoutOverwriteOrLeaveTheFolder() throws {
         let target = folder.appendingPathComponent("new/out.txt")
         try OutputWriter(overwrite: false).write("one", to: target)
@@ -53,6 +63,26 @@ final class FileTests: XCTestCase {
             XCTAssertThrowsError(try OutputWriter.destination(wrong, in: folder), wrong)
         }
         XCTAssertEqual(try OutputWriter.destination("a/b.txt", in: folder).path, folder.path + "/a/b.txt")
+    }
+
+    /// Found out before the transcription, not after it was paid for (AD-359).
+    func testAFolderThatCannotBeWrittenIsRefusedEarly() throws {
+        let inTheWay = try file("results")
+        let locked = folder.appendingPathComponent("locked")
+        try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o500])
+        defer { chmod(locked.path, 0o700) }
+        let nowhere = folder.appendingPathComponent("nowhere")
+        try FileManager.default.createSymbolicLink(at: nowhere, withDestinationURL: folder.appendingPathComponent("gone"))
+        for refused in [inTheWay, inTheWay.appendingPathComponent("deep"), locked, locked.appendingPathComponent("new/deep"), nowhere] {
+            XCTAssertThrowsError(try OutputWriter.checkFolder(refused), refused.path) {
+                XCTAssertEqual(($0 as? ControlError)?.code, .invalidArgument)
+                XCTAssertEqual(($0 as? ControlError)?.details["path"], .string(refused.path))
+            }
+        }
+        let new = folder.appendingPathComponent("new/deep")
+        XCTAssertNoThrow(try OutputWriter.checkFolder(new))
+        XCTAssertNoThrow(try OutputWriter.checkFolder(folder))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("new").path), "Checking creates nothing")
     }
 
     func testFoldersExpandToMediaWithUniqueResultNames() throws {

@@ -17,9 +17,9 @@ Definitions
   Family split uses History's family column (code+terminal vs other).
 - Gate 5 comes from the `deliveries` counters in speed-metrics.json (cursor
   outcomes per destination bundle ID), not History: History stores bundle IDs
-  only when Read app context is on. AI destinations: bundle ID starts with
-  com.openai.chat, com.anthropic.claudefordesktop or a code/terminal prefix
-  from AppFamily.swift; browsers never count. Rate = delivered / (delivered +
+  only when Read app context is on. AI destinations: bundle ID starts with an
+  AI app's prefix from SpeedMetrics.swift or a code/terminal prefix from
+  AppFamily.swift; browsers never count. Rate = delivered / (delivered +
   sentUnverified + notDelivered); the one-sided 95% Clopper-Pearson lower bound
   must reach 95% (n >= 59 with all confirmed). Self-drawing editors (Warp, Zed,
   Ghostty, kitty, Alacritty, WezTerm) can only be sentUnverified; a second line

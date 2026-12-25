@@ -25,6 +25,16 @@ const locale: Locale = "zh-cn";
         ，安装的是同一个已签名并通过公证的 App，glyvox 命令也会一并装好。之后
         Glyvox 仍会自己检查更新。
       </p>
+      <p>
+        已经用 DMG 安装过 Glyvox？请改为运行{" "}
+        <code>brew install --cask --adopt ixchen0123/tap/glyvox</code>，让
+        Homebrew <a href={siteLinks.homebrewAdopt}>接管现有的 App</a>。
+      </p>
+      <p>
+        运行 <code>brew upgrade</code> 时，
+        <a href={siteLinks.homebrewUpdates}>Homebrew 可能也会更新 Glyvox</a>
+        ，并先让它退出。请先完成或停止正在进行的录音和转录。
+      </p>
     </Disclosure>
     <Disclosure summary="打开 Glyvox 前 macOS 会询问">
       <p>
@@ -280,6 +290,13 @@ const locale: Locale = "zh-cn";
         App 时自动安装，请在“设置” ▸
         “更新”中开启“自动下载更新”。想立即检查，请在同一页点按“检查更新…”。
       </p>
+      <p>
+        如果一直更新失败，请从菜单栏退出 Glyvox，重新
+        <a href={downloadPath("zh-cn", "support")}>下载 Glyvox.dmg</a>，把
+        Glyvox
+        拖到“应用程序”文件夹，再选择“替换”。设置、历史记录和模型都会保留。
+      </p>
+      <p>更新后如果 Glyvox 没有自己打开，请从“应用程序”文件夹打开。</p>
     </Disclosure>
     <Disclosure summary="我用的是哪个版本？">
       <p>“设置” ▸ “更新”会在 Glyvox 旁显示版本号和构建号。</p>

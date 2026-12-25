@@ -3,18 +3,18 @@ import Foundation
 import XCTest
 
 /// An `AppContainer` built like `PreviewData.container` and the native-ui
-/// fixture: a disposable settings file and data directory, injected
+/// fixture: disposable settings and data directory, injected
 /// permissions and a dictation boundary that refuses to record or transcribe.
 /// It is never started, so no hotkey, menu, HUD, updater or model work begins,
 /// and nothing reads the user's preferences, history or Keychain.
 @MainActor
 final class IsolatedContainer {
     let container: AppContainer
-    /// Holds the data directory and the preferences file; removed on tear-down.
+    /// Holds the data directory; removed on tear-down.
     let root: URL
     let defaults: UserDefaults
 
-    /// `seed` fills the data directory and `preferences` the settings file before the
+    /// `seed` fills the data directory and `preferences` the settings before the
     /// container opens them. Only a fake `recorder` lets it record.
     init(microphoneAllowed: Bool = true, accessibility: AccessibilityAccess = .full,
          seed: (URL) throws -> Void = { _ in }, preferences: (UserDefaults) -> Void = { _ in },
@@ -28,9 +28,7 @@ final class IsolatedContainer {
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let data = root.appendingPathComponent("data", isDirectory: true)
         XCTAssertNoThrow(try seed(data))
-        // An absolute suite name keeps the settings file inside `root`, never
-        // in ~/Library/Preferences.
-        defaults = UserDefaults(suiteName: root.appendingPathComponent("preferences").path)!
+        defaults = TestScratch.defaults(root.lastPathComponent)
         preferences(defaults)
         let settings = AppSettings(defaults: defaults)
         container = AppContainer(
@@ -52,6 +50,7 @@ final class IsolatedContainer {
     }
 
     func tearDown() {
+        TestScratch.removeDefaults(root.lastPathComponent)
         try? FileManager.default.removeItem(at: root)
     }
 }

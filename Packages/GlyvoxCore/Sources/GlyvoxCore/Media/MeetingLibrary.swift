@@ -32,12 +32,28 @@ extension HistoryStore {
     @discardableResult
     public func renameRecording(id: String, title: String) throws -> RecordingAsset {
         try audioLock.withLock {
+            try dbQueue.write { db in try Self.renameRecording(id: id, title: title, in: db) }
+        }
+    }
+
+    private static func renameRecording(id: String, title: String, in db: Database) throws -> RecordingAsset {
+        guard var asset = try RecordingAsset.fetchOne(db, key: id) else { throw MediaError.unavailable }
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        asset.title = title.isEmpty ? nil : title
+        try asset.update(db, columns: ["title"])
+        return asset
+    }
+
+    /// Gives a recording and these versions of its transcript one title, or changes none of them:
+    /// a version saved meanwhile is a conflict (AD-359).
+    public func renameTranscript(_ documents: [TranscriptDocument], recordingID: String?, title: String) throws {
+        try audioLock.withLock {
             try dbQueue.write { db in
-                guard var asset = try RecordingAsset.fetchOne(db, key: id) else { throw MediaError.unavailable }
-                let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-                asset.title = title.isEmpty ? nil : title
-                try asset.update(db, columns: ["title"])
-                return asset
+                for var document in documents where document.title != title {
+                    document.title = title
+                    _ = try Self.updateDocument(document, in: db)
+                }
+                if let recordingID { _ = try Self.renameRecording(id: recordingID, title: title, in: db) }
             }
         }
     }

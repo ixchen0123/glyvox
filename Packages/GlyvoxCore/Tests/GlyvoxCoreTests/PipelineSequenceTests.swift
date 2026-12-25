@@ -29,7 +29,7 @@ final class PipelineSequenceTests: XCTestCase {
             // The short run cannot do everything, but it always reaches these brief moments.
             let isLong = seeds.count >= 1_000
             let situations: [PipelineSequenceWorld.Situation] = isLong ? .init(PipelineSequenceWorld.Situation.allCases)
-                : [.cancelledSend, .cancelledWaiting, .cancelledRefining, .leftRecording, .quitRecognizing, .quitRefining, .quitDelivering]
+                : [.unsavedAndNowhereElse, .cancelledSend, .cancelledWaiting, .cancelledRefining, .leftRecording, .quitRecognizing, .quitRefining, .quitDelivering]
             let missing = situations.filter { reached[$0] == nil }.map(\.rawValue)
                 + (isLong ? SequenceStep.Kind.allCases.filter { acted[$0] == nil }.map(\.rawValue) : [])
             XCTAssertTrue(missing.isEmpty, "Never happened: \(missing.joined(separator: ", "))")
@@ -241,6 +241,42 @@ final class PipelineSequenceTests: XCTestCase {
             XCTAssertEqual(earlier.count, 1, "\(world.messages)")
             XCTAssertTrue(earlier.first?.contains("Choose Retry Saving on Home") == true, "\(world.messages)")
             XCTAssertFalse(earlier.first?.contains("Copy it from Home") == true, "\(world.messages)")
+        }
+    }
+
+    /// The paste did not arrive and another app took the clipboard. The message sent people to History
+    /// and said in the same breath that the text could not be saved there (AD-358).
+    func testATextThatHistoryRefusedIsNeverSaidToBeThere() async {
+        let lost: [SequenceStep] = [.pastes(arrive: false), .replacesClipboard(true)]
+        let unsaved = "This text could not be saved in History. Copy it from Home in Glyvox before you quit."
+        let spoken: [SequenceStep] = [.press, .wait(2), .release, .wait(0.4), .speech(.words)]
+        await assertHolds(lost + [.history(works: false)] + spoken + [.wait(1)])
+        await assertWorld(after: lost + [.history(works: false)] + spoken + [.wait(1)], line: #line) { world in
+            XCTAssertEqual(world.messages.last, unsaved)
+            XCTAssertNil(world.pipeline.lastIssue, "Home shows the storage error in its own card")
+        }
+        // Saved, the way to History is the right one.
+        await assertWorld(after: lost + spoken + [.wait(1)], line: #line) { world in
+            XCTAssertEqual(world.messages, ["Paste couldn’t be confirmed, and the clipboard changed. If the text is missing, copy it from History."])
+            XCTAssertEqual(world.pipeline.lastIssue, world.messages.last)
+        }
+        // What the recording itself lost is still said.
+        let long: [SequenceStep] = [.toggle, .wait(31), .speech(.words), .wait(1)]
+        await assertHolds(lost + [.history(works: false)] + long)
+        await assertWorld(after: lost + [.history(works: false)] + long, line: #line) { world in
+            let lines = world.messages.last?.components(separatedBy: "\n") ?? []
+            XCTAssertEqual(lines.count, 2, "\(world.messages)")
+            XCTAssertEqual(lines.last, unsaved)
+            XCTAssertEqual(world.pipeline.lastIssue, lines.first)
+        }
+        // Known only after the next dictation has begun.
+        let late = lost + [.historySlow(true)] + spoken + [.wait(6), .replacesClipboard(false), .pastes(arrive: true), .press, .wait(2),
+                                                        .history(works: false), .historySlow(false), .release, .wait(0.4), .speech(.words), .wait(20)]
+        await assertHolds(late)
+        await assertWorld(after: late, line: #line) { world in
+            let earlier = world.messages.filter { $0.hasPrefix("Earlier dictation (") }
+            XCTAssertEqual(earlier.count, 1, "\(world.messages)")
+            XCTAssertTrue(earlier.first?.hasSuffix("This text could not be saved in History. Choose Retry Saving on Home in Glyvox before you quit.") == true, "\(world.messages)")
         }
     }
 
@@ -646,7 +682,7 @@ struct SequenceGenerator: RandomNumberGenerator {
     }
 
     private mutating func scene() -> [SequenceStep] {
-        switch pick([(12, 0), (4, 1), (3, 2), (2, 3), (2, 4), (3, 5), (2, 6), (2, 7), (2, 8), (2, 9), (2, 10)]) {
+        switch pick([(12, 0), (4, 1), (3, 2), (2, 3), (2, 4), (3, 5), (2, 6), (2, 7), (2, 8), (2, 9), (2, 10), (2, 11)]) {
         case 0: return dictation()
         case 1: return [.retry(pick([(3, .newest), (1, .oldest)]))] + results()
         case 2: return [setting(), setting()]
@@ -682,6 +718,10 @@ struct SequenceGenerator: RandomNumberGenerator {
             }
             let back: [SequenceStep] = [.wakes] + (next() % 2 == 0 ? [.arrive(place())] : [])
             return start + leaving + (next() % 2 == 0 ? words + back : back + words)
+        case 11: // A text that reached neither the app nor the clipboard, while History refuses it as well.
+            let ending: [SequenceStep] = next() % 2 == 0 ? [] : [.history(works: true), .saveAgain]
+            return [.output(.cursor), .wakes, .arrive(pick([(2, 0), (2, 1), (1, 3)])), .pastes(arrive: false), .replacesClipboard(true), .history(works: false),
+                    .historySlow(next() % 3 == 0)] + dictation() + [.historySlow(false), .replacesClipboard(false), .pastes(arrive: true)] + ending
         case 8: // Esc while an app that cannot confirm a paste still reads the clipboard.
             return [.output(.cursor), .arrive(2), .press, .wait(1), .release, .wait(0.4), .speech(.words), .refinement(.words),
                     .press, .wait(0.5), .release, .wait(0.4), .speech(.words), .refinement(.words), .cancel]

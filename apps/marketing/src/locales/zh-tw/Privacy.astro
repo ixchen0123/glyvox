@@ -5,8 +5,13 @@ import GuideSection from "../../components/GuideSection.astro";
 <GuideSection id="dictation" title="在你的 Mac 上聽寫">
   <p>
     本機語音與潤稿模型在你的 Mac
-    上處理聽寫。雲端語音供應商會收到你的音訊；雲端潤稿供應商會收到你的逐字稿、你開啟的情境資訊，以及你用編輯快速鍵時選取的文字。供應商金鑰存在
+    上處理聽寫。雲端語音供應商會收到你的音訊，許多供應商也會收到你選的語言和詞彙。雲端潤稿供應商（包括
+    Claude 與 ChatGPT
+    訂閱）會收到你的逐字稿、詞彙、模式的名稱與指示、你開啟的情境資訊，以及你用編輯快速鍵時選取的文字。供應商金鑰存在
     macOS 鑰匙圈。
+  </p>
+  <p>
+    如果用雲端語音模型顯示即時文字，你說話時音訊就會送出，即使之後取消也一樣。
   </p>
   <p>
     聽寫記錄存在你的 Mac
@@ -21,7 +26,8 @@ import GuideSection from "../../components/GuideSection.astro";
     不收集任何使用資料、分析資料或當機報告，不會把你的使用情形傳給 Glyvox
     的開發者，也沒有需要關閉的選項。App
     只連到你自己設定的地方：你選擇的雲端語音與潤稿供應商、你開始的模型下載，以及下載版
-    App 的更新檢查。
+    App 的更新檢查。模型從 Hugging Face 下載，少數模型在連不上時可以改從 GitHub
+    下載。更新檢查連到 GitHub。
   </p>
   <p>
     這個網站由 Cloudflare 代管。Cloudflare

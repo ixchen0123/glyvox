@@ -117,6 +117,40 @@ final class SocketTests: XCTestCase {
         XCTAssertThrowsError(try client.perform(command: "status", args: [:], version: "1") { _ in }) {
             XCTAssertEqual(($0 as? ControlError)?.code, .appUnavailable)
         }
+        // An end that stopped listening still takes the request, so nobody knows. Once the tool's own end
+        // is closed, nothing can leave.
+        let (closed, other) = try ControlConnection.pair()
+        closed.finish()
+        defer { other.finish() }
+        XCTAssertThrowsError(try ControlClient(connection: closed).perform(command: "status", args: [:], version: "1") { _ in }) {
+            XCTAssertEqual(($0 as? ControlError)?.code, .appUnavailable)
+            XCTAssertNil(($0 as? ControlError)?.details["mayHaveRun"], "The request never left")
+        }
+    }
+
+    /// Only a request that arrived can have done something (AD-359).
+    func testALostConnectionSaysWhetherTheCommandMayHaveRun() throws {
+        // `hangsUp` ends the connection, as a crash does; otherwise the reply makes no sense.
+        for (hangsUp, code) in [(true, ControlErrorCode.appUnavailable), (false, .versionMismatch)] {
+            let (near, far) = try ControlConnection.pair()
+            DispatchQueue.global().async {
+                _ = try? far.readLine(maximumBytes: 1 << 20)
+                if !hangsUp { try? far.send(Data("nonsense\n".utf8)) }
+                far.finish()
+            }
+            XCTAssertThrowsError(try ControlClient(connection: near).perform(command: "status", args: [:], version: "1") { _ in }) {
+                XCTAssertEqual(($0 as? ControlError)?.code, code)
+                XCTAssertEqual(($0 as? ControlError)?.details["mayHaveRun"], true)
+            }
+        }
+        // Turned away before the request was read: the reason arrives, and nothing ran.
+        let (near, far) = try ControlConnection.pair()
+        try far.send(ControlLine.encode(ControlReplyLine(id: "", reply: .failure(ControlError(.busy, "Too many commands.")))))
+        far.finish()
+        XCTAssertThrowsError(try ControlClient(connection: near).perform(command: "status", args: [:], version: "1") { _ in }) {
+            XCTAssertEqual(($0 as? ControlError)?.code, .busy)
+            XCTAssertNil(($0 as? ControlError)?.details["mayHaveRun"])
+        }
     }
 
     func testRepliesSurviveTheWire() throws {

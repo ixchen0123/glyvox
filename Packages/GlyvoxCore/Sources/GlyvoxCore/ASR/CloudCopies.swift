@@ -106,6 +106,8 @@ public actor CloudCopies {
     private var inUse: Set<CloudCopy> = []
     /// Whether the file holds the list as it is now.
     private var isSaved = false
+    /// False while a file that is there could not be read. It may name copies that are not in
+    /// `entries`, so nothing replaces it, and every use of the list tries to read it again (AD-358).
     private var isLoaded = false
     private var isClosed = false
     private var timer: Task<Void, Never>?
@@ -212,7 +214,9 @@ public actor CloudCopies {
     private func schedule() {
         timer?.cancel(); timer = nil
         // The worker comes back here when it is done.
-        guard !isClosed, worker == nil, let next = entries.filter({ !inUse.contains($0.copy) }).map(\.next).min() else { return }
+        // A list that could not be read may name copies that are due.
+        let unread = isLoaded ? nil : clock.now().addingTimeInterval(Self.unansweredDelay)
+        guard !isClosed, worker == nil, let next = (entries.filter { !inUse.contains($0.copy) }.map(\.next) + [unread].compactMap(\.self)).min() else { return }
         // A clock that was set back must not put a try off for longer than any delay.
         let wait = min(max(0, next.timeIntervalSince(clock.now())), Self.maximumDelay)
         let sleep = clock.sleep
@@ -225,7 +229,9 @@ public actor CloudCopies {
 
     private func timerFired() {
         timer = nil
+        load()
         deleteDue()
+        schedule()
     }
 
     private func deleteDue() {
@@ -270,27 +276,34 @@ public actor CloudCopies {
 
     private func load() {
         guard !isLoaded, !isClosed else { return }
-        isLoaded = true
-        guard let file, FileManager.default.fileExists(atPath: file.path) else { return }
-        guard let data = try? Data(contentsOf: file), let saved = try? JSONDecoder().decode(Saved.self, from: data) else {
-            Self.log.error("The list of copies at speech providers could not be read")
-            UnreadableFile.setAside(file)
+        guard let file, !UnreadableFile.isMissing(file) else { isLoaded = true; return }
+        guard let data = try? Data(contentsOf: file) else {
+            Self.log.error("The list of copies at speech providers could not be opened")
             return
         }
+        guard let saved = try? JSONDecoder().decode(Saved.self, from: data) else {
+            Self.log.error("The list of copies at speech providers could not be read")
+            isLoaded = UnreadableFile.setAside(file) != nil
+            return
+        }
+        isLoaded = true
         for raw in saved.copies {
             guard let data = try? JSONEncoder().encode(raw), let entry = try? JSONDecoder().decode(Entry.self, from: data) else {
                 unknown.append(raw); continue
             }
-            if entry.copy.url != nil { entries.append(entry) }
+            // One made while the file could not be read may be in it already.
+            if entry.copy.url != nil, !entries.contains(where: { $0.copy == entry.copy }) { entries.append(entry) }
         }
     }
 
     private func save() {
         guard let file, !isClosed else { return }
+        isSaved = false
+        load()
+        guard isLoaded else { return }
         do {
-            isSaved = false
             if entries.isEmpty, unknown.isEmpty {
-                if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
+                if !UnreadableFile.isMissing(file) { try FileManager.default.removeItem(at: file) }
                 return
             }
             let known = try JSONDecoder().decode([RawJSON].self, from: JSONEncoder().encode(entries))
@@ -299,7 +312,7 @@ public actor CloudCopies {
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
         } catch {
             // Still in memory, and written with the next change.
-            Self.log.error("The list of copies at speech providers was not saved: \(error.localizedDescription, privacy: .public)")
+            Self.log.error("The list of copies at speech providers was not saved: \(LogText.code(error), privacy: .public)")
         }
     }
 }

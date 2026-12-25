@@ -3,7 +3,14 @@ import Foundation
 /// OpenRouter's public speech catalog. The generic /models response also
 /// contains chat and other audio models; only transcription output is shown.
 public enum OpenRouterSpeechCatalog {
-    public static func fetch(session: URLSession = .shared, timeout: TimeInterval = 10) async throws -> [SpeechModelInfo] {
+    /// Whether Models asks OpenRouter for its list. Someone who has not chosen OpenRouter sees the
+    /// built-in models instead, and nothing connects there (AD-361).
+    public static func isNeeded(browsing provider: ASRProviderKind?, inUse: [ASRProviderKind]) -> Bool {
+        provider == .openRouter || (provider == nil && inUse.contains(.openRouter))
+    }
+
+    /// Without a session this keeps no cookies and no cache.
+    public static func fetch(session: URLSession? = nil, timeout: TimeInterval = 10) async throws -> [SpeechModelInfo] {
         let data = try await TranscriptionHTTP(session: session).send(modelsRequest(timeout: timeout))
         struct Reply: Decodable {
             struct Model: Decodable {

@@ -55,7 +55,7 @@ final class ControlServer {
             }
             Self.log.notice("command-line control: listening")
         } catch {
-            Self.log.error("command-line control could not start: \(String(describing: error), privacy: .public)")
+            Self.log.error("command-line control could not start: \(LogText.code(error), privacy: .public)")
         }
     }
 
@@ -75,18 +75,31 @@ final class ControlSessions: Sendable {
     }
 
     private let state = Mutex(State())
+    private let maximumReplyBytes: Int
+
+    init(maximumReplyBytes: Int = ControlProtocol.maximumReplyBytes) { self.maximumReplyBytes = maximumReplyBytes }
+
     var count: Int { state.withLock { $0.sessions.count } }
+
+    private static let closed = ControlError(.appUnavailable, "Glyvox is not taking commands now.", next: "glyvox status")
+    private static let full = ControlError(
+        .busy, "Glyvox is already running \(ControlProtocol.maximumConnections) commands. Wait for one to finish, then try again.")
 
     func open() { state.withLock { $0.open = true } }
 
     func serve(_ connection: ControlConnection, perform: @escaping ControlSession.Perform) {
-        let session = ControlSession(connection: connection, perform: perform)
-        let accepted = state.withLock { state -> Bool in
-            guard state.open, state.sessions.count < ControlProtocol.maximumConnections else { return false }
+        let session = ControlSession(connection: connection, maximumReplyBytes: maximumReplyBytes, perform: perform)
+        let refusal = state.withLock { state -> ControlError? in
+            guard state.open else { return Self.closed }
+            guard state.sessions.count < ControlProtocol.maximumConnections else { return Self.full }
             state.sessions[ObjectIdentifier(session)] = session
-            return true
+            return nil
         }
-        guard accepted else { return connection.finish() }
+        if let refusal {
+            // No request was read, so the answer has no ID, and the tool knows that nothing ran.
+            try? connection.send(ControlLine.encode(ControlReplyLine(id: "", reply: .failure(refusal))))
+            return connection.finish()
+        }
         // Reading blocks, so each connection has a thread of its own rather than one
         // of the shared pool that async work runs on.
         let thread = Thread { [self] in
@@ -117,11 +130,13 @@ final class ControlSession: Sendable {
     }
 
     private let connection: ControlConnection
+    private let maximumReplyBytes: Int
     private let perform: Perform
     private let running = Mutex<Running?>(nil)
 
-    init(connection: ControlConnection, perform: @escaping Perform) {
+    init(connection: ControlConnection, maximumReplyBytes: Int, perform: @escaping Perform) {
         self.connection = connection
+        self.maximumReplyBytes = maximumReplyBytes
         self.perform = perform
     }
 
@@ -149,7 +164,11 @@ final class ControlSession: Sendable {
 
     func close(_ error: ControlError) {
         stop(.disconnected)
-        if let id = take() { try? send(ControlReplyLine(id: id, reply: .failure(error))) }
+        if let id = take() {
+            var error = error
+            error.details[ControlError.mayHaveRun] = true
+            try? send(ControlReplyLine(id: id, reply: .failure(error)))
+        }
         connection.finish()
     }
 
@@ -169,7 +188,7 @@ final class ControlSession: Sendable {
             }
             // Free the connection first: the tool may send its next command at once.
             guard take(cancellation) != nil else { return }
-            try? send(ControlReplyLine(id: request.id, reply: reply))
+            try? connection.send(line(reply, for: request.id))
         }
         running.withLock { current in
             if current?.cancellation === cancellation { current?.task = task }
@@ -194,6 +213,15 @@ final class ControlSession: Sendable {
             current = nil
             return value.id
         }
+    }
+
+    /// The tool refuses a longer line and could only say that the connection was lost.
+    private func line(_ reply: ControlReply, for id: String) throws -> Data {
+        let line = try ControlLine.encode(ControlReplyLine(id: id, reply: reply))
+        guard line.count > maximumReplyBytes else { return line }
+        return try ControlLine.encode(ControlReplyLine(id: id, reply: .failure(ControlError(
+            .unsupported, "The result is larger than \(maximumReplyBytes >> 20) MB, the most one command can return. "
+                + "Ask for less at a time, such as fewer items, a shorter period or only txt."))))
     }
 
     private func send(_ line: ControlReplyLine) throws { try connection.send(ControlLine.encode(line)) }

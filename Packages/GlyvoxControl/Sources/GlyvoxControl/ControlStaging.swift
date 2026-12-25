@@ -60,6 +60,12 @@ public struct ControlStaging: Sendable {
 }
 
 public enum FileCloner {
+    /// Whether a copy failed because the disk, or this user's share of it, is full.
+    static func isDiskFull(_ error: any Error) -> Bool {
+        if case SocketError.system(_, let code) = error { return code == ENOSPC || code == EDQUOT }
+        return (error as? CocoaError)?.code == .fileWriteOutOfSpace
+    }
+
     /// `clonefile` shares the blocks; another volume gets a real copy.
     public static func clone(_ source: URL, to destination: URL) throws {
         var info = stat()
@@ -93,6 +99,27 @@ public struct OutputWriter: Sendable {
         guard FileManager.default.fileExists(atPath: file.path, isDirectory: &isFolder) else { return }
         if isFolder.boolValue { throw .invalid("“\(file.lastPathComponent)” is a folder.") }
         if !overwrite { throw Self.existing(file) }
+    }
+
+    /// Refuses a folder that cannot hold results, or cannot be made. Only looks: it creates
+    /// nothing, and a disk can still fill up or go away before the results arrive.
+    public static func checkFolder(_ folder: URL) throws(ControlError) {
+        var place = folder.standardizedFileURL
+        var info = stat()
+        while stat(place.path, &info) != 0 {
+            // A link to nowhere is in the way of the folder.
+            if lstat(place.path, &info) == 0 { throw unusable("“\(place.lastPathComponent)” is not a folder.", folder) }
+            guard place.path != "/" else { throw unusable("“\(folder.lastPathComponent)” cannot be created.", folder) }
+            place.deleteLastPathComponent()
+        }
+        guard info.st_mode & S_IFMT == S_IFDIR else { throw unusable("“\(place.lastPathComponent)” is not a folder.", folder) }
+        guard access(place.path, W_OK | X_OK) == 0 else {
+            throw unusable("Files cannot be written to “\(place.lastPathComponent)”.", folder)
+        }
+    }
+
+    private static func unusable(_ reason: String, _ folder: URL) -> ControlError {
+        ControlError(.invalidArgument, reason + " Choose another folder.", details: ["path": .string(folder.path)])
     }
 
     public func write(_ text: String, to file: URL) throws(ControlError) {

@@ -108,7 +108,8 @@ const guide = guidesFor(locale).find(
           Choose Install Command. Glyvox adds <code>glyvox</code> to the first
           of these folders it can write to: /usr/local/bin, /opt/homebrew/bin or
           ~/.local/bin. It never asks for your password or replaces a file it
-          didn’t create.
+          didn’t create. If your terminal can’t find it, add that folder to your
+          PATH.
         </p>
       </li>
       <li>
@@ -249,9 +250,10 @@ const guide = guidesFor(locale).find(
         file stays as it is unless you add <code>--overwrite</code>.
       </li>
       <li>
-        For recordings in Chinese, set Speech language to Chinese or Detect
-        Automatically, or add <code>--language zh</code>. With another language
-        selected, the text ignores your Traditional or Simplified setting.
+        For recordings in Chinese, set Language in Models → Speech options to
+        Mandarin Chinese, Cantonese or Detect Automatically, or add{" "}
+        <code>--language zh</code>. With another language selected, the text
+        ignores your Traditional or Simplified setting.
       </li>
       <li>
         macOS permissions still need you. A command can report what is missing,

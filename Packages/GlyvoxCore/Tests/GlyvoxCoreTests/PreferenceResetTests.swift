@@ -219,7 +219,7 @@ final class PreferenceResetTests: XCTestCase {
             let suite = "glyvox-preference-reset-\(UUID().uuidString)", domain = TestScratch.domain(suite)
             let file = domain + ".plist", folder = (domain as NSString).deletingLastPathComponent
             defer { TestScratch.removeDefaults(suite) }
-            let defaults = TestScratch.defaults(suite)
+            let defaults = TestScratch.defaultsOnDisk(suite)
             defaults.set("private", forKey: "settings.asr")
             CFPreferencesSynchronize(domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
             XCTAssertEqual(PreferenceReset.namesInFile(of: domain), ["settings.asr"])
@@ -246,8 +246,22 @@ final class PreferenceResetTests: XCTestCase {
             // At once, or as Retry.
             try await reset.run([domain])
             XCTAssertEqual(PreferenceReset.namesInFile(of: domain), marks, "\(trouble)")
-            XCTAssertNil(TestScratch.defaults(suite).string(forKey: "settings.asr"), "\(trouble)")
+            XCTAssertNil(TestScratch.defaultsOnDisk(suite).string(forKey: "settings.asr"), "\(trouble)")
         }
+    }
+
+    /// AD-358: a folder that cannot be entered may still hold the settings.
+    func testAFileThatCannotBeReachedIsNotCleared() throws {
+        let folder = TestScratch.directory.appendingPathComponent("glyvox-reset-blocked-\(UUID().uuidString)")
+        let domain = folder.appendingPathComponent("fixture").path
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { chmod(folder.path, 0o700); try? FileManager.default.removeItem(at: folder) }
+        XCTAssertEqual(PreferenceReset.namesInFile(of: domain), [])
+        try PropertyListSerialization.data(fromPropertyList: ["settings.asr": "private"], format: .binary, options: 0)
+            .write(to: URL(fileURLWithPath: domain + ".plist"))
+        XCTAssertEqual(PreferenceReset.namesInFile(of: domain), ["settings.asr"])
+        XCTAssertEqual(chmod(folder.path, 0), 0)
+        XCTAssertEqual(PreferenceReset.namesInFile(of: domain), ["unreadable file"])
     }
 
     /// Files written while the folder is emptied go too, and what stays is not called gone.

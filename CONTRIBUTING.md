@@ -17,8 +17,16 @@ that cover your change and ignore its Maintainer environment section.
 
 ## Setup
 
-You need an Apple silicon Mac, Xcode 27 or later with its Metal toolchain,
-Python 3.12 or later and Git.
+You need:
+
+- an Apple silicon Mac with macOS 26.6 or later, which Xcode 27 requires
+- Xcode 27 or later, opened once so that it installs its components. When
+  `xcode-select -p` names the Command Line Tools instead of Xcode, run
+  `sudo xcode-select -s /Applications/Xcode.app`
+- Python 3.12 or later, from python.org or Homebrew: the `python3` that comes with
+  Xcode is 3.9
+- about 10 GB of free disk space. The first build downloads more than 1 GB of
+  Swift packages, besides the Metal toolchain
 
 ```sh
 git clone https://github.com/ixchen0123/glyvox.git
@@ -41,7 +49,10 @@ xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Debug \
 ```
 
 The first build resolves Swift packages and compiles MLX, so it takes a while.
-Open the result with the command below, or run the `glyvox` scheme in Xcode:
+Before you open it, read [Your build and an installed Glyvox](#your-build-and-an-installed-glyvox).
+Then use the command below, or run the `glyvox` scheme in Xcode. The first time, Xcode
+asks whether to trust the `CudaBuild` plug-in of the mlx-swift package and does not
+build without it; the command above skips that question.
 
 ```sh
 open "$(xcodebuild -project glyvox.xcodeproj -scheme glyvox -configuration Debug \
@@ -58,16 +69,40 @@ then run the same steps through the pinned [moon](https://moonrepo.dev) task run
   generated and ignored by Git.
 - The root `Package.resolved` is the reviewed Swift package graph. Builds use
   `-onlyUsePackageVersionsFromResolvedFile`; do not pass `-derivedDataPath`.
-- Builds are signed ad-hoc and need no Apple developer account, but macOS may ask
-  for Accessibility again after each rebuild. To keep permissions, copy
+- Builds are signed ad-hoc and need no Apple developer account, but macOS takes every
+  changed build for a different app. The Accessibility switch can stay on without any effect:
+  remove the old Glyvox Debug entry with − and add the new build
+  ([steps](docs/accessibility.md#add-the-running-copy)). To keep permissions, copy
   `Config/Local.xcconfig.example` to `Config/Local.xcconfig`, set
-  `DEVELOPMENT_TEAM` (a free personal team works) and regenerate the project. Ad-hoc builds are
+  `DEVELOPMENT_TEAM` (a free personal team works) and regenerate the project. The team
+  needs an Apple Development certificate, which Xcode creates in Settings > Accounts >
+  Manage Certificates. Ad-hoc builds are
   development-only and run without Hardened Runtime; team-signed builds keep it.
   `python3 scripts/verify-adhoc-launch.py` builds and launches a fresh ad-hoc clone.
-- The Debug app is named **Glyvox Debug** and uses its own bundle identifier,
-  so it never replaces an installed official build. Debug builds run
-  `scripts/check-checkout.py` as a build phase; on a contributor clone it only
-  warns.
+- Debug builds run `scripts/check-checkout.py` as a build phase. It only warns, and on
+  your own branch you can ignore its advice to switch back to `main`.
+
+### Your build and an installed Glyvox
+
+The Debug app is named **Glyvox Debug**. It has its own bundle identifier, settings and
+permissions, and never replaces an installed official build. It does use the same data:
+History, recordings, profiles, vocabulary and speech models in
+`~/Library/Application Support/Glyvox`, and the same saved API keys.
+
+- Quit the installed Glyvox first. Only one copy can open the data; the other one shows
+  Data Unavailable.
+- What you delete in one is gone in the other. Reset App also clears the settings and
+  API keys of both.
+- A build of `main` may update the History database, and older versions are not promised
+  to work with newer data ([docs/upgrades.md](docs/upgrades.md)).
+
+To leave your own data alone, give the build a folder of its own. It then reads no saved
+API keys and refuses cloud providers:
+
+```sh
+APP="<path to Glyvox Debug.app>/Contents/MacOS/Glyvox Debug"
+"$APP" --e2e-local /tmp/glyvox-dev
+```
 
 ## Tests
 
@@ -92,13 +127,14 @@ Run the script tests that match your change:
 
 | Change | Command |
 |---|---|
-| Release, signing or project scripts | `python3 -B scripts/test-release.py` |
+| Swift sources | `python3 -B scripts/verify-native-checks.py --typecheck --app <Glyvox Debug.app>` |
+| Swift sources, tests, or release, signing and project scripts | `python3 -B scripts/test-release.py` |
 | Insertion fixtures or their scripts | `python3 -B scripts/test-insertion-regressions.py` and `python3 -B scripts/test-live-insertion.py` |
 | Swift package pins or third-party files | `python3 scripts/acknowledgements.py generate`, then `python3 -B scripts/test-acknowledgements.py` |
 | Native library inputs | `python3 -B scripts/test-native-inputs.py` |
 | User-facing text | `python3 scripts/localization.py check` (see below) |
 | Prompts | score with `eval/run_correction_eval.py`; see [docs/development.md](docs/development.md#prompts) |
-| iPhone app (`apps/ios`) or shared core code | `moon run ios:build` and `moon run ios:test` |
+| iPhone app (`apps/ios`) or shared core code | `pnpm build:ios` and `pnpm test:ios`; Xcode needs its iOS platform (`xcodebuild -downloadPlatform iOS`) |
 | Website (`apps/marketing`) | `pnpm check:marketing` and `pnpm build:marketing`, then look at desktop and mobile widths |
 
 Interface changes need a look at the real result. Debug builds render pages

@@ -76,7 +76,7 @@ enum OperationDeadline {
     static func run<Value: Sendable>(seconds: TimeInterval,
         operation: @escaping @Sendable () async throws -> Value) async throws -> Value { try await operation() }
 }
-@MainActor final class StoreFixture { var persistenceError: String? }
+@MainActor final class StoreFixture { var hasUnsavedChanges = false }
 // Text typed on Profiles and Vocabulary.
 @MainActor final class DraftsFixture {
     var commits = 0
@@ -89,7 +89,12 @@ enum OperationDeadline {
     var isBusy = false
     func cancelAll() {}
 }
-@MainActor final class MediaFixture { func cancel() {} }
+@MainActor final class MediaFixture {
+    var isImporting = false
+    var isSummarizing = false
+    func cancel() {}
+}
+typealias MediaJobRunner = MediaFixture
 @MainActor final class MediaQueueFixture {
     var suspensions = 0
     func suspendWork() async { suspensions += 1; await Task.yield() }
@@ -98,12 +103,18 @@ enum OperationDeadline {
     static var stops = 0
     static func stopForQuit() async { stops += 1; await Task.yield() }
 }
+@MainActor enum FileAppendDelivery {
+    static var stops = 0
+    static func stopForQuit() { stops += 1 }
+}
 struct LogFixture { func error(_ message: String) {} }
 enum LaunchOrigin {
     case person
     static func detect() -> Self { .person }
 }
 @MainActor final class MeetingFixture {
+    enum State { case idle, starting }
+    var state = State.idle
     var isBusy = false
     var shutdownCalls = 0
     func prepareForQuit() async { shutdownCalls += 1; await Task.yield() }
@@ -129,6 +140,7 @@ enum LaunchOrigin {
     var mediaQueue: MediaQueueFixture? = MediaQueueFixture()
     var meeting: MeetingFixture? = MeetingFixture()
     let updates = UpdaterFixture()
+    var isInstallingMediaModels = false
     var shutdownCalls = 0
     func beginShutdown() { shutdownCalls += 1 }
     // FINISH_SHUTDOWN
@@ -215,7 +227,7 @@ enum LaunchOrigin {
         // Every shutdown saves what is left; a draft is also saved before asking.
         let expectedAttempts = CommandLine.arguments.contains("draft") ? 2 : 1
         guard app.pipeline.saveAttempts == expectedAttempts, !app.pipeline.hasUnsavedDictations,
-              app.shutdownCalls == 1, app.models.shutdownCalls == 1, ScriptDelivery.stops == 1,
+              app.shutdownCalls == 1, app.models.shutdownCalls == 1, ScriptDelivery.stops == 1, FileAppendDelivery.stops == 1,
               app.mediaQueue?.suspensions == 1, app.meeting?.shutdownCalls == 1 else {
             print("FAIL: Quit must suspend the transcription queue and finish model and meeting shutdown exactly once")
             exit(1)
