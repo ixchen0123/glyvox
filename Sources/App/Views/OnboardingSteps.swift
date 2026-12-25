@@ -492,12 +492,16 @@ struct OnboardingPracticeStep: View {
                 .appFont(size: progress.practiceDeliveries == 0 ? 19 : TextStyle.emphasis.size, weight: .medium)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("onboarding.script")
-            KeyCapsSentenceView(ShortcutCopy.practiceInstruction(gesture),
-                                spokenKeys: OnboardingKeyNames.spoken(container.settings.hotkey), alignment: .center, spacing: 10) {
-                OnboardingKeyCaps(hotkey: container.settings.hotkey, lit: monitor.rehearsal.litCaps, size: 28)
-            }
-            .appFont(.body)
-            .padding(.top, 4)
+            instruction
+                .appFont(.body)
+                .padding(.top, 4)
+                .accessibilityIdentifier("onboarding.practice-instruction")
+        }
+        // The line changes by itself, so VoiceOver says when it is time to speak, but never into
+        // a recording that waited for the model.
+        .onChange(of: container.practiceHint) { _, hint in
+            guard hint == .speak, !busy else { return }
+            AccessibilityNotification.Announcement(KeyCapsSentence(ShortcutCopy.practiceInstruction(gesture)).spelled(spokenKeys)).post()
         }
 
         practiceBox
@@ -518,6 +522,18 @@ struct OnboardingPracticeStep: View {
         DictationRecovery(allowsRetry: false)
         if let issue = container.pipeline.lastIssue {
             Text(issue).supportingText().textSelection(.enabled)
+        }
+    }
+
+    private var spokenKeys: String { OnboardingKeyNames.spoken(container.settings.hotkey) }
+
+    @ViewBuilder private var instruction: some View {
+        if let text = container.practiceHint.text {
+            Text(text).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        } else {
+            KeyCapsSentenceView(ShortcutCopy.practiceInstruction(gesture), spokenKeys: spokenKeys, alignment: .center, spacing: 10) {
+                OnboardingKeyCaps(hotkey: container.settings.hotkey, lit: monitor.rehearsal.litCaps, size: 28)
+            }
         }
     }
 
@@ -648,6 +664,9 @@ struct OnboardingDoneStep: View {
             Text("Click where you want to type, then use your shortcut.")
                 .appFont(.body).multilineTextAlignment(.center)
                 .accessibilityIdentifier("onboarding.ready-instruction")
+            Text("After you close this window, Glyvox stays in the menu bar.")
+                .supportingText().multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         OnboardingRefinementChoice(finish: finish)
         SettingsCard {

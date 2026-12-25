@@ -157,8 +157,8 @@ public final class TextInserter {
     /// is reported as sent unverified. Every other caretless target (Finder,
     /// Preview, System Settings, a web page without a focused field, an Electron
     /// app that never exposed its editor) keeps the transcript on the clipboard
-    /// with a recovery notice. Terminal and iTerm2 publish a caret, so they are
-    /// verified by read-back instead and are not listed.
+    /// with a recovery notice. Terminal and iTerm2 publish a caret and their text,
+    /// so they are not listed here (`caretTerminalBundlePrefixes`).
     public static let selfDrawingEditorBundlePrefixes = [
         "dev.warp.Warp",            // Warp (Stable, Preview)
         "dev.zed.Zed",              // Zed (Stable, Preview, Nightly)
@@ -173,6 +173,23 @@ public final class TextInserter {
         guard let bundleID else { return false }
         return selfDrawingEditorBundlePrefixes.contains { bundleID.hasPrefix($0) }
     }
+
+    /// Terminals whose field and caret are validated like any editor's, but whose text belongs to
+    /// the program running inside. A shell echoes a paste; Claude Code folds a long one into
+    /// "[Pasted text #1 +12 lines]", wraps it, redraws the screen and keeps its own cursor. The
+    /// words then arrived without ever being readable, which is no failure (AD-369).
+    public static let caretTerminalBundlePrefixes = ["com.apple.Terminal", "com.googlecode.iterm2"]
+
+    /// Whether a paste into a validated field and caret counts as sent, not failed, when the
+    /// field never shows it. Nothing before the paste is relaxed, and without a caret only
+    /// `drawsOwnText` counts. An edit in a terminal still says so: ⌘V goes to the prompt there
+    /// and never replaces the selected text.
+    private static func mayNotShowPaste(_ target: InsertionTarget) -> Bool {
+        guard !target.isCaretless, let bundleID = target.bundleID else { return false }
+        if drawsOwnText(bundleID: bundleID) { return true }
+        return !target.isEdit && caretTerminalBundlePrefixes.contains { bundleID.hasPrefix($0) }
+    }
+
     /// A posted event has no acknowledgement. Wait only for read-only evidence
     /// from the original field; an unobservable or slow receiver keeps the text.
     /// Chromium-based apps publish their accessibility tree after rendering, so
@@ -290,7 +307,7 @@ public final class TextInserter {
                                     postPaste: environment.postPaste, confirmation: readBack?.confirmed,
                                     diagnose: readBack?.diagnose,
                                     unverifiable: target.isCaretless && Self.drawsOwnText(bundleID: target.bundleID),
-                                    unconfirmedIsUnverified: !target.isCaretless && Self.drawsOwnText(bundleID: target.bundleID),
+                                    unconfirmedIsUnverified: Self.mayNotShowPaste(target),
                                     onDelivered: onDelivered)
     }
 
@@ -839,10 +856,10 @@ public final class TextInserter {
     /// `unverifiable` marks a validated editor that draws its own text and
     /// exposes no caret (`drawsOwnText`): once its one paste is posted, nothing
     /// could confirm it, so it is sent unverified rather than reported as failed.
-    /// `unconfirmedIsUnverified` marks such an editor that does publish a caret
-    /// (Ghostty 1.3): its field and caret are validated and read back, but text
-    /// it draws itself may never appear there, so a missing confirmation is sent
-    /// unverified as well. Any other target without confirmation keeps the text
+    /// `unconfirmedIsUnverified` marks one that does publish a caret (Ghostty 1.3,
+    /// Terminal, iTerm2; `mayNotShowPaste`): its field and caret are validated and
+    /// read back, but the pasted text may never appear there, so a missing
+    /// confirmation is sent unverified as well. Any other target without confirmation keeps the text
     /// on the clipboard, except reviewed text, which is recovered from History.
     func insertViaPaste(_ text: String, pasteboard: NSPasteboard = .general,
                         postPaste: (() -> Bool)? = nil, confirmation: (() -> Bool)? = nil,
@@ -926,7 +943,7 @@ public final class TextInserter {
             if let confirmation { confirmed = await Self.waitForMatch(timeout: timeout, matches: confirmation) }
             else { confirmed = false }
             if !confirmed, unconfirmedIsUnverified {
-                Self.log.notice("insert: self-drawing editor did not echo the paste; unverifiable")
+                Self.log.notice("insert: terminal or self-drawing editor did not echo the paste; unverifiable")
                 onDelivered?()
                 self.scheduleRestoration(of: pasteboard, items: saved, ownedChange: ourChange,
                                          at: started.advanced(by: .seconds(max(0, unverifiedDelay))),

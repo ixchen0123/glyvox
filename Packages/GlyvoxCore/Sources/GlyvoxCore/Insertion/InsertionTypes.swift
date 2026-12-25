@@ -13,7 +13,8 @@ public enum TextDeliveryStatus: String, Sendable, Codable, CaseIterable {
     /// The original field shows the text (or a script completed).
     case delivered
     /// One paste reached a validated editor that draws its own text and exposes
-    /// none to read back (`TextInserter.drawsOwnText`: Warp, Zed, GPU terminals).
+    /// none to read back (`TextInserter.drawsOwnText`: Warp, Zed, GPU terminals), or a
+    /// terminal whose program shows it differently (`TextInserter.mayNotShowPaste`).
     /// Not a failure: there is simply nothing that could confirm it.
     case sentUnverified
     /// Nothing was sent, or a paste that could have been confirmed was not.

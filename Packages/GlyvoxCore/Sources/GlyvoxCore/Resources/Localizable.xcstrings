@@ -8210,6 +8210,34 @@
         }
       }
     },
+    "Keep holding while you speak, then let go when you’re done." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén pulsado el atajo mientras hablas y suéltalo al terminar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話している間は押したままにし、話し終えたら離してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说话时请一直按住，说完再松开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "說話時請一直按住，說完再放開。"
+          }
+        }
+      }
+    },
     "Key accepted. Selected speech model is listed in OpenRouter's public catalog. Speech access and billing are not verified." : {
       "localizations" : {
         "es" : {
@@ -13458,6 +13486,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "聲波"
+          }
+        }
+      }
+    },
+    "Speak first, then press the shortcut again when you’re done." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Habla primero y vuelve a pulsar el atajo al terminar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先に話し、話し終えたらもう一度ショートカットを押してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先说话，说完再按一次快捷键。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先說話，說完再按一次快速鍵。"
           }
         }
       }

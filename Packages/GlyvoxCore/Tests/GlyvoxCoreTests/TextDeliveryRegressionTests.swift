@@ -1323,6 +1323,93 @@ final class TextDeliveryRegressionTests: XCTestCase {
         }
     }
 
+    /// AD-369: Claude Code in Terminal or iTerm2 folds, wraps and redraws what it is given, so
+    /// words that arrived were reported as a failed paste. Simulated, since a live terminal needs
+    /// control of another app: the field has a caret and changes, but never holds the sentence.
+    func testTerminalWhoseProgramShowsThePasteDifferentlyIsSentUnverified() async throws {
+        let shapes: [(name: String, receive: (Editor) -> Void)] = [
+            ("folded", { $0.value = "cat\n> [Pasted text #1 +12 lines]"; $0.range = CFRange(location: 34, length: 0) }),
+            ("wrapped", { $0.value = "> Dictated\n  text 中文🙂"; $0.range = CFRange(location: 24, length: 0) }),
+            ("caret outside the prompt", { $0.value = "cat\n> … 中文🙂\n? for shortcuts"; $0.range = CFRange(location: 0, length: 0) }),
+            ("no readable text", { $0.unreadableValue = true; $0.unreadableTextRange = true }),
+            ("not shown yet", { _ in }),
+        ]
+        for bundleID in ["com.apple.Terminal", "com.googlecode.iterm2", "com.microsoft.VSCode"] {
+            let isTerminal = bundleID != "com.microsoft.VSCode"
+            for shape in shapes {
+                let label = "\(bundleID), \(shape.name)"
+                let editor = Editor()
+                defer { editor.close() }
+                editor.bundleID = bundleID
+                editor.range = CFRange(location: 3, length: 0)
+                editor.dropPaste = true
+                editor.onPost = { shape.receive(editor) }
+                let inserter = editor.inserter()
+                let captured = await inserter.captureTarget()
+                let target = try XCTUnwrap(captured, label)
+                XCTAssertNotNil(target.selection, label)
+                var delivered = 0
+                let result = await inserter.insert(Editor.dictation, target: target) { delivered += 1 }
+                XCTAssertEqual(editor.posts, 1, "\(label): never retry the paste")
+                XCTAssertEqual(result.delivery, isTerminal ? .sentUnverified : .notDelivered, label)
+                XCTAssertEqual(result.notice, isTerminal ? nil : TextInserter.unconfirmedNotice, label)
+                XCTAssertEqual(delivered, isTerminal ? 1 : 0, label)
+                await inserter.finishClipboardRestoration()
+                XCTAssertEqual(editor.clipboard.string(forType: .string), isTerminal ? Editor.previousClipboard : Editor.dictation, label)
+            }
+        }
+    }
+
+    /// The rest stays as in any editor with a caret: an echo confirms, and a destination that
+    /// changed, lost its caret or was to be edited is never called sent.
+    func testTerminalKeepsEveryOtherInsertionCheck() async throws {
+        for bundleID in TextInserter.caretTerminalBundlePrefixes {
+            XCTAssertFalse(TextInserter.drawsOwnText(bundleID: bundleID), bundleID)
+            let changes: [(name: String, posts: Int, delivery: TextDeliveryStatus, change: (Editor) -> Void)] = [
+                ("echoed", 1, .delivered, { _ in }),
+                ("another field", 0, .notDelivered, { $0.currentField = $0.otherField }),
+                ("moved caret", 0, .notDelivered, { $0.range = CFRange(location: 1, length: 0) }),
+                ("another app's field", 0, .notDelivered, { $0.systemField = $0.foreignField }),
+                ("locked", 0, .notDelivered, { $0.away = true }),
+                ("access turned off", 0, .notDelivered, { $0.trusted = false }),
+            ]
+            for item in changes {
+                let label = "\(bundleID), \(item.name)"
+                let editor = Editor()
+                defer { editor.close() }
+                editor.bundleID = bundleID
+                let inserter = editor.inserter()
+                let captured = await inserter.captureTarget()
+                let target = try XCTUnwrap(captured, label)
+                item.change(editor)
+                let result = await inserter.insert(Editor.dictation, target: target)
+                XCTAssertEqual(editor.posts, item.posts, label)
+                XCTAssertEqual(result.delivery, item.delivery, label)
+                if item.delivery == .notDelivered {
+                    XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation, label)
+                }
+            }
+            for name in ["no caret", "edit"] {
+                let label = "\(bundleID), \(name)"
+                let editor = Editor()
+                defer { editor.close() }
+                editor.bundleID = bundleID
+                editor.dropPaste = true
+                if name == "no caret" { editor.focusAvailable = false }
+                let inserter = editor.inserter()
+                let captured = await inserter.captureTarget()
+                var target = try XCTUnwrap(captured, label)
+                XCTAssertEqual(target.isCaretless, name == "no caret", label)
+                target.isEdit = name == "edit"
+                let result = await inserter.insert(Editor.dictation, target: target)
+                XCTAssertEqual(editor.posts, 1, label)
+                XCTAssertEqual(result.delivery, .notDelivered, label)
+                XCTAssertEqual(result.notice, TextInserter.unconfirmedNotice, label)
+                XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation, label)
+            }
+        }
+    }
+
     /// Quit restores a confirmed paste's clipboard at once, but waits out the
     /// remaining unverified delay so a busy caretless receiver can still read it.
     func testQuitWaitsOutUnverifiedPasteBeforeRestoringClipboard() async throws {
@@ -1449,7 +1536,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
     func testPracticeWithoutWordsSaysWhyAndKeepsNothing() async throws {
         let unheard = "No speech was recognized. Try again, a little closer to the microphone."
         let silent = "No sound was heard from System Default. Check that it isn’t muted, or choose another microphone."
-        let cases: [(seconds: Int, amplitude: Float, message: String)] = [(1, 0.1, unheard), (4, 0.1, unheard), (1, 0, unheard), (4, 0, silent)]
+        let cases: [(seconds: Int, amplitude: Float, message: String)] = [(2, 0.1, unheard), (4, 0.1, unheard), (2, 0, unheard), (4, 0, silent)]
         for (seconds, amplitude, message) in cases {
             let label = "\(seconds) s at \(amplitude)"
             let fixture = try RetryDeliveryFixture(caretless: false, bundleID: try XCTUnwrap(Bundle.main.bundleIdentifier), speech: [.text("")])
@@ -1466,6 +1553,65 @@ final class TextDeliveryRegressionTests: XCTestCase {
             XCTAssertTrue(practice.received.isEmpty, label)
             XCTAssertEqual(fixture.delivered, 0, label)
             fixture.settings.endOnboardingPractice()
+        }
+    }
+
+    /// AD-369: someone new taps the shortcut or lets go at once. Practice says how their own
+    /// shortcut works, and an ordinary dictation that short stays quiet (AD-266).
+    func testPracticeThatEndsTooEarlySaysHowTheShortcutWorks() async throws {
+        let hold = "Keep holding while you speak, then let go when you’re done."
+        let toggle = "Speak first, then press the shortcut again when you’re done."
+        for (behavior, message) in [(HotkeyBehavior.hold, hold), (.toggle, toggle)] {
+            for practices in [true, false] {
+                // Nil lets go before the microphone has opened; 0.2 s is below the shortest recording.
+                for seconds in [nil, 0.2, 1] as [Double?] {
+                    let label = "\(behavior), practice \(practices), \(seconds.map { "\($0) s" } ?? "before capture")"
+                    let fixture = try RetryDeliveryFixture(caretless: false, bundleID: try XCTUnwrap(Bundle.main.bundleIdentifier), speech: [.text("")])
+                    defer { fixture.close() }
+                    fixture.settings.hotkeyBehavior = behavior
+                    let practice = PracticeEditor()
+                    fixture.pipeline.practiceTarget = practice
+                    if practices { fixture.settings.beginOnboardingPractice() }
+                    if let seconds {
+                        fixture.recorder.samples = [Float](repeating: 0.1, count: Int(seconds * 16_000))
+                        try await fixture.record()
+                        try await fixture.waitUntilFinished()
+                    } else if behavior == .hold {
+                        fixture.pipeline.startRecording()
+                        fixture.pipeline.stopAndProcess()
+                    } else {
+                        fixture.pipeline.toggle()
+                        fixture.pipeline.toggle()
+                    }
+                    XCTAssertEqual(fixture.pipeline.state, practices ? .failed(message) : .idle, label)
+                    XCTAssertEqual(fixture.pipeline.lastIssue, practices ? message : nil, label)
+                    XCTAssertFalse(fixture.pipeline.isBusy, label)
+                    XCTAssertFalse(fixture.pipeline.hasRecoverableRecording, label)
+                    XCTAssertTrue(practice.received.isEmpty, label)
+                    fixture.settings.endOnboardingPractice()
+                }
+            }
+        }
+    }
+
+    /// Escape is not a release, and the lock ends a recording for its own reason.
+    func testPracticeBlamesNoReleaseThatWasNotOne() async throws {
+        let fixture = try RetryDeliveryFixture(caretless: false, bundleID: try XCTUnwrap(Bundle.main.bundleIdentifier), speech: [.text("")])
+        defer { fixture.close() }
+        let practice = PracticeEditor()
+        fixture.pipeline.practiceTarget = practice
+        fixture.settings.beginOnboardingPractice()
+        defer { fixture.settings.endOnboardingPractice() }
+        fixture.pipeline.startRecording()
+        fixture.pipeline.cancel()
+        XCTAssertEqual(fixture.pipeline.state, .idle)
+        for seconds in [0.2, 1] {
+            fixture.recorder.samples = [Float](repeating: 0.1, count: Int(seconds * 16_000))
+            fixture.pipeline.startRecording()
+            try await waitUntil("recording starts") { fixture.pipeline.isRecording }
+            fixture.pipeline.personLeft()
+            try await fixture.waitUntilFinished()
+            XCTAssertFalse(fixture.pipeline.lastIssue?.contains("Keep holding") == true, "\(seconds) s")
         }
     }
 
