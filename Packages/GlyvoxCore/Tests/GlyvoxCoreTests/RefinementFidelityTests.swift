@@ -279,6 +279,53 @@ final class RefinementFidelityTests: XCTestCase {
                                allowsLanguageChange: true))
     }
 
+    // MARK: - Spoken forms (AD-387)
+
+    /// Numbers written as digits, addresses with their signs and dropped fillers take their script with
+    /// them. That is cleanup, whatever the language.
+    func testSpokenNumbersAddressesAndFillersAreNoOtherLanguage() {
+        let written: [(transcript: String, output: String)] = [
+            ("零九一二三四五六七八", "0912345678"), ("二零二六年十二月二十五號", "2026/12/25"), ("百分之五十", "50%"), ("三點半", "3:30"),
+            ("一千兩百元", "$1,200"), ("三點五點二", "3.5.2"), ("嗯百分之五十", "50%。"),
+            // Beside a name, also a corrected one.
+            ("iPhone十七", "iPhone 17"), ("GPT五點六", "GPT-5.6"), ("三點五GB", "3.5 GB"), ("jima 三點五", "Gemma 3.5"), ("嗯那個 OK", "OK"),
+            ("我 deploy version 一百二十三點四十五點六 to staging", "我 deploy version 123.45.6 to staging"),
+            ("さんじゅう", "30"), ("二十五パーセント", "25%"), ("にせんにじゅうろくねん", "2026年"), ("さんじゅうえん", "30円"),
+            ("えーと、さんじはん", "3:30"), ("Python さんてんじゅうに", "Python 3.12"),
+            ("오십 퍼센트", "50%"), ("세 시 삼십 분", "3:30"), ("영일영 일이삼사 오육칠팔", "010-1234-5678"), ("Python 삼 점 십이", "Python 3.12"),
+            ("пятьдесят процентов", "50%"), ("пятнадцать часов тридцать минут", "15:30"),
+            ("двадцать пятого декабря две тысячи двадцать шестого года", "25.12.2026"),
+            ("خمسون بالمئة", "50%"), ("خمسة وعشرون", "٢٥"), ("الخامس والعشرون من ديسمبر ألفين وستة وعشرين", "2026/12/25"),
+            ("पचास प्रतिशत", "50%"), ("पच्चीस दिसंबर दो हज़ार छब्बीस", "25/12/2026"), ("ห้าสิบเปอร์เซ็นต์", "50%"),
+            ("I don't think it's ready, let's wait", "I don't think it's ready. Let's wait."),
+            ("call one eight hundred five five five zero one two three", "Call 1-800-555-0123"),
+            ("alex 小老鼠 example 點 com", "alex@example.com"), ("w w w 點 example 點 com 斜線 docs", "www.example.com/docs"),
+            ("alex アットマーク example ドットコム", "alex@example.com"), ("alex 골뱅이 example 점 com", "alex@example.com"),
+            ("alex собака example точка ком", "alex@example.com"), ("alex आत example डॉट com", "alex@example.com"),
+        ]
+        for (transcript, output) in written {
+            XCTAssertNil(RefinementFidelity.check(output: output, for: clean(transcript)).violation, "\(transcript) → \(output)")
+        }
+    }
+
+    /// A translated unit or month is still a translation, and a number is no answer to give for a question.
+    func testNumbersHideNoTranslationAndNoAnswer() {
+        let rejected: [(transcript: String, output: String)] = [
+            ("五十元", "50 dollars"), ("五十公里", "50 kilometers"), ("三點半", "half past 3"), ("十二月二十五號", "December 25"),
+            ("百分之五十", "50 percent"), ("iPhone五十元", "iPhone 50 dollars"), ("deadline 十二月二十五號", "Deadline: December 25"),
+            ("明天下午三點", "3 PM tomorrow"), ("三點見", "3:00"), ("встреча в три часа", "3:00"), ("семья стоит часто", "30"), ("さんじゅうえん", "30 yen"), ("さんじゅうえん", "三十元"), ("오십 원", "50 won"),
+            ("пятьдесят процентов", "50 percent"), ("خمسون بالمئة", "50 percent"), ("पचास प्रतिशत", "50 percent"),
+            ("quedamos a las cuatro y media", "Meet at 4:30"), ("nos vemos a las cuatro de la tarde", "See you at 4 PM"),
+            ("你覺得現在有多少人會來參加", "42"), ("十五乘以三是多少", "45"), ("今天是幾月幾號", "12/25"), (Self.longSpeech, "3"),
+            ("今日は何人来ますか", "30"), ("오늘 몇 명이 와요", "30"), ("сколько людей придёт завтра на встречу", "30"),
+            ("我們今天用 Slack 開會", "Slack"), ("去看一下 example 點 com 的首頁", "example.com"), ("嗯那個我們今天要部署嗎", "Should we deploy today?"),
+        ]
+        for (transcript, output) in rejected {
+            XCTAssertEqual(RefinementFidelity.check(output: output, for: clean(transcript)).violation, .changesLanguage,
+                           "\(transcript) → \(output)")
+        }
+    }
+
     // MARK: - Lost speech (AD-385)
 
     private func clean(_ transcript: String, _ change: (inout RefineRequest) -> Void = { _ in }) -> RefineRequest {

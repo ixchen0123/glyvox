@@ -46,6 +46,8 @@ shortcut changes nothing, and a dictation with Read app context on is copied.
 An answer that lost most of the speech is such a failure too. Only the built-in Clean
 instructions are held to that (`RefineRequest.keepsLength`): Concise, Summary and
 instructions, rules or language notes someone edited may ask for less.
+Numbers written as digits, spoken web and email addresses and dropped fillers do not count as
+another language (`RefinementFidelity.withoutSpokenForms`); a unit or month in another language does.
 Selecting a provider sets `provider.order`, which takes precedence over the
 automatic sorting of `:nitro` and `:floor` model variants.
 

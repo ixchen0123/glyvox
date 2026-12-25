@@ -43,7 +43,8 @@ public enum RefinementFidelity {
         let hasTask = !request.profile.task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let checked = check(output: output, transcript: request.transcript, recentDictations: request.context.recentDictations,
                             allowsLanguageChange: hasTask || request.context.hasSelection)
-        guard checked.violation == nil, request.keepsLength, omitsMost(of: request.transcript, in: checked.text) else { return checked }
+        guard checked.violation == nil, request.keepsLength,
+              omitsMost(of: withoutSpokenForms(request.transcript, for: checked.text), in: checked.text) else { return checked }
         return Checked(text: checked.text, violation: .omitsMost)
     }
 
@@ -123,7 +124,8 @@ public enum RefinementFidelity {
         return (kana, hangul)
     }
 
-    static func languageChanged(from transcript: String, to output: String) -> Bool {
+    static func languageChanged(from spoken: String, to output: String) -> Bool {
+        let transcript = withoutSpokenForms(spoken, for: output)
         let heardMarks = scriptMarks(transcript), producedMarks = scriptMarks(output)
         if heardMarks.kana >= 3 && producedMarks.kana == 0 { return true }
         if heardMarks.hangul >= 2 && producedMarks.hangul == 0 { return true }
@@ -132,26 +134,29 @@ public enum RefinementFidelity {
         if heardMarks.kana == 0 && heard.cjk >= 4 && producedMarks.kana >= 3 { return true }
         if heardMarks.hangul == 0 && heard.cjk >= 4 && producedMarks.hangul >= 2 { return true }
         if heard.cjk >= 2 && produced.cjk == 0 { return true }
+        // Beside a number even one more character was a word: 三點見 is not 3:00.
+        if heard.cjk >= 1 && produced.cjk == 0 && scriptCounts(spoken).cjk >= 2 { return true }
         if heard.cjk == 0 && heard.other >= 2 && produced.cjk >= 2 { return true }
-        let heardProfile = ScriptProfile(transcript), producedProfile = ScriptProfile(output)
-        if otherScriptChanged(heard: heardProfile, produced: producedProfile) { return true }
+        let spokenProfile = ScriptProfile(spoken), heardProfile = ScriptProfile(transcript), producedProfile = ScriptProfile(output)
+        if otherScriptChanged(spoken: spokenProfile, heard: heardProfile, produced: producedProfile) { return true }
         let heardTotal = heard.cjk + heard.other, producedTotal = produced.cjk + produced.other
         if heardTotal >= 4, producedTotal >= 4 {
             let heardShare = Double(heard.cjk) / Double(heardTotal)
             let producedShare = Double(produced.cjk) / Double(producedTotal)
             if abs(heardShare - producedShare) >= 0.5 { return true }
         }
-        return latinLanguageChanged(from: transcript, to: output, heard: heardProfile, produced: producedProfile)
+        return latinLanguageChanged(from: spoken, to: output, heard: spokenProfile, produced: producedProfile)
     }
 
     /// Scripts other than Latin and CJK (Cyrillic, Arabic, Devanagari, Thai and
     /// the rest): Russian, Arabic or Hindi speech returned in English loses its
     /// script, and English speech returned in one of them gains it.
-    static func otherScriptChanged(heard: ScriptProfile, produced: ScriptProfile) -> Bool {
+    /// `heard` is `spoken` without its spoken forms; four letters are a word, not a preposition.
+    static func otherScriptChanged(spoken: ScriptProfile, heard: ScriptProfile, produced: ScriptProfile) -> Bool {
         let cjkOrUndecided: Set<WritingScript> = [.latin, .other, .han, .kana, .hangul]
         let scripts = Set(heard.counts.keys).union(produced.counts.keys).subtracting(cjkOrUndecided)
         for script in scripts {
-            if heard.count(script) >= 8, heard.fraction(script) >= 0.3, produced.fraction(script) < 0.05 { return true }
+            if spoken.count(script) >= 8, heard.count(script) >= 4, heard.fraction(script) >= 0.3, produced.fraction(script) < 0.05 { return true }
             if produced.count(script) >= 8, produced.fraction(script) >= 0.3, heard.count(script) == 0 { return true }
         }
         return false
@@ -178,8 +183,10 @@ public enum RefinementFidelity {
         let heard = foldedWords(transcript), produced = foldedWords(output)
         guard heard.count >= 3, produced.count >= 3 else { return false }
         let spoken = Set(heard)
-        let kept = produced.filter(spoken.contains).count
-        guard Double(kept) / Double(produced.count) < 1.0 / 3.0,
+        // Digits the speaker said as words are neither kept nor translated.
+        let compared = produced.filter { spoken.contains($0) || !$0.allSatisfy(\.isNumber) }
+        let kept = compared.filter(spoken.contains).count
+        guard !compared.isEmpty, Double(kept) / Double(compared.count) < 1.0 / 3.0,
               let from = likelyLanguage(transcript), let to = likelyLanguage(output), from != to else { return false }
         return !closelyRelated(from, to)
     }
