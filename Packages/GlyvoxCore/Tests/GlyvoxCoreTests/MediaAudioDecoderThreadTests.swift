@@ -20,7 +20,7 @@ final class MediaAudioDecoderThreadTests: XCTestCase {
         // One file is enough to stop, and few enough to go on once the limit gives the threads back:
         // more files than a small Mac has cores would never end.
         let duration = try await FewThreads.leave(1, atMost: 20) {
-            try await MediaAudioDecoder.normalize(source, to: folder.appendingPathComponent("target.wav"))
+            try await MediaAudioDecoder.normalize(source, to: folder.appendingPathComponent("target.wav")).duration
         }
         XCTAssertEqual(duration, 3, accuracy: 0.01)
     }
@@ -56,7 +56,7 @@ final class MediaAudioDecoderThreadTests: XCTestCase {
         try (mp3(kilobits: 8, seconds: 120) + mp3(kilobits: 160, seconds: 380)).write(to: source)
         let guess = try await AVURLAsset(url: source).load(.duration).seconds
         XCTAssertGreaterThan(guess, MediaConfiguration.maximumDuration, "The system no longer guesses, so this shows nothing")
-        let duration = try await MediaAudioDecoder.normalize(source, to: target)
+        let duration = try await MediaAudioDecoder.normalize(source, to: target).duration
         XCTAssertEqual(duration, 500, accuracy: 0.2)
 
         try mp3(kilobits: 8, seconds: MediaConfiguration.maximumDuration + 60).write(to: source)
@@ -75,7 +75,7 @@ final class MediaAudioDecoderThreadTests: XCTestCase {
         // Puts the index first, as files made for the web have it.
         export.shouldOptimizeForNetworkUse = true
         try await export.export(to: whole, as: .m4a)
-        let duration = try await MediaAudioDecoder.normalize(whole, to: target)
+        let duration = try await MediaAudioDecoder.normalize(whole, to: target).duration
         XCTAssertEqual(duration, 20, accuracy: 0.2)
         let data = try Data(contentsOf: whole)
         for kept in [0.9, 0.5] {

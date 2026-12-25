@@ -409,7 +409,8 @@ public final class TranscriptionQueue {
                 try history.deleteDocument(id: id)
                 edit(job.id, item.id) { $0.documentID = nil }
                 guard stop == nil else { return nil }
-                runner.transcribeRecording(recording, configuration: request.configuration, dictation: request.dictation, title: item.title)
+                runner.transcribeRecording(recording, configuration: request.configuration, dictation: request.dictation, title: item.title,
+                                           missing: saved.missingFromFile)
                 return nil
             }
         }
