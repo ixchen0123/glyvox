@@ -16266,6 +16266,34 @@
         }
       }
     },
+    "One Chinese, Japanese or Korean character is never replaced" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un solo carácter chino, japonés o coreano nunca se reemplaza"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中国語・日本語・韓国語の 1 文字だけの語は置き換えられません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单个中文、日文或韩文字符不会被替换"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單一個中文、日文或韓文字不會被取代"
+          }
+        }
+      }
+    },
     "Open %@, make sure it’s signed in and working, then retry." : {
       "localizations" : {
         "es" : {

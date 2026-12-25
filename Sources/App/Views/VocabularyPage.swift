@@ -50,7 +50,11 @@ struct VocabularyPage: View {
                             .disabled(drafts.word.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             .help("Add (Return)")
                     }
-                    if let problem = drafts.wordProblem { Text(problem).supportingText() }
+                    if let problem = drafts.wordProblem {
+                        Text(problem).supportingText()
+                    } else if !drafts.replacement.isEmpty, DictionaryPostProcessor.isTooShort(drafts.word) {
+                        Text("One Chinese, Japanese or Korean character is never replaced").supportingText()
+                    }
                 }
             }
 
