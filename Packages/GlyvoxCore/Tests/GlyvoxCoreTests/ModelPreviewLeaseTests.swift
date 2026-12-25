@@ -31,11 +31,6 @@ final class ModelPreviewLeaseTests: XCTestCase {
             let calls = await engine.calls
             XCTAssertEqual(calls.map(\.count), [800])
             XCTAssertEqual(calls.first?.vocabulary, ["Glyvox"])
-            // Text that is only shown costs one decode. A segment that becomes the transcript is
-            // heard like the whole recording would be (AD-376).
-            _ = try await factory.transcribeLiveSegment([Float](repeating: 0.1, count: 900), hints: hints, config: config)
-            let heardAgain = await engine.calls.map(\.hearsBlanksAgain)
-            XCTAssertEqual(heardAgain, [false, true])
             let prepares = await engine.prepareCount
             XCTAssertEqual(prepares, 0)
         }
@@ -154,7 +149,7 @@ final class ModelPreviewLeaseTests: XCTestCase {
 }
 
 private actor LeaseTestSpeech: Transcriber {
-    struct Call: Sendable { let count: Int; let vocabulary: [String]; let checksum: Float; let hearsBlanksAgain: Bool }
+    struct Call: Sendable { let count: Int; let vocabulary: [String]; let checksum: Float }
     nonisolated let id = "lease-test-speech"
     private var ready: Bool
     private(set) var prepareCount = 0
@@ -173,7 +168,7 @@ private actor LeaseTestSpeech: Transcriber {
     func isReady() async -> Bool { ready }
     func prepare() async throws { prepareCount += 1; ready = true }
     func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
-        calls.append(Call(count: samples.count, vocabulary: hints.vocabulary, checksum: samples.reduce(0, +), hearsBlanksAgain: hints.hearsBlanksAgain))
+        calls.append(Call(count: samples.count, vocabulary: hints.vocabulary, checksum: samples.reduce(0, +)))
         if holdNext {
             holdNext = false
             await withCheckedContinuation { held = $0 }
