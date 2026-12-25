@@ -1111,6 +1111,15 @@ and Local releases below.
   existing deadlines. `EngineStatus` gives each stopped load a mark of its own, since its end can
   arrive after the next load of that model began: only that end, or `startLoading`, with which every
   load begins, clears it (AD-383). Active inference and its unload still share the factory lease.
+  Every wait for Apple Speech goes through `OperationDeadline` with a limit from `AppleSpeechDeadline`
+  (AD-407): the system may never answer and may ignore cancellation. Live text without an answer returns
+  nil and the whole recording is transcribed; a transcription without one fails and keeps the audio. Keep
+  these limits below those of `MediaJobRunner`. On a Mac only `installsLanguage: true` and an explicit
+  download install an Apple language: when a person chooses or loads the model, before a dictation opens
+  the microphone, and on Retry. Speech that was just recorded never waits for a download, and Transcribe
+  installs only in its setup. An engine whose `holdsModel` is false is never asked when another one loads.
+  Limits on work on this Mac use `OperationDeadline.sleep`, which does not count time asleep; requests to
+  a provider use `HTTPDeadline`, which does (AD-410).
   Resolve one request-scoped transcriber for preparation and inference; cloud
   credentials are read once for that operation and remain fresh on later calls.
   ASR timings include lease wait, model preparation and inference. Refinement
@@ -1210,6 +1219,11 @@ and Local releases below.
 - Cloud speech jobs read status and results only through `CloudSpeechReader` (AD-290): it
   repeats 408, 429, 5xx and lost connections within the operation's deadline, honours
   `Retry-After` and keeps checks under 60 a minute. Never repeat an upload or job creation.
+  When a read fails after the deadline and nothing answered for more than 10 seconds, as after sleep, it
+  asks once more, and only reads (AD-410). The time a cloud service gets follows the recording through
+  `CloudSpeechTime` alone, with each provider's own limit as the least (AD-415). A request that carries
+  the recording goes through `TranscriptionHTTP.upload`, so a timeout says that the provider may have
+  charged only when all of it was sent.
 - A provider that returns an ID for uploaded speech gets a `CloudCopy.Kind` (AD-324): list the copy in
   `CloudCopies` as soon as its ID is known and end every path through `CloudSpeechResources.release`
   (AD-325), which hands it to the list instead of waiting; only without a list on disk does the
@@ -2532,10 +2546,13 @@ provider over a WebSocket on `ProviderTransport`'s ephemeral session (keys only 
 headers or subprotocols, a short-lived token where a provider takes one in the URL;
 `EngineFactory.cloudLiveTranscript` reads the key once, never interactively). Audio
 is buffered until the connection opens; at release the rest of the capture and the
-provider's end frames are sent and `CloudLiveTranscript.finishSeconds` (10 s) bounds
-the wait for its final words. Matching adapters' final text is the transcript;
+provider's end frames are sent and `CloudLiveTranscript.finishSeconds` (10 s),
+plus time for audio not sent yet up to 30 s in all, bounds the wait for its final words. Matching adapters' final text is the transcript;
 display-only adapters are cancelled at release and the batch request runs, so the
-provider bills both, as Settings says. Settings names what live text costs: audio
+provider bills both, as Settings says. A session is closed only through
+`CloudLiveTranscriptSession.shutDown`, which sends the provider's `stopFrames` once, in the background
+(AD-411). For a new adapter, check in the provider's documentation whether closing the connection ends
+the session and its billing. Settings names what live text costs: audio
 streams to the provider while recording, including recordings that are then
 cancelled. Groq, OpenRouter and custom endpoints have no live text. Adapters are
 data in `ASR/Streaming/` with fake-socket tests; never reach a provider in tests.
@@ -2864,6 +2881,12 @@ A transcript whose words are saved stays completed whatever happens to its provi
 (AD-353). Its cloud IDs leave the document only once `CloudCopies.takeOver` has them on disk, or the
 provider deleted the copy; otherwise they stay for `settleFinished()` at the next launch. Deleting a
 transcript, cleanup and Reset still stop when a provider refuses.
+A provider job that ended without text leaves the transcript, so Resume creates another (AD-412); only
+the provider's own answer about that job counts, never a timeout or a lost connection.
+Work in Transcribe holds off idle sleep through `keepAwake`, taken in `MediaJobRunner.begin` and by the
+queue's pump, and always given back when the work ends (AD-410). Only `AppContainer.keepAwake` asks
+macOS. A new kind of work goes through `begin` and `end`, and `canPause` alone says whether Resume can
+continue it (AD-409).
 A passage a local model could not finish becomes a gap with its times (`TranscriptGap`,
 AD-270) and the rest goes on. The editor, Copy, TXT, VTT and the command show it; `text` and
 `originalText` hold words only. A transcript of nothing but gaps fails.
@@ -2874,7 +2897,10 @@ it, never by an estimate. An MP3 made of several is decoded part by part (`State
 read from a file may never overflow or be trusted as offsets.
 The time limit of a section of a Text only transcript follows its length
 (`MediaJobRunner.sectionTimeout`, AD-396), never `sessionPinProcessingSeconds`: a section that runs
-out of time starts over on Resume.
+out of time starts over on Resume. That limit covers speech only. A section saves its words before they
+are refined (AD-413): `unrefinedTurn` marks them until refinement ends, and Resume refines them without
+sending the audio again. A refinement that fails has ended. `TranscriptDocument` is encoded by hand and
+writes back top-level fields it does not know.
 Timed transcripts apply Vocabulary after the Chinese script (AD-394), in `rebuildTurns(vocabulary:)`:
 only the edited text changes, never words, times or Original. Read it, like the script, before the job's
 `Task` starts, never inside it: importing a file takes a while, and later changes belong to the next job.
@@ -2919,6 +2945,9 @@ Sections for Apple Intelligence follow `AppleIntelligenceRefiner.contextSize`, a
 refuses is divided. A failure a person can act on is a `MediaError` with its next step. A summary
 takes its transcript's Chinese script (`summaryScript`), not the current setting, and each section
 is converted before the parts are joined.
+A summary that ends early keeps its finished sections in memory only, one transcript at a time
+(`UnfinishedSummary`, AD-414). They count only for the very same requests, model and thinking effort,
+and every way to delete a transcript removes them.
 
 ## Recording capture (Transcribe)
 
