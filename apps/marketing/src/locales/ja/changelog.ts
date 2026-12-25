@@ -4,6 +4,26 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-38-1": {
+    title: "完了した文字起こしは完了のままに",
+    changes: [
+      {
+        title: "完了した文字起こしは完了のままに",
+        description:
+          "Soniox に残った音声のコピーを削除できないと、すべての文字がそろった文字起こしでも失敗と表示されることがありました。これからは完了のままになり、コピーはあとで Glyvox が削除します。誤って失敗と表示されたものは、Glyvox を開くと直ります。",
+      },
+      {
+        title: "削除の確認が、実際に残るものと一致するように",
+        description:
+          "文字起こし、録音、音声入力を削除するとき、関連する録音や文字起こしがある場合だけ、確認画面に表示します。以前は、何も残らないのに「残ります」と表示されることがありました。",
+      },
+      {
+        title: "あとから保存された音声入力も「ホーム」と「履歴」に表示",
+        description:
+          "音声入力の保存に失敗し、あとの再試行で保存できたとき、「ホーム」や開いている「履歴」に表示されないことがありました。これからはどちらもすぐに更新されます。glyvox コマンドで音声入力を削除したときも、「ホーム」が更新されます。",
+      },
+    ],
+  },
   "0-38-0": {
     title: "新しいオンライン音声モデルを選択可能に",
     changes: [

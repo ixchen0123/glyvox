@@ -47,6 +47,36 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-38-1",
+    version: "0.38.1",
+    date: "2026-12-25",
+    title: "Finished transcripts stay finished",
+    changes: [
+      {
+        title: "Finished transcripts stay finished",
+        description:
+          "If Glyvox couldn’t delete the copy of the audio at Soniox, a transcript that already had all its words could be marked as failed. It now stays finished, and Glyvox deletes the copy later. Transcripts marked by mistake are corrected when you open Glyvox.",
+        kind: "fixed",
+      },
+      {
+        title: "Delete confirmations match what is kept",
+        description:
+          "When you delete a transcript, a recording or a dictation, the confirmation mentions a related recording or transcript only when there is one. Before, it could say that something stays when nothing did.",
+        kind: "fixed",
+      },
+      {
+        title: "Home and History show a dictation saved late",
+        description:
+          "If saving a dictation failed and a later try worked, Home and an open History page could leave it out. Both now update right away. Home also updates when you delete a dictation with the glyvox command.",
+        kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-38-0",
     version: "0.38.0",
     date: "2026-12-24",

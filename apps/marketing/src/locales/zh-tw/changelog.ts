@@ -5,6 +5,26 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-38-1": {
+    title: "已完成的逐字稿會保持完成",
+    changes: [
+      {
+        title: "已完成的逐字稿會保持完成",
+        description:
+          "以前 Glyvox 無法刪除 Soniox 上的音訊副本時，文字已經齊全的逐字稿可能會被標成失敗。現在會保持完成，副本由 Glyvox 稍後再刪除。以前誤標的逐字稿，打開 Glyvox 後會自動更正。",
+      },
+      {
+        title: "刪除前會說清楚真的留下什麼",
+        description:
+          "刪除逐字稿、錄音或聽寫時，真的有相關的錄音或逐字稿，確認視窗才會提到。以前可能說會保留，其實什麼都沒有留下。",
+      },
+      {
+        title: "晚一點才存好的聽寫，也會出現在「首頁」和「記錄」",
+        description:
+          "聽寫第一次沒存成功、之後重試才存好時，「首頁」和已經打開的「記錄」可能不會顯示它。現在兩處都會立刻更新。用 glyvox 指令刪除聽寫時，「首頁」也會更新。",
+      },
+    ],
+  },
   "0-38-0": {
     title: "可以選用新的線上語音模型",
     changes: [

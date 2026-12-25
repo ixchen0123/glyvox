@@ -3,6 +3,26 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-38-1": {
+    title: "Las transcripciones terminadas siguen terminadas",
+    changes: [
+      {
+        title: "Las transcripciones terminadas siguen terminadas",
+        description:
+          "Si Glyvox no podía eliminar la copia del audio en Soniox, una transcripción que ya tenía todo el texto podía aparecer como fallida. Ahora sigue terminada, y Glyvox elimina la copia más tarde. Las que se marcaron por error se corrigen al abrir Glyvox.",
+      },
+      {
+        title: "La confirmación al eliminar dice lo que de verdad se conserva",
+        description:
+          "Al eliminar una transcripción, una grabación o un dictado, la confirmación solo menciona la grabación o la transcripción relacionada si existe. Antes podía decir que algo se conservaba aunque no quedara nada.",
+      },
+      {
+        title: "Inicio e Historial muestran los dictados guardados más tarde",
+        description:
+          "Si un dictado no se podía guardar y un intento posterior funcionaba, podía faltar en Inicio y en la página Historial abierta. Ahora ambas se actualizan enseguida. Inicio también se actualiza cuando eliminas un dictado con el comando glyvox.",
+      },
+    ],
+  },
   "0-38-0": {
     title: "Nuevos modelos de voz en línea que ya puedes elegir",
     changes: [

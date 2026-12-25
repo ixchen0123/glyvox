@@ -3,6 +3,26 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-38-1": {
+    title: "已完成的转录文本会保持完成",
+    changes: [
+      {
+        title: "已完成的转录文本会保持完成",
+        description:
+          "以前 Glyvox 无法删除 Soniox 上的音频副本时，文字已经齐全的转录文本可能会被标为失败。现在会保持完成，副本由 Glyvox 稍后再删除。以前误标的转录文本，打开 Glyvox 后会自动更正。",
+      },
+      {
+        title: "删除前会说清楚真正保留了什么",
+        description:
+          "删除转录文本、录音或听写时，只有确实存在相关的录音或转录文本，确认窗口才会提到。以前可能说会保留，其实什么都没有留下。",
+      },
+      {
+        title: "稍后才存好的听写也会显示在“主页”和“历史记录”",
+        description:
+          "听写第一次没存成功、之后重试才存好时，“主页”和已打开的“历史记录”可能不会显示它。现在两处都会立即更新。用 glyvox 命令删除听写时，“主页”也会更新。",
+      },
+    ],
+  },
   "0-38-0": {
     title: "可以选用新的在线语音模型",
     changes: [
