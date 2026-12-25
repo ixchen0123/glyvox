@@ -137,7 +137,7 @@ comparative observations rather than an isolated microbenchmark.
 
 Run the Debug executable with `GLYVOX_RENDER_HISTORY_COUNT=2000` and
 `GLYVOX_RENDER_VERIFY_NAVIGATION=1`, followed by
-`--render-window history /tmp/glyvox-history-check`. Fixtures use temporary
+`--e2e-local /tmp/glyvox-history-data --render-window history /tmp/glyvox-history-check`. Fixtures use temporary
 databases. Checks cover pagination across day boundaries, search, deletion,
 visible-ID lookup, multilingual text, six-line truncation, expansion and cache
 invalidation, real native selection and expansion after view recreation.

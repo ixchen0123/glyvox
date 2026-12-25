@@ -296,7 +296,7 @@ struct APIKeyField: View {
                 }
             }
         }
-        .disabled(RenderMode.excludesCredentials)
+        .disabled(!RenderMode.offersKeyedProviders)
         .task(id: account) {
             guard !RenderMode.isActive, !RenderMode.excludesCredentials else { return }
             await editor.load(account: account)

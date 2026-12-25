@@ -23,7 +23,7 @@ enum SettingsSearchVerification {
         let suite = "glyvox.settings-search.\(UUID().uuidString)"
         let defaults = DebugScratch.defaults(suite)
         defer { DebugScratch.removeDefaults(suite) }
-        let container = AppContainer(settings: AppSettings(defaults: defaults), dataDirectory: LocalE2E.directory)
+        let container = AppContainer(settings: AppSettings(defaults: defaults), dataDirectory: LocalE2E.directory.appendingPathComponent("settings-search"))
         container.microphones.useRenderDevices([
             Microphone(id: 100, uid: "search-fixture", name: "Fixture Microphone")
         ], systemDefaultID: 100)

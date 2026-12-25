@@ -44,13 +44,13 @@ enum DebugRender {
             MenuVerification.run(to: dir)
             return
         }
+        RenderMode.drawsPicture = true
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         // Verify CLI settings without changing the user's persisted configuration.
         let suite = "glyvox.render.\(UUID().uuidString)"
         let defaults = DebugScratch.defaults(suite)
         defer { DebugScratch.removeDefaults(suite) }
         let container: AppContainer
-        var usesSharedSettings = false
         let env = ProcessInfo.processInfo.environment
         let fixtureDirectory = env["GLYVOX_RENDER_HISTORY_COUNT"] == nil ? nil :
             DebugScratch.directory("history-perf")
@@ -150,7 +150,7 @@ enum DebugRender {
             }
         } else if env["GLYVOX_RENDER_SAMPLE_DATA"] == "1" {
             container = PreviewData.container
-            if pageName == "vocabulary", LocalE2E.isActive, container.dictionary.entries.isEmpty {
+            if pageName == "vocabulary", container.dictionary.entries.isEmpty {
                 container.dictionary.add(DictionaryEntry(term: "Glyvox", aliases: ["gly vox", "glee vox"]))
                 container.dictionary.add(DictionaryEntry(term: "SwiftUI", aliases: ["swift you eye"]))
                 container.dictionary.add(DictionaryEntry(term: "TestFlight"))
@@ -175,21 +175,21 @@ enum DebugRender {
             if ProcessInfo.processInfo.environment["GLYVOX_RENDER_FAST_MODE"] == "1" { settings.llm.fastMode = true }
             // `ACCESSIBILITY=someApps|none` shows that state without changing this Mac's permissions.
             let access = RenderMode.value("ACCESSIBILITY").flatMap(AccessibilityAccess.init(rawValue:)).flatMap { $0 == .full ? nil : $0 }
-            container = AppContainer(settings: settings, dataDirectory: LocalE2E.isActive ? LocalE2E.directory : nil,
+            // `AppContainer.shared` holds the lease of the folder itself, and a second copy there
+            // could open no History.
+            container = AppContainer(settings: settings, dataDirectory: LocalE2E.directory.appendingPathComponent("render"),
                                      permissions: access.map { access in SystemPermissions(checkAccessibility: { access }) })
             // Renders create no event tap; this only fills in the shortcut's status.
             if access != nil { container.hotkeys.apply(settings.hotkey) }
         } else {
             container = AppContainer.shared
-            usesSharedSettings = true
         }
-        // Pinned Models rows (AD-124): <id>,<preset id>/<model id>. Only isolated
-        // render settings or a --e2e-local container, never the user's preferences.
-        if let pins = env["GLYVOX_RENDER_PINNED_MODELS"], !usesSharedSettings || LocalE2E.isActive {
+        // Pinned Models rows (AD-124): <id>,<preset id>/<model id>.
+        if let pins = env["GLYVOX_RENDER_PINNED_MODELS"] {
             container.settings.pinnedSpeechModels = Set(pins.split(separator: ",").map(String.init))
         }
         // OpenRouter's date for `GLYVOX_RENDER_MODEL` (AD-342) and `GLYVOX_RENDER_ASR_MODEL` (AD-391), as if it had answered.
-        if let day = env["GLYVOX_RENDER_OPENROUTER_DATE"], !usesSharedSettings {
+        if let day = env["GLYVOX_RENDER_OPENROUTER_DATE"] {
             guard let lastDay = try? Date.ISO8601FormatStyle.iso8601.year().month().day().parse(day) else {
                 preconditionFailure("GLYVOX_RENDER_OPENROUTER_DATE takes a day such as 2030-01-15, not \(day)")
             }
@@ -199,9 +199,9 @@ enum DebugRender {
         }
         // Text that is not saved yet, with the reason beside it (AD-326): profiles, base-prompt,
         // language-notes and vocabulary.
-        if LocalE2E.isActive, env["GLYVOX_RENDER_UNSAVED"] == "1" { PreviewData.leaveUnsaved(on: pageName, in: container) }
+        if env["GLYVOX_RENDER_UNSAVED"] == "1" { PreviewData.leaveUnsaved(on: pageName, in: container) }
         // A misheard word that is too short to be replaced, typed but not added (AD-393).
-        if LocalE2E.isActive, pageName == "vocabulary", env["GLYVOX_RENDER_SHORT_WORD"] == "1" {
+        if pageName == "vocabulary", env["GLYVOX_RENDER_SHORT_WORD"] == "1" {
             container.navigation.drafts.word = "陳"
             container.navigation.drafts.replacement = "Chen"
         }

@@ -295,9 +295,9 @@ The marketing website is a separate surface at `apps/marketing`, with its own
 `PRODUCT.md` and `DESIGN.md`: flat, light and dark, with a blue caret as its only
 hue. Its Moon tasks and browser verification run independently of the native app.
 
-- Every native UI change is rendered with `--render-window all` and looked at before it is reported.
+- Every native UI change is rendered with `--e2e-local <disposable-dir> --render-window all` and looked at before it is reported.
 - Website UI changes are inspected in the browser at desktop and mobile widths.
-- Every pipeline change is exercised with `GLYVOX_SELFTEST=<wav>` (Debug builds) and confirmed in the log and history.
+- Every pipeline change is exercised with `GLYVOX_SELFTEST=<wav>` and `--e2e-local <disposable-dir>` (Debug builds) and confirmed in the log and that folder's history.
 - The default Control + Option shortcut observes only modifier changes. Modifier shortcuts always use a listen-only tap. Trigger Delay adds observation of cancellation events. Only shortcuts that must withhold a key use a filtering tap. All taps require Accessibility and share a dedicated input thread. They deliver shortcut actions asynchronously so typing and clicks never wait for a window redraw. Immediate key combinations such as Option + Space use Carbon.
 - Shortcuts may share keys, such as Control + Option and Control + Option + E. One hold runs one action: the first shortcut that starts keeps the hold until its own keys come up, and letting go of a larger combination starts nothing. Sleep, another user, a changed shortcut or a password field that hides the release also end a hold. `HotkeySequenceTests` runs random orders of these events through `HotkeySystem`, without a tap, a registered shortcut or a posted key.
 - With Trigger Delay at 0, a shortcut whose keys include another shortcut made only of modifiers, such as Control + Option + E beside Control + Option, never starts, because the shorter one starts first. Its row in Settings says so and suggests other keys or a Trigger Delay. Nothing is changed or refused.

@@ -291,12 +291,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     #if DEBUG
     /// Renders and self-tests. Returns true when one of them owns this launch.
     @MainActor private func runDebugEntryPoint(_ origin: LaunchOrigin) -> Bool {
-        // Debug aid: `glyvox --render-hud /path/out.png` writes the HUD as an
+        // Debug aid: `glyvox --e2e-local <dir> --render-hud /path/out.png` writes the HUD as an
         // image and exits, so the design can be checked without screen recording.
-        let args = CommandLine.arguments
+        // `DebugLaunch` has already stopped a tool that would have opened the person's own data.
+        let args = CommandLine.arguments, environment = ProcessInfo.processInfo.environment
+        if DebugLaunch.isPreviewHost(environment) { return true }
         if LocalE2E.isActive {
             if LocalE2E.runAction() { return true }
-            if !args.contains("--render-window"), !args.contains("--render-hud") {
+            if !DebugLaunch.startsTool(arguments: args, environment: environment) {
                 AppContainer.shared.start(origin)
                 // `--e2e-first-run` leaves the launch to guided setup, as in production.
                 if !RenderMode.e2eFirstRun, origin.opensWindow { AppContainer.shared.showMainWindow() }
@@ -323,30 +325,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.terminate(nil)
             return true
         }
-        // `glyvox --render-window <page> <dir> [height]` writes <dir>/<page>-{dark,light}.png and exits.
+        // `glyvox --e2e-local <data> --render-window <page> <dir> [height]` writes <dir>/<page>-{dark,light}.png and exits.
         if let idx = args.firstIndex(of: "--render-window"), idx + 2 < args.count {
             let height = args.count > idx + 3 ? Double(args[idx + 3]) ?? 660 : 660
             DebugRender.renderWindow(pageName: args[idx + 1], toDirectory: URL(fileURLWithPath: args[idx + 2]), height: height)
             NSApp.terminate(nil)
             return true
         }
-        if ProcessInfo.processInfo.environment["GLYVOX_SELFTEST"] == "microphones" {
+        // Self-test: GLYVOX_SELFTEST=mic records 3 s from the microphone;
+        // GLYVOX_SELFTEST=<path.wav> feeds that file. Either way the HUD, the engines, the
+        // dictionary and history run for real, in the `--e2e-local` folder; insertion is skipped.
+        guard let mode = environment["GLYVOX_SELFTEST"] else { return false }
+        if mode == "microphones" {
             MicrophoneSelfTest.run()
             return true
         }
-        if ProcessInfo.processInfo.environment["GLYVOX_SELFTEST"] == "connections" {
-            SelfTest.run(mode: "connections")
+        if let reason = DebugLaunch.selfTestsOnOwnData[mode] {
+            DebugLaunch.say("GLYVOX_SELFTEST=\(mode) uses your own data: \(reason).")
+            SelfTest.run(mode: mode)
             return true
         }
-        if ProcessInfo.processInfo.environment["GLYVOX_SELFTEST_ISOLATED"] == "1",
-           let path = ProcessInfo.processInfo.environment["GLYVOX_SELFTEST"] {
-            IsolatedPipelineSelfTest.run(path: path)
+        if environment["GLYVOX_SELFTEST_ISOLATED"] == "1" {
+            IsolatedPipelineSelfTest.run(path: mode)
             return true
         }
-        // Self-test: GLYVOX_SELFTEST=mic records 3 s from the microphone;
-        // GLYVOX_SELFTEST=<path.wav> feeds that file. Either way the HUD, the
-        // engines, the dictionary and history run for real; insertion is skipped.
-        guard let mode = ProcessInfo.processInfo.environment["GLYVOX_SELFTEST"] else { return false }
         AppContainer.shared.start()
         SelfTest.run(mode: mode)
         return true

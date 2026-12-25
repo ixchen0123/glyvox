@@ -128,7 +128,7 @@ sequence of each fault as a fixed test.
 
 ## Verification
 
-Run the Xcode-built app with `GLYVOX_SELFTEST=microphones`. Set
+Run the Xcode-built app with `--e2e-local <disposable-dir>` and `GLYVOX_SELFTEST=microphones`. Set
 `GLYVOX_MICROPHONE_TEST_CYCLES=10` for repeated checks. The self-test uses the
 system default and each available input, validates the actual hardware route,
 simulates a device notification while recording, then stops only its own input

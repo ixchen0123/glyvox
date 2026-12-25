@@ -221,8 +221,9 @@ and immutable caching for Astro's hashed assets.
   contract is in [FEEDBACK.md](FEEDBACK.md).
 - The download key redirects to `siteLinks.download`, the DMG GitHub serves from
   the latest release. Never link a build that is not published there.
-- Do not publish app window renders made from a personal profile: `--render-window`
-  uses the real profile store, device name and dictation count.
+- Do not publish app window renders made from a personal profile. `--render-window` runs only
+  with `--e2e-local` and an empty folder; without `GLYVOX_RENDER_MIC_DEVICES` it still shows this
+  Mac's device name.
 
 ## UI verification
 
