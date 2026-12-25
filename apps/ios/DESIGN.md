@@ -77,9 +77,19 @@ microphone key (AD-368). Both pages are equally tall: the bottom row stays 44
 points and the two rows above share the rest. The bottom row's keys never move; a
 smaller microphone takes the place of the comma and period, returns to the first
 page and acts like the large key, unless a recording waits for a retry, which is
-shown first. While Glyvox listens or writes, `123` is dimmed and the microphone
-page stays, so the finish key and the countdown are always in view. `#+=` shows
+shown first. While Glyvox listens or writes, the microphone page stays, so the
+finish key and the countdown are always in view, and `123` is dimmed while it
+writes. `#+=` shows
 the next row of marks. Nothing is hidden behind a long press.
+
+During a recording Cancel takes the place of `123`, the comma and the period, 136
+points wide, or 88 where the comma and period have left (AD-371). It is a word,
+never a cross, which the delete key beside it already shows. The first press only
+sinks it and changes it to Tap Again; a second within three seconds discards the
+recording. Any other key takes the question back. With VoiceOver or Switch Control
+it stays until then. The status line never changes for it. On Home, Cancel stands
+at the leading end of the navigation bar, far from the record key, and one press
+is enough. What is under way is cancelled; a recording that was kept is discarded.
 
 The digits and marks are about 32 points wide, like the system keyboard's: the
 only exception to the 44-point rule. They are at least 44 points tall, and the

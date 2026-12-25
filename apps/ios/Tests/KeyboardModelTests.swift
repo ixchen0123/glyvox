@@ -97,6 +97,91 @@ final class KeyboardModelTests: XCTestCase {
         XCTAssertEqual(kit.model.message, "Reason")
     }
 
+    /// AD-371: the first press only asks, and whatever else happens takes the question back.
+    func testOnlyASecondPressDiscardsTheRecording() async throws {
+        do { // Twice
+            let kit = try KeyboardFixture()
+            defer { kit.remove() }
+            kit.show(.ready)
+            kit.model.microphoneTapped()
+            let request = try XCTUnwrap(kit.store.request)
+            kit.show(.recording)
+            kit.model.cancelTapped()
+            XCTAssertTrue(kit.model.asksToCancel)
+            XCTAssertEqual(kit.posted, [.start], "the recording goes on")
+            // The app renews its state during a recording.
+            kit.show(.recording)
+            XCTAssertTrue(kit.model.asksToCancel)
+            kit.model.cancelTapped()
+            XCTAssertFalse(kit.model.asksToCancel)
+            XCTAssertEqual(kit.posted, [.start, .discard])
+            // It came too late: the text is typed as usual.
+            kit.show(.processing)
+            kit.deliver("Already written.", to: request.id)
+            XCTAssertEqual(kit.field.typed, "Already written.")
+        }
+
+        let others: [(String, (KeyboardFixture) -> Void)] = [
+            ("space", { $0.model.insertSpace() }), ("return", { $0.model.insertReturn() }),
+            ("delete", { $0.model.deleteBackward() }), ("finish", { $0.model.microphoneTapped() }),
+            ("leaving", { $0.model.leave() }), ("the end", { $0.show(.processing) }), ("the session's end", { $0.show(.off) })]
+        for (name, other) in others {
+            let kit = try KeyboardFixture()
+            defer { kit.remove() }
+            kit.show(.recording)
+            kit.model.cancelTapped()
+            other(kit)
+            XCTAssertFalse(kit.model.asksToCancel, name)
+            kit.show(.recording)
+            kit.model.cancelTapped()
+            XCTAssertFalse(kit.posted.contains(.discard), "\(name): asked anew")
+        }
+
+        do { // Another recording, or none, behind the key
+            for next in [KeyboardBridge.State.Phase.recording, .processing, .ready] {
+                let kit = try KeyboardFixture()
+                defer { kit.remove() }
+                kit.show(.recording)
+                kit.model.cancelTapped()
+                kit.write(next, startedAt: Date())
+                kit.model.cancelTapped()
+                XCTAssertFalse(kit.model.asksToCancel, "\(next)")
+                XCTAssertTrue(kit.posted.isEmpty, "\(next)")
+            }
+        }
+
+        do { // Nothing records
+            let kit = try KeyboardFixture()
+            defer { kit.remove() }
+            for phase in [KeyboardBridge.State.Phase.ready, .processing, .off] {
+                kit.show(phase)
+                kit.model.cancelTapped()
+                kit.model.cancelTapped()
+                XCTAssertFalse(kit.model.asksToCancel, "\(phase)")
+            }
+            XCTAssertTrue(kit.posted.isEmpty)
+        }
+    }
+
+    func testTheQuestionGoesAwayByItselfUnlessItIsReadAloud() async throws {
+        for waits in [false, true] {
+            let kit = try KeyboardFixture(cancelTimeout: .milliseconds(20), cancelWaits: waits)
+            defer { kit.remove() }
+            kit.show(.recording)
+            kit.model.cancelTapped()
+            if waits {
+                // A slow Mac only makes this wait longer; it cannot fail a correct model.
+                try await Task.sleep(for: .milliseconds(200))
+                XCTAssertTrue(kit.model.asksToCancel)
+            } else {
+                let deadline = ContinuousClock.now + .seconds(20)
+                while kit.model.asksToCancel, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+                XCTAssertFalse(kit.model.asksToCancel)
+            }
+            XCTAssertTrue(kit.posted.isEmpty)
+        }
+    }
+
     func testRetriedTextGoesToTheFieldThatAsked() throws {
         let kit = try KeyboardFixture()
         defer { kit.remove() }
@@ -506,13 +591,13 @@ private final class KeyboardFixture {
     private(set) var model: KeyboardModel!
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-keyboard-\(UUID().uuidString)")
 
-    init(answerTimeout: Duration = .seconds(60), interfaceLanguage: String = "en") throws {
+    init(answerTimeout: Duration = .seconds(60), cancelTimeout: Duration = .seconds(60), cancelWaits: Bool = false, interfaceLanguage: String = "en") throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
         let store = try XCTUnwrap(KeyboardBridge.Store(defaults: defaults))
         self.store = store
         model = KeyboardModel(proxy: { [weak self] in self?.field }, hasFullAccess: { [weak self] in self?.allowsFullAccess == true }, nextKeyboard: {},
-                              answerTimeout: answerTimeout, interfaceLanguage: interfaceLanguage, preferredLanguages: [interfaceLanguage],
+                              answerTimeout: answerTimeout, cancelTimeout: cancelTimeout, cancelWaits: { cancelWaits }, interfaceLanguage: interfaceLanguage, preferredLanguages: [interfaceLanguage],
                               openStore: { store },
                               post: { [weak self] in self?.posted.append($0) })
     }
@@ -523,9 +608,9 @@ private final class KeyboardFixture {
     }
 
     /// What the app shares, without the signal that tells the keyboard.
-    func write(_ phase: KeyboardBridge.State.Phase, kept: Bool = false, endsIn seconds: TimeInterval = 300, age: TimeInterval = 0) {
+    func write(_ phase: KeyboardBridge.State.Phase, kept: Bool = false, endsIn seconds: TimeInterval = 300, age: TimeInterval = 0, startedAt: Date? = nil) {
         store.state = KeyboardBridge.State(phase: phase, endsAt: Date().addingTimeInterval(seconds),
-                                           recordingStartedAt: nil, message: nil, updatedAt: Date(timeIntervalSinceNow: -age),
+                                           recordingStartedAt: startedAt, message: nil, updatedAt: Date(timeIntervalSinceNow: -age),
                                            keepsRecording: kept ? true : nil)
     }
 

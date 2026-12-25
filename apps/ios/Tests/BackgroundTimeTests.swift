@@ -300,6 +300,76 @@ final class BackgroundTimeTests: XCTestCase {
         }
     }
 
+    /// Discarding is the one way to drop what was said (AD-371), wherever the recording began.
+    func testADiscardedRecordingLeavesNothingBehind() async throws {
+        let kit = try ControllerFixture(savesHistory: true)
+        defer { kit.remove() }
+        kit.speech.withLock { $0 = .success("hello") }
+        for origin in [DictationController.Origin.app, .keyboard(request: UUID())] {
+            for inSession in [true, false] {
+                kit.controller.debugShowSession(endingAt: Date().addingTimeInterval(inSession ? 300 : -1))
+                if !inSession { kit.controller.endSession() }
+                kit.controller.start(origin: origin)
+                XCTAssertTrue(kit.recorder.isRecording)
+                kit.controller.discardRecording()
+                XCTAssertEqual(kit.dictation.phase, .idle)
+                XCTAssertFalse(kit.recorder.isRecording)
+                XCTAssertNil(kit.controller.origin)
+                XCTAssertEqual(kit.controller.isSessionActive, inSession, "the session goes on")
+                XCTAssertNil(kit.store.state.recordingStartedAt)
+                XCTAssertEqual(kit.controller.notice, "Recording discarded")
+                XCTAssertEqual(kit.store.state.message, "Recording discarded")
+                // A stop that arrives late finds nothing to process.
+                await kit.controller.stop()
+            }
+        }
+        XCTAssertEqual(kit.requested, 0, "nothing was processed")
+        XCTAssertNil(kit.store.delivery)
+        XCTAssertNil(kit.controller.lastResult)
+        XCTAssertNil(kit.dictation.kept)
+        XCTAssertEqual(kit.copied, [])
+        XCTAssertEqual(try kit.saved(), [])
+
+        // The next recording works as usual.
+        kit.controller.start(origin: .app)
+        XCTAssertNil(kit.controller.notice)
+        XCTAssertNil(kit.store.state.message)
+        await kit.controller.stop()
+        XCTAssertEqual(try kit.saved(), ["hello"])
+    }
+
+    func testDiscardingLeavesTheRecordingThatWaits() async throws {
+        let kit = try ControllerFixture()
+        defer { kit.remove() }
+        kit.speech.withLock { $0 = .failure(.init()) }
+        kit.controller.start(origin: .app)
+        await kit.controller.stop()
+        let kept = try XCTUnwrap(kit.dictation.kept?.id)
+        kit.controller.start(origin: .app)
+        kit.controller.discardRecording()
+        XCTAssertEqual(kit.dictation.kept?.id, kept)
+        XCTAssertEqual(kit.store.state.keepsRecording, true)
+        XCTAssertEqual(kit.controller.notice, "Recording discarded. The earlier one is still here to retry.")
+        XCTAssertEqual(kit.store.state.message, kit.controller.notice)
+        kit.controller.discardKept(kept)
+        XCTAssertEqual(kit.controller.notice, "Recording discarded", "nothing is left to retry")
+    }
+
+    /// Its words may have been sent already, so a late press changes nothing.
+    func testDiscardingComesTooLateOnceTheRecordingEnded() async throws {
+        let kit = try ControllerFixture(savesHistory: true)
+        defer { kit.remove() }
+        kit.controller.start(origin: .app)
+        let stopping = Task { await kit.controller.stop() }
+        await kit.processing()
+        kit.controller.discardRecording()
+        XCTAssertEqual(kit.dictation.phase, .transcribing)
+        XCTAssertEqual(kit.controller.origin, .app)
+        for expired in Array(kit.open.values) { expired() }
+        await stopping.value
+        XCTAssertNotNil(kit.dictation.kept, "what was said still waits")
+    }
+
     /// The session that was ended never opens again by itself, whatever becomes of its recording.
     func testASessionEndedDuringARecordingStaysOver() async throws {
         let kit = try ControllerFixture()

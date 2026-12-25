@@ -15,6 +15,7 @@ struct HomeView: View {
     @Environment(ServiceConsents.self) private var consents
     /// Measured off the view body: it reads the Keychain and model files.
     @State private var setupProblem: MobileDictation.SetupProblem?
+    @AccessibilityFocusState private var recordKeyFocused: Bool
 
     var body: some View {
         NavigationStack {
@@ -39,6 +40,16 @@ struct HomeView: View {
                 }
             }
             .navigationTitle(Text(verbatim: "Glyvox"))
+            .toolbar {
+                // As far from Stop as the page allows, since one press is enough (AD-371).
+                if dictation.phase == .recording {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { discardRecording() }
+                            .accessibilityLabel(Text("Cancel Recording"))
+                            .accessibilityHint(Text("Discards what you said. Nothing is transcribed or saved."))
+                    }
+                }
+            }
         }
         .onChange(of: dictation.limitStopNotice) { _, notice in
             // Said once the microphone is closed, never into the recording.
@@ -47,6 +58,16 @@ struct HomeView: View {
         .onChange(of: controller.interruption) { _, interruption in
             if let interruption { AccessibilityNotification.Announcement(interruption.notice).post() }
         }
+    }
+
+    private func discardRecording() {
+        controller.discardRecording()
+        recordKeyFocused = true
+        guard let notice = controller.notice else { return }
+        // Said even though the focus moves at the same time.
+        var said = AttributedString(notice)
+        said.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(said).post()
     }
 
     private static let keptCard = "kept-recording"
@@ -90,6 +111,7 @@ struct HomeView: View {
             }
             LevelWell(levels: dictation.levels)
             RecordKey(mode: keyMode) { controller.toggleRecording() }
+                .accessibilityFocused($recordKeyFocused)
             if let problem = setupProblem {
                 Divider().opacity(0)
                 SetupProblemRow(setup: problem, openSettings: openSettings)
