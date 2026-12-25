@@ -185,6 +185,36 @@ read back. Capture therefore asks the field, never the app, for its web classes
 paste is sent unverified at once, the clipboard keeps its two-second receiver
 window, and a requested Return waits for that window. JetBrains terminals, web
 terminals in Firefox and hterm offer no such sign and keep the recovery notice.
+
+Google Docs, Slides and Sheets draw their own text and keep the focus in a hidden input
+that never shows a paste. A field that answered the class question is therefore asked
+once for its element ID (`AXDOMIdentifier`), also when it exposes no caret. In Sheets the
+input has the ID `waffle-rich-text-editor` and holds only line breaks while a cell is
+selected. A cell that is being edited shows its text and is read back like any field. In
+Docs and Slides the ID `docs-texteventtarget-descendant` belongs to an empty element
+beside the input. Chromium browsers report that element as the focused one only with the
+page's own screen reader support on, which is off for most people. For a field without an
+ID, Glyvox therefore reads its parent, and only when that is a web area with at most four
+children, the IDs of those children: at most six requests that share 200 ms. Only the
+exact IDs count, never a translated label or an address. The paste is then sent
+unverified, with the same receiver window.
+Without a caret the input must still hold the focus just before the paste. Return is
+never pressed in either input, whatever asked for it, because it would add a line or
+leave the cell, and an edit of selected text there still says that nothing confirmed it.
+
+The body of a message in Mail is one editable web area (`AXWebArea`), to which WebKit
+gives no caret and no value, only text markers. When a caretless target's focus has
+that role, in any app, Glyvox reads the body's length and then its text through
+those markers, once just before the paste and again while it waits for confirmation.
+The paste is confirmed only if the same body, still focused in the same window, now
+holds the words more often than before and changed in one place by about their length.
+A web page without a focused field has the same role and ignores the paste, so
+finding the words is never enough, and that page keeps the recovery notice. A body
+over 50,000 characters is not copied out of its app, all requests of one reading share
+200 ms, and a body that cannot be read in time keeps the recovery notice too. Its text
+stays in memory until the paste is decided; it never reaches logs, History or
+refinement. Return never follows such a paste.
+
 Before delivery, wait
 for the original destination even if the app is already frontmost. Individual
 AX calls retain their 300 ms timeout.

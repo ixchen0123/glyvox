@@ -43,6 +43,17 @@ REQUIRED_TESTS = (
     'TextDeliveryRegressionTests/testXtermFieldKeepsEveryOtherInsertionCheck()',
     'TextDeliveryRegressionTests/testXtermFieldIsReadWithTheFieldThatReceivesThePaste()',
     'TextDeliveryRegressionTests/testXtermPasteEndsAtOnceButKeepsTheReceiverWindow()',
+    # Google Docs, Slides and Sheets keep the focus in an input that never shows a paste or takes Return (AD-373).
+    'TextDeliveryRegressionTests/testOnlyGooglesHiddenInputIsSentUnverified()',
+    'TextDeliveryRegressionTests/testGoogleInputWithoutAnIDIsKnownByTheElementBesideIt()',
+    'TextDeliveryRegressionTests/testGoogleInputKeepsEveryOtherInsertionCheck()',
+    'TextDeliveryRegressionTests/testReturnIsNeverPressedInGooglesInput()',
+    'TextDeliveryRegressionTests/testNoRequestSendsWhereReturnIsNotAllowed()',
+    # The body of a message in Mail has no caret; a page that ignores the paste looks the same (AD-373).
+    'TextDeliveryRegressionTests/testWebBodyIsConfirmedOnlyWhenItGainsTheText()',
+    'TextDeliveryRegressionTests/testWebBodyMustStayFocusedToConfirm()',
+    'TextDeliveryRegressionTests/testGainedTextCountsOccurrencesInOneChangedPlace()',
+    'TextDeliveryRegressionTests/testWebBodyThroughPipelineIsDeliveredAndNeverSent()',
     'TextDeliveryRegressionTests/testCaretlessNonEditorThroughPipelineKeepsRecoveryNoticeAndUndeliveredHistory()',
     'TextDeliveryRegressionTests/testCaretlessPasteAfterRefinementFailureSaysRawTextPasted()',
     'TextDeliveryRegressionTests/testQuitWaitsOutUnverifiedPasteBeforeRestoringClipboard()',
