@@ -99,7 +99,7 @@ public final class MemoryPressureResponder {
     public func start() {
         guard !started else { return }
         started = true
-        source.start { level in
+        source.start { [weak self] level in
             Task { @MainActor [weak self] in self?.receive(level) }
         }
     }

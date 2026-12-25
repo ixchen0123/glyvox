@@ -300,7 +300,7 @@ final class CLIToolProcesses: Sendable {
             return state.stopping.insert(group).inserted
         }
         guard begins else { return }
-        func signal(_ number: Int32) { _ = withGroup ? killpg(group, number) : kill(group, number) }
+        @Sendable func signal(_ number: Int32) { _ = withGroup ? killpg(group, number) : kill(group, number) }
         signal(SIGTERM)
         DispatchQueue.global().asyncAfter(deadline: .now() + grace) { [self] in
             if Self.isAlive(process, withGroup: withGroup) { signal(SIGKILL) }
