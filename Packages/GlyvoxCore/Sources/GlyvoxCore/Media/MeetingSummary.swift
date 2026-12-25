@@ -63,6 +63,11 @@ public enum MeetingSummaryPrompt {
     /// Speaker-labelled lines with the labels in English like the rest of the request, never splitting a request beyond the limit;
     /// a single long edited turn is split on character boundaries.
     public static func sections(for document: TranscriptDocument, limit: Int = sectionCharacterLimit) -> [String] {
+        sections(for: document, limit: limit, cost: nil)
+    }
+
+    /// `cost` weighs each character against the limit; without it every character counts as one.
+    private static func sections(for document: TranscriptDocument, limit: Int, cost: ((Character) -> Int)?) -> [String] {
         // `String.count` walks the string, so the length is tracked alongside it.
         var chunks: [String] = []; var current = ""; var length = 0
         let labels = document.configuration.dictation == nil ? TranscriptDocument.OutputSpeakerLabels(document, labels: .english) : nil
@@ -71,7 +76,7 @@ public enum MeetingSummaryPrompt {
             case .turn(let index): (labels.map { $0[document.turns[index].speaker] + ": " } ?? "") + document.turns[index].text + "\n"
             case .gap(let gap): "[not transcribed: \(gap.timeRange)]\n"
             }
-            let lineLength = line.count
+            let lineLength = cost.map { cost in line.reduce(0) { $0 + cost($1) } } ?? line.count
             if length + lineLength > limit, !current.isEmpty { chunks.append(current); current = ""; length = 0 }
             if length + lineLength <= limit {
                 current += line; length += lineLength
@@ -79,7 +84,7 @@ public enum MeetingSummaryPrompt {
                 continue
             }
             for character in line {
-                current.append(character); length += 1
+                current.append(character); length += cost?(character) ?? 1
                 if length >= limit { chunks.append(current); current = ""; length = 0 }
             }
         }
@@ -87,12 +92,50 @@ public enum MeetingSummaryPrompt {
         return chunks
     }
 
-    public static func requests(for document: TranscriptDocument, template: MeetingSummaryTemplate) -> [RefineRequest] {
+    /// `contextSize` is what the model holds in tokens, its rules and answer included, where that is known.
+    public static func requests(for document: TranscriptDocument, template: MeetingSummaryTemplate, contextSize: Int? = nil) -> [RefineRequest] {
         var profile = template.profile
         if document.hasGaps { profile.instructions += " " + gapRule }
-        return sections(for: document).map {
-            RefineRequest(transcript: $0, profile: profile, baseRules: baseRules, context: .empty, family: .general, dictionary: [])
+        func request(_ transcript: String) -> RefineRequest {
+            RefineRequest(transcript: transcript, profile: profile, baseRules: baseRules, context: .empty, family: .general, dictionary: [])
         }
+        guard let contextSize else { return sections(for: document).map(request) }
+        let empty = request("")
+        let rules = tokenThirds(PromptBuilder.systemPrompt(for: empty)) + tokenThirds(PromptBuilder.userMessage(for: empty))
+        // A third of the room is the answer's, up to what the longest template writes.
+        let budget = max(contextSize * 3 - rules - min(contextSize, 6_000), 3 * smallestSection)
+        // A section is full when its characters or its tokens run out, whichever comes first.
+        return sections(for: document, limit: sectionCharacterLimit * budget) {
+            max(budget, tokenThirds($0) * sectionCharacterLimit)
+        }.map(request)
+    }
+
+    /// Below this many characters a section is not divided again: its length is not the problem.
+    static let smallestSection = 300
+
+    /// The same request as two, divided after the line nearest its middle.
+    static func halves(of request: RefineRequest) -> [RefineRequest]? {
+        let text = request.transcript
+        guard text.count >= 2 * smallestSection else { return nil }
+        let middle = text.index(text.startIndex, offsetBy: text.count / 2)
+        let before = text[..<middle].lastIndex(of: "\n").map(text.index(after:))
+        let after = text[middle...].firstIndex(of: "\n").map(text.index(after:))
+        let cut = [before, after].compactMap(\.self)
+            .filter { text.distance(from: text.startIndex, to: $0) >= smallestSection && text.distance(from: $0, to: text.endIndex) >= smallestSection }
+            .min { abs(text.distance(from: middle, to: $0)) < abs(text.distance(from: middle, to: $1)) } ?? middle
+        return [text[..<cut], text[cut...]].map {
+            var half = request
+            half.transcript = String($0)
+            return half
+        }
+    }
+
+    /// Roughly how much of the system model's room a text takes, in thirds of a token: Apple counts
+    /// three to four characters of English to a token and one of Chinese, Japanese or Korean. Letters
+    /// it says nothing about count in full.
+    static func tokenThirds(_ text: String) -> Int { text.reduce(0) { $0 + tokenThirds($1) } }
+    static func tokenThirds(_ character: Character) -> Int {
+        character.unicodeScalars.reduce(0) { $0 + ($1.value < 0x80 ? 1 : $1.value < 0x250 ? 2 : 3) }
     }
 
     /// Ordered section summaries avoid a second unbounded model request.

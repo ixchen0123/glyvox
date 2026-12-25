@@ -324,6 +324,7 @@ final class AppContainer {
             self?.refreshModelBusyState()
         }
         media.onChange = { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
+        media.prepareRefinement = { try await pipeline.prepareRefinement?($0) ?? .unmanaged }
         let runner = MediaJobRunner(history: history, directory: dataDirectory, factory: factory,
                                     credentialReader: credentialReader, remoteCleanup: mediaRemoteCleanup,
                                     dictionary: { [dictionary] in dictionary.entries })

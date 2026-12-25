@@ -433,6 +433,20 @@ and PromptBuilder's TASK line, and ask for plain-text output in the transcript's
 own language or languages, without invented owners, dates or names. Requests use
 sections of at most 8,000 characters, including splitting a long edited turn.
 Results remain ordered section summaries, with no unbounded final merge request.
+
+A summary has its own time limits (AD-405), since dictation's default of 20 seconds is far too
+short for a section. Before the first request, the selected model is loaded the way a dictation
+loads it while it records, for at most 300 seconds. Each section then has 120 seconds, or 240
+for Apple Intelligence and a server of the user's own. These limits are chosen, not measured.
+Cancel ends either wait at once.
+
+Apple Intelligence holds a fixed number of tokens for the rules, the transcript and the answer
+together (4,096 on macOS 26). Its sections follow `AppleIntelligenceRefiner.contextSize`: a
+third of the room is kept for the answer, and the length is estimated at three characters of
+English or one of Chinese, Japanese or Korean per token, so a Chinese transcript gets more and
+shorter parts. A section the model still refuses as too long is divided in two and asked again,
+down to 300 characters.
+
 The document records `summaryTemplate`, shown beside the Summary heading; older
 summaries have none. Transcribe labels this operation Summarizing and offers
 Cancel. Cancellation, failure or an empty response leaves the transcript and any

@@ -50,6 +50,20 @@ public struct AppleIntelligenceRefiner: Refiner {
         }
     }
 
+    /// How many tokens one request may hold, with the instructions and the answer.
+    static var contextSize: Int? {
+        guard #available(macOS 26, *) else { return nil }
+        return SystemLanguageModel.default.contextSize
+    }
+
+    /// Whether the system model refused a request because it, or its answer, did not fit.
+    static func isContextSizeExceeded(_ error: any Error) -> Bool {
+        guard #available(macOS 26, *) else { return false }
+        if case LanguageModelSession.GenerationError.exceededContextWindowSize = error { return true }
+        guard #available(macOS 27, iOS 27, *), case LanguageModelError.contextSizeExceeded = error else { return false }
+        return true
+    }
+
     /// The name of the language Apple Intelligence cannot write for this setup, or
     /// nil when it can or Glyvox cannot tell. The language is the selected speech
     /// language, or the first preferred language under Auto. Refinement still runs:

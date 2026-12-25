@@ -1,4 +1,5 @@
 import XCTest
+import FoundationModels
 import GRDB
 @testable import GlyvoxCore
 
@@ -280,7 +281,7 @@ final class MeetingSpeakerSummaryTests: XCTestCase {
         }
     }
 
-    @MainActor private func runner(_ history: HistoryStore, root: URL, refiner: FakeRefiner) -> MediaJobRunner {
+    @MainActor private func runner(_ history: HistoryStore, root: URL, refiner: any Refiner) -> MediaJobRunner {
         MediaJobRunner(history: history, directory: root, factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in nil }),
                        credentialReader: { _ in nil }, refinerProvider: { _ in refiner })
     }
@@ -335,5 +336,211 @@ final class MeetingSpeakerSummaryTests: XCTestCase {
                 XCTAssertEqual(saved.turns, document.turns); XCTAssertEqual(saved.revision, document.revision)
             }
         }
+    }
+
+    // MARK: Longer transcripts (AD-405)
+
+    /// Answers when `reply` does; a wait inside it ends with the request's own cancellation.
+    private struct SlowRefiner: Refiner {
+        let id = "slow"
+        let requests: Locked<[RefineRequest]>
+        let reply: @Sendable (RefineRequest) async throws -> String
+        func prewarmPrompt(_ request: RefineRequest, backend: RefinementPreparationBackend) async throws {}
+        func refine(_ request: RefineRequest) async throws -> RefineResult {
+            requests.withLock { $0.append(request) }
+            return RefineResult(text: try await reply(request), engine: id, latencyMs: 1, promptVersion: "test")
+        }
+    }
+
+    /// Ends only by cancellation, so no test waits for the clock.
+    private static let never: @Sendable (TimeInterval) async throws -> Void = { _ in try await Task.sleep(for: .seconds(600)) }
+
+    @MainActor private func finish(_ media: MediaJobRunner) async throws {
+        while media.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+    }
+
+    func testASummaryRequestHasItsOwnBoundedTimeLimit() {
+        func limit(_ kind: LLMProviderKind, _ seconds: Double, baseURL: String? = nil) -> TimeInterval {
+            var config = LLMConfig(kind: kind, model: "fixture")
+            config.timeoutSeconds = seconds
+            if let baseURL { config.baseURL = baseURL }
+            return MediaJobRunner.summaryRequestTimeout(for: config)
+        }
+        XCTAssertEqual(limit(.openAI, 20), 120)
+        XCTAssertEqual(limit(.claudeCode, 20), 120)
+        XCTAssertEqual(limit(.appleIntelligence, 20), 240)
+        XCTAssertEqual(limit(.openAICompatible, 3, baseURL: "http://localhost:1234/v1"), 240)
+        XCTAssertEqual(limit(.openAICompatible, 3, baseURL: "http://192.0.2.4:1234/v1"), 240, "A server of one's own may be slow too")
+        XCTAssertEqual(limit(.openAI, 180), 180, "A longer limit of the person's own stays")
+        XCTAssertEqual(limit(.openAI, 9_000), 300, "Nothing waits without end")
+    }
+
+    @MainActor func testTheModelIsReadyBeforeTheFirstRequestAndLoadingHasItsOwnTime() async throws {
+        let root = try directory(), history = try HistoryStore(directory: root)
+        let document = try completedDocument(history)
+        let events = Locked<[String]>([]), asked = Locked<[LLMConfig]>([])
+        let refiner = SlowRefiner(requests: Locked([])) { _ in events.withLock { $0.append("request") }; return "- Friday" }
+        let media = MediaJobRunner(history: history, directory: root, factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in nil }),
+                                   credentialReader: { _ in nil }, refinerProvider: { config in asked.withLock { $0.append(config) }; return refiner })
+        media.summarySleep = { seconds in events.withLock { $0.append("limit \(Int(seconds))") }; try await Self.never(seconds) }
+        media.prepareRefinement = { config in
+            asked.withLock { $0.append(config) }
+            events.withLock { $0.append("loaded") }
+            return .lmStudio
+        }
+        media.summarize(id: document.id, configuration: LLMConfig(kind: .openAICompatible, model: "fixture"), template: .brief)
+        try await finish(media)
+        XCTAssertNil(media.issue)
+        XCTAssertEqual(try history.document(id: document.id)?.summary, "- Friday")
+        XCTAssertEqual(events.value.filter { !$0.hasPrefix("limit") }, ["loaded", "request"])
+        // A timer that never got to run before its work ended leaves no trace.
+        XCTAssertTrue(Set(events.value.filter { $0.hasPrefix("limit") }).isSubset(of: ["limit 300", "limit 240"]), "\(events.value)")
+        XCTAssertEqual(asked.value.map(\.timeoutSeconds), [240, 240], "The refiner's own limit is the summary's, not dictation's")
+    }
+
+    @MainActor func testAFailedSummarySaysWhyAndWhatToDoAndKeepsTheEarlierOne() async throws {
+        let root = try directory(), history = try HistoryStore(directory: root)
+        var document = try completedDocument(history)
+        document.summary = "Earlier summary"; document.summaryTemplate = .brief
+        document = try history.updateDocument(document)
+
+        /// Runs one summary and returns its failure and how many requests were sent.
+        func run(prepare: (@MainActor @Sendable (LLMConfig) async throws -> RefinementPreparationBackend)? = nil,
+                 expires: TimeInterval? = nil, reply: @escaping @Sendable (RefineRequest) async throws -> String) async throws -> (issue: String, requests: Int) {
+            let requests = Locked<[RefineRequest]>([])
+            let media = runner(history, root: root, refiner: SlowRefiner(requests: requests, reply: reply))
+            media.prepareRefinement = prepare
+            media.summarySleep = { seconds in if seconds != expires { try await Self.never(seconds) } }
+            media.summarize(id: document.id, configuration: LLMConfig(kind: .openAICompatible, model: "fixture"), template: .minutes)
+            try await finish(media)
+            let saved = try XCTUnwrap(history.document(id: document.id))
+            XCTAssertEqual(saved.summary, "Earlier summary"); XCTAssertEqual(saved.revision, document.revision)
+            guard case .failed = media.outcome else { XCTFail("Not a failure: \(String(describing: media.outcome))"); return ("", 0) }
+            return (try XCTUnwrap(media.issue), requests.value.count)
+        }
+        func text(_ error: any Error) -> String {
+            FailureText.sentences("Summary failed. The transcript is unchanged.", FailureText.reason(error))
+        }
+
+        let slow = try await run(expires: 240) { _ in try await Self.never(0); return "" }
+        XCTAssertEqual(slow.issue, text(MediaError.summaryTimedOut)); XCTAssertLessThanOrEqual(slow.requests, 1, "Never asked again")
+
+        let loading = try await run(prepare: { _ in try await Self.never(0); return .lmStudio }, expires: 300) { _ in "- Friday" }
+        XCTAssertEqual(loading.issue, text(MediaError.summaryModelTimedOut)); XCTAssertEqual(loading.requests, 0)
+
+        let unreachable = try await run(prepare: { _ in throw URLError(.cannotConnectToHost) }) { _ in "- Friday" }
+        XCTAssertEqual(unreachable.issue, text(URLError(.cannotConnectToHost))); XCTAssertEqual(unreachable.requests, 0)
+
+        let failures: [(any Error, MediaError)] = [
+            (RefinerError.timeout, .summaryTimedOut), (URLError(.timedOut), .summaryTimedOut),
+            (RefinerError.incompleteOutput, .summaryIncomplete), (RefinerError.offline, .summaryOffline),
+        ]
+        for (error, shown) in failures {
+            let failed = try await run { _ in throw error }
+            XCTAssertEqual(failed.issue, text(shown))
+        }
+        for error in [MediaError.summaryTimedOut, .summaryModelTimedOut, .summaryTooLong, .summaryIncomplete, .summaryOffline] {
+            XCTAssertTrue(FailureText.isOwn(error)); XCTAssertFalse(error.localizedDescription.isEmpty)
+        }
+    }
+
+    @MainActor func testCancellingEndsASummaryWhileItsModelLoads() async throws {
+        let root = try directory(), history = try HistoryStore(directory: root)
+        let document = try completedDocument(history), requests = Locked<[RefineRequest]>([]), loading = Locked(false)
+        let media = runner(history, root: root, refiner: SlowRefiner(requests: requests) { _ in "- Friday" })
+        media.summarySleep = Self.never
+        media.prepareRefinement = { _ in loading.withLock { $0 = true }; try await Self.never(0); return .lmStudio }
+        media.summarize(id: document.id, configuration: LLMConfig(kind: .openAICompatible, model: "fixture"), template: .brief)
+        while !loading.value { try await Task.sleep(for: .milliseconds(5)) }
+        media.cancel()
+        try await finish(media)
+        guard case .cancelled = media.outcome else { return XCTFail("\(String(describing: media.outcome))") }
+        XCTAssertEqual(requests.value.count, 0)
+        XCTAssertNil(try history.document(id: document.id)?.summary)
+    }
+
+    /// One long line, as an edited text-only transcript has, and short ones.
+    private func longDocument(_ sentence: String, characters: Int) -> TranscriptDocument {
+        var document = TranscriptDocument(recordingID: "fixture", title: "Long", configuration: .init())
+        document.words = (0..<20).map { .init(start: Double($0) * 2, end: Double($0) * 2 + 1, text: sentence, speaker: $0 % 2 == 0 ? "1" : "2") }
+        document.rebuildTurns()
+        document.turns[0].editedText = String(String(repeating: sentence, count: characters / sentence.count + 1).prefix(characters))
+        return document
+    }
+
+    func testRequestsLeaveTheSystemModelRoomForItsAnswer() {
+        XCTAssertEqual(MeetingSummaryPrompt.tokenThirds("We ship."), 8)
+        XCTAssertEqual(MeetingSummaryPrompt.tokenThirds("週五上線"), 12)
+        for sentence in ["我們決定週五上線，由陳小姐負責通知客戶。", "金曜日に公開することに決めました。", "금요일에 출시하기로 결정했습니다.",
+                         "We decided to ship on Friday and tell the customers. ", "Мы решили выпустить это в пятницу. "] {
+            let document = longDocument(sentence, characters: 12_000)
+            for template in MeetingSummaryTemplate.allCases {
+                let plain = MeetingSummaryPrompt.requests(for: document, template: template)
+                let requests = MeetingSummaryPrompt.requests(for: document, template: template, contextSize: 4_096)
+                XCTAssertGreaterThan(requests.count, plain.count, sentence)
+                XCTAssertEqual(requests.map(\.transcript).joined(), plain.map(\.transcript).joined(), "Nothing is left out")
+                for request in requests {
+                    let thirds = MeetingSummaryPrompt.tokenThirds(PromptBuilder.systemPrompt(for: request) + PromptBuilder.userMessage(for: request))
+                    XCTAssertLessThanOrEqual(thirds, (4_096 - 1_300) * 3, "\(template) \(sentence)")
+                }
+                // A roomier model still gets no more than any other provider.
+                let roomy = MeetingSummaryPrompt.requests(for: document, template: template, contextSize: 200_000)
+                XCTAssertEqual(roomy.map(\.transcript), plain.map(\.transcript))
+            }
+        }
+    }
+
+    @MainActor func testASectionThatStillDoesNotFitIsDividedAndNothingIsLost() async throws {
+        guard #available(macOS 26, *) else { return }
+        let full = LanguageModelSession.GenerationError.exceededContextWindowSize(.init(debugDescription: "fixture"))
+        XCTAssertTrue(AppleIntelligenceRefiner.isContextSizeExceeded(full))
+        XCTAssertFalse(AppleIntelligenceRefiner.isContextSizeExceeded(RefinerError.timeout))
+        if #available(macOS 27, *) {
+            XCTAssertTrue(AppleIntelligenceRefiner.isContextSizeExceeded(
+                LanguageModelError.contextSizeExceeded(.init(contextSize: 4_096, tokenCount: 5_000, debugDescription: "fixture"))))
+        }
+        let root = try directory(), history = try HistoryStore(directory: root)
+        var document = try completedDocument(history)
+        document.turns[0].editedText = longDocument("我們決定週五上線。", characters: 6_000).turns[0].text
+        document = try history.updateDocument(document)
+        let whole = MeetingSummaryPrompt.requests(for: document, template: .brief, contextSize: 4_096).map(\.transcript)
+
+        let answered = Locked<[String]>([]), requests = Locked<[RefineRequest]>([])
+        let media = runner(history, root: root, refiner: SlowRefiner(requests: requests) { request in
+            guard request.transcript.count <= 1_000 else { throw full }
+            answered.withLock { $0.append(request.transcript) }
+            return "- Friday"
+        })
+        media.summarySleep = Self.never
+        media.summaryContextSize = { _ in 4_096 }
+        media.summarize(id: document.id, configuration: LLMConfig(kind: .appleIntelligence), template: .brief)
+        try await finish(media)
+        XCTAssertNil(media.issue)
+        XCTAssertGreaterThan(answered.value.count, whole.count)
+        XCTAssertEqual(answered.value.joined(), whole.joined(), "Every character once, in order")
+        XCTAssertEqual(try history.document(id: document.id)?.summary?.components(separatedBy: "- Friday").count, answered.value.count + 1)
+
+        // A model that never has room ends the summary instead of dividing for ever.
+        let refused = Locked<[RefineRequest]>([])
+        let small = runner(history, root: root, refiner: SlowRefiner(requests: refused) { _ in throw full })
+        small.summarySleep = Self.never
+        small.summaryContextSize = { _ in 4_096 }
+        small.summarize(id: document.id, configuration: LLMConfig(kind: .appleIntelligence), template: .brief)
+        try await finish(small)
+        XCTAssertTrue(small.issue?.contains(MediaError.summaryTooLong.localizedDescription) == true, small.issue ?? "")
+        XCTAssertLessThan(refused.value.count, 10)
+    }
+
+    func testASectionIsDividedBetweenLinesWherePossible() throws {
+        func request(_ text: String) -> RefineRequest {
+            RefineRequest(transcript: text, profile: MeetingSummaryTemplate.brief.profile, context: .empty, family: .general, dictionary: [])
+        }
+        let line = String(repeating: "a", count: 399) + "\n"
+        XCTAssertEqual(try XCTUnwrap(MeetingSummaryPrompt.halves(of: request(line + line + line))).map(\.transcript.count), [400, 800])
+        XCTAssertEqual(try XCTUnwrap(MeetingSummaryPrompt.halves(of: request(String(repeating: "會", count: 700)))).map(\.transcript.count), [350, 350])
+        // A break too near an end would leave nearly the same request.
+        let uneven = "a\n" + String(repeating: "b", count: 998)
+        XCTAssertEqual(try XCTUnwrap(MeetingSummaryPrompt.halves(of: request(uneven))).map(\.transcript.count), [500, 500])
+        XCTAssertNil(MeetingSummaryPrompt.halves(of: request(String(repeating: "a", count: 599))))
     }
 }
