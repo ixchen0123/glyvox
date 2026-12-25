@@ -5,6 +5,7 @@ import Foundation
 ///
 /// Only the transcript is looked at without them, and only while the answer adds no words: 五十元 → "50
 /// dollars" is a translation, and in "how many are coming" → 42 the question itself is what went missing.
+/// An answer that passes only this way also has to hold the same numbers.
 extension RefinementFidelity {
     /// The transcript without what `output` may rightly write in another form.
     static func withoutSpokenForms(_ transcript: String, for output: String) -> String {
@@ -12,11 +13,31 @@ extension RefinementFidelity {
         let hasSign = output.contains { "@./\\_-:#+".contains($0) }
         guard addsNoWords(output, to: transcript) else { return transcript }
         var text = replacing(chineseAndJapaneseFillers, in: ChineseScriptConverter.convert(transcript, to: .simplified))
+        // 15:30 says the afternoon itself; 3:30 does not.
+        if output.range(of: #"(?<![0-9:.])(?:0[0-9]|1[3-9]|2[0-3]):[0-5][0-9](?![0-9:])"#, options: .regularExpression) != nil {
+            text = withoutHalvesOfDay(text)
+        }
         // Numbers first: the 点 in 三点半 is theirs.
         if hasDigit { text = withoutNumbers(text) }
         if hasSign { text = replacing(spokenSigns, in: text) }
         let words = otherFillers.union(hasSign ? spokenSignWords : [])
         return replacingWords(in: text) { words.contains($0) }
+    }
+
+    /// Every number in one text is in the other, in the same order. One that cannot be read counts as different.
+    static func hasSameNumbers(_ transcript: String, _ output: String) -> Bool {
+        // えーとさんじゅう: a filler written against a number hides it.
+        let numbers = SpokenNumbers.match(raw: replacing(chineseAndJapaneseFillers, in: transcript), final: output)
+        return numbers.pairs.count == numbers.final.count && numbers.pairs.count == numbers.raw.count && numbers.moved.isEmpty
+    }
+
+    /// 今晚 and 明晚 also say the day, which a time of day does not.
+    private static func withoutHalvesOfDay(_ text: String) -> String {
+        let result = NSMutableString(string: text)
+        for (range, _) in SpokenNumbers.halvesOfDay(in: text).reversed() where !"今明昨".contains((text as NSString).substring(with: range).prefix(1)) {
+            result.replaceCharacters(in: range, with: " ")
+        }
+        return result as String
     }
 
     /// A corrected name replaces a word; a translated unit or month is one more. Characters and words

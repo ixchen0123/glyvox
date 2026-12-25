@@ -133,12 +133,14 @@ enum SpokenNumbers {
         each(Patterns.dateYearLast) { match in
             guard let a = number(match, "a"), let b = number(match, "b"), let year = number(match, "y") else { return }
             var readings: Set = ["v:" + written.text.substring(with: match.range)]
-            if let date = monthAndDay(a, b, dayFirst: style.dayFirst) { readings.insert("d:\(year)-" + date) }
+            // 25/12/2026 can only be read one way.
+            let dayFirst = style.dayFirst ?? (a > 12 ? true : b > 12 ? false : nil)
+            if let date = monthAndDay(a, b, dayFirst: dayFirst) { readings.insert("d:\(year)-" + date) }
             add(match, readings)
         }
-        for pattern in [Patterns.spokenDate, Patterns.russianDate] {
+        for pattern in [Patterns.spokenDate, Patterns.namedDate] {
             each(pattern) { match in
-                let month = number(match, "m") ?? part(match, "name").flatMap { name in Patterns.months.firstIndex { name.hasPrefix($0) } }.map { $0 + 1 }
+                let month = number(match, "m") ?? part(match, "name").flatMap { name in Patterns.months.firstIndex { $0.contains(where: name.hasPrefix) } }.map { $0 + 1 }
                 guard let month, let day = number(match, "d"), (1...12).contains(month), (1...31).contains(day) else { return }
                 add(match, ["d:" + (number(match, "y").map { "\($0)-" } ?? "") + "\(month)-\(day)"])
             }
@@ -222,8 +224,8 @@ enum SpokenNumbers {
         }
         if digits.contains("/") || (digits.contains(".") && style.dayFirst == true),
            let date = monthAndDay(a, b, dayFirst: style.dayFirst) { readings.insert("d:" + date) }
-        // 3,5 is three and a half in Russian.
-        if digits.contains(","), style.dayFirst == true, parts[1].count != 3, let value = canonical(parts.joined(separator: ".")) {
+        // 3,5 is three and a half in Russian, Spanish and German, and a list in Chinese.
+        if digits.contains(","), style.dayFirst != false, parts[1].count != 3, let value = canonical(parts.joined(separator: ".")) {
             readings.insert("n:" + value)
         }
         return readings
@@ -338,15 +340,18 @@ enum SpokenNumbers {
         static let halves = make(HalfOfDay.before)
         private static let start = "(?<![0-9])(?<![0-9][.,:/])", end = "(?![0-9])(?![.,:/][0-9])"
         private static let decimal = #"[0-9]+(?:\.[0-9]+)?"#
-        private static let hourUnit = "(?<unit>[點点]|[時时](?![間间候代段期])|시(?!간)|час(?:а|ов)?\\b)"
+        private static let hourUnit = "(?<unit>[點点]|[時时](?![間间候代段期])|시(?!간)|час(?:а|ов)?\\b|बजे|बजकर)"
         private static let counters = "個个次天年月日號号秒元塊块円圓位人本張张件條条歲岁歳倍名題题頁页台臺部週周回枚冊匹%％"
 
         static let date = make(start + "(?<y>[0-9]{4})(?<s>[-/.])(?<m>[0-9]{1,2})\\k<s>(?<d>[0-9]{1,2})" + end)
         static let dateYearLast = make(start + "(?<a>[0-9]{1,2})(?<s>[-/.])(?<b>[0-9]{1,2})\\k<s>(?<y>[0-9]{4})" + end)
         static let spokenDate = make("(?:(?<![0-9])(?<y>[0-9]{4})\\s*[年년]\\s*)?(?<![0-9.])(?<m>[0-9]{1,2})\\s*[月월]\\s*(?<d>[0-9]{1,2})(?![0-9])(?:\\s*[日號号일])?")
         static let yearAndMonth = make("(?<![0-9])(?<y>[0-9]{4})\\s*[年년]\\s*(?<m>[0-9]{1,2})\\s*[月월]")
-        static let months = ["январ", "феврал", "март", "апрел", "ма", "июн", "июл", "август", "сентябр", "октябр", "ноябр", "декабр"]
-        static let russianDate = make("(?<![0-9])(?<d>[0-9]{1,2})\\s+(?<name>января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\\b(?:\\s+(?<y>[0-9]{4})(?:\\s*(?:года|г\\.))?)?")
+        /// Russian, Arabic and Hindi say the day first and name the month.
+        static let months = [["января", "يناير", "जनवरी"], ["февраля", "فبراير", "फरवरी", "फ़रवरी"], ["марта", "مارس", "मार्च"], ["апреля", "أبريل", "إبريل", "अप्रैल"],
+                             ["мая", "مايو", "मई"], ["июня", "يونيو", "जून"], ["июля", "يوليو", "जुलाई"], ["августа", "أغسطس", "अगस्त"], ["сентября", "سبتمبر", "सितंबर", "सितम्बर"],
+                             ["октября", "أكتوبر", "अक्टूबर", "अक्तूबर"], ["ноября", "نوفمبر", "नवंबर", "नवम्बर"], ["декабря", "ديسمبر", "दिसंबर", "दिसम्बर"]]
+        static let namedDate = make("(?<![0-9])(?<d>[0-9]{1,2})\\s+(?:من\\s+)?(?<name>" + months.joined().joined(separator: "|") + ")(?![\\p{L}\\p{M}])(?:\\s+(?:عام\\s+|سنة\\s+)?(?<y>[0-9]{4})(?:\\s*(?:года|г\\.))?)?")
         /// Groups that belong together: a leading 0 or +, or at least four groups with hyphens.
         static let phone = make("(?<![0-9-])(?:(?:\\+[0-9]{1,3}|0[0-9]{1,3})(?:[- ][0-9]{2,4}){2,4}|0[0-9]{1,4}[- ][0-9]{6,8}|[0-9]{1,3}(?:-[0-9]{2,4}){3})(?![0-9-])")
         static let fraction = make("(?<b>百|千|(?<![0-9.])[0-9]+)\\s*(?:分之|分の|분의)\\s*(?<a>" + decimal + ")" + end)
@@ -354,10 +359,11 @@ enum SpokenNumbers {
         static let andAHalf = make("(?<![0-9.])(?<a>[0-9]{1,2})\\s*[個个]半(?=[小月鐘钟])")
         static let clock = make("(?:" + HalfOfDay.before + "\\s*)?" + start + "(?<h>[0-9]{1,2})[:：](?<min>[0-9]{2})(?![0-9:：])(?:\\s*" + HalfOfDay.after + ")?")
         static let hour = make("(?:" + HalfOfDay.before + "\\s*)?" + start + "(?<h>[0-9]{1,2})\\s*(?:" + hourUnit
-            + "(?:\\s*(?<half>[半반])|\\s*(?<min>[0-9]{1,2})(?<minUnit>\\s*(?:分(?![之鐘钟の])|분(?!의)|минут[аы]?))|(?<=[點点])(?<bare>[0-9]{2})(?![0-9]|\\s*[" + counters + "]))?(?:\\s*"
+            + "(?:\\s*(?<half>[半반])|\\s*(?<min>[0-9]{1,2})(?<minUnit>\\s*(?:分(?![之鐘钟の])|분(?!의)|минут[аы]?|मिनट))|(?<=[點点])(?<bare>[0-9]{2})(?![0-9]|\\s*[" + counters + "]))?(?:\\s*"
             + HalfOfDay.after + ")?|" + HalfOfDay.after.replacingOccurrences(of: "<after>", with: "<only>") + ")")
         static let number = make("(?<sign>(?<![A-Za-z0-9])[-−+]|(?:負|负|零下|マイナス|마이너스|영하|минус|minus|negative)\\s*)?(?<n>[0-9]+(?:[.,:/][0-9]+)*)"
-            + "(?<percent>\\s*(?:[%％趴]|パーセント|퍼센트|프로(?![가-힣])|процент\\p{Cyrillic}*|percent\\b|per cent\\b|por ciento\\b|pour cent\\b|prozent\\b|per cento\\b|persen\\b))?")
+            + "(?<percent>\\s*(?:[%％趴]|パーセント|퍼센트|프로(?![가-힣])|процент\\p{Cyrillic}*|prozent\\b|persen\\b"
+            + "|(?:per|por|pour)[\\s-]?(?:cent|cents|ciento|cento|cien)\\b|٪|(?:بال|في ال)(?:مئة|مائة)|प्रतिशत|फ़?ीसदी|परसेंट|เปอร์เซ็?นต์))?")
     }
 
     // MARK: - One way of writing

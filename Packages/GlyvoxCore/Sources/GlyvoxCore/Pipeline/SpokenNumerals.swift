@@ -13,7 +13,7 @@ enum SpokenNumerals {
 
     /// `other` is the text it is compared with: "three thirty" is 3:30 where that has a time at three.
     static func find(in text: String, japanese: Bool, comparedWith other: String) -> [Word] {
-        (chinese(text, japanese: japanese) + kana(text) + hangul(text, other: other) + words(text, other: other)).sorted { $0.range.location < $1.range.location }
+        (chinese(text, japanese: japanese) + kana(text) + hangul(text, other: other) + thai(text) + words(text, other: other)).sorted { $0.range.location < $1.range.location }
     }
 
     private static func make(_ pattern: String) -> NSRegularExpression {
@@ -124,8 +124,8 @@ enum SpokenNumerals {
     // MARK: - Kana
 
     private static let kanaDigits: [(String, Int)] = [
-        ("ゼロ", 0), ("れい", 0), ("まる", 0), ("いち", 1), ("いっ", 1), ("に", 2), ("さん", 3), ("よん", 4), ("よ", 4), ("し", 4),
-        ("ご", 5), ("ろく", 6), ("ろっ", 6), ("なな", 7), ("しち", 7), ("はち", 8), ("はっ", 8), ("きゅう", 9), ("く", 9),
+        ("ゼロ", 0), ("れい", 0), ("まる", 0), ("いち", 1), ("いっ", 1), ("に", 2), ("さん", 3), ("よん", 4), ("よ", 4),
+        ("ご", 5), ("ろく", 6), ("ろっ", 6), ("なな", 7), ("しち", 7), ("し", 4), ("はち", 8), ("はっ", 8), ("きゅう", 9), ("く", 9),
     ]
     private static let kanaTens: [(String, Int)] = [
         ("じゅう", 10), ("じゅっ", 10), ("じっ", 10), ("ひゃく", 100), ("びゃく", 100), ("ぴゃく", 100), ("せん", 1_000), ("ぜん", 1_000),
@@ -141,13 +141,15 @@ enum SpokenNumerals {
         "(?:" + words.sorted { ($0.count, $0) > ($1.count, $1) }.joined(separator: "|") + ")"
     }
     private static let kanaRun = make(#"[\p{Hiragana}\p{Katakana}ー]+"#)
-    private static let kanaDigit = any(kanaDigits.map(\.0)), kanaTen = any(kanaTens.map(\.0)), kanaUnit = any(kanaUnits.map(\.0))
-    private static let kanaSmall = "(?:(?:\(kanaDigit)?\(kanaTen))+\(kanaDigit)?)"
+    /// に is no 2 where にん or にち begins.
+    private static let kanaDigit = "(?!に[んち])" + any(kanaDigits.map(\.0)), kanaTen = any(kanaTens.map(\.0)), kanaUnit = any(kanaUnits.map(\.0))
+    private static let kanaSmall = "(?:(?:(?:\(kanaDigit))?\(kanaTen))+(?:\(kanaDigit))?)"
     private static let kanaNumber = "(?:(?:\(kanaSmall)|\(kanaDigit))まん(?:\(kanaSmall)|\(kanaDigit))?|\(kanaSmall))"
-    private static let kanaGroup = "(?:ごぜん|ごご)?(?:\(kanaDigit){3,}|(?:\(kanaNumber)|\(kanaDigit))てん(?:\(kanaNumber)|\(kanaDigit)+)|\(kanaNumber)\(kanaUnit)?|\(kanaDigit)\(kanaUnit))"
+    private static let kanaGroup = "(?:ごぜん|ごご)?(?:(?:\(kanaDigit)){3,}+|(?:\(kanaNumber)|\(kanaDigit))てん(?:\(kanaNumber)|(?:\(kanaDigit))+)|\(kanaNumber)\(kanaUnit)?|\(kanaDigit)\(kanaUnit))"
         + "(?:(?<=がつ)\(any(kanaDays.keys)))?"
     /// Kana syllables are part of every other word, so a run counts only when all of it is an amount.
-    private static let kanaAmount = make("^\(kanaGroup)+(?=(?:です|に|は|が|を|で|と|の|も|から|まで|くらい|ぐらい|ごろ|だけ)?$)")
+    /// It never tries another way to divide one: a long run would take forever.
+    private static let kanaAmount = make("^(?:\(kanaGroup))++(?=(?:です|に|は|が|を|で|と|の|も|から|まで|くらい|ぐらい|ごろ|だけ)?$)")
 
     private static func kana(_ text: String) -> [Word] {
         let ns = text as NSString
@@ -304,6 +306,127 @@ enum SpokenNumerals {
         return String((ten?.value ?? 0) + (hangulOnes[rest] ?? 0))
     }
 
+    // MARK: - Arabic
+
+    private static let arabicTens = Dictionary(uniqueKeysWithValues: ["عشر", "ثلاث", "أربع", "خمس", "ست", "سبع", "ثمان", "تسع"].enumerated()
+        .flatMap { index, stem in ["ون", "ين"].map { (stem + $0, (index + 2) * 10) } })
+    /// Only before عشر: "one" and "two" have a form of their own there.
+    private static let arabicTeens = ["أحد": 11, "احد": 11, "إحدى": 11, "احدى": 11, "حادي": 11, "حادية": 11, "اثنا": 12, "إثنا": 12, "اثني": 12, "إثني": 12,
+                                      "اثنتا": 12, "إثنتا": 12, "اثنتي": 12, "إثنتي": 12]
+    private static let arabicOrdinals = ["أول": 1, "ثاني": 2, "ثالث": 3, "رابع": 4, "خامس": 5, "سادس": 6, "سابع": 7, "ثامن": 8, "تاسع": 9, "عاشر": 10]
+    private static let arabicHundreds: [String: Int] = {
+        var words = ["مئتان": 200, "مئتين": 200, "مائتان": 200, "مائتين": 200, "مئتا": 200, "مائتا": 200, "مئتي": 200, "مائتي": 200]
+        for (index, stem) in ["", "", "ثلاث", "أربع", "خمس", "ست", "سبع", "ثمان", "تسع"].enumerated() where index != 1 {
+            for hundred in ["مئة", "مائة"] { words[stem + hundred] = (index + 1) * 100 }
+        }
+        return words
+    }()
+    private static let arabicScales = ["ألف": 1_000, "الف": 1_000, "ألفا": 1_000, "ألفًا": 1_000, "آلاف": 1_000, "الاف": 1_000,
+                                       "مليون": 1_000_000, "مليونا": 1_000_000, "ملايين": 1_000_000, "مليار": 1_000_000_000]
+    private static let arabicPairs = ["ألفان": 2_000, "ألفين": 2_000, "الفان": 2_000, "الفين": 2_000, "مليونان": 2_000_000, "مليونين": 2_000_000]
+
+    /// One Arabic amount from `start`. The ones come before the tens and "and" joins every part:
+    /// ألفين وستة وعشرين is 2026. What does not fit under the part before it is another amount.
+    private static func arabic(_ words: [String], from start: Int, touches: (Int) -> Bool) -> (Int, Int)? {
+        guard let first = words[start].unicodeScalars.first, (0x620...0x64A).contains(first.value) else { return nil }
+        var total = 0, section = 0, index = start, end = start, lastScale = Int.max, lone = 0
+        reading: while index < words.count, index == start || touches(index) {
+            var word = words[index], isJoined = index == start
+            if word == "و", index + 1 < words.count, touches(index + 1) {
+                index += 1
+                (word, isJoined) = (words[index], true)
+            } else if word.hasPrefix("و"), names[word] == nil {
+                word.removeFirst()
+                isJoined = true
+            }
+            // "The twenty-fifth", but الاثنين is Monday.
+            let hasArticle = word.hasPrefix("ال") && arabicScales[word] == nil && arabicPairs[word] == nil
+            if hasArticle { word.removeFirst(2) }
+            let isTeen = index + 1 < words.count && touches(index + 1) && ["عشر", "عشرة"].contains(words[index + 1])
+            if let teen = arabicTeens[word], isTeen {
+                guard isJoined, section % 100 == 0 else { break reading }
+                section += teen
+                index += 1
+            } else if let ones = hasArticle ? arabicOrdinals[word] : arabicTens[word] == nil ? names[word] : nil, (1...10).contains(ones) {
+                guard isJoined, section % 100 == 0 else { break reading }
+                section += isTeen && ones < 10 ? ones + 10 : ones
+                if isTeen, ones < 10 { index += 1 } else if hasArticle, index == start { lone = ones }
+            } else if let tens = arabicTens[word] {
+                guard isJoined, section % 100 < 10 else { break reading }
+                section += tens
+            } else if let hundreds = arabicHundreds[word] {
+                if !isJoined, hundreds == 100, (3...9).contains(section) { section *= 100 } else {
+                    guard isJoined, section == 0 else { break reading }
+                    section = hundreds
+                }
+            } else if let scale = arabicScales[word] ?? arabicPairs[word] {
+                guard scale < lastScale, isJoined ? section == 0 : (section > 0 && arabicPairs[word] == nil),
+                      let product = sum(max(section, 1), scale) else { break reading }
+                total += product
+                (section, lastScale) = (0, scale)
+            } else { break reading }
+            index += 1
+            end = index
+        }
+        // "The first" and "the second" are rarely amounts on their own.
+        return end > start && !(end == start + 1 && (1...2).contains(lone)) ? (total + section, end) : nil
+    }
+
+    // MARK: - Thai
+
+    private static let thaiDigits: [(String, Int)] = [
+        ("ศูนย์", 0), ("หนึ่ง", 1), ("เอ็ด", 1), ("สอง", 2), ("ยี่", 2), ("สาม", 3), ("สี่", 4), ("ห้า", 5), ("หก", 6), ("เจ็ด", 7), ("แปด", 8), ("เก้า", 9),
+    ]
+    private static let thaiUnits: [(String, Int)] = [("สิบ", 10), ("ร้อย", 100), ("พัน", 1_000), ("หมื่น", 10_000), ("แสน", 100_000), ("ล้าน", 1_000_000)]
+    /// Thai has no spaces and its numerals begin other words, so one alone counts only before a unit.
+    private static let thaiRun: NSRegularExpression = {
+        let digit = any(thaiDigits.map(\.0)), part = any((thaiDigits + thaiUnits).map(\.0)), gap = "[ \u{200B}]?"
+        return make("(?<whole>\(part)(?:\(gap)\(part))*)(?:\(gap)จุด\(gap)(?<point>\(digit)(?:\(gap)\(digit))*))?(?!\\p{M})(?<unit>\(gap)(?:เปอร์เซ็นต์|เปอร์เซนต์|บาท|คน|นาที|นาฬิกา))?")
+    }()
+
+    private static func thai(_ text: String) -> [Word] {
+        let ns = text as NSString
+        return thaiRun.matches(in: text, range: NSRange(location: 0, length: ns.length)).compactMap { match in
+            func parts(_ name: String) -> [(value: Int, isUnit: Bool)] {
+                let range = match.range(withName: name)
+                var rest = range.location == NSNotFound ? "" : ns.substring(with: range).filter { $0 != " " }.replacingOccurrences(of: "\u{200B}", with: "")
+                var found: [(Int, Bool)] = []
+                while !rest.isEmpty, let next = (thaiDigits.map { ($0.0, $0.1, false) } + thaiUnits.map { ($0.0, $0.1, true) }).first(where: { rest.hasPrefix($0.0) }) {
+                    found.append((next.1, next.2))
+                    rest.removeFirst(next.0.count)
+                }
+                return found
+            }
+            let whole = parts("whole"), point = parts("point"), unit = match.range(withName: "unit")
+            guard whole.count > 1 || !point.isEmpty || (unit.location != NSNotFound && !whole[0].isUnit), let value = readThai(whole) else { return nil }
+            let end = unit.location == NSNotFound ? NSMaxRange(match.range) : unit.location
+            return Word(range: NSRange(location: match.range.location, length: end - match.range.location),
+                        digits: value + (point.isEmpty ? "" : "." + point.map { String($0.value) }.joined()))
+        }
+    }
+
+    private static func readThai(_ parts: [(value: Int, isUnit: Bool)]) -> String? {
+        if !parts.contains(where: \.isUnit) { return parts.map { String($0.value) }.joined() }
+        var total = 0, section = 0, number: Int?, last = Int.max
+        for part in parts {
+            guard part.isUnit else {
+                guard number == nil else { return nil }
+                number = part.value
+                continue
+            }
+            if part.value == 1_000_000 {
+                guard total == 0, let product = sum(max(1, section + (number ?? 0)), part.value) else { return nil }
+                (total, section, last) = (product, 0, .max)
+            } else {
+                guard part.value < last else { return nil }
+                section += (number ?? 1) * part.value
+                last = part.value
+            }
+            number = nil
+        }
+        return String(total + section + (number ?? 0))
+    }
+
     // MARK: - Words
 
     private static let word = make(#"\p{L}[\p{L}\p{M}]*"#)
@@ -320,6 +443,20 @@ enum SpokenNumerals {
             let gap = NSRange(location: NSMaxRange(all[index - 1].range), length: all[index].range.location - NSMaxRange(all[index - 1].range))
             return ns.substring(with: gap).allSatisfy { $0 == " " || $0 == "-" || $0 == "\u{A0}" }
         }
+        /// The second word of por ciento, pour cent, per cento, por cento and per cent. It is a number of its own
+        /// where no number stands before it (pour cent euros) or it goes on (dos por ciento veinte).
+        func isPercent(_ index: Int) -> Bool {
+            guard index > 0, index < all.count, touches(index) else { return false }
+            if all[index - 1].key == "في", ["المئة", "المائة"].contains(all[index].key) { return true }
+            guard ["por", "pour", "per"].contains(all[index - 1].key) else { return false }
+            let isHundred = all[index].key == "cien" && index > 1 && all[index - 2].key == "cien"
+            guard isHundred || ["ciento", "cent", "cents", "cento"].contains(all[index].key) else { return false }
+            if index + 1 < all.count, touches(index + 1), isNumeral(all[index + 1].key) { return false }
+            let before = ns.substring(to: all[index - 1].range.location).trimmingCharacters(in: .whitespaces)
+            return before.last?.isNumber == true || (index > 1 && touches(index - 1) && (isNumeral(all[index - 2].key) || beforePercent[all[index - 2].key] != nil))
+        }
+        func isNumeral(_ word: String) -> Bool { small(word) != nil || scales[word] != nil }
+        func germanPercent(_ index: Int) -> Bool { index < all.count && touches(index) && all[index].key == "prozent" }
         var result: [Word] = [], index = 0
         while index < all.count {
             func add(_ end: Int, _ digits: String) {
@@ -334,12 +471,16 @@ enum SpokenNumerals {
                       let value = small(all[start + found.count].key), value < 10 { found.append(value) }
                 return found
             }
-            if index + 1 < all.count, touches(index + 1), ["عشر", "عشرة"].contains(all[index + 1].key),
-               let teen = arabicTeens[all[index].key] { add(index + 2, String(teen)); continue }
-            if index > 0, touches(index), ["مئة", "مائة"].contains(all[index].key),
-               all[index - 1].key.hasPrefix("و") || arabicScales.contains(where: all[index - 1].key.contains) { index += 1; continue }
+            // 50 por ciento is 50%, not 50 and 100.
+            if isPercent(index) { index += 1; continue }
+            if let value = beforePercent[all[index].key], isPercent(index + 2) || germanPercent(index + 1) { add(index + 1, String(value)); continue }
             let read = values(from: index)
             if read.count >= 3 { add(index + read.count, read.map(String.init).joined()); continue }
+            if let (value, end) = arabic(all.map(\.key), from: index, touches: touches) {
+                // "And twenty" ends an amount whose first part was not read: 20 would be another number.
+                if all[index].key.hasPrefix("و"), names[all[index].key] == nil { index = end } else { add(end, String(value)) }
+                continue
+            }
             guard let (value, end) = number(all.map(\.key), from: index, touches: touches) else { index += 1; continue }
             // три целых пять десятых
             if end < all.count, all[end].key.hasPrefix("цел"), let (tenths, after) = number(all.map(\.key), from: end + 1, touches: { _ in true }),
@@ -373,23 +514,6 @@ enum SpokenNumerals {
                 func has(_ pattern: String) -> Bool { other.range(of: "(?<![0-9])" + pattern, options: .regularExpression) != nil }
                 if value <= 24, minute < 60, has("0?(?:\(value)|\(value + 12)):[0-9]{2}") { add(after, "\(value):\(minute)"); continue }
                 if has("\(value)\(minute)(?![0-9])") { add(after, "\(value)\(minute)"); continue }
-            }
-            if (1...9).contains(value), end == index + 1, end < all.count, touches(end) {
-                if ["عشر", "عشرة"].contains(all[end].key) { add(end + 1, String(value + 10)); continue }
-                // Arabic says the ones first: خمسة وعشرون is 25.
-                let isSplit = all[end].key == "و" && end + 1 < all.count
-                let last = isSplit ? end + 1 : end
-                let tens = isSplit ? all[last].key : all[end].key.hasPrefix("و") ? String(all[end].key.dropFirst()) : ""
-                if let ten = arabicTens[tens], last + 1 >= all.count || !arabicScales.contains(where: all[last + 1].key.contains) {
-                    add(last + 1, String(value + ten))
-                    continue
-                }
-            }
-            // Its hundreds and thousands are not read, and part of such a number is another number.
-            if end < all.count, arabicScales.contains(where: all[end].key.contains) || all[end].key.hasPrefix("و") {
-                index = end + 1
-                while index < all.count, small(all[index].key) != nil { index += 1 }
-                continue
             }
             add(end, String(value))
         }
@@ -483,11 +607,9 @@ enum SpokenNumerals {
 
     /// Scale words that multiply the amount before them (three hundred, dua puluh).
     private static let multipliers: Set<String> = ["hundred", "cent", "cents", "hundert", "cento", "puluh", "ratus", "सौ"]
-    private static let arabicTeens = ["أحد": 11, "احد": 11, "إحدى": 11, "احدى": 11, "اثنا": 12, "إثنا": 12, "اثني": 12, "إثني": 12, "اثنتا": 12,
-                                      "إثنتا": 12, "اثنتي": 12, "إثنتي": 12]
-    private static let arabicTens = Dictionary(uniqueKeysWithValues: ["عشر", "ثلاث", "أربع", "خمس", "ست", "سبع", "ثمان", "تسع"].enumerated()
-        .flatMap { index, stem in ["ون", "ين"].map { (stem + $0, (index + 2) * 10) } })
-    private static let arabicScales = ["مئ", "مائ", "ألف", "آلاف", "الف", "مليون", "ملايين", "مليار"]
+    /// "um", "due", "sei" and "elf" are other words too, but nothing else stands before a percentage.
+    private static let beforePercent = ["um": 1, "uma": 1, "due": 2, "sei": 6, "ein": 1, "eins": 1, "elf": 11, "einhundert": 100]
+
     private static let points: Set<String> = ["point", "virgule", "komma", "virgola", "virgula", "coma", "punto", "ponto", "koma"]
     /// Words that join parts of one amount: one hundred and five, treinta y dos.
     private static let joiners: Set<String> = ["and", "y", "et", "e"]
@@ -548,10 +670,10 @@ enum SpokenNumerals {
             "trinta": 30, "quarenta": 40, "cinquenta": 50, "sessenta": 60, "oitenta": 80, "noventa": 90,
             "satu": 1, "dua": 2, "tiga": 3, "empat": 4, "lima": 5, "enam": 6, "tujuh": 7, "delapan": 8,
             "sembilan": 9, "sepuluh": 10, "sebelas": 11, "seratus": 100,
-            "واحد": 1, "اثنان": 2, "اثنين": 2, "ثلاثة": 3, "ثلاث": 3, "أربعة": 4, "أربع": 4, "خمسة": 5,
+            "صفر": 0, "واحد": 1, "اثنان": 2, "اثنين": 2, "إثنان": 2, "إثنين": 2, "ثلاثة": 3, "ثلاث": 3, "أربعة": 4, "أربع": 4, "خمسة": 5,
             "خمس": 5, "ستة": 6, "ست": 6, "سبعة": 7, "سبع": 7, "ثمانية": 8, "ثماني": 8, "تسعة": 9, "تسع": 9,
             "عشرة": 10, "عشر": 10, "مئة": 100, "مائة": 100,
-            "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "छह": 6, "सात": 7, "आठ": 8,
+            "शून्य": 0, "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "छह": 6, "सात": 7, "आठ": 8,
             "नौ": 9, "दस": 10, "ग्यारह": 11, "बारह": 12, "बीस": 20,
         ]
         words.merge(more) { first, _ in first }

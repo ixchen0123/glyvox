@@ -288,10 +288,13 @@ final class RefinementFidelityTests: XCTestCase {
             ("零九一二三四五六七八", "0912345678"), ("二零二六年十二月二十五號", "2026/12/25"), ("百分之五十", "50%"), ("三點半", "3:30"),
             ("一千兩百元", "$1,200"), ("三點五點二", "3.5.2"), ("嗯百分之五十", "50%。"),
             // Beside a name, also a corrected one.
+            // A 24-hour time says the half of the day itself.
+            ("下午三點半", "15:30"), ("晚上九點", "21:00"), ("早上九點", "09:00"), ("凌晨十二點半", "00:30"), ("午後三時半", "15:30"), ("오후 세 시 반", "15:30"),
+            ("девять часов вечера", "21:00"),
             ("iPhone十七", "iPhone 17"), ("GPT五點六", "GPT-5.6"), ("三點五GB", "3.5 GB"), ("jima 三點五", "Gemma 3.5"), ("嗯那個 OK", "OK"),
             ("我 deploy version 一百二十三點四十五點六 to staging", "我 deploy version 123.45.6 to staging"),
             ("さんじゅう", "30"), ("二十五パーセント", "25%"), ("にせんにじゅうろくねん", "2026年"), ("さんじゅうえん", "30円"),
-            ("えーと、さんじはん", "3:30"), ("Python さんてんじゅうに", "Python 3.12"),
+            ("えーと、さんじはん", "3:30"), ("えーとさんじゅう", "30"), ("にせんにじゅうろくねんじゅうにがつにじゅうごにち", "2026/12/25"), ("Python さんてんじゅうに", "Python 3.12"),
             ("오십 퍼센트", "50%"), ("세 시 삼십 분", "3:30"), ("영일영 일이삼사 오육칠팔", "010-1234-5678"), ("Python 삼 점 십이", "Python 3.12"),
             ("пятьдесят процентов", "50%"), ("пятнадцать часов тридцать минут", "15:30"),
             ("двадцать пятого декабря две тысячи двадцать шестого года", "25.12.2026"),
@@ -304,6 +307,29 @@ final class RefinementFidelityTests: XCTestCase {
             ("alex собака example точка ком", "alex@example.com"), ("alex आत example डॉट com", "alex@example.com"),
         ]
         for (transcript, output) in written {
+            XCTAssertNil(RefinementFidelity.check(output: output, for: clean(transcript)).violation, "\(transcript) → \(output)")
+        }
+    }
+
+    /// Words that would still tell the language are gone, so the numbers have to be the same ones.
+    func testANumberSaidAloneKeepsItsValue() {
+        let rejected: [(transcript: String, output: String)] = [
+            ("百分之五十", "80%"), ("百分之五十", "50"), ("嗯百分之五十", "80%。"), ("零九一二三四五六七八", "091234567"), ("零九一二三四五六七八", "0912345679"),
+            ("三點半", "3:00"), ("三點半", "15:30"), ("十二月五號", "5/12"), ("二零二六年十二月二十五號", "2025/12/25"), ("百分之五十百分之三十", "50%"),
+            ("一千兩百元", "$1,300"), ("三點五點二", "3.5.3"), ("iPhone十七", "iPhone 16"), ("alex二十三小老鼠example點com", "alex24@example.com"),
+            ("我 deploy version 一百二十三點四十五點六 to staging", "我 deploy version 123.46.6 to staging"),
+            ("さんじゅう", "40"), ("二十五パーセント", "20%"), ("오십 퍼센트", "15%"), ("영일영 일이삼사 오육칠팔", "010-1234-567"),
+            ("пятьдесят процентов", "15%"), ("три часа дня", "3:00"), ("خمسون بالمئة", "15%"), ("पचास प्रतिशत", "15%"), ("ห้าสิบเปอร์เซ็นต์", "15%"),
+            // The half of the day, and the day, are not lost either.
+            ("下午三點半", "14:30"), ("下午三點半", "3:30"), ("下午三點半", "03:30"), ("上午三點半", "15:30"), ("明晚八點", "20:00"),
+            // Greek numbers cannot be read.
+            ("τριάντα πέντε", "35"),
+        ]
+        for (transcript, output) in rejected {
+            XCTAssertEqual(RefinementFidelity.check(output: output, for: clean(transcript)).violation, .changesLanguage, "\(transcript) → \(output)")
+        }
+        // Where other words still tell the language, a wrong number is marked (AD-388) and the text stays.
+        for (transcript, output) in [("我們三點半開會", "我們 3:00 開會。"), ("折扣是百分之五十", "折扣是 80%。"), ("we need fifty units", "We need 15 units.")] {
             XCTAssertNil(RefinementFidelity.check(output: output, for: clean(transcript)).violation, "\(transcript) → \(output)")
         }
     }
