@@ -59,12 +59,15 @@ enum HotkeyStep: Equatable, Sendable, CustomStringConvertible {
     /// The keys are let go where no monitor can see it.
     case sleep, switchUser
     case stallMain(Bool), stallInput(Bool)
-    case otherWork(Bool), processed, quit
+    case otherWork(Bool), processed
+    /// The message about the dictation before closes by itself.
+    case messageCloses
+    case quit
 
     /// Every kind of step, by its name in code.
     static let names = ["down", "up", "letGo", "repeats", "click", "switchApp", "wait", "shortcut", "extras", "delay", "toggles",
                         "recorder", "practice", "access", "tapsTimeOut", "tapsDie", "letGoDuringCheck", "secureInput", "sleep", "switchUser",
-                        "stallMain", "stallInput", "otherWork", "processed", "quit"]
+                        "stallMain", "stallInput", "otherWork", "processed", "messageCloses", "quit"]
     var name: String { String(description.dropFirst().prefix { $0 != "(" }) }
 
     var description: String {
@@ -93,6 +96,7 @@ enum HotkeyStep: Equatable, Sendable, CustomStringConvertible {
         case .stallInput(let on): ".stallInput(\(on))"
         case .otherWork(let on): ".otherWork(\(on))"
         case .processed: ".processed"
+        case .messageCloses: ".messageCloses"
         case .quit: ".quit"
         }
     }
@@ -197,13 +201,13 @@ final class HotkeySequenceWorld {
     private var usedDown: Int64?
     /// When a press last meant to stop a recording, which it does without the trigger delay.
     private var recordingSince = Double.infinity, recordingUntil = -Double.infinity
-    /// A shortcut that was waiting out the trigger delay when the earlier dictation ended.
-    private var waitedThroughEnd = false
+    /// What the shortcut that now waits out its trigger delay has waited through.
+    private var waitedThrough: Set<Situation> = []
     private var presses = 0
     private var broken: HotkeyViolation?
 
     private(set) var acted: [String: Int] = [:]
-    enum Situation: String, CaseIterable { case delayedStart, shortPress, heldThroughStop, secondShortcut, refused, missedRelease, delayedWhileProcessing, startedAfterProcessing }
+    enum Situation: String, CaseIterable { case delayedStart, shortPress, heldThroughStop, secondShortcut, refused, missedRelease, delayedWhileProcessing, startedAfterProcessing, startedAfterMessage }
     private(set) var reached: Set<Situation> = []
 
     init() {
@@ -348,6 +352,7 @@ final class HotkeySequenceWorld {
     private func press(_ key: Key, repeats: Bool = false) {
         sequence += 1
         if !repeats {
+            waitedThrough = []
             downs.append((key, now, sequence, key.isModifier ? key.flags & Hotkey.relevantModifierMask & ~flags != 0 : !secure,
                           (flags | key.flags) & Hotkey.relevantModifierMask))
             held.insert(key)
@@ -531,12 +536,12 @@ final class HotkeySequenceWorld {
             if now - down.at < Double(delay) / 1000 - 1e-6 { fail(.threshold, "\(shortcut) started after \(Int((now - down.at) * 1000)) of \(delay) ms") }
             reached.insert(.delayedStart)
         }
-        defer { waitedThroughEnd = false }
+        defer { waitedThrough = [] }
         if quitting { return }
         switch dictation {
         case .idle:
             if otherWork { reached.insert(.refused); changed(); return }
-            if waitedThroughEnd { reached.insert(.startedAfterProcessing) }
+            reached.formUnion(waitedThrough)
             dictation = .recording
             startedBy = shortcut
             began.append(shortcut)
@@ -561,6 +566,17 @@ final class HotkeySequenceWorld {
         dictation = .processing
         startedBy = nil
         changed()
+    }
+
+    private func finishProcessing() {
+        guard dictation == .processing else { return }
+        dictation = .idle
+        waits(through: .startedAfterProcessing)
+        changed()
+    }
+
+    private func waits(through situation: Situation) {
+        if clocks.contains(where: \.onInput) { waitedThrough.insert(situation) }
     }
 
     private func changed() {
@@ -599,7 +615,6 @@ final class HotkeySequenceWorld {
             guard held.contains(key) else { return false }
             release(key)
         case .letGo:
-            waitedThroughEnd = false
             guard !held.isEmpty else { return false }
             for key in held.sorted(by: { $0.rawValue < $1.rawValue }) { release(key); settle() }
         case .repeats:
@@ -686,9 +701,12 @@ final class HotkeySequenceWorld {
             guard on != otherWork, dictation == .idle else { return false }
             otherWork = on
         case .processed:
-            guard dictation == .processing, !mainStalled else { return false }
-            dictation = .idle
-            waitedThroughEnd = clocks.contains(where: \.onInput)
+            guard dictation == .processing else { return false }
+            // A busy main thread takes this and a press that came meanwhile in their order.
+            onMainNow { [weak self] in self?.finishProcessing() }
+        case .messageCloses:
+            guard dictation == .idle, !mainStalled else { return false }
+            waits(through: .startedAfterMessage)
             changed()
         case .quit:
             guard !quitting, !mainStalled else { return false }

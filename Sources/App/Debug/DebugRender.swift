@@ -743,6 +743,9 @@ enum DebugRender {
     }
 
     static func renderHUD(to url: URL) {
+        if let choice = ProcessInfo.processInfo.environment["GLYVOX_RENDER_HUD_IGNORED_PRESS"] {
+            return IgnoredPressRender.render(choice, to: url)
+        }
         let flat = ProcessInfo.processInfo.environment["GLYVOX_RENDER_INTERFACE_STYLE"] != InterfaceStyle.neumorphism.rawValue
         var samples: [Float] = []
         for i in 0..<DictationPipeline.levelHistoryLength {

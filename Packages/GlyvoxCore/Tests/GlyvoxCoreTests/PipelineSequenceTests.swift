@@ -120,6 +120,7 @@ final class PipelineSequenceTests: XCTestCase {
         // Every press in Toggle counts, and one that lasts past the end of the earlier dictation.
         await assertExplains([""], after: recorded + [.toggle, .speech(.words)])
         await assertExplains([""], after: recorded + [.press, .wait(0.1), .speech(.words), .wait(0.3), .release])
+        await assertExplains([""], after: recorded + [.press, .speech(.words), .wait(0.4), .release])
         // A tap never means to record.
         await assertExplains([], after: recorded + [.press, .wait(0.1), .release, .speech(.words), .wait(1)])
         await assertExplains([], after: recorded + [.press, .wait(0.1), .speech(.words), .release, .wait(1)])
@@ -160,6 +161,39 @@ final class PipelineSequenceTests: XCTestCase {
         try await world.run(.historySlow(false))
         XCTAssertEqual(world.explanations.count, 1)
         XCTAssertEqual(world.explanations, world.messages)
+    }
+
+    /// A failed save says everything again a moment later, and that message must not cover the explanation.
+    func testAMessageAboutAFailedSaveKeepsTheExplanation() async throws {
+        let press: [SequenceStep] = [.press, .wait(2), .release, .wait(0.4), .press, .wait(0.4), .release]
+        for arrives in [true, false] {
+            let world = try PipelineSequenceWorld()
+            defer { world.close() }
+            let before: [SequenceStep] = arrives ? [] : [.pastes(arrive: false)]
+            for step in before + [.history(works: false), .historySlow(true)] + press + [.speech(.words), .wait(1)] { try await world.run(step) }
+            XCTAssertEqual(world.explanations.count, 1, "\(world.explanations)")
+            let own = world.explanations.first ?? ""
+            XCTAssertEqual(own.isEmpty, arrives, own)
+            try await world.run(.historySlow(false))
+            XCTAssertEqual(world.explanations.count, 2, "\(world.explanations)")
+            XCTAssertTrue(world.explanations.last?.contains(DictationPipeline.unsavedHistoryNotice) == true, "\(world.explanations)")
+            guard case .notice(let shown, requiresAttention: true) = world.pipeline.state else { return XCTFail("\(world.pipeline.state)") }
+            XCTAssertTrue(shown.hasPrefix(own), shown)
+            XCTAssertTrue(shown.hasSuffix("\n" + DictationPipeline.ignoredPressNotice), shown)
+        }
+    }
+
+    /// Only a press that would stop or cancel a recording skips the trigger delay (AD-378).
+    func testOnlyARunningRecordingIsEndedByAPress() async throws {
+        let world = try PipelineSequenceWorld()
+        defer { world.close() }
+        let steps: [(SequenceStep, Bool)] = [(.press, true), (.wait(2), true), (.release, false), (.wait(0.4), false),
+                                             (.speech(.fails), false), (.wait(6), false)]
+        for (step, ends) in steps {
+            try await world.run(step)
+            XCTAssertEqual(world.pipeline.pressEndsRecording, ends, "\(step)")
+        }
+        XCTAssertEqual(world.pipeline.state, .idle)
     }
 
     func testCancellingOrANewDictationEndsTheExplanation() async {

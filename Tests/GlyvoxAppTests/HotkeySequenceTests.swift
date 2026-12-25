@@ -127,6 +127,37 @@ final class HotkeySequenceTests: XCTestCase {
         }
     }
 
+    /// The message about the dictation before closes after five seconds, which is a state change too.
+    /// The key held back meanwhile still goes to the app after a short press, and to nobody otherwise.
+    func testAShortcutKeepsWaitingWhileAMessageCloses() throws {
+        for shortcut in [HotkeyStep.Shortcut.rightOption, .optionSpace] {
+            for (held, starts) in [(50, false), (150, true)] {
+                let world = HotkeySequenceWorld()
+                defer { world.close() }
+                let keys = shortcut.keys.map(HotkeyStep.down)
+                let first: [HotkeyStep] = [.shortcut(shortcut), .delay(ms: 200)] + keys + [.wait(ms: 300), .letGo, .processed]
+                let second: [HotkeyStep] = keys + [.wait(ms: 100), .messageCloses, .wait(ms: held), .letGo]
+                for step in first + second { try world.run(step) }
+                XCTAssertEqual(world.began.count, starts ? 2 : 1, "\(shortcut) held for \(held) ms more")
+                XCTAssertEqual(world.reached.contains(.startedAfterMessage), starts)
+            }
+        }
+    }
+
+    /// The delay is over and the dictation before ends while the app is busy. Whichever comes first,
+    /// the press either starts a dictation or is one that was ignored, never both or neither.
+    func testAPressAndTheEndOfADictationAtTheSameMomentHaveOneResult() throws {
+        let first: [HotkeyStep] = [.shortcut(.rightOption), .delay(ms: 200), .down(.rightOption), .wait(ms: 300), .letGo,
+                                   .down(.rightOption), .wait(ms: 100), .stallMain(true)]
+        for (order, starts) in [([.processed, .wait(ms: 150)], true), ([.wait(ms: 150), .processed], false)] as [([HotkeyStep], Bool)] {
+            let world = HotkeySequenceWorld()
+            defer { world.close() }
+            for step in first + order + [.stallMain(false)] { try world.run(step) }
+            XCTAssertEqual(world.began.count, starts ? 2 : 1)
+            XCTAssertEqual(world.reached.contains(.delayedWhileProcessing), !starts)
+        }
+    }
+
     /// In Toggle too: during processing the next press starts a dictation or is ignored, and neither
     /// may come from keys that were only passing by.
     func testTheTriggerDelayAppliesDuringProcessing() throws {
@@ -295,8 +326,9 @@ struct HotkeySequenceGenerator {
         case 3: steps += [.wait(ms: any([10, 300])), .down(any([.shift, .command])), .wait(ms: hold), .up(any([.shift, .command]))]
         default: steps = [.down(any([.shift, .command])), .down(.a), .up(.a)] + steps + [.wait(ms: hold), .up(any([.shift, .command]))]
         }
-        // The dictation before ends while this shortcut waits out its trigger delay.
+        // The dictation before ends, or its message closes, while this shortcut waits out its trigger delay.
         if chance(15) { steps.insert(contentsOf: [.wait(ms: 50), .processed], at: steps.count - 1) }
+        if chance(15) { steps.insert(contentsOf: [.wait(ms: 50), .messageCloses], at: steps.count - 1) }
         if chance(25) { steps.append(interruption()) }
         if chance(5) { steps += [.tapsTimeOut, .letGoDuringCheck] }
         steps += chance(50) ? [.letGo] : (chance(50) ? keys : keys.reversed()).map(HotkeyStep.up)
