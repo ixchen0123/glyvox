@@ -671,6 +671,8 @@ final class PipelineSequenceWorld {
             ignoredHold = nil
         case .sleeps: if isStarting { ignoredHold = nil }
         case .cancel: if !pipeline.isSendPending, !pipeline.deliveryCommitted { (owesExplanation, ignoredHold) = (false, nil) }
+        // Closing the sheet cancels its transcription.
+        case .closeReview: if pipeline.reviewGeneration == pipeline.generation { (owesExplanation, ignoredHold) = (false, nil) }
         default: break
         }
     }

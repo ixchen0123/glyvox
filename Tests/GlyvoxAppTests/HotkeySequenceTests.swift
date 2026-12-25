@@ -170,6 +170,12 @@ final class HotkeySequenceTests: XCTestCase {
         }
     }
 
+    /// Seed 320: a check that comes while the input thread is busy has not seen that the key came up.
+    func testAKeyPressedAgainBeforeAnyCheckIsLeftOut() {
+        assertHolds([.extras([.rightOption, .controlOptionE]), .delay(ms: 500), .down(.control), .down(.option), .down(.e), .stallInput(true),
+                     .up(.e), .switchApp, .secureInput(true), .access(.someApps), .down(.e)])
+    }
+
     func testLosingAccessWhileTheTriggerDelayRunsStartsNothing() {
         assertHolds([.delay(ms: 500), .down(.option), .down(.control), .access(.someApps), .down(.shift), .wait(ms: 700)])
     }

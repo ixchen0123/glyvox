@@ -241,7 +241,8 @@ final class HotkeySequenceWorld {
         wire()
         addClock(2, true) { [weak self] in Self.here {
             self?.isUnchecked = false
-            self?.unheard = []
+            // The check reads the keys on the input thread, so it learns nothing while that one is busy.
+            if self?.inputStalled == false { self?.unheard = [] }
             self?.permissions.refresh()
         } }
         apply()

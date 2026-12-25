@@ -199,6 +199,9 @@ final class PipelineSequenceTests: XCTestCase {
     func testCancellingOrANewDictationEndsTheExplanation() async {
         let ignored: [SequenceStep] = [.press, .wait(2), .release, .wait(0.4), .press, .wait(0.4), .release]
         await assertExplains([], after: ignored + [.cancel, .wait(1)])
+        // Seed 994: closing the sheet of a new transcription from History cancels it too.
+        await assertExplains([], after: [.review, .toggle, .closeReview, .wait(1)])
+        await assertExplains([""], after: [.review, .toggle, .speech(.words), .closeReview])
         // The explanation does not hold up the dictation it asks for.
         let again: [SequenceStep] = ignored + [.speech(.words), .press, .wait(2), .release, .wait(0.4), .speech(.words)]
         await assertExplains([""], after: again)
