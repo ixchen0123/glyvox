@@ -30,6 +30,12 @@ final class CopyGate: Sendable {
 /// Saving audio to a file goes on when its page is gone, and quitting and cleanup know about it (AD-406).
 @MainActor
 final class AudioExportsTests: XCTestCase {
+    private struct Speech: Transcriber {
+        let id: String
+        func prepare() async throws {}
+        func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript { throw CancellationError() }
+    }
+
     private var fixture: IsolatedContainer!
     private var app: AppContainer { fixture.container }
     private var exports: AudioExports { app.audioExports }
@@ -38,7 +44,8 @@ final class AudioExportsTests: XCTestCase {
     private var target: URL { folder.appendingPathComponent("Interview.wav") }
 
     override func setUp() async throws {
-        fixture = IsolatedContainer()
+        // A finished cleanup loads the speech model as at launch.
+        fixture = IsolatedContainer(transcriber: { Speech(id: $0.engineID) })
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
 
