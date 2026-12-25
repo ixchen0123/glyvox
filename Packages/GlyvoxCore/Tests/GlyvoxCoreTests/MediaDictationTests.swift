@@ -108,6 +108,7 @@ final class MediaDictationTests: XCTestCase {
 
         // Both calls run on the main actor before the import task can create a checkpoint.
         runner.importFile(source, configuration: .init())
+        XCTAssertFalse(runner.canPause, "Nothing of the file is kept yet")
         runner.cancel()
         try await waitUntilIdle(runner)
         XCTAssertNil(runner.document)

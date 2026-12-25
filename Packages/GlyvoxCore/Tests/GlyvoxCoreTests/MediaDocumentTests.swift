@@ -573,8 +573,10 @@ final class MediaDocumentTests: XCTestCase {
                 })
             runner.resume(id: document.id)
             while await started.value == 0 { try await Task.sleep(for: .milliseconds(5)) }
+            XCTAssertTrue(runner.canPause)
             runner.cancel()
             while runner.isBusy { try await Task.sleep(for: .milliseconds(5)) }
+            XCTAssertFalse(runner.canPause)
             XCTAssertEqual(try history.document(id: document.id)?.stage, .paused)
             XCTAssertEqual(try history.document(id: document.id)?.words.count, 0)
             XCTAssertEqual(try history.document(id: document.id)?.completedSeconds, 0)

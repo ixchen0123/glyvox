@@ -288,7 +288,7 @@ extension MeetingJobStatus.Job {
                   activity: media.isRefining ? String(localized: "Refining…") : media.activity,
                   // A full bar that waits for refinement would look stuck.
                   progress: media.isRefining ? nil : media.progress, secondsRemaining: media.secondsRemaining,
-                  canPause: media.document != nil && !media.isSummarizing)
+                  canPause: media.canPause)
     }
     #if DEBUG
     /// `GLYVOX_RENDER_MEDIA_JOB=running|resumed|last` shows the card without a job.

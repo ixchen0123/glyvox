@@ -3579,6 +3579,64 @@
         }
       }
     },
+    "Cancel Import" : {
+      "comment" : "Menu item; stops reading the audio or video file, and nothing of it is kept",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar importación"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込みをキャンセル"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消导入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消匯入"
+          }
+        }
+      }
+    },
+    "Cancel Summary" : {
+      "comment" : "Menu item; stops writing the summary, and nothing of it is kept",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar resumen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要約をキャンセル"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消摘要"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消摘要"
+          }
+        }
+      }
+    },
     "Cancel the current dictation and discard its unsaved audio. Words already recognized stay in History. Once the text is pasted, only a Return that hasn’t been pressed yet can be cancelled." : {
       "localizations" : {
         "es" : {
@@ -26438,34 +26496,6 @@
         }
       }
     },
-    "Pause Media Job" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pausar tarea multimedia"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "メディアの処理を一時停止"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂停媒体任务"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暫停媒體工作"
-          }
-        }
-      }
-    },
     "Pause Playback" : {
       "localizations" : {
         "es" : {
@@ -26518,6 +26548,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暫停播放"
+          }
+        }
+      }
+    },
+    "Pause Transcription" : {
+      "comment" : "Menu item; Resume in Transcribe continues it",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausar transcripción"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしを一時停止"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停转录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫停轉錄"
           }
         }
       }

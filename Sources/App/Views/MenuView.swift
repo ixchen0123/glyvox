@@ -22,10 +22,10 @@ struct MenuView: View {
             Button(String(localized: "Show Recording…")) { show(.meetings) }
             Divider()
             Button(String(localized: "Quit Glyvox")) { NSApplication.shared.terminate(nil) }.keyboardShortcut("q")
-        } else if container.media?.isBusy == true {
-            Text(MenuTitle.fit(container.media?.activity ?? String(localized: "Preparing Media…")))
+        } else if let media = container.media, media.isBusy {
+            Text(MenuTitle.fit(media.activity))
             waitingUpdate
-            Button(String(localized: "Pause Media Job")) { container.media?.cancel() }
+            Button(MenuTitle.stop(media)) { media.cancel() }
             Button(String(localized: "History…")) { show(.history) }
             Divider()
             Button(String(localized: "Quit Glyvox")) { NSApplication.shared.terminate(nil) }.keyboardShortcut("q")
@@ -365,6 +365,14 @@ enum MenuTitle {
 
     /// Below the work an update waits for.
     static var waitingUpdate: String { String(localized: "Updates When This Finishes", comment: "Menu line below the dictation, recording or transcription an update waits for") }
+
+    /// What the button does to the work in Transcribe: only a transcription goes on later (AD-409).
+    @MainActor static func stop(_ media: MediaJobRunner) -> String {
+        if media.canPause { return String(localized: "Pause Transcription", comment: "Menu item; Resume in Transcribe continues it") }
+        return media.isSummarizing
+            ? String(localized: "Cancel Summary", comment: "Menu item; stops writing the summary, and nothing of it is kept")
+            : String(localized: "Cancel Import", comment: "Menu item; stops reading the audio or video file, and nothing of it is kept")
+    }
 
     /// The Profile submenu title. An automatic profile names the app it follows;
     /// a long title shortens the app name first, then the profile name, so both

@@ -1,3 +1,4 @@
+import GlyvoxCore
 import XCTest
 
 /// Native menu items never wrap, so every dynamic title must fit the measured
@@ -64,6 +65,30 @@ final class MenuTitleTests: XCTestCase {
             XCTAssertTrue(MenuTitle.fits(fitted), fitted)
             XCTAssertTrue(fitted.hasSuffix("…"))
             XCTAssertFalse(MenuTitle.fits(String(fitted.dropLast()) + "語…"), "the cut should use the available width")
+        }
+    }
+
+    /// AD-409: the menu said Pause for a summary and for a file still being read, and both were lost.
+    func testTheButtonSaysPauseOnlyForWorkThatGoesOnLater() async throws {
+        let isolated = IsolatedContainer()
+        defer { isolated.tearDown() }
+        let media = try XCTUnwrap(isolated.container.media)
+        // Nothing here exists, so each ends by itself right after its title is read.
+        let work: [(title: String, canPause: Bool, begin: () -> Void)] = [
+            ("Cancel Import", false, { media.importFile(isolated.root.appendingPathComponent("missing.wav"), configuration: MediaConfiguration()) }),
+            ("Pause Transcription", true, { media.resume(id: "missing") }),
+            ("Cancel Summary", false, { media.summarize(id: "missing", configuration: LLMConfig()) }),
+        ]
+        for item in work {
+            XCTAssertFalse(media.canPause, "Nothing runs")
+            item.begin()
+            XCTAssertTrue(media.isBusy)
+            XCTAssertEqual(media.canPause, item.canPause, item.title)
+            XCTAssertEqual(MenuTitle.stop(media), item.title)
+            XCTAssertTrue(MenuTitle.fits(item.title))
+            media.cancel()
+            await media.finished()
+            XCTAssertFalse(media.isBusy)
         }
     }
 
