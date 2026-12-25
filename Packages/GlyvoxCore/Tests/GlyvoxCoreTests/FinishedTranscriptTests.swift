@@ -137,6 +137,37 @@ final class FinishedTranscriptTests: XCTestCase {
         assertFinished(try history.document(id: XCTUnwrap(runner.document?.id)), runner, namesCopy: true)
     }
 
+    /// Pausing keeps the copy: going on must not upload, and pay for, the same audio again.
+    func testPausingKeepsTheCopyForLater() async throws {
+        let runner = runner(copies())
+        let waits = Locked(true), seen = Locked<[String?]>([]), handed = Locked(0), takeOver = runner.handsOver
+        runner.handsOver = { copies in handed.withLock { $0 += 1 }; return await takeOver(copies) }
+        runner.cloudTranscriber = { _, document, checkpoint in
+            seen.withLock { $0 += [document.remoteFileID, document.remoteJobID] }
+            guard waits.value else { return [TranscriptWord(start: 0, end: 1, text: "Hello")] }
+            try await checkpoint(Self.fileID, Self.jobID)
+            try await Task.sleep(for: .seconds(3_600))
+            return []
+        }
+        runner.transcribeRecording(try recording(), configuration: .init(engine: .soniox))
+        for _ in 0..<4_000 where runner.document?.remoteJobID == nil { try await Task.sleep(for: .milliseconds(5)) }
+        let id = try XCTUnwrap(runner.document?.id)
+        runner.cancel()
+        await runner.finished()
+        let paused = try XCTUnwrap(history.document(id: id))
+        XCTAssertEqual(paused.stage, .paused)
+        XCTAssertEqual([paused.remoteFileID, paused.remoteJobID], [Self.fileID, Self.jobID])
+        XCTAssertEqual(handed.value, 0)
+        assertListed(false)
+
+        waits.value = false
+        runner.resume(id: id)
+        try await finish(runner)
+        XCTAssertEqual(seen.value, [nil, nil, Self.fileID, Self.jobID], "goes on with the copy that is there")
+        assertFinished(try history.document(id: id), runner, namesCopy: false)
+        assertListed(true)
+    }
+
     // MARK: - The next launch
 
     /// What a crash and versions before AD-353 left: every word, a state that says otherwise, and the IDs.

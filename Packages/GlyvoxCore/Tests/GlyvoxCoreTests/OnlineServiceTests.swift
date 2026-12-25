@@ -102,6 +102,21 @@ final class OnlineServiceTests: XCTestCase {
         XCTAssertEqual(built.value, 2)
     }
 
+    /// The Mac passes neither check, so it must keep every service and address it had.
+    func testWithoutTheChecksNothingIsRefused() throws {
+        let factory = EngineFactory(status: EngineStatus())
+        for kind in ASRProviderKind.allCases { XCTAssertNil(factory.refusal(to: OnlineService(ASRConfig(kind: kind))), kind.rawValue) }
+        for kind in LLMProviderKind.allCases { XCTAssertNil(factory.refusal(to: OnlineService(LLMConfig(kind: kind))), kind.rawValue) }
+        let environment = RecordingPrerequisites.Environment(microphoneAuthorized: false, accessibilityAuthorized: false, devices: [], defaultDeviceID: nil,
+                                                             readCredential: { _ in "fixture" }, installed: { _ in true }, appleIntelligenceUnavailable: { nil })
+        for address in ["http://localhost:1234/v1", "http://127.0.0.1:8080/v1", "http://[::1]:8000/v1", "http://8.8.8.8:1234/v1"] {
+            let asr = ASRConfig(kind: .openAICompatible, baseURL: address, model: "m", language: "en")
+            let llm = LLMConfig(kind: .openAICompatible, baseURL: address, model: "m")
+            for service in [OnlineService(asr), OnlineService(llm)] { XCTAssertNil(factory.refusal(to: try XCTUnwrap(service)), address) }
+            XCTAssertNoThrow(try RecordingPrerequisites.checkEngines(asr: asr, llm: llm, refinementEnabled: true, environment: environment), address)
+        }
+    }
+
     // MARK: - Dictation
 
     /// Services chosen by an earlier version: the choice stays, and nothing records or is sent until the answer.
