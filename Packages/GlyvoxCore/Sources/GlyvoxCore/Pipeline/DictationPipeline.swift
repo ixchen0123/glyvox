@@ -631,7 +631,7 @@ public final class DictationPipeline {
         case .recording: String(localized: "Stop the audio recording in Transcribe before dictating.", bundle: .module)
         case .savingRecording: String(localized: "Wait for the recording to be saved before dictating.", bundle: .module)
         case .transcription: String(localized: "Wait for the media transcription to finish before dictating.", bundle: .module)
-        case .summary: String(localized: "Wait for the summary to finish before dictating.", bundle: .module)
+        case .summary: String(localized: "Wait for the summary to finish before dictating, or cancel it in Transcribe.", bundle: .module)
         case .modelDownload: String(localized: "Wait for the model download to finish before dictating.", bundle: .module)
         case nil: nil
         }

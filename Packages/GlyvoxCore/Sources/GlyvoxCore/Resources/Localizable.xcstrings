@@ -179,6 +179,100 @@
         }
       }
     },
+    "Part of the transcript is too long for Apple Intelligence. Choose another refinement provider in Models." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Part of the transcript is too long for Apple Intelligence. Choose another refinement provider in Glyvox Settings → Refinement."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Part of the transcript is too long for Apple Intelligence. Choose another refinement provider in Models."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Una parte de la transcripción es demasiado larga para Apple Intelligence. Elige otro proveedor de refinamiento en Ajustes de Glyvox → Refinamiento."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Una parte de la transcripción es demasiado larga para Apple Intelligence. Elige otro proveedor de refinamiento en Modelos."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "文字起こしの一部が Apple Intelligence には長すぎます。 Glyvox の「設定」→「整形」で別の整形プロバイダを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "文字起こしの一部が Apple Intelligence には長すぎます。「モデル」で別の整形プロバイダを選択してください。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "转录文本有一部分太长，Apple 智能无法处理。请在 Glyvox 的“设置”→“润色”中选择其他润色提供商。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "转录文本有一部分太长，Apple 智能无法处理。请在“模型”中选择其他润色提供商。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "逐字稿有一部分太長，Apple Intelligence 無法處理。請在 Glyvox 的「設定」→「潤稿」中選擇其他潤稿供應商。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "逐字稿有一部分太長，Apple Intelligence 無法處理。請在「模型」中選擇其他潤稿供應商。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "The file still can’t be read." : {
       "localizations" : {
         "es" : {
@@ -207,6 +301,194 @@
         }
       }
     },
+    "The model stopped before the summary was finished. Try again or choose another model in Models." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The model stopped before the summary was finished. Try again or choose another model in Glyvox Settings → Refinement."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The model stopped before the summary was finished. Try again or choose another model in Models."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El modelo se detuvo antes de terminar el resumen. Vuelve a intentarlo o elige otro modelo en Ajustes de Glyvox → Refinamiento."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El modelo se detuvo antes de terminar el resumen. Vuelve a intentarlo o elige otro modelo en Modelos."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "モデルが要約の途中で停止しました。もう一度試すか、 Glyvox の「設定」→「整形」で別のモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "モデルが要約の途中で停止しました。もう一度試すか、「モデル」で別のモデルを選択してください。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "模型还没写完摘要就停止了。请再试一次，或在 Glyvox 的“设置”→“润色”中选择其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "模型还没写完摘要就停止了。请再试一次，或在“模型”中选择其他模型。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "模型還沒寫完摘要就停止了。請再試一次，或在 Glyvox 的「設定」→「潤稿」中選擇其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "模型還沒寫完摘要就停止了。請再試一次，或在「模型」中選擇其他模型。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The model took too long to write the summary. Try again or choose a faster model in Models." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The model took too long to write the summary. Try again or choose a faster model in Glyvox Settings → Refinement."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The model took too long to write the summary. Try again or choose a faster model in Models."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El modelo tardó demasiado en escribir el resumen. Vuelve a intentarlo o elige un modelo más rápido en Ajustes de Glyvox → Refinamiento."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El modelo tardó demasiado en escribir el resumen. Vuelve a intentarlo o elige un modelo más rápido en Modelos."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "モデルによる要約の作成に時間がかかりすぎました。もう一度試すか、 Glyvox の「設定」→「整形」でより速いモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "モデルによる要約の作成に時間がかかりすぎました。もう一度試すか、「モデル」でより速いモデルを選択してください。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "模型写摘要的时间过长。请重试，或在 Glyvox 的“设置”→“润色”中选择更快的模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "模型写摘要的时间过长。请重试，或在“模型”中选择更快的模型。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "模型寫摘要的時間過長。請再試一次，或在 Glyvox 的「設定」→「潤稿」中選擇更快的模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "模型寫摘要的時間過長。請再試一次，或在「模型」中選擇更快的模型。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "The previous dictation is waiting for your review. Paste it or keep the draft first." : {
       "localizations" : {
         "es" : {
@@ -231,6 +513,100 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上一次聽寫還在等你確認。請先貼上或保留草稿。"
+          }
+        }
+      }
+    },
+    "The refinement model took too long to load. Try again or choose another model in Models." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The refinement model took too long to load. Try again or choose another model in Glyvox Settings → Refinement."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The refinement model took too long to load. Try again or choose another model in Models."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El modelo de refinamiento tardó demasiado en cargarse. Vuelve a intentarlo o elige otro modelo en Ajustes de Glyvox → Refinamiento."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "El modelo de refinamiento tardó demasiado en cargarse. Vuelve a intentarlo o elige otro modelo en Modelos."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "整形モデルの読み込みに時間がかかりすぎました。もう一度試すか、 Glyvox の「設定」→「整形」で別のモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "整形モデルの読み込みに時間がかかりすぎました。もう一度試すか、「モデル」で別のモデルを選択してください。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "润色模型加载时间过长。请再试一次，或在 Glyvox 的“设置”→“润色”中选择其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "润色模型加载时间过长。请再试一次，或在“模型”中选择其他模型。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "潤稿模型載入時間過長。請再試一次，或在 Glyvox 的「設定」→「潤稿」中選擇其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "潤稿模型載入時間過長。請再試一次，或在「模型」中選擇其他模型。"
+                }
+              }
+            }
           }
         }
       }
@@ -343,6 +719,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的伺服器位址指的是 iPhone 本身。請在 Glyvox 的「設定」中輸入伺服器在網路上的位址。"
+          }
+        }
+      }
+    },
+    "You’re offline. Connect to the internet, then try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tienes conexión. Conéctate a internet y vuelve a intentarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフラインです。インターネットに接続してから、もう一度試してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有网络。请连接互联网后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有網路。請連上網路後再試一次。"
           }
         }
       }
@@ -19395,30 +19799,30 @@
         }
       }
     },
-    "Wait for the summary to finish before dictating." : {
+    "Wait for the summary to finish before dictating, or cancel it in Transcribe." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Espera a que termine el resumen antes de dictar."
+            "value" : "Espera a que termine el resumen antes de dictar, o cancélalo en Transcribir."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声入力の前に、要約が完了するのを待ってください。"
+            "value" : "音声入力の前に、要約が完了するのを待つか、「文字起こし」でキャンセルしてください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请等待摘要完成后再开始听写。"
+            "value" : "请等待摘要完成后再开始听写，或在“转录”中取消摘要。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請等摘要完成後再開始聽寫。"
+            "value" : "請等摘要完成後再開始聽寫，或到「轉錄」取消摘要。"
           }
         }
       }

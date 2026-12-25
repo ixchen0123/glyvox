@@ -120,6 +120,19 @@ enum CommandFailure {
                 ControlError(.internal, "The refinement provider returned an empty summary. Try again or choose another template.")
             case .summaryIncludesReasoning:
                 ControlError(.internal, "The summary included the model's reasoning, so it was not saved. Try again or choose another provider.")
+            case .summaryTimedOut:
+                ControlError(.internal, "The refinement model took too long to write the summary. Try again or choose a faster model.",
+                             next: "glyvox refinement test")
+            case .summaryModelTimedOut:
+                ControlError(.internal, "The refinement model took too long to load. Try again or choose another model.",
+                             next: "glyvox refinement test")
+            case .summaryTooLong:
+                ControlError(.unsupported, "Part of the transcript is too long for Apple Intelligence. Choose another refinement provider.",
+                             next: "glyvox refinement providers")
+            case .summaryIncomplete:
+                ControlError(.internal, "The refinement model stopped before the summary was finished. Try again or choose another model.")
+            case .summaryOffline:
+                ControlError(.internal, "This Mac is offline. Connect to the internet, then try again.")
             }
         case let error as DictationCommandError:
             switch error {

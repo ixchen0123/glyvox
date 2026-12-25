@@ -55,6 +55,15 @@ public final class MediaJobRunner {
     @ObservationIgnored private let windowTimeout: TimeInterval
     /// Tests decide when a section of a text-only transcript runs out of time.
     @ObservationIgnored var sectionSleep: @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
+    /// Loads the refinement model before a summary asks it anything, as a dictation does while it
+    /// records (AD-405). Unset, a server is simply asked.
+    @ObservationIgnored public var prepareRefinement: (@MainActor @Sendable (LLMConfig) async throws -> RefinementPreparationBackend)?
+    /// Tests decide when a summary's model or one of its requests runs out of time.
+    @ObservationIgnored var summarySleep: @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
+    /// How many tokens the summary's model holds, where Glyvox knows it.
+    @ObservationIgnored var summaryContextSize: @Sendable (LLMConfig) -> Int? = {
+        $0.kind == .appleIntelligence ? AppleIntelligenceRefiner.contextSize : nil
+    }
     @ObservationIgnored private let speakerDecoder: SpeakerDecoder?
     @ObservationIgnored private let history: HistoryStore
     @ObservationIgnored private let directory: URL
@@ -64,7 +73,8 @@ public final class MediaJobRunner {
     public typealias RefinerProvider = @Sendable (LLMConfig) async -> (any Refiner)?
     /// Tests inject a refiner; the app resolves the selected provider through the factory.
     @ObservationIgnored private let refinerProvider: RefinerProvider?
-    /// The script for a new timed transcription whose configuration names none.
+    /// The script for a new timed transcription whose configuration names none, and for the summary
+    /// of a transcript saved without one.
     @ObservationIgnored private let chineseScript: @MainActor () -> ChineseScript?
     /// Vocabulary for timed transcriptions. It is not saved with them, and a finished transcript
     /// never changes with it (AD-394).
@@ -213,21 +223,32 @@ public final class MediaJobRunner {
     public func summarize(id: String, configuration: LLMConfig, template: MeetingSummaryTemplate = .default) {
         guard !isBusy else { return }
         begin(); activityLabel = String(localized: "Summarizing", bundle: .module); isSummarizing = true
+        // Read as the summary is asked for: writing it takes a while.
+        let currentScript = chineseScript(), terms = DictionaryPostProcessor.vocabulary(dictionary())
         task = Task {
             defer { end() }
             do {
                 guard let saved = try history.document(id: id), saved.stage == .completed else { throw MediaError.unavailable }
-                let refiner: (any Refiner)?
-                if let refinerProvider { refiner = await refinerProvider(configuration) }
-                else { refiner = await factory.refiner(for: configuration) }
-                guard let refiner else { throw MediaError.unavailable }
+                let limit = Self.summaryRequestTimeout(for: configuration)
+                let refiner = try await preparedRefiner(for: configuration, limit: limit)
                 document = saved
-                let requests = MeetingSummaryPrompt.requests(for: saved, template: template)
-                guard !requests.isEmpty else { throw TranscriberError.emptyAudio }
+                var pending = MeetingSummaryPrompt.requests(for: saved, template: template, contextSize: summaryContextSize(configuration))
+                guard !pending.isEmpty else { throw TranscriberError.emptyAudio }
+                let script = saved.summaryScript(current: currentScript)
+                let kept = terms + saved.givenSpeakerNames.values
                 var parts: [String] = []
-                for (index, request) in requests.enumerated() {
+                while let request = pending.first {
                     try Task.checkCancellation()
-                    let reply = try await refiner.refine(request).text
+                    let reply: String
+                    do {
+                        reply = try await OperationDeadline.run(seconds: limit, sleep: summarySleep) { try await refiner.refine(request).text }
+                    } catch where AppleIntelligenceRefiner.isContextSizeExceeded(error) {
+                        // The length in tokens is an estimate, and so is the room the answer needs.
+                        guard let halves = MeetingSummaryPrompt.halves(of: request) else { throw MediaError.summaryTooLong }
+                        pending.replaceSubrange(0..<1, with: halves)
+                        continue
+                    }
+                    pending.removeFirst()
                     // The same reasoning check as dictation (AD-225); a rejected section
                     // keeps the transcript and any earlier summary.
                     let checked = RefinementFidelity.check(output: reply, transcript: request.transcript, recentDictations: [],
@@ -235,14 +256,54 @@ public final class MediaJobRunner {
                     guard checked.violation == nil else { throw MediaError.summaryIncludesReasoning }
                     let text = checked.text.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !text.isEmpty else { throw MediaError.emptySummary }
-                    parts.append(text); progress = Double(index + 1) / Double(requests.count)
+                    parts.append(script.map { ChineseScriptConverter.written(text, in: $0, keeping: kept) } ?? text)
+                    // Dividing a section adds one, and the bar never goes back for it.
+                    progress = max(progress ?? 0, Double(parts.count) / Double(parts.count + pending.count))
                 }
                 try Task.checkCancellation()
                 try await persist { $0.summary = MeetingSummaryPrompt.combine(parts, for: saved); $0.summaryTemplate = template; $0.issue = nil }
             } catch {
-                outcome = error is CancellationError || Task.isCancelled ? .cancelled : .failed(error)
-                issue = error is CancellationError ? String(localized: "Summary cancelled. The transcript is unchanged.", bundle: .module) : FailureText.sentences(String(localized: "Summary failed. The transcript is unchanged.", bundle: .module), FailureText.reason(error))
+                let failure = Self.summaryFailure(error)
+                outcome = failure is CancellationError || Task.isCancelled ? .cancelled : .failed(failure)
+                issue = failure is CancellationError ? String(localized: "Summary cancelled. The transcript is unchanged.", bundle: .module) : FailureText.sentences(String(localized: "Summary failed. The transcript is unchanged.", bundle: .module), FailureText.reason(failure))
             }
+        }
+    }
+
+    /// Loading a model on this Mac has the time a dictation gives it, and never counts as writing.
+    nonisolated static let summaryPreparationTimeout: TimeInterval = 300
+    /// How long one section of a summary may take, its repeats included. A dictation's limit is far
+    /// too short: a summary reads thousands of characters, and nobody waits to paste it. A longer
+    /// limit of the person's own stays, up to the most any request gets.
+    nonisolated static func summaryRequestTimeout(for configuration: LLMConfig) -> TimeInterval {
+        let ownModel = configuration.kind == .openAICompatible || configuration.runsOnThisMac
+        return min(max(configuration.timeoutSeconds, ownModel ? 240 : 120), 300)
+    }
+
+    private func preparedRefiner(for configuration: LLMConfig, limit: TimeInterval) async throws -> any Refiner {
+        var configuration = configuration
+        configuration.timeoutSeconds = limit
+        do {
+            return try await OperationDeadline.run(seconds: Self.summaryPreparationTimeout, sleep: summarySleep) {
+                [configuration, refinerProvider, factory, prepareRefinement] in
+                let refiner: (any Refiner)?
+                if let refinerProvider { refiner = await refinerProvider(configuration) }
+                else { refiner = await factory.refiner(for: configuration) }
+                guard let refiner else { throw MediaError.unavailable }
+                _ = try await prepareRefinement?(configuration)
+                return refiner
+            }
+        } catch RefinerError.timeout { throw MediaError.summaryModelTimedOut }
+    }
+
+    /// Refinement's own words speak of a dictation, whose text is delivered anyway.
+    nonisolated static func summaryFailure(_ error: any Error) -> any Error {
+        switch error {
+        case RefinerError.timeout: MediaError.summaryTimedOut
+        case let error as URLError where error.code == .timedOut: MediaError.summaryTimedOut
+        case RefinerError.incompleteOutput: MediaError.summaryIncomplete
+        case RefinerError.offline: MediaError.summaryOffline
+        default: error
         }
     }
 
