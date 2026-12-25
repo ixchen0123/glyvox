@@ -26,8 +26,8 @@ public struct InsertionTarget {
     /// The field is an xterm.js terminal's hidden input, which empties itself on every paste
     /// (`TextInserter.isXtermInput`). Read once with the field, never decided again later.
     fileprivate(set) var isXtermInput = false
-    /// The field is Google's own keyboard input for a document or spreadsheet, read once like the
-    /// class above (`TextInserter.googleInput`). Without a caret it also names the focused element.
+    /// The field is Google's own keyboard input for a document, presentation or spreadsheet, read once
+    /// like the class above (`TextInserter.googleInput`). Without a caret it also names the focused element.
     fileprivate(set) var googleInput: GoogleInput?
 
     struct GoogleInput {
@@ -81,6 +81,9 @@ public final class TextInserter {
         var readText: (AXUIElement, CFRange) -> String? = { _, _ in nil }
         /// One parameterized Accessibility request, given up after that many seconds.
         var readParameterized: (AXUIElement, CFString, CFTypeRef, TimeInterval) -> CFTypeRef? = { _, _, _, _ in nil }
+        /// One plain Accessibility request to an element other than the focused one, which carries no
+        /// time limit of its own, given up after that many seconds.
+        var readRelated: (AXUIElement, CFString, TimeInterval) -> CFTypeRef? = { _, _, _ in nil }
         /// Presses Return with no modifiers (AD-104).
         var postReturn: () -> Bool = { false }
         /// Modifier keys currently held, in `CGEventFlags` bits.
@@ -125,6 +128,12 @@ public final class TextInserter {
                 defer { AXUIElementSetMessagingTimeout(element, 0.3) }
                 var ref: CFTypeRef?
                 guard AXUIElementCopyParameterizedAttributeValue(element, attribute, parameter, &ref) == .success else { return nil }
+                return ref
+            }, readRelated: { element, attribute, seconds in
+                AXUIElementSetMessagingTimeout(element, Float(max(0.01, seconds)))
+                defer { AXUIElementSetMessagingTimeout(element, 0.3) }
+                var ref: CFTypeRef?
+                guard AXUIElementCopyAttributeValue(element, attribute, &ref) == .success else { return nil }
                 return ref
             }, postReturn: { postReturnKey() },
             modifierFlags: { CGEventSource.flagsState(.combinedSessionState).rawValue },
@@ -206,10 +215,14 @@ public final class TextInserter {
     /// the field tells them apart and the app never does (AD-372). Its label is translated.
     static let xtermInputClass = "xterm-helper-textarea"
 
-    /// The IDs Google gives the hidden inputs that hold the keyboard focus of a document and of a
-    /// spreadsheet. The page draws the text itself, so neither ever shows a paste (AD-373).
+    /// The IDs Google gives the hidden inputs of a document or presentation and of a spreadsheet. The
+    /// page draws the text itself, so neither ever shows a paste (AD-373). In Docs and Slides the ID
+    /// belongs to an empty element beside the input (`isBesideGoogleInputID`); only with the page's
+    /// screen reader support on do Chromium browsers report that element as the focused one.
     static let googleDocumentInputID = "docs-texteventtarget-descendant"
     static let googleSheetInputID = "waffle-rich-text-editor"
+    /// Google's frame holds two elements. A web area with more is an ordinary page.
+    static let maximumGoogleFrameChildren = 4
 
     /// One bounded read of the captured field. Only that exact class or ID counts: an app that does
     /// not publish classes, a failed read or any other answer leaves an ordinary field. Only a web
@@ -226,15 +239,35 @@ public final class TextInserter {
 
     private func googleInput(_ field: AXUIElement) -> InsertionTarget.GoogleInput? {
         let (status, ref) = environment.readAttribute(field, "AXDOMIdentifier" as CFString)
-        guard status == .success, let id = ref as? String else { return nil }
-        switch id {
+        guard status == .success || status == .noValue else { return nil }
+        switch ref as? String ?? (ref == nil ? "" : nil) {
+        case "": return isBesideGoogleInputID(field) ? .init(field: field, hidesText: true) : nil
         case Self.googleDocumentInputID: return .init(field: field, hidesText: true)
         case Self.googleSheetInputID:
-            // Empty while a cell is only selected; a cell being edited shows its text here.
+            // Only line breaks while a cell is selected; a cell being edited shows its text here.
             let (status, value) = environment.readAttribute(field, kAXValueAttribute as CFString)
-            return .init(field: field, hidesText: status == .success && (value as? String)?.isEmpty == true)
+            return .init(field: field, hidesText: status == .success && (value as? String)?.allSatisfy(\.isWhitespace) == true)
         default: return nil
         }
+    }
+
+    /// Whether a field without an ID is the input of a Google document or presentation: directly in a
+    /// web area of a few elements, one of which has exactly Google's ID. Nothing further up or down
+    /// is read, and all requests together share `webReadTime`.
+    private func isBesideGoogleInputID(_ field: AXUIElement) -> Bool {
+        let deadline = ContinuousClock.now.advanced(by: webReadTime)
+        func ask(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
+            let left = ContinuousClock.now.duration(to: deadline)
+            guard left > .zero else { return nil }
+            return environment.readRelated(element, attribute as CFString, left / .seconds(1))
+        }
+        guard let parent = ask(field, kAXParentAttribute), CFGetTypeID(parent) == AXUIElementGetTypeID() else { return false }
+        let frame = parent as! AXUIElement
+        guard ask(frame, kAXRoleAttribute) as? String == "AXWebArea",
+              let children = ask(frame, kAXChildrenAttribute) as? [AXUIElement],
+              children.count <= Self.maximumGoogleFrameChildren,
+              children.contains(where: { CFEqual($0, field) }) else { return false }
+        return children.contains { !CFEqual($0, field) && ask($0, "AXDOMIdentifier") as? String == Self.googleDocumentInputID }
     }
 
     /// Whether no read-back could ever confirm the paste, so waiting for one only holds up the
@@ -268,8 +301,9 @@ public final class TextInserter {
     /// a busy Electron window can show the pasted text later than a second.
     /// A confirmed paste still returns as soon as the text appears.
     var confirmationTimeout: Duration = .seconds(2)
-    /// For all requests of one reading of a web body together; a slower one keeps the recovery notice.
-    var bodyReadTime: Duration = .milliseconds(200)
+    /// For all requests of one reading of a web body, or of the elements beside a web field, together;
+    /// a slower one keeps the recovery notice.
+    var webReadTime: Duration = .milliseconds(200)
     /// How long a recording waits for its destination to settle.
     var captureTimeout: Duration = .milliseconds(1500)
     /// The time behind clipboard restores and receiver windows; tests replace it (AD-316).
@@ -968,7 +1002,7 @@ public final class TextInserter {
 
     /// The length comes first, so a long body is never copied out of its app.
     private func bodyText(_ body: AXUIElement) -> String? {
-        let deadline = ContinuousClock.now.advanced(by: bodyReadTime)
+        let deadline = ContinuousClock.now.advanced(by: webReadTime)
         func ask(_ attribute: String, _ parameter: CFTypeRef) -> CFTypeRef? {
             let left = ContinuousClock.now.duration(to: deadline)
             guard left > .zero else { return nil }

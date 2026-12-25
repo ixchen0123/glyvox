@@ -186,12 +186,18 @@ paste is sent unverified at once, the clipboard keeps its two-second receiver
 window, and a requested Return waits for that window. JetBrains terminals, web
 terminals in Firefox and hterm offer no such sign and keep the recovery notice.
 
-Google Docs and Sheets draw their own text and keep the focus in a hidden input that
-never shows a paste. A field that answered the class question is therefore asked once
-for its element ID (`AXDOMIdentifier`), also when it exposes no caret. Only the exact
-IDs `docs-texteventtarget-descendant`, and `waffle-rich-text-editor` while that input
-is empty, count as such an input: the paste is sent unverified, with the same receiver
-window. A cell that is being edited shows its text and is read back like any field.
+Google Docs, Slides and Sheets draw their own text and keep the focus in a hidden input
+that never shows a paste. A field that answered the class question is therefore asked
+once for its element ID (`AXDOMIdentifier`), also when it exposes no caret. In Sheets the
+input has the ID `waffle-rich-text-editor` and holds only line breaks while a cell is
+selected. A cell that is being edited shows its text and is read back like any field. In
+Docs and Slides the ID `docs-texteventtarget-descendant` belongs to an empty element
+beside the input. Chromium browsers report that element as the focused one only with the
+page's own screen reader support on, which is off for most people. For a field without an
+ID, Glyvox therefore reads its parent, and only when that is a web area with at most four
+children, the IDs of those children: at most six requests that share 200 ms. Only the
+exact IDs count, never a translated label or an address. The paste is then sent
+unverified, with the same receiver window.
 Without a caret the input must still hold the focus just before the paste. Return is
 never pressed in either input, whatever asked for it, because it would add a line or
 leave the cell, and an edit of selected text there still says that nothing confirmed it.

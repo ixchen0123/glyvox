@@ -43,8 +43,9 @@ REQUIRED_TESTS = (
     'TextDeliveryRegressionTests/testXtermFieldKeepsEveryOtherInsertionCheck()',
     'TextDeliveryRegressionTests/testXtermFieldIsReadWithTheFieldThatReceivesThePaste()',
     'TextDeliveryRegressionTests/testXtermPasteEndsAtOnceButKeepsTheReceiverWindow()',
-    # Google Docs and Sheets keep the focus in an input that never shows a paste or takes Return (AD-373).
+    # Google Docs, Slides and Sheets keep the focus in an input that never shows a paste or takes Return (AD-373).
     'TextDeliveryRegressionTests/testOnlyGooglesHiddenInputIsSentUnverified()',
+    'TextDeliveryRegressionTests/testGoogleInputWithoutAnIDIsKnownByTheElementBesideIt()',
     'TextDeliveryRegressionTests/testGoogleInputKeepsEveryOtherInsertionCheck()',
     'TextDeliveryRegressionTests/testReturnIsNeverPressedInGooglesInput()',
     'TextDeliveryRegressionTests/testNoRequestSendsWhereReturnIsNotAllowed()',

@@ -114,7 +114,7 @@ then delivery (cursor, clipboard, file or script), and finally history.
   notice, except the self-drawing editors listed in
   `TextInserter.selfDrawingEditorBundlePrefixes`, the terminals in
   `caretTerminalBundlePrefixes`, xterm.js terminal fields (`isXtermInput`) and the
-  hidden input of Google Docs and Sheets (`googleInput`), which are recorded as sent unverified.
+  hidden input of Google Docs, Slides and Sheets (`googleInput`), which are recorded as sent unverified.
   A web area without a caret, such as the body of a message in Mail, is confirmed only when its
   text gained the words (`bodyReadBack`). `TextDeliveryRegressionTests` covers these paths; keep it passing.
 - **Profiles, not modes.** Refinement behaviors are `RefinementProfile`s in

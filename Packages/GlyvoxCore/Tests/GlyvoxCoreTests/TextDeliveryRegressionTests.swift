@@ -1577,9 +1577,10 @@ final class TextDeliveryRegressionTests: XCTestCase {
         }
     }
 
-    /// AD-373: Google Docs and Sheets draw their text themselves and keep the focus in a hidden input
-    /// that never shows a paste. Only the exact ID of that input counts, in any browser, with or
-    /// without a caret; a cell that is being edited shows its text and is read back like any field.
+    /// AD-373: Google's editors draw their text themselves and keep the focus in a hidden input that
+    /// never shows a paste. Only the exact ID counts, in any browser, with or without a caret; a cell
+    /// that is being edited shows its text and is read back like any field. A document's input has
+    /// that ID only with the page's screen reader support on; the next test covers the other case.
     func testOnlyGooglesHiddenInputIsSentUnverified() async throws {
         let document = "docs-texteventtarget-descendant", sheet = "waffle-rich-text-editor"
         typealias Answer = (AXError, CFTypeRef?)
@@ -1590,6 +1591,8 @@ final class TextDeliveryRegressionTests: XCTestCase {
             ("document without a class list", (.success, document as CFString), (.noValue, nil), "", true, true, 1),
             ("selected cell", (.success, sheet as CFString), empty, "", true, true, 1),
             ("selected cell without a caret", (.success, sheet as CFString), empty, "", false, true, 1),
+            ("selected cell as Google fills it", (.success, sheet as CFString), empty, "\n\n", true, true, 1),
+            ("cell being edited on a new line", (.success, sheet as CFString), empty, "\n1", true, false, 1),
             ("cell being edited", (.success, sheet as CFString), empty, "=SUM(", true, false, 1),
             ("longer ID", (.success, (document + "-2") as CFString), empty, "", true, false, 1),
             ("shorter ID", (.success, "docs-texteventtarget" as CFString), empty, "", true, false, 1),
@@ -1623,6 +1626,52 @@ final class TextDeliveryRegressionTests: XCTestCase {
             await inserter.finishClipboardRestoration()
             XCTAssertEqual(editor.clipboard.string(forType: .string),
                            item.isHidden ? Editor.previousClipboard : Editor.dictation, label)
+        }
+    }
+
+    /// Without screen reader support, which is off for most people, the input of a document or
+    /// presentation has no ID. An empty element beside it in the same small frame does.
+    func testGoogleInputWithoutAnIDIsKnownByTheElementBesideIt() async throws {
+        let document = "docs-texteventtarget-descendant"
+        let cases: [(name: String, isHidden: Bool, requests: Int, change: (Editor, TextInserter) -> Void)] = [
+            ("document", true, 4, { _, _ in }),
+            ("document without a caret", true, 4, { editor, _ in editor.range = nil }),
+            ("no answer for the missing ID", true, 4, { editor, _ in editor.domIdentifier = (.noValue, nil) }),
+            ("a field with its own ID", false, 0, { editor, _ in editor.domIdentifier = (.success, "title" as CFString) }),
+            ("an ID that could not be read", false, 0, { editor, _ in editor.domIdentifier = (.cannotComplete, nil) }),
+            ("longer ID beside it", false, 4, { editor, _ in editor.siblingID = document + "-2" }),
+            ("the sheet's ID beside it", false, 4, { editor, _ in editor.siblingID = "waffle-rich-text-editor" }),
+            ("no ID beside it", false, 4, { editor, _ in editor.siblingID = nil }),
+            ("a group instead of a frame", false, 2, { editor, _ in editor.frameRole = "AXGroup" }),
+            ("alone in its frame", false, 3, { editor, _ in editor.frameChildren = [editor.field] }),
+            ("deeper in the page", false, 3, { editor, _ in editor.frameChildren = [editor.sibling] }),
+            ("an ordinary page", false, 3, { editor, _ in
+                editor.frameChildren = [editor.field, editor.otherField, editor.otherField, editor.otherField, editor.sibling]
+            }),
+            ("no frame", false, 1, { editor, _ in editor.frameChildren = nil }),
+            ("no time left", false, 0, { _, inserter in inserter.webReadTime = .zero }),
+        ]
+        for (index, item) in cases.enumerated() {
+            let bundleID = index.isMultiple(of: 2) ? "com.google.Chrome" : "com.apple.Safari"
+            let label = "\(bundleID), \(item.name)"
+            let editor = Editor()
+            defer { editor.close() }
+            editor.bundleID = bundleID
+            editor.showGoogleInputWithoutID()
+            let inserter = editor.inserter()
+            item.change(editor, inserter)
+            let captured = await inserter.captureTarget()
+            let target = try XCTUnwrap(captured, label)
+            XCTAssertEqual(target.googleInput?.hidesText == true, item.isHidden, label)
+            XCTAssertEqual(editor.relatedSeconds.count, item.requests, "\(label): only what is needed is read")
+            XCTAssertTrue(editor.relatedSeconds.allSatisfy { $0 > 0 && $0 <= 0.2 }, "\(label): every request has a limit")
+            let result = await inserter.insert(Editor.dictation, target: target)
+            XCTAssertEqual(editor.posts, 1, label)
+            XCTAssertEqual(editor.relatedSeconds.count, item.requests, "\(label): the captured answer decides")
+            XCTAssertEqual(result.delivery, item.isHidden ? .sentUnverified : .notDelivered, label)
+            XCTAssertEqual(result.allowsReturn, !item.isHidden, label)
+            let pressed = await inserter.pressReturn(target: target)
+            if item.isHidden { XCTAssertFalse(pressed, "\(label): Return would add a line") }
         }
     }
 
@@ -1686,17 +1735,18 @@ final class TextDeliveryRegressionTests: XCTestCase {
     /// Return adds a line to a document and leaves a cell, so nothing sends there: not Shift, not
     /// "Send in terminals that can't confirm", not a profile, and not a cell that confirmed the text.
     func testReturnIsNeverPressedInGooglesInput() async throws {
-        for (value, hasCaret) in [("", true), ("", false), ("cell", true)] {
+        for (value, hasCaret) in [("", true), ("", false), ("\n\n", true), ("cell", true)] {
+            let isHidden = value != "cell"
             let label = "\(value), caret: \(hasCaret)"
             let editor = Editor()
             defer { editor.close() }
             editor.bundleID = "com.google.Chrome"
             editor.showGoogleInput(id: (.success, "waffle-rich-text-editor" as CFString), value: value, hasCaret: hasCaret)
-            editor.dropPaste = value.isEmpty
+            editor.dropPaste = isHidden
             let inserter = editor.inserter()
             let target = await inserter.captureTarget()
             let result = await inserter.insert(Editor.dictation, target: target)
-            XCTAssertEqual(result.delivery, value.isEmpty ? .sentUnverified : .delivered, label)
+            XCTAssertEqual(result.delivery, isHidden ? .sentUnverified : .delivered, label)
             XCTAssertFalse(result.allowsReturn, label)
             let pressed = await inserter.pressReturn(target: target)
             XCTAssertFalse(pressed, label)
@@ -1750,7 +1800,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
             ("longest body", String(repeating: "a", count: TextInserter.maximumBodyLength - words.utf16.count), true, { _, _ in }),
             ("too long", String(repeating: "a", count: TextInserter.maximumBodyLength + 1), false, { _, _ in }),
             ("not readable", "Hello", false, { editor, _ in editor.unreadableBody = true }),
-            ("no time to read", "Hello", false, { _, inserter in inserter.bodyReadTime = .zero }),
+            ("no time to read", "Hello", false, { _, inserter in inserter.webReadTime = .zero }),
         ]
         // The role decides, never the app, so the apps take turns.
         for (index, item) in cases.enumerated() {
@@ -2683,6 +2733,9 @@ private final class Editor {
     let mainWindow = AXUIElementCreateApplication(104)
     let otherWindow = AXUIElementCreateApplication(105)
     let foreignField = AXUIElementCreateApplication(999)
+    /// The web area that holds `field` directly, and another element in it.
+    let frame = AXUIElementCreateApplication(106)
+    let sibling = AXUIElementCreateApplication(107)
     var currentField: AXUIElement
     var systemField: AXUIElement?
     var focusedWindow: AXUIElement?
@@ -2716,6 +2769,12 @@ private final class Editor {
     var classReads = 0
     var domIdentifier: (AXError, CFTypeRef?) = (.attributeUnsupported, nil)
     var idReads = 0
+    /// What the web area around `field` holds; nil when the field names no parent.
+    var frameChildren: [AXUIElement]?
+    var frameRole = "AXWebArea"
+    var siblingID: String?
+    /// The time limit of each request to an element around the field.
+    var relatedSeconds: [TimeInterval] = []
     /// The text of a web area, readable only through text markers.
     var body: String?
     var unreadableBody = false
@@ -2753,7 +2812,8 @@ private final class Editor {
         domClasses = { [field] in CFEqual($0, field) ? (.success, ["xterm-helper-textarea"] as CFArray) : (.success, [] as CFArray) }
     }
 
-    /// The hidden input of a Google document; the page draws the text and the input never shows it.
+    /// The hidden input of a Google document with screen reader support on, or of a spreadsheet; the
+    /// page draws the text and the input never shows it.
     func showGoogleInput(id: (AXError, CFTypeRef?) = (.success, "docs-texteventtarget-descendant" as CFString),
                          value: String = "", hasCaret: Bool = true) {
         self.value = value
@@ -2761,6 +2821,13 @@ private final class Editor {
         dropPaste = true
         domClasses = { _ in (.success, [] as CFArray) }
         domIdentifier = id
+    }
+
+    /// The same input without screen reader support: it has no ID, an empty element beside it does.
+    func showGoogleInputWithoutID() {
+        showGoogleInput(id: (.success, "" as CFString))
+        frameChildren = [field, sibling]
+        siblingID = "docs-texteventtarget-descendant"
     }
 
     /// The body of a message in Mail, or a web page without a focused field.
@@ -2854,6 +2921,15 @@ private final class Editor {
             case "AXTextMarkerRangeForUIElement": return CFEqual(parameter, self.field) ? markers : nil
             case "AXLengthForTextMarkerRange": return CFEqual(parameter, markers) ? NSNumber(value: body.utf16.count) : nil
             case "AXStringForTextMarkerRange": return CFEqual(parameter, markers) ? body as CFString : nil
+            default: return nil
+            }
+        }, readRelated: { element, attribute, seconds in
+            self.relatedSeconds.append(seconds)
+            switch attribute as String {
+            case kAXParentAttribute where CFEqual(element, self.field): return self.frameChildren == nil ? nil : self.frame
+            case kAXRoleAttribute where CFEqual(element, self.frame): return self.frameRole as CFString
+            case kAXChildrenAttribute where CFEqual(element, self.frame): return self.frameChildren as CFArray?
+            case "AXDOMIdentifier" where CFEqual(element, self.sibling): return self.siblingID as CFString?
             default: return nil
             }
         }, postReturn: {
