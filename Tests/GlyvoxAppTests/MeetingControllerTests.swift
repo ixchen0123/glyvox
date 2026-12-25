@@ -24,13 +24,13 @@ final class MeetingControllerTests: XCTestCase {
     }
 
     private func controller(canStart: Bool = true, failure: (any Error)? = nil, waits: Bool = false,
-                            silent: Bool = false, level: Float = 0.2, microphoneSeconds: Int = 0, appSeconds: Int = 2, stopFailure: (any Error)? = nil,
+                            silent: Bool = false, level: Float = 0.2, microphoneSeconds: Int = 0, microphoneGap: Range<Int> = 0..<0, appSeconds: Int = 2, stopFailure: (any Error)? = nil,
                             workspace: NotificationCenter = NotificationCenter()) -> MeetingController {
         let controller = MeetingController(directory: root, history: history, workspace: workspace, canStart: { canStart })
         controller.captureFactory = { [weak self] directory, microphone, _, onFailure in
             self?.failCapture = onFailure
             return try SyntheticCapture(directory: directory, microphone: microphone, failure: failure, waits: waits,
-                                        silent: silent, level: level, microphoneSeconds: microphoneSeconds, appSeconds: appSeconds, stopFailure: stopFailure)
+                                        silent: silent, level: level, microphoneSeconds: microphoneSeconds, microphoneGap: microphoneGap, appSeconds: appSeconds, stopFailure: stopFailure)
         }
         controller.onUnexpectedStop = { [weak self] in self?.told.append($0) }
         controller.readCallApps = { [weak self] in self?.callApps ?? [] }
@@ -217,6 +217,16 @@ final class MeetingControllerTests: XCTestCase {
         XCTAssertEqual(told.count, 2)
         XCTAssertEqual(lost.saved?.captureIssue?.contains(gone), true)
 
+        // It came and went before it was gone: the notice says only the last, the details name both.
+        let failing = controller(microphoneSeconds: 12, microphoneGap: 4..<8, appSeconds: 20)
+        try await start(failing)
+        await failing.stop()
+        let last = "No microphone audio was received after 0:12 in the recording."
+        XCTAssertEqual(told.last, "\(last) \(saved)")
+        XCTAssertEqual(failing.unseenStop, told.last)
+        XCTAssertEqual(failing.saved?.captureIssue, "Microphone gap at 4.0 seconds (4.0 seconds). \(last)")
+        told.removeLast()
+
         // The last two seconds of a recording are only a detail.
         let short = controller(microphoneSeconds: 8, appSeconds: 10)
         try await start(short)
@@ -324,7 +334,7 @@ final class MeetingControllerTests: XCTestCase {
         XCTAssertFalse(selection.unavailable)
 
         let limit = "The other person may not be recorded in FaceTime and Phone calls."
-        let both = limit + " To get both sides, use Call Recording in the call (not available in every region)."
+        let both = limit + " Use Call Recording there instead (not in every region)."
         XCTAssertEqual(CallRecordingNotice.text(hasCallRecording: false), limit)
         XCTAssertEqual(CallRecordingNotice.text(hasCallRecording: true), both)
         XCTAssertEqual(CallRecordingNotice.command(hasCallRecording: false), limit)
@@ -437,10 +447,11 @@ private actor SyntheticCapture: MeetingCapturing {
     private let silent: Bool
     private let level: Float
     private let microphoneSeconds: Int
+    private let microphoneGap: Range<Int>
     private let appSeconds: Int
     private let stopFailure: (any Error)?
 
-    init(directory: URL, microphone: Bool, failure: (any Error)?, waits: Bool, silent: Bool, level: Float, microphoneSeconds: Int, appSeconds: Int, stopFailure: (any Error)?) throws {
+    init(directory: URL, microphone: Bool, failure: (any Error)?, waits: Bool, silent: Bool, level: Float, microphoneSeconds: Int, microphoneGap: Range<Int>, appSeconds: Int, stopFailure: (any Error)?) throws {
         writer = try MeetingAudioWriter(directory: directory, microphone: microphone)
         id = writer.id
         self.failure = failure
@@ -448,6 +459,7 @@ private actor SyntheticCapture: MeetingCapturing {
         self.silent = silent
         self.level = level
         self.microphoneSeconds = microphoneSeconds
+        self.microphoneGap = microphoneGap
         self.appSeconds = appSeconds
         self.stopFailure = stopFailure
     }
@@ -457,7 +469,7 @@ private actor SyntheticCapture: MeetingCapturing {
         if waits { try await Task.sleep(for: .seconds(600)) }
         guard !silent else { return }
         for (track, seconds) in [(MeetingTrack.system, appSeconds), (.microphone, microphoneSeconds)] {
-            for second in 0..<seconds { try writer.append([Float](repeating: level, count: 16_000), track: track, at: Double(second)) }
+            for second in 0..<seconds where track != .microphone || !microphoneGap.contains(second) { try writer.append([Float](repeating: level, count: 16_000), track: track, at: Double(second)) }
         }
     }
 

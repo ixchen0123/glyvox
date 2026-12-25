@@ -11,7 +11,7 @@ enum CallRecordingNotice {
     }
     /// The only copy of each sentence: people read the translation, commands the English key.
     private static let missing: LocalizedStringResource = "The other person may not be recorded in FaceTime and Phone calls."
-    private static let instead: LocalizedStringResource = "To get both sides, use Call Recording in the call (not available in every region)."
+    private static let instead: LocalizedStringResource = "Use Call Recording there instead (not in every region)."
 
     static var limit: String { String(localized: missing) }
     static func text(hasCallRecording: Bool = CallRecordingNotice.hasCallRecording) -> String {

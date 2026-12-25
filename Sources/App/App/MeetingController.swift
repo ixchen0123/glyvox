@@ -286,7 +286,9 @@ final class MeetingController {
                 }
             }
             issue = notes.isEmpty ? nil : FailureText.sentences(notes)
-            let told = [reason].compactMap { $0 } + missed
+            // The notice stays for five seconds. When the microphone came and went before it was gone, the last
+            // sentence is the one that matters; the details name every gap.
+            let told = [reason].compactMap { $0 } + missed.suffix(1)
             notice = told.isEmpty ? nil : Self.adding(String(localized: "What was recorded is saved in Transcribe."), to: FailureText.sentences(told))
         } catch MeetingError.noAudio {
             _ = try? MeetingAudioStore.discardEmpty(id: capture.id, directory: directory)

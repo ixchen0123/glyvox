@@ -37459,34 +37459,6 @@
         }
       }
     },
-    "To get both sides, use Call Recording in the call (not available in every region)." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para grabar a ambos, usa “Grabación de llamada” durante la llamada (no disponible en todas las regiones)."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "両方を録音するには、通話中に「通話録音」を使ってください（一部の地域では利用できません）。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要录下双方，请用通话中的“通话录音”（部分地区不提供）。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要錄下雙方，請用通話中的「通話錄音」（部分地區不提供）。"
-          }
-        }
-      }
-    },
     "To identify speakers, go to Settings → Experimental features." : {
       "localizations" : {
         "es" : {
@@ -39003,6 +38975,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用 Apple Intelligence"
+          }
+        }
+      }
+    },
+    "Use Call Recording there instead (not in every region)." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En ellas, usa “Grabación de llamada” (no en todas las regiones)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代わりに通話中の「通話録音」を使ってください（一部の地域を除く）。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请改用通话中的“通话录音”（部分地区不提供）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請改用通話中的「通話錄音」（部分地區不提供）。"
           }
         }
       }

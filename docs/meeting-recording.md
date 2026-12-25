@@ -81,6 +81,8 @@ The header actions share the 28-point control height.
   recording stops, also after the user's own stop, with the time in the recording from
   which it is missing (`MeetingLoss`, AD-377). Breaks after which it went on are added up
   from one second each; the first five seconds, in which it opens, are not a break.
+  When it came and went before it was gone for good, only the last is told; the details
+  name every gap.
   Only buffers count, never their level, so a muted or quiet microphone is not a loss.
   When both sources fell silent together, the time of the stop shows it. Nothing is said
   while recording: the microphone could record it.

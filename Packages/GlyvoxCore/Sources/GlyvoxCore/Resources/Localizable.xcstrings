@@ -224,13 +224,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "上一段还在等你确认。请先粘贴或保留草稿。"
+            "value" : "上一次听写还在等你确认。请先粘贴或保留草稿。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "上一段還在等你確認。請先貼上或保留草稿。"
+            "value" : "上一次聽寫還在等你確認。請先貼上或保留草稿。"
           }
         }
       }
@@ -9944,7 +9944,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se recibió audio de las apps a partir de %@ en la grabación."
+            "value" : "No se recibió audio de las apps a partir del minuto %@ de la grabación."
           }
         },
         "ja" : {
@@ -10168,7 +10168,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se recibió audio del micrófono a partir de %@ en la grabación."
+            "value" : "No se recibió audio del micrófono a partir del minuto %@ de la grabación."
           }
         },
         "ja" : {
@@ -14602,7 +14602,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El micrófono se cortó unos %1$lld segundos en total, a partir de %2$@ en la grabación."
+            "value" : "El micrófono se cortó unos %1$lld segundos en total, a partir del minuto %2$@ de la grabación."
           }
         },
         "ja" : {
@@ -14614,13 +14614,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "麦克风从录音 %2$@ 开始中断，总共约 %1$lld 秒没有音频。"
+            "value" : "录音 %2$@ 起，麦克风共中断约 %1$lld 秒。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "麥克風從錄音 %2$@ 開始中斷，總共約 %1$lld 秒沒有音訊。"
+            "value" : "錄音 %2$@ 起，麥克風共中斷約 %1$lld 秒。"
           }
         }
       }
