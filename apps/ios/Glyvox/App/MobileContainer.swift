@@ -67,7 +67,7 @@ final class MobileContainer {
         // Goes on deleting dictation copies that a cloud speech provider still has (AD-324).
         let cloudCopies = CloudCopies(file: directory.appendingPathComponent("cloud-copies.json"))
         let ledger = consents.ledger
-        factory = EngineFactory(status: engineStatus, cloudCopies: cloudCopies, agreed: { ledger.allows($0) }, requiresHTTPS: true)
+        factory = EngineFactory(status: engineStatus, cloudCopies: cloudCopies, agreed: { ledger.allows($0) }, checksServerAddress: true)
         Task { await cloudCopies.start() }
         downloads = ModelDownloadStore()
         let recorder = AudioRecorder()

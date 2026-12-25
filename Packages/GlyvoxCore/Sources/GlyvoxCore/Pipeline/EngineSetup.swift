@@ -23,8 +23,8 @@ public enum EngineSetupIssue: Equatable, Sendable {
     case refinementModelUnchosen
     /// The person has not agreed that this service receives anything (AD-367). Only on iPhone.
     case consentMissing(OnlineService)
-    /// Plain http to a server that is not on the local network (AD-367). Only on iPhone.
-    case needsHTTPS(OnlineService.Use)
+    /// The address of a server of one's own that is never connected to (AD-367). Only on iPhone.
+    case serverAddress(OnlineService)
 
     public var message: String {
         switch self {
@@ -39,7 +39,7 @@ public enum EngineSetupIssue: Equatable, Sendable {
         case .refinementCLI: String(localized: "Claude Code or Codex wasn’t found. Set it up in Models, or turn refinement Off.", bundle: .module)
         case .refinementEndpoint: String(localized: "Check the refinement base URL in Models.", bundle: .module)
         case .refinementModelUnchosen: RecordingPrerequisites.missingRefinementModel
-        case .needsHTTPS: OwnServerConnection.httpsNeeded
+        case .serverAddress(let service): service.addressProblem ?? OwnServerConnection.httpsNeeded
         case .consentMissing(let service):
             switch service.use {
             case .speech: String(localized: "You haven’t agreed to send speech to \(service.name). Agree in Glyvox Settings → Online services.", bundle: .module)
@@ -53,7 +53,7 @@ public enum EngineSetupIssue: Equatable, Sendable {
         case .speechCatalogue, .speechModelMissing, .speechModelUnchosen: .modelMissing
         case .speechKeyMissing, .speechKeyLocked, .refinementKeyMissing, .refinementKeyLocked: .credential
         case .speechLanguage, .speechEndpoint, .appleIntelligence, .refinementCLI, .refinementEndpoint, .refinementModelUnchosen,
-             .consentMissing, .needsHTTPS: .setup
+             .consentMissing, .serverAddress: .setup
         }
         var error = RecordingPrerequisiteError(message, kind: kind)
         error.issue = self
@@ -85,8 +85,8 @@ public struct EngineSetupFacts {
     public var cliInstalled: (LLMConfig) -> Bool?
     /// Whether the person agreed that this service receives speech or text.
     public var agreed: (OnlineService) -> Bool = { _ in true }
-    /// Whether plain http is refused outside the local network.
-    public var requiresHTTPS = false
+    /// Whether a server's `OnlineService.addressProblem` stops it.
+    public var checksServerAddress = false
 
     public init(installed: @escaping (ASRConfig) -> Bool?, key: @escaping (String) -> Key?,
                 appleIntelligence: @escaping () -> AppleIntelligence?, cliInstalled: @escaping (LLMConfig) -> Bool?) {
@@ -98,7 +98,7 @@ public struct EngineSetupFacts {
 
     private func refusal(_ service: OnlineService?) -> EngineSetupIssue? {
         guard let service else { return nil }
-        if requiresHTTPS, service.needsHTTPS { return .needsHTTPS(service.use) }
+        if checksServerAddress, service.addressProblem != nil { return .serverAddress(service) }
         return agreed(service) ? nil : .consentMissing(service)
     }
 

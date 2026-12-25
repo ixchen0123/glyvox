@@ -263,6 +263,34 @@
         }
       }
     },
+    "Your server’s address is the iPhone itself. In Glyvox Settings, enter the address it has on the network." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dirección de tu servidor es el propio iPhone. En Ajustes de Glyvox, introduce la dirección que tiene en la red."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバのアドレスが iPhone 自体を指しています。Glyvox の「設定」で、ネットワーク上のサーバのアドレスを入力してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的服务器地址指的是 iPhone 本身。请在 Glyvox 的“设置”中输入服务器在网络上的地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的伺服器位址指的是 iPhone 本身。請在 Glyvox 的「設定」中輸入伺服器在網路上的位址。"
+          }
+        }
+      }
+    },
     "“%@”" : {
       "localizations" : {
         "es" : {

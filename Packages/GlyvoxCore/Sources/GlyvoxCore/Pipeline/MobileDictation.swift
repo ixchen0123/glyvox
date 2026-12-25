@@ -225,7 +225,7 @@ public final class MobileDictation {
             case .appleIntelligence, .refinementKeyMissing, .refinementKeyLocked, .refinementCLI, .refinementEndpoint,
                  .refinementModelUnchosen: .refinement
             case .consentMissing: .onlineServices
-            case .needsHTTPS(let use): use == .speech ? .speechModel : .refinement
+            case .serverAddress(let service): service.use == .speech ? .speechModel : .refinement
             case .speechLanguage, nil: nil
             }
             return SetupProblem(message: FailureText.reason(error), page: page)
@@ -550,7 +550,7 @@ public final class MobileDictation {
     private func check(_ snapshot: MobileDictationSnapshot) throws {
         var environment = self.environment()
         environment.agreed = factory.agreed
-        environment.requiresHTTPS = factory.requiresHTTPS
+        environment.checksServerAddress = factory.checksServerAddress
         try Self.check(snapshot, environment: environment)
     }
 

@@ -68,8 +68,8 @@ struct RefinementSettingsView: View {
                     }
                     // Not for an address that is still being typed.
                     if !editsAddress, !settings.llm.pointsAtThisPhone, let service = OnlineService(settings.llm) {
-                        if service.needsHTTPS {
-                            IssueNote(text: Text(verbatim: OwnServerConnection.httpsNeeded))
+                        if let problem = service.addressProblem {
+                            IssueNote(text: Text(verbatim: problem))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         ConsentNote(service: service)
@@ -88,7 +88,7 @@ struct RefinementSettingsView: View {
                             Task { await list.load(for: settings.llm) }
                         }
                         .buttonStyle(.soft)
-                        .disabled(list.isLoading || (isOwnServer && !RecordingPrerequisites.isValidEndpoint(settings.llm.baseURL)))
+                        .disabled(list.isLoading || (isOwnServer && (!RecordingPrerequisites.isValidEndpoint(settings.llm.baseURL) || settings.llm.pointsAtThisPhone)))
                         if !list.models.isEmpty {
                             Menu {
                                 ForEach(list.models, id: \.self) { model in

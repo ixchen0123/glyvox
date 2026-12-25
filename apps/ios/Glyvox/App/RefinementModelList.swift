@@ -29,9 +29,9 @@ final class RefinementModelList {
 
     func load(for config: LLMConfig) async {
         clear()
-        // The request would carry the key over the internet unencrypted.
-        guard OnlineService(config)?.needsHTTPS != true else {
-            issue = OwnServerConnection.httpsNeeded
+        // The request would carry the key over the internet unencrypted, or reach only the iPhone.
+        if let problem = OnlineService(config)?.addressProblem {
+            issue = problem
             return
         }
         let current = request

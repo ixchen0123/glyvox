@@ -36,7 +36,7 @@ public enum RecordingPrerequisites {
         public var appleIntelligenceUnavailable: () -> String?
         public var installed: (ASRConfig) -> Bool
         public var agreed: (OnlineService) -> Bool = { _ in true }
-        public var requiresHTTPS = false
+        public var checksServerAddress = false
         public init(microphoneAuthorized: Bool, accessibilityAuthorized: Bool,
                     devices: [Microphone], defaultDeviceID: UInt32?,
                     readCredential: @escaping (String) throws -> String?,
@@ -116,7 +116,7 @@ public enum RecordingPrerequisites {
             appleIntelligence: { environment.appleIntelligenceUnavailable().map { .unavailable($0) } ?? .available },
             cliInstalled: { $0.cliExecutable != nil })
         facts.agreed = environment.agreed
-        facts.requiresHTTPS = environment.requiresHTTPS
+        facts.checksServerAddress = environment.checksServerAddress
         if let issue = facts.speech(asr).issue { throw issue.error }
         if refinementEnabled, let issue = facts.refinement(llm).issue { throw issue.error }
     }

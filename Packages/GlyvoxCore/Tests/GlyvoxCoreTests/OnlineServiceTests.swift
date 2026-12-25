@@ -72,24 +72,33 @@ final class OnlineServiceTests: XCTestCase {
         let open = LLMConfig(kind: .openAICompatible, baseURL: "http://8.8.8.8:1234/v1", model: "m")
         var facts = EngineSetupFacts(installed: { _ in true }, key: { _ in .saved }, appleIntelligence: { .available }, cliInstalled: { _ in true })
         XCTAssertEqual(facts.refinement(open), .ready)
-        facts.requiresHTTPS = true
-        XCTAssertEqual(facts.refinement(open), .issue(.needsHTTPS(.refinement)))
-        XCTAssertEqual(facts.speech(ASRConfig(kind: .openAICompatible, baseURL: open.baseURL, model: "m", language: "en")), .issue(.needsHTTPS(.speech)))
+        facts.checksServerAddress = true
+        XCTAssertEqual(facts.refinement(open), .issue(.serverAddress(try XCTUnwrap(OnlineService(open)))))
+        let openSpeech = ASRConfig(kind: .openAICompatible, baseURL: open.baseURL, model: "m", language: "en")
+        XCTAssertEqual(facts.speech(openSpeech), .issue(.serverAddress(try XCTUnwrap(OnlineService(openSpeech)))))
+        // A saved address that is the iPhone itself: agreeing to it would lead nowhere.
+        facts.agreed = { _ in false }
+        for address in ["http://localhost:1234/v1", "https://127.0.0.1/v1", "http://[::1]:8000/v1"] {
+            let here = try XCTUnwrap(OnlineService(LLMConfig(kind: .openAICompatible, baseURL: address, model: "m")))
+            XCTAssertEqual(facts.refinement(LLMConfig(kind: .openAICompatible, baseURL: address, model: "m")), .issue(.serverAddress(here)), address)
+            XCTAssertEqual(EngineSetupIssue.serverAddress(here).message, "Your server’s address is the iPhone itself. In Glyvox Settings, enter the address it has on the network.")
+        }
+        facts.agreed = { _ in true }
         XCTAssertEqual(facts.refinement(server), .ready)
 
         let built = Locked(0)
-        func factory(requiresHTTPS: Bool) -> EngineFactory {
-            EngineFactory(status: EngineStatus(), credentialReader: { _ in nil }, requiresHTTPS: requiresHTTPS,
+        func factory(checksServerAddress: Bool) -> EngineFactory {
+            EngineFactory(status: EngineStatus(), credentialReader: { _ in nil }, checksServerAddress: checksServerAddress,
                           refinerBuilder: { _ in built.withLock { $0 += 1 }; return nil })
         }
-        let refused = await factory(requiresHTTPS: true).refiner(for: open)
+        let refused = await factory(checksServerAddress: true).refiner(for: open)
         do {
             _ = try await XCTUnwrap(refused).refine(RefineRequest(transcript: "hello", profile: RefinementProfile.defaults[0], context: .empty, family: .email, dictionary: []))
             XCTFail("refined")
         } catch { XCTAssertEqual(error.localizedDescription, OwnServerConnection.httpsNeeded) }
         XCTAssertEqual(built.value, 0)
-        _ = await factory(requiresHTTPS: true).refiner(for: server)
-        _ = await factory(requiresHTTPS: false).refiner(for: open)
+        _ = await factory(checksServerAddress: true).refiner(for: server)
+        _ = await factory(checksServerAddress: false).refiner(for: open)
         XCTAssertEqual(built.value, 2)
     }
 

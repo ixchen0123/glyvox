@@ -21,12 +21,21 @@ public enum OwnServerConnection {
         String(localized: "iPhone allows http addresses only on your local network. For this server, use an https address.", bundle: .module)
     }
 
+    static var isThisDeviceMessage: String {
+        String(localized: "Your server’s address is the iPhone itself. In Glyvox Settings, enter the address it has on the network.", bundle: .module)
+    }
+
+    /// The device itself, where no server of the person's runs when it is an iPhone.
+    public static func isThisDevice(_ address: String) -> Bool {
+        guard let host = URL(string: address)?.host?.lowercased() else { return false }
+        return ["localhost", "127.0.0.1", "::1"].contains(host.trimmingCharacters(in: ["[", "]"]))
+    }
+
     /// Whether plain `http` would carry the text and the key across the internet. iOS refuses that for
     /// names, but its local network exception lets every numeric address through, public ones too.
     static func needsHTTPS(_ address: String) -> Bool {
         guard let url = URL(string: address), url.scheme?.lowercased() == "http", let host = url.host?.lowercased() else { return false }
-        let isThisDevice = ["localhost", "127.0.0.1", "::1"].contains(host.trimmingCharacters(in: ["[", "]"]))
-        return !isThisDevice && !isOnLocalNetwork(host)
+        return !isThisDevice(address) && !isOnLocalNetwork(host)
     }
 
     /// Names and addresses that only exist on the network the device is on. A shared address such as

@@ -96,6 +96,11 @@ final class ServiceConsentsTests: XCTestCase {
         XCTAssertNil(container.consents.asking(open) {}, "nothing to ask about an address that is refused")
         container.consents.agree(to: open)
         XCTAssertEqual(container.factory.refusal(to: open)?.localizedDescription, OwnServerConnection.httpsNeeded)
+
+        // localhost may still be saved from an earlier version.
+        let here = try service(LLMConfig(kind: .openAICompatible, baseURL: "http://localhost:1234/v1"))
+        XCTAssertFalse(here.canReceive, "never listed as waiting for an answer")
+        XCTAssertEqual(container.factory.refusal(to: here)?.localizedDescription, OwnServerConnection.isThisDeviceMessage)
     }
 
     /// A new transcription takes the options chosen now, and one under way keeps its own service.

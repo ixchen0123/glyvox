@@ -80,7 +80,7 @@ final class ServiceConsents {
 
 extension OnlineService {
     /// Nothing to ask about a server without an address, or with one that is refused anyway.
-    var canReceive: Bool { hasAddress && !needsHTTPS }
+    var canReceive: Bool { hasAddress && addressProblem == nil }
 }
 
 /// A question that waits for its answer, and what follows when the person agrees.

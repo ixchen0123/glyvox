@@ -84,7 +84,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
         # For a refinement server on the person's own network (AD-367). iOS also lets public numeric addresses
-        # through, so Glyvox refuses plain http to those itself (OwnServerConnection.needsHTTPS).
+        # through, so Glyvox refuses plain http to those itself (OnlineService.addressProblem).
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: "Glyvox connects to a refinement server you run on your network, such as LM Studio."

@@ -13,7 +13,6 @@ extension LLMConfig {
 
     /// The saved address means this iPhone, where no server runs.
     var pointsAtThisPhone: Bool {
-        guard kind == .openAICompatible, let host = URL(string: baseURL)?.host?.lowercased() else { return false }
-        return ["localhost", "127.0.0.1", "::1"].contains(host.trimmingCharacters(in: ["[", "]"]))
+        kind == .openAICompatible && OwnServerConnection.isThisDevice(baseURL)
     }
 }
