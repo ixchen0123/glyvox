@@ -21,6 +21,9 @@ public final class MediaJobRunner {
     public private(set) var isSummarizing = false
     /// The file is still being read: neither its audio nor a transcript is kept yet (AD-358).
     public private(set) var isImporting = false
+    /// Whether `cancel()` leaves something that Resume continues. A file that is still being read is
+    /// not kept yet, and a summary is saved only once all of it is written (AD-409).
+    public var canPause: Bool { isBusy && !isImporting && !isSummarizing }
     public private(set) var progress: Double?
     /// Nil until this run has measured its speed, and while a later stage of
     /// unknown length (refinement, speaker detection) still follows.

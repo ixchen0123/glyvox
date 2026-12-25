@@ -235,6 +235,28 @@ enum MenuVerification {
         app.meeting?.noteStopSeen()
         precondition(!titles(makeMenu()).contains(stoppedTitle), "Opening Transcribe must clear the item")
 
+        // AD-409: only work that Resume continues is paused. Nothing here exists, so each ends by itself.
+        if let media = app.media {
+            let work: [(String, String, () -> Void)] = [
+                ("importing", L("Cancel Import"), {
+                    media.importFile(URL(fileURLWithPath: "/nonexistent.wav"), configuration: MediaConfiguration())
+                }),
+                ("transcribing", L("Pause Transcription"), { media.resume(id: "none") }),
+                ("summarizing", L("Cancel Summary"), { media.summarize(id: "none", configuration: LLMConfig()) }),
+            ]
+            for (name, title, begin) in work {
+                begin()
+                let menu = makeMenu()
+                precondition(menu.items.count > 1 && menu.items[1].title == title && MenuTitle.fits(title),
+                             "Unexpected \(name) menu: \(titles(menu))")
+                record(name, menu, capture: false)
+                let deadline = Date().addingTimeInterval(20)
+                while media.isBusy && Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
+                precondition(!media.isBusy, "The \(name) fixture must end")
+                media.clearIssue()
+            }
+        }
+
         app.models.llmStatus.set(.remote)
         app.engineStatus.setPreviewState(app.speechConfig.engineID, .notLoaded)
         precondition(!titles(submenu(makeMenu(), L("Models"))).contains(L("Unload Models")))

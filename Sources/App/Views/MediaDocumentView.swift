@@ -78,7 +78,7 @@ struct MediaDocumentActions: View {
                 ProgressView(value: container.media?.isRefining == true ? nil : container.media?.progress).controlSize(.small)
                     .accessibilityLabel(Text(verbatim: container.media?.activity ?? ""))
                 time(container.media?.secondsRemaining)
-                Button(container.media?.isSummarizing == true ? "Cancel" : "Pause") { container.media?.cancel() }.buttonStyle(SoftButtonStyle())
+                Button(container.media?.canPause == true ? "Pause" : "Cancel") { container.media?.cancel() }.buttonStyle(SoftButtonStyle())
             }
         }
         if let actionIssue { Text(actionIssue).supportingText().textSelection(.enabled) }
