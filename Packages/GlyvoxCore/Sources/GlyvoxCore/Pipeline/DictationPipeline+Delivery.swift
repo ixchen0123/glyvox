@@ -29,6 +29,8 @@ extension DictationPipeline {
         var sentUnverified = false
         /// See `DictationOutcome.scriptMayHaveRun`.
         var scriptMayHaveRun = false
+        /// See `DictationOutcome.fileMayHaveText`.
+        var fileMayHaveText = false
         /// Cancelled during refinement, or while an earlier unverified paste still
         /// owned the clipboard: nothing was written, the session no longer owns the
         /// pipeline, and the text goes to History as not delivered.
@@ -217,6 +219,7 @@ extension DictationPipeline {
                     try await appendToFile(final, path, (target?.bundleID ?? app).flatMap { applicationName($0) })
                     report.outputSucceeded = true
                 } catch FileAppendDelivery.Failure.uncertain {
+                    report.fileMayHaveText = true
                     report.fail(String(localized: "The text may already be in the file, in full or in part.", bundle: .module),
                                 FileAppendDelivery.Failure.uncertain)
                 } catch {
@@ -492,7 +495,8 @@ extension DictationPipeline {
             let outcome = DictationOutcome(
                 raw: transcript.text, refined: refined, final: final,
                 asrMs: transcript.latencyMs, llmMs: llmMs, llmSkippedReason: skipReason, timings: timings,
-                scriptMayHaveRun: report.scriptMayHaveRun
+                scriptMayHaveRun: report.scriptMayHaveRun, fileMayHaveText: report.fileMayHaveText,
+                deliveryIssue: report.deliveryError
             )
             Self.log.notice("delivery tail historyMs=\(timings.historyMs) processingMs=\(timings.processingMs)")
             // Never an earlier dictation's row when this one could not be saved.

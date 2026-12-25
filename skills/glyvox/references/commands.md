@@ -543,7 +543,7 @@ Show one dictation with its raw transcript.
 
 - `<id>`: Dictation ID, or the recording ID of an entry without text. Required.
 
-Returns `dictation: id, createdAt, text, rawText, app, profile, speechModel, refinementModel, durationSeconds, delivered, deliveryStatus, hasAudio`
+Returns `dictation: id, createdAt, text, rawText, app, profile, speechModel, refinementModel, durationSeconds, delivered, deliveryStatus, hasAudio, issue`
 
 ### `glyvox history export [<id>…] [options]`
 
@@ -931,7 +931,7 @@ Stop dictating and wait for the text.
 
 - `--detach`: Return without waiting for the text.
 
-Returns `state, text, delivered, deliveryStatus (delivered, sentUnverified, notDelivered), scriptMayHaveRun`
+Returns `state, text, delivered, deliveryStatus (delivered, sentUnverified, notDelivered), scriptMayHaveRun, fileMayHaveText, issue`
 
 ### `glyvox dictate cancel`
 
@@ -943,7 +943,7 @@ Returns `state, keptInHistory`
 
 Show the last completed dictation.
 
-Returns `text, createdAt, delivered, deliveryStatus`
+Returns `text, createdAt, delivered, deliveryStatus, issue`
 
 ### `glyvox dictate recordings list`
 
@@ -957,7 +957,7 @@ Transcribe a kept dictation again and wait for the text. Delivers the text as Re
 
 - `<recording>`: Recording ID. Default: the newest.
 
-Returns `state, text, delivered, deliveryStatus, scriptMayHaveRun`
+Returns `state, text, delivered, deliveryStatus, scriptMayHaveRun, fileMayHaveText, issue`
 
 ### `glyvox dictate recordings discard <recording>… [options]`
 

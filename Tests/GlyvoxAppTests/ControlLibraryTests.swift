@@ -353,7 +353,19 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertEqual(status?["deliveryStatus"], "sentUnverified")
         let latest = try await run("dictate last").data
         XCTAssertEqual(latest["deliveryStatus"], "sentUnverified")
+        XCTAssertNil(latest["issue"])
         try history.delete(id: sent)
+        // After a lost connection only History can say that the text may already be in a file.
+        var broken = unconfirmed
+        (broken.id, broken.outputDestination, broken.outputSucceeded) = (nil, DictationRecord.fileDestination, false)
+        broken.error = "The text may already be in the file."
+        let unsure = try XCTUnwrap(try history.save(broken, samples: nil).id)
+        let last = try await run("dictate last").data
+        XCTAssertEqual(last["deliveryStatus"], "notDelivered")
+        XCTAssertEqual(last["issue"], .optional(broken.error))
+        let detail = try await run("history show", ["id": .string(String(unsure))]).data["dictation"]
+        XCTAssertEqual(detail?["issue"], .optional(broken.error))
+        try history.delete(id: unsure)
         var refusal = await error("history export", ["id": [plain], "app": "Notes"])
         XCTAssertEqual(refusal?.code, .invalidArgument)
 
@@ -809,8 +821,20 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertEqual(retried.data["delivered"], true)
         XCTAssertEqual(retried.data["deliveryStatus"], "delivered")
         XCTAssertEqual(retried.data["scriptMayHaveRun"], false)
+        XCTAssertEqual(retried.data["fileMayHaveText"], false)
+        XCTAssertNil(retried.data["issue"])
         XCTAssertEqual(try String(contentsOf: notes, encoding: .utf8).contains("glide vox"), true)
         XCTAssertEqual(pipeline.pendingRecordings, [])
+
+        // Nothing was written, and the reason comes with the text.
+        let missing = DictationPipeline.OutputSnapshot(destination: .cursor, scriptPath: "", insertionMethod: container.settings.insertionMethod,
+            profileOutput: ProfileOutput(kind: .file, filePath: fixture.root.appendingPathComponent("gone/notes.txt").path))
+        pipeline.retain(Self.samples, context: .empty, target: nil, output: missing, issue: "Third failure")
+        let undelivered = try await run("dictate recordings retry")
+        XCTAssertEqual(undelivered.text, "glide vox")
+        XCTAssertEqual(undelivered.data["delivered"], false)
+        XCTAssertEqual(undelivered.data["fileMayHaveText"], false)
+        XCTAssertEqual(undelivered.data["issue"]?.stringValue?.isEmpty, false)
     }
 
     func testInterruptedRecordingIsSaved() async throws {

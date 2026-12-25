@@ -223,6 +223,15 @@ transcript has unsaved changes: the app now keeps those changes when its editor 
   it exits with 7 and `transcribeError` has the `code`, `message` and `next`.
 - `scriptMayHaveRun` (`dictate stop` and a retry) is true when the script failed after it
   could have started, so running it again may act twice.
+- `fileMayHaveText` (`dictate stop` and a retry) is true when adding the text to the
+  profile's file broke off after writing had begun: all, some or none of it may be there.
+  False with `notDelivered` means that the file has none of it, for example because
+  another app kept the file busy.
+- `issue` (`dictate stop`, a retry, `dictate last` and `history show`) says in a sentence
+  what went wrong with the dictation, in the app's language, as History does. It is
+  absent when nothing did. `dictate last` has only this sentence, not the two fields above.
+  A `dictate stop` or retry whose connection was lost names `dictate last` as `next`;
+  `createdAt` tells whether it is the same dictation.
 - `dictate start` waits 15 seconds. A speech model that needs longer goes on loading, and
   the command answers `busy`: try again in a moment.
 - `jobs wait`, `export` and `transcribe` give each finished file whose text is gone an

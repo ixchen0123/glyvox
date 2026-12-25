@@ -1480,10 +1480,10 @@ final class SpeedPipelineTests: XCTestCase {
         let file = fixture.directory.appendingPathComponent("today.md")
         fixture.setActiveProfile(output: ProfileOutput(kind: .file, filePath: file.path), sendsAutomatically: false)
         let kept = "Your text is kept in History."
-        for (failure, summary, reason) in [
-            (.busy, "The text could not be added to the file.", "The file was busy, for example syncing or in use by another app."),
-            (.uncertain, "The text may already be in the file, in full or in part.", "Check the file before you add the text again."),
-        ] as [(FileAppendDelivery.Failure, String, String)] {
+        for (failure, mayHaveText, summary, reason) in [
+            (.busy, false, "The text could not be added to the file.", "The file was busy, for example syncing or in use by another app."),
+            (.uncertain, true, "The text may already be in the file, in full or in part.", "Check the file before you add the text again."),
+        ] as [(FileAppendDelivery.Failure, Bool, String, String)] {
             fixture.fileFailure.value = failure
             try await fixture.dictate()
             guard case .notice(let text, _) = fixture.pipeline.state else { return XCTFail("The failure must be explained") }
@@ -1491,6 +1491,9 @@ final class SpeedPipelineTests: XCTestCase {
             let saved = try XCTUnwrap(fixture.history.recent().first)
             XCTAssertEqual(saved.error, "\(summary) \(reason)")
             XCTAssertEqual(saved.deliveryStatus, .notDelivered)
+            // A command tells its caller too, so nobody adds the text a second time (AD-359).
+            XCTAssertEqual(fixture.pipeline.lastOutcome?.fileMayHaveText, mayHaveText)
+            XCTAssertEqual(fixture.pipeline.lastOutcome?.deliveryIssue, saved.error)
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
     }

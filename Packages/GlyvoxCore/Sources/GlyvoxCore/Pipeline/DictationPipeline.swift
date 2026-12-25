@@ -38,6 +38,11 @@ public struct DictationOutcome: Sendable, Equatable {
     public var timings: DictationTimings = .init()
     /// Its script failed or was interrupted after it could have started, so running it again may act twice (AD-360).
     public var scriptMayHaveRun = false
+    /// Adding to its file broke off after writing had begun, so adding it again may repeat it. False for
+    /// every other failure: the file is then as it was (AD-359).
+    public var fileMayHaveText = false
+    /// Why the text did not reach its destination, as History keeps it.
+    public var deliveryIssue: String?
 }
 
 /// What stopping from Shortcuts or a command did. None of these is an error, so a shortcut
