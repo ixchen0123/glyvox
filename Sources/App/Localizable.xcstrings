@@ -7394,34 +7394,6 @@
         }
       }
     },
-    "Audio could not be saved." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se pudo guardar el audio."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声を保存できませんでした。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法保存音频。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無法儲存音訊。"
-          }
-        }
-      }
-    },
     "Audio file unavailable" : {
       "localizations" : {
         "es" : {
@@ -32890,34 +32862,6 @@
         }
       }
     },
-    "Saving Audio…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guardando audio…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声を保存中…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在保存音频…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在儲存音訊⋯"
-          }
-        }
-      }
-    },
     "Saving Recording…" : {
       "localizations" : {
         "es" : {
@@ -32942,34 +32886,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在儲存錄音⋯"
-          }
-        }
-      }
-    },
-    "Saving…" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guardando…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存中…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在保存…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在儲存⋯"
           }
         }
       }
@@ -43587,6 +43503,202 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請選擇模型以繼續。"
+          }
+        }
+      }
+    },
+    "Glyvox is still saving %@. If you quit now, saving stops and leaves no new file. The audio stays in Glyvox, and you can save it again later." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox todavía está guardando %@. Si sales ahora, el guardado se detendrá y no quedará ningún archivo nuevo. El audio sigue en Glyvox y podrás guardarlo de nuevo más tarde."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@をまだ保存しています。今終了すると保存は中止され、新しいファイルは残りません。音声はGlyvoxに残るので、あとでもう一度保存できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 仍在保存 %@。如果现在退出，保存会停止，也不会留下新文件。音频仍在 Glyvox 中，之后可以重新保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 還在儲存 %@。如果現在結束，儲存會停止，也不會留下新檔案。音訊仍在 Glyvox 裡，之後可以重新儲存。"
+          }
+        }
+      }
+    },
+    "Glyvox is still saving %@. The audio was deleted from Glyvox. If you quit now, it will be lost." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox todavía está guardando %@. El audio se eliminó de Glyvox. Si sales ahora, se perderá."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@をまだ保存しています。この音声はGlyvoxから削除されています。今終了すると失われます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 仍在保存 %@。该音频已从 Glyvox 中删除。如果现在退出，它将会丢失。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 還在儲存 %@。這段音訊已從 Glyvox 刪除。如果現在結束，它就會遺失。"
+          }
+        }
+      }
+    },
+    "“%@” could not be saved." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar «%@»."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を保存できませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存“%@”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存「%@」。"
+          }
+        }
+      }
+    },
+    "The audio is still in Glyvox." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El audio sigue en Glyvox."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声はGlyvoxに残っています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频仍在 Glyvox 中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音訊仍在 Glyvox 裡。"
+          }
+        }
+      }
+    },
+    "Its recording was deleted from Glyvox, so this audio is gone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su grabación se eliminó de Glyvox, así que este audio se ha perdido."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "元の録音はGlyvoxから削除されているため、この音声は失われました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的录音已从 Glyvox 中删除，因此这段音频已丢失。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的錄音已從 Glyvox 刪除，因此這段音訊已遺失。"
+          }
+        }
+      }
+    },
+    "Stop Saving" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detener guardado"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存を中止"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止保存"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止儲存"
+          }
+        }
+      }
+    },
+    "Stop Saving Audio" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detener guardado del audio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声の保存を中止"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止保存音频"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止儲存音訊"
           }
         }
       }

@@ -45,11 +45,12 @@ public struct CleanupPreview: Sendable {
 }
 
 public enum CleanupError: LocalizedError {
-    case busy, differentScope, invalidJournal, otherInstance, unsafeRoot, storageUnavailable, settingsStay, filesStay
+    case busy, savingAudio, differentScope, invalidJournal, otherInstance, unsafeRoot, storageUnavailable, settingsStay, filesStay
     public var errorDescription: String? {
         switch self {
         case .storageUnavailable: String(localized: "History storage is unavailable. Check available disk space and reopen Glyvox.", bundle: .module)
         case .busy: String(localized: "Stop recording and wait for current work to finish before removing data.", bundle: .module)
+        case .savingAudio: String(localized: "Audio is still being saved to a file. Wait until it is saved, or stop saving in History or Transcribe, before removing data.", bundle: .module)
         case .differentScope: String(localized: "Finish or stop the interrupted cleanup before starting another one.", bundle: .module)
         case .invalidJournal: String(localized: "The cleanup record could not be read, so that cleanup cannot be finished.", bundle: .module)
         case .otherInstance: String(localized: "Quit other Glyvox or Transcribar copies that share this data folder, then retry.", bundle: .module)

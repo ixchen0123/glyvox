@@ -21185,6 +21185,34 @@
           }
         }
       }
+    },
+    "Audio is still being saved to a file. Wait until it is saved, or stop saving in History or Transcribe, before removing data." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía se está guardando audio en un archivo. Antes de eliminar datos, espera a que se guarde o detén el guardado en Historial o Transcribir."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声をまだファイルに保存しています。データを削除する前に、保存が終わるのを待つか、「履歴」または「文字起こし」で保存を中止してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频仍在保存到文件。移除数据前，请等待保存完成，或在“历史记录”或“转录”中停止保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音訊還在儲存成檔案。移除資料前，請等儲存完成，或到「記錄」或「轉錄」停止儲存。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

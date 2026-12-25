@@ -692,41 +692,28 @@ public final class HistoryStore: Sendable {
         try dbQueue.read { db in try RecordingAsset.fetchOne(db, key: id) }
     }
 
-    /// Copies the stored bytes under the same writer lease as deletion. The
-    /// destination is published only after a complete copy; the source is never moved.
-    public func exportRecording(id: String, to destination: URL, replacing: Bool = false) throws {
-        try audioLock.withLock {
+    /// Opens a saved recording for a copy outside the app-data folder. Only this holds the writer lease
+    /// that deletion takes; copying reads the open file, also after the recording is deleted (AD-406).
+    public func openForExport(id: String, to destination: URL, replacing: Bool = false) throws -> RecordingExport {
+        try openForExport(id: id, to: destination, replacing: replacing, hooks: .init())
+    }
+
+    func openForExport(id: String, to destination: URL, replacing: Bool, hooks: RecordingExport.Hooks) throws -> RecordingExport {
+        let target = destination.standardizedFileURL.resolvingSymlinksInPath()
+        let source = try audioLock.withLock {
             try dbQueue.write { db in
                 guard destination.isFileURL,
                       let asset = try RecordingAsset.fetchOne(db, key: id),
                       let source = try existingAudioURL(named: asset.filename),
                       let directory = audioDirectory else { throw AudioStorageError.unavailable }
-                let target = destination.standardizedFileURL.resolvingSymlinksInPath()
                 let managed = directory.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath().path
                 guard target.path != managed, !target.path.hasPrefix(managed + "/") else {
                     throw AudioStorageError.exportInManagedDirectory
                 }
-                let temporary = target.deletingLastPathComponent().appendingPathComponent(".Glyvox-\(UUID().uuidString).pending")
-                do {
-                    try FileManager.default.copyItem(at: source, to: temporary)
-                    let handle = try FileHandle(forWritingTo: temporary)
-                    defer { try? handle.close() }
-                    try handle.synchronize()
-                    if replacing {
-                        guard rename(temporary.path, target.path) == 0 else {
-                            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-                        }
-                    } else {
-                        try FileManager.default.moveItem(at: temporary, to: target)
-                    }
-                } catch {
-                    let exportError = error
-                    do { try removeManagedFile(at: temporary) }
-                    catch { throw AudioStorageError.cleanupFailed(exportError, error) }
-                    throw exportError
-                }
+                return try FileHandle(forReadingFrom: source)
             }
         }
+        return RecordingExport(source: source, target: target, replacing: replacing, hooks: hooks)
     }
 
     /// Filters before paging and resolves availability off the UI thread.

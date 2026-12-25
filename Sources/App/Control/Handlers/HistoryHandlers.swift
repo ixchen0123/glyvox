@@ -153,15 +153,14 @@ enum HistoryHandlers {
     static func stagedAudio(_ recording: String, name: String, _ context: ControlContext) async throws -> ControlArtifact {
         let history = try context.history
         let staging = context.staging
-        let staged = try await context.offMain {
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-audio-\(UUID().uuidString)")
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false,
-                                                    attributes: [.posixPermissions: 0o700])
-            defer { try? FileManager.default.removeItem(at: folder) }
-            let file = folder.appendingPathComponent("audio.wav")
-            try history.exportRecording(id: recording, to: file)
-            return try staging.add(file)
-        }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-audio-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false,
+                                                attributes: [.posixPermissions: 0o700])
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("audio.wav")
+        // Quitting names and stops it like a copy from a page.
+        try await context.container.audioExports.save(recording, to: file, name: "\(name).wav", from: history)
+        let staged = try await context.offMain { try staging.add(file) }
         return ControlArtifact(name: "\(name).wav", staged: staged)
     }
 

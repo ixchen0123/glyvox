@@ -88,11 +88,34 @@ scanned rows, including missing files. Prepare availability on a background task
 not in SwiftUI row bodies. A recording detached from history cannot match deleted
 transcript or app-name searches.
 
-`exportRecording` copies the existing bytes, with no playback or re-encoding.
-Export and deletion share a SQLite writer lease across store instances. Copy to a
-temporary file beside the destination, synchronize it, then publish it. Explicit
-replacement is required for an existing destination. Never export into the managed
-app-data directory. The exported copy belongs to the user and survives cleanup.
+### Saving audio to a file
+
+`openForExport` returns a `RecordingExport`, which copies the existing bytes, with no
+playback or re-encoding (AD-406). Only opening the file takes the SQLite writer lease that
+deletion takes. The copy itself holds no lock, so a slow disk never keeps a dictation from
+being saved. It reads the open file, so deleting the recording meanwhile neither stops nor
+damages it, and no second file is left in the managed directory.
+
+- On the same APFS volume the copy shares its blocks (`fclonefileat` from the open file).
+  Elsewhere it is written in 1 MiB pieces past the system's cache, so stopping it takes one
+  piece and not the whole file.
+- It goes to a hidden `.Glyvox-<UUID>.pending` beside the destination, is synchronized and
+  then gets its name. Stopping or failing removes that file and leaves an existing
+  destination unchanged. Explicit replacement is required for an existing destination.
+- Never export into the managed app-data directory. The exported copy belongs to the user
+  and survives cleanup.
+
+`AudioExports` in the app owns every copy, from History, Transcribe and `glyvox history
+audio` alike, so it outlives the page:
+
+- Quitting names the files. The audio stays in Glyvox, so stopping loses nothing, unless the
+  recording was deleted meanwhile, which the question then says. After the answer the copies
+  are stopped, and quitting waits at most three seconds for them to remove their files. Only
+  a disk that does not answer, or a crash, can leave a `.pending` file behind.
+- Removing audio and Reset are refused while a copy runs, since the recording would be gone
+  if the copy then failed. Remove History keeps audio and does not wait. No copy begins while
+  a cleanup runs.
+- A stopped command answers `cancelled` and hands no file over.
 
 History uses one timeline with All and Recordings filters. Audio-only entries keep
 their own date and duration without retaining deleted text. A single injected

@@ -635,21 +635,100 @@ final class AudioHistoryTests: XCTestCase {
             let bytes = try Data(contentsOf: source)
             let exported = directory.deletingLastPathComponent().appendingPathComponent("glyvox-export-\(UUID()).wav")
             defer { try? FileManager.default.removeItem(at: exported) }
-            try store.exportRecording(id: id, to: exported)
+            try store.openForExport(id: id, to: exported).copy()
             XCTAssertEqual(try Data(contentsOf: exported), bytes)
-            XCTAssertThrowsError(try store.exportRecording(id: id, to: exported))
+            XCTAssertThrowsError(try store.openForExport(id: id, to: exported).copy())
             try Data([42]).write(to: exported)
-            try store.exportRecording(id: id, to: exported, replacing: true)
+            try store.openForExport(id: id, to: exported, replacing: true).copy()
             XCTAssertEqual(try Data(contentsOf: exported), bytes)
-            XCTAssertThrowsError(try store.exportRecording(id: id, to: source, replacing: true))
-            XCTAssertThrowsError(try store.exportRecording(id: id, to: recordings.appendingPathComponent("copy.wav")))
-            XCTAssertThrowsError(try store.exportRecording(id: id, to: directory.appendingPathComponent("copy.wav")))
-            XCTAssertThrowsError(try store.exportRecording(id: id, to: exported.appendingPathComponent("missing/export.wav")))
+            XCTAssertThrowsError(try store.openForExport(id: id, to: source, replacing: true).copy())
+            XCTAssertThrowsError(try store.openForExport(id: id, to: recordings.appendingPathComponent("copy.wav")).copy())
+            XCTAssertThrowsError(try store.openForExport(id: id, to: directory.appendingPathComponent("copy.wav")).copy())
+            XCTAssertThrowsError(try store.openForExport(id: id, to: exported.appendingPathComponent("missing/export.wav")).copy())
             XCTAssertEqual(try Data(contentsOf: source), bytes)
             XCTAssertFalse(try FileManager.default.contentsOfDirectory(atPath: directory.path).contains { $0.hasSuffix(".pending") })
             try store.deleteAll()
             XCTAssertEqual(try Data(contentsOf: exported), bytes, "Exported copies are user-owned")
         }
+    }
+
+    /// The copy holds no lock, reads what it opened and leaves either the whole file or nothing (AD-406).
+    func testACopyHoldsNothingUpAndLeavesTheWholeFileOrNone() async throws {
+        let store = try HistoryStore(directory: directory)
+        // More than one piece.
+        let samples = (0..<RecordingExport.pieceSize).map { Float($0 % 200) / 400 }
+        func saved() throws -> (id: String, source: URL, bytes: Data) {
+            let asset = try store.saveRecording(samples: samples)
+            let url = try XCTUnwrap(store.audioURL(for: asset))
+            return (asset.id, url, try Data(contentsOf: url))
+        }
+        let folder = directory.deletingLastPathComponent().appendingPathComponent("glyvox-export-\(UUID())", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        directories.append(folder)
+        let target = folder.appendingPathComponent("audio.wav")
+        func names() throws -> [String] { try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted() }
+        func copy(_ id: String, replacing: Bool = false, sharesBlocks: Bool = false, _ beforePiece: @escaping @Sendable (Int) throws -> Void = { _ in }) throws -> RecordingExport {
+            try store.openForExport(id: id, to: target, replacing: replacing, hooks: .init(sharesBlocks: sharesBlocks, beforePiece: beforePiece))
+        }
+
+        // In the middle of a copy a dictation is saved, and the recording is deleted.
+        let first = try saved()
+        let record = record()
+        let pieces = Locked<[Int]>([])
+        try await copy(first.id) { offset in
+            pieces.withLock { $0.append(offset) }
+            guard offset > 0, pieces.withLock({ $0.count }) == 2 else { return }
+            _ = try store.save(record, samples: nil)
+            try store.deleteRecording(id: first.id)
+        }.run()
+        XCTAssertGreaterThan(pieces.withLock { $0.count }, 2)
+        XCTAssertEqual(try store.count(), 1)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: first.source.path))
+        XCTAssertEqual(try Data(contentsOf: target), first.bytes)
+        XCTAssertEqual(try names(), ["audio.wav"])
+
+        // Deleted before the copy begins, it can still share its blocks.
+        let second = try saved()
+        let opened = try copy(second.id, replacing: true, sharesBlocks: true)
+        try store.deleteRecording(id: second.id)
+        try await opened.run()
+        XCTAssertEqual(try Data(contentsOf: target), second.bytes)
+        XCTAssertThrowsError(try copy(second.id))
+
+        // Stopped or failed, with and without a file of that name.
+        let third = try saved()
+        let old = Data([42])
+        for replacing in [true, false] {
+            if replacing { try old.write(to: target) } else { try FileManager.default.removeItem(at: target) }
+            let expected = replacing ? ["audio.wav"] : []
+            let running = Locked<RecordingExport?>(nil)
+            let stopped = try copy(third.id, replacing: replacing) { if $0 > 0 { running.withLock { $0 }?.cancel() } }
+            running.withLock { $0 = stopped }
+            do { try await stopped.run(); XCTFail("A stopped copy must not say that it is done") } catch is CancellationError {}
+            running.withLock { $0 = nil }
+            XCTAssertEqual(try names(), expected)
+
+            let full = try copy(third.id, replacing: replacing) { if $0 > 0 { throw CocoaError(.fileWriteOutOfSpace) } }
+            do { try await full.run(); XCTFail("A failed copy must not say that it is done") } catch CocoaError.fileWriteOutOfSpace {}
+            XCTAssertEqual(try names(), expected)
+
+            // Stopping the task that waits for it stops the copy too.
+            let held = DispatchSemaphore(value: 0), begun = Locked(false)
+            let waiting = try copy(third.id, replacing: replacing) { _ in begun.withLock { $0 = true }; _ = held.wait(timeout: .now() + 60) }
+            let task = Task { try await waiting.run() }
+            try await waitUntil { begun.withLock { $0 } }
+            task.cancel(); held.signal()
+            do { try await task.value; XCTFail("A stopped copy must not say that it is done") } catch is CancellationError {}
+            XCTAssertEqual(try names(), expected)
+            if replacing { XCTAssertEqual(try Data(contentsOf: target), old) }
+        }
+
+        // A file that appeared meanwhile is not replaced without being asked.
+        let late = try copy(third.id) { [target] in if $0 == 0 { try old.write(to: target) } }
+        do { try await late.run(); XCTFail("The other file must stay") } catch CocoaError.fileWriteFileExists {}
+        XCTAssertEqual(try Data(contentsOf: target), old)
+        XCTAssertEqual(try names(), ["audio.wav"])
+        XCTAssertEqual(try Data(contentsOf: third.source), third.bytes)
     }
 
 }

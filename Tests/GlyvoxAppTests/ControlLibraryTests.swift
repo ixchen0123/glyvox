@@ -68,7 +68,7 @@ final class ControlLibraryTests: XCTestCase {
     private func staged(_ name: String, output: String? = nil) throws -> JSONValue {
         let file = fixture.root.appendingPathComponent("\(UUID().uuidString).wav")
         let asset = try history.saveRecording(samples: Self.samples)
-        try history.exportRecording(id: asset.id, to: file)
+        try history.openForExport(id: asset.id, to: file).copy()
         try history.deleteRecording(id: asset.id)
         let value = StagedInput(staged: try staging.add(file), name: name, output: output ?? (name as NSString).deletingPathExtension, bytes: 32_044)
         return try JSONValue(encoding: value)
@@ -392,6 +392,19 @@ final class ControlLibraryTests: XCTestCase {
         let audio = try await run("history audio", ["id": heard])
         let name = try XCTUnwrap(audio.artifacts.first?.staged)
         XCTAssertGreaterThan(try Data(contentsOf: staging.directory.appendingPathComponent(name)).count, 32_000)
+
+        // Stopped halfway, it answers so and hands nothing over (AD-406).
+        let gate = CopyGate()
+        container.audioExports.open = gate.open
+        let handedOver = try FileManager.default.contentsOfDirectory(atPath: staging.directory.path).sorted()
+        let stopped = Task { await self.error("history audio", ["id": heard]) }
+        try await waitUntil { gate.hasBegun }
+        XCTAssertEqual(QuitReview.pending(in: container), [.savingAudio])
+        stopped.cancel(); gate.release()
+        let answer = await stopped.value
+        XCTAssertEqual(answer?.code, .cancelled)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: staging.directory.path).sorted(), handedOver)
+        XCTAssertTrue(container.audioExports.items.isEmpty)
 
         // One missing ID leaves everything in place.
         refusal = await error("history delete", ["id": [heard, "999"], "yes": true])

@@ -129,6 +129,7 @@ final class AppContainer {
         isolatedData ? nil : SkillInstaller.bundled()
     }
     let navigation = Navigation()
+    let audioExports = AudioExports()
     /// Try It's editor, which receives practice dictations from the pipeline.
     let practiceEditor = PracticeEditorChannel()
     private let escapeKey: EscapeKey
@@ -259,6 +260,7 @@ final class AppContainer {
             self?.applyOnboardingSpeechIfReady()
         }
         pipeline.describeTranscribeWork = { [weak self] in self?.transcribeWork }
+        audioExports.isRemovingData = { [cleanup] in cleanup.isRunning }
         if let history { setUpTranscription(with: history) }
         pipeline.onHistoryOpened = { [weak self] in self?.setUpTranscription(with: $0) }
         // A copy without the data lease names that cause, not a cleanup in progress.
@@ -608,6 +610,7 @@ final class AppContainer {
     func beginShutdown() {
         shutdownStarted = true
         pipeline.beginQuitting()
+        audioExports.stopForQuit()
         // Before its tool is stopped: a failed check would start the tool again to ask about the login.
         refinementTrial?.cancel()
         audioCleanupTask?.cancel()
@@ -619,6 +622,9 @@ final class AppContainer {
     /// How long quitting waits for History: before and after everything else is stopped.
     @ObservationIgnored var quitSaveSeconds: (first: TimeInterval, last: TimeInterval) = (5, 2)
 
+    /// How long quitting waits for a stopped audio copy to remove its unfinished file.
+    @ObservationIgnored var quitExportSeconds: TimeInterval = 3
+
     /// What quitting waits for after `beginShutdown`. False when known words did not reach History.
     @discardableResult func finishShutdown() async -> Bool {
         // Words that are already known reach History before anything they need is stopped (AD-327).
@@ -629,12 +635,15 @@ final class AppContainer {
         await mediaQueue?.suspendWork()
         await meeting?.prepareForQuit()
         await models.shutdown()
-        guard pipeline.hasWordsToSave else { return true }
-        // A script or a wait for a busy file has been stopped above, so its text can be saved now.
-        try? await OperationDeadline.run(seconds: quitSaveSeconds.last) { @MainActor [pipeline] in await pipeline.finishDeliveryForQuit() }
-        guard pipeline.hasWordsToSave else { return true }
-        Self.log.error("Quit before a dictation was saved in History")
-        return false
+        if pipeline.hasWordsToSave {
+            // A script or a wait for a busy file has been stopped above, so its text can be saved now.
+            try? await OperationDeadline.run(seconds: quitSaveSeconds.last) { @MainActor [pipeline] in await pipeline.finishDeliveryForQuit() }
+        }
+        let isSaved = !pipeline.hasWordsToSave
+        if !isSaved { Self.log.error("Quit before a dictation was saved in History") }
+        // Last, so a slow disk never holds up the words.
+        await audioExports.finishStopping(seconds: quitExportSeconds)
+        return isSaved
     }
 
     /// Who opened this copy, once `start()` knows. After a command or a login only the launch

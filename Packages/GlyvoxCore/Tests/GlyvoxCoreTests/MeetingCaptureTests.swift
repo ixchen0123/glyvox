@@ -42,7 +42,7 @@ final class MeetingCaptureTests: XCTestCase {
             XCTAssertEqual(samples[33_000], -0.2, accuracy: 0.001)
             XCTAssertEqual(samples[47_900], 0.15, accuracy: 0.001) // Last quarter-second survived finalization.
             let exported = try directory().appendingPathComponent("export.wav")
-            try history.exportRecording(id: asset.id, to: exported)
+            try history.openForExport(id: asset.id, to: exported).copy()
             XCTAssertEqual(try Data(contentsOf: url), try Data(contentsOf: exported))
             XCTAssertEqual(try MeetingAudioStore.drafts(in: root).count, 0)
             _ = try history.createDocument(asset: asset, title: "Meeting", configuration: .init())

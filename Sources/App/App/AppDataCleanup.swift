@@ -201,6 +201,8 @@ extension AppContainer {
             await self.mediaQueue?.beginDataMaintenance()
             let isDownloading = await self.modelDownloader.isBusy
             guard !isDownloading, !self.downloads.isBusy, (!self.pipeline.isBusy || self.pipeline.isMaintainingData), !self.pipeline.isSavingHistory, !self.pipeline.isFinishingDelivery else { throw CleanupError.busy }
+            // The recording would be gone if the copy then failed.
+            guard !scope.removesAudio || self.audioExports.items.isEmpty else { throw CleanupError.savingAudio }
             guard !actions.otherCopyIsRunning() else { throw CleanupError.otherInstance }
             guard self.dataLease?.holdsLease == true else { throw CleanupError.otherInstance }
             // Repeat this idempotent preparation on resume: older journals did
