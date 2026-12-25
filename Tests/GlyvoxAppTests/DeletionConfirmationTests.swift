@@ -129,9 +129,9 @@ final class DeletionConfirmationTests: XCTestCase {
             CleanupPreview(dictationCount: dictations, transcriptCount: transcripts, recordingCount: 0, audioBytes: 0, managedBytes: 0).historyCounts
         }
         XCTAssertEqual(counts(0, 0), String(localized: "No saved dictations or transcripts."))
-        XCTAssertEqual(counts(1, 0), String(localized: "1 saved dictation."))
-        XCTAssertEqual(counts(0, 1), String(localized: "1 saved transcript."))
-        XCTAssertEqual(counts(2, 3), FailureText.sentences(String(localized: "\(2) saved dictations."), String(localized: "\(3) saved transcripts.")))
+        XCTAssertEqual(counts(1, 0), String(localized: "1 saved dictation.").nonbreaking)
+        XCTAssertEqual(counts(0, 1), String(localized: "1 saved transcript.").nonbreaking)
+        XCTAssertEqual(counts(2, 3), FailureText.sentences(String(localized: "\(2) saved dictations.").nonbreaking, String(localized: "\(3) saved transcripts.").nonbreaking))
 
         let asset = try history.saveRecording(samples: Self.samples)
         for _ in 1...2 { _ = try history.createDocument(asset: asset, title: "Weekly", configuration: MediaConfiguration()) }

@@ -163,7 +163,8 @@ extension CleanupPreview {
         if transcriptCount > 0 {
             parts.append(transcriptCount == 1 ? String(localized: "1 saved transcript.") : String(localized: "\(transcriptCount) saved transcripts."))
         }
-        return FailureText.sentences(parts)
+        // A number stays with what it counts where the question wraps.
+        return FailureText.sentences(parts.map(\.nonbreaking))
     }
 
     /// The size covers more than the recordings it is shown beside: "0 recordings" can still hold audio (AD-365).
