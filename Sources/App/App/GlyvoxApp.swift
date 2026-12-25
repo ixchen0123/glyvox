@@ -13,11 +13,15 @@ struct QuitReview {
         case meeting, keptRecordings, unsavedChanges, unsavedTranscripts, media, downloads
         /// Transcribe reads a file that Glyvox does not hold yet, or writes a summary (AD-358).
         case importing, summary
+        /// Audio on its way to a file outside Glyvox, which still has the recording or no longer does (AD-406).
+        case savingAudio, savingLastAudio
     }
     let work: Set<Work>
     let wait: Wait
     /// Asked again after an answer: what that answer did not cover. Empty when nothing is left to ask.
     var news: Set<Work>?
+    /// The files that `savingAudio` and `savingLastAudio` are about.
+    var files: (kept: [String], last: [String]) = ([], [])
 
     /// Quitting ends typing as leaving the field does; only a name that is taken still asks (AD-326).
     @MainActor static func finishEditing(in app: AppContainer) {
@@ -67,6 +71,9 @@ struct QuitReview {
         }
         if app.navigation.drafts.hasUnsavedTranscripts { pending.insert(.unsavedTranscripts) }
         if app.downloads.isBusy { pending.insert(.downloads) }
+        let files = app.audioExports.unfinished(in: app.history)
+        if !files.kept.isEmpty { pending.insert(.savingAudio) }
+        if !files.last.isEmpty { pending.insert(.savingLastAudio) }
         return pending
     }
 
@@ -112,6 +119,9 @@ struct QuitReview {
         if work.contains(.unsavedTranscripts) {
             parts.append(String(localized: "Changes to a transcript are not saved. If you quit now, they will be lost. To keep them, open the transcript marked “Unsaved changes” and save."))
         }
+        if work.contains(.savingLastAudio) {
+            parts.append(String(localized: "Glyvox is still saving \(files.last.formatted(.list(type: .and))). The audio was deleted from Glyvox. If you quit now, it will be lost."))
+        }
         if work.contains(.text), !warnsAboutDictations {
             parts.append(String(localized: "The dictation in progress is already text. If you quit now, Glyvox saves it in History first."))
         }
@@ -127,6 +137,9 @@ struct QuitReview {
         if work.contains(.summary) {
             parts.append(String(localized: "The summary in progress will stop, and you can create it again later. The transcript is unchanged."))
         }
+        if work.contains(.savingAudio) {
+            parts.append(String(localized: "Glyvox is still saving \(files.kept.formatted(.list(type: .and))). If you quit now, saving stops and leaves no new file. The audio stays in Glyvox, and you can save it again later."))
+        }
         if work.contains(.downloads) {
             parts.append(String(localized: "Model downloads will stop. What is already downloaded is kept, and you can continue later."))
         }
@@ -140,7 +153,7 @@ struct QuitReview {
                 : String(localized: "Discard Unsaved Text and Quit")
         }
         if work.contains(.meeting) { return String(localized: "Save Recording and Quit") }
-        return work.isDisjoint(with: [.speech, .keptRecordings, .unsavedChanges, .unsavedTranscripts])
+        return work.isDisjoint(with: [.speech, .keptRecordings, .unsavedChanges, .unsavedTranscripts, .savingLastAudio])
             ? String(localized: "Quit Glyvox") : String(localized: "Quit and Discard")
     }
 
@@ -148,7 +161,7 @@ struct QuitReview {
     /// though, and `isSameDictation` says that no other one has begun (AD-329).
     func news(in current: Set<Work>, isSameDictation: Bool = true, wait: Wait = .initial) -> Set<Work> {
         // Stopping these loses nothing, and the queue goes on when a dictation ends.
-        var approved = work.union([.media, .importing, .summary, .downloads])
+        var approved = work.union([.media, .importing, .summary, .downloads, .savingAudio])
         if !isSameDictation {
             approved.subtract([.speech, .unsavableText])
         } else if !work.isDisjoint(with: [.speech, .unsavableText]) {
@@ -211,7 +224,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let work = QuitReview.pending(in: app)
             let review = QuitReview(work: work, wait: wait, news: answered.map {
                 $0.review.news(in: work, isSameDictation: $0.dictation == app.pipeline.recordingRequestID, wait: wait)
-            })
+            }, files: app.audioExports.unfinished(in: app.history))
             if review.shouldWait {
                 let draft = app.pipeline.keepPendingReview()
                 deliveryWait = Task { @MainActor [weak self] in

@@ -52,6 +52,7 @@ struct MeetingsPage: View {
                     Button("Dismiss") { issue = nil; container.media?.clearIssue() }
                 }
             }
+            AudioExportNotice(exports: container.audioExports)
             // Cleanup removes what the queue would save, so it says nothing meanwhile.
             if let message = container.mediaQueue?.issue, message != dismissedQueueIssue, !container.pipeline.isMaintainingData {
                 InlineNotice(message) { Button("Dismiss") { dismissedQueueIssue = message } }
@@ -322,7 +323,6 @@ private struct MeetingLibraryCard: View {
     let configure: (RecordingAsset) -> Void
     let open: (TranscriptDocument) -> Void
     let report: (String) -> Void
-    @State private var exporting = false
     @State private var confirmDelete = false
     @State private var confirmDeleteUnreadable = false
 
@@ -502,7 +502,8 @@ private struct MeetingLibraryCard: View {
             }
             if let asset = playableAsset {
                 Divider()
-                Button(exporting ? "Saving Audio…" : "Save Audio…") { save(asset) }.disabled(exporting)
+                let exporting = container.audioExports.isSaving(asset.id)
+                Button(exporting ? "Stop Saving Audio" : "Save Audio…") { if exporting { container.audioExports.stop(asset.id) } else { save(asset) } }
                     .accessibilityIdentifier("recording.save.\(asset.id)")
                 Button("Show in Finder") { reveal(asset) }
                     .accessibilityIdentifier("meeting.reveal.\(asset.id)")
@@ -528,18 +529,13 @@ private struct MeetingLibraryCard: View {
         do { try playback.toggle(id: asset.id, url: url) } catch { report(FailureText.because(String(localized: "Recording could not be played."), error)) }
     }
     private func save(_ asset: RecordingAsset) {
-        guard !exporting, let history = container.history else { return }
+        guard !container.audioExports.isSaving(asset.id), let history = container.history else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.wav]
         panel.nameFieldStringValue = "Glyvox_\(asset.createdAt.formatted(.iso8601.year().month().day()))_\(asset.id.prefix(8)).wav"
         panel.begin { response in
             guard response == .OK, let destination = panel.url else { return }
-            exporting = true
-            Task {
-                defer { exporting = false }
-                do { try await Task.detached { try history.exportRecording(id: asset.id, to: destination, replacing: true) }.value }
-                catch { report(FailureText.because(String(localized: "Audio could not be saved."), error)) }
-            }
+            container.audioExports.start(asset.id, to: destination, from: history)
         }
     }
 }

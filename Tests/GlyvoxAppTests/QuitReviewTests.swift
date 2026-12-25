@@ -204,8 +204,13 @@ final class QuitReviewTests: XCTestCase {
         let importing = "The file you are adding is not in Glyvox yet. If you quit now, add it again later. The original file does not change."
         let summary = "The summary in progress will stop, and you can create it again later. The transcript is unchanged."
         let downloads = "Model downloads will stop. What is already downloaded is kept, and you can continue later."
+        let saving = "Glyvox is still saving A.wav and B.wav. If you quit now, saving stops and leaves no new file. The audio stays in Glyvox, and you can save it again later."
+        let savingLast = "Glyvox is still saving C.wav. The audio was deleted from Glyvox. If you quit now, it will be lost."
         let cases: [(Set<QuitReview.Work>, QuitReview.Wait, [String], String)] = [
             ([.speech], .initial, [speech], "Quit and Discard"),
+            ([.savingAudio], .initial, [saving], "Quit Glyvox"),
+            ([.savingLastAudio], .initial, [savingLast], "Quit and Discard"),
+            ([.savingAudio, .savingLastAudio, .meeting], .initial, [savingLast, recording, saving], "Save Recording and Quit"),
             ([.text], .initial, [text], "Quit Glyvox"),
             ([.text], .finished, [text], "Quit Glyvox"),
             ([.text], .timedOut, [unsaved], "Discard Unsaved Text and Quit"),
@@ -229,7 +234,7 @@ final class QuitReviewTests: XCTestCase {
             ([.meeting, .unsavedDictations], .finished, [unsaved, recording], "Save Recording, Discard Text and Quit"),
         ]
         for (work, wait, parts, title) in cases {
-            let review = QuitReview(work: work, wait: wait)
+            let review = QuitReview(work: work, wait: wait, files: (["A.wav", "B.wav"], ["C.wav"]))
             XCTAssertTrue(review.shouldConfirm, "\(work)")
             XCTAssertEqual(review.message, parts.joined(separator: "\n\n"), "\(work) \(wait)")
             XCTAssertEqual(review.quitTitle, title, "\(work) \(wait)")
@@ -299,6 +304,8 @@ final class QuitReviewTests: XCTestCase {
         XCTAssertTrue(again(first, [.unsavedDictations], isSameDictation: false).shouldWait)
         XCTAssertFalse(again(first, [.downloads], isSameDictation: false, wait: .finished).shouldConfirm)
         XCTAssertTrue(QuitReview(work: [.speech], wait: .initial).covers([.downloads]), "stopping a download loses nothing")
+        XCTAssertTrue(QuitReview(work: [.speech], wait: .initial).covers([.savingAudio]), "the recording is still in Glyvox")
+        XCTAssertFalse(QuitReview(work: [.savingAudio], wait: .initial).covers([.savingLastAudio]), "it was deleted meanwhile")
     }
 
     /// Text on Profiles and Vocabulary that quitting cannot save is named, and text that turns up

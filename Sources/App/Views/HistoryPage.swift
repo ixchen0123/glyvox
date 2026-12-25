@@ -67,6 +67,7 @@ struct HistoryPage: View {
                             .padding(.bottom, Theme.controlSpacing)
                     }
                 }
+                AudioExportNotice(exports: container.audioExports).padding(.bottom, container.audioExports.issue == nil ? 0 : Theme.controlSpacing)
                 if snapshot.entries.isEmpty {
                     if loading {
                         ProgressView("Loading History…").controlSize(.small).padding(.top, Theme.pagePadding - Theme.controlSpacing)
@@ -205,7 +206,6 @@ final class HistoryCardState {
     var copied = false
     var confirmDelete = false
     var confirmAudioDelete = false
-    var exporting = false
     var mounted = false
     var pendingPresentation: Presentation?
 
@@ -541,7 +541,8 @@ private struct HistoryRecordRow: View {
             let busy = container.pipeline.isBusy
             let confirmAudioDeletion: @MainActor () -> Void = { revealAndPresent(.audioDeletion) }
             HistoryRecordingControls(asset: asset, playback: playback, busy: busy,
-                                     exporting: state.exporting, play: play, save: saveAudio,
+                                     exporting: container.audioExports.isSaving(asset.id), play: play, save: saveAudio,
+                                     stopSaving: { container.audioExports.stop(asset.id) },
                                      reveal: revealAudio,
                                      retranscribe: !busy ? retranscribe : nil,
                                      delete: !busy && !container.pipeline.isSavingHistory ? confirmAudioDeletion : nil,
@@ -550,7 +551,7 @@ private struct HistoryRecordRow: View {
     }
 
     private func saveAudio() {
-        guard !state.exporting, let asset = entry.asset, let history = container.history else { return }
+        guard let asset = entry.asset, !container.audioExports.isSaving(asset.id), let history = container.history else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.wav]
         panel.canCreateDirectories = true
@@ -560,14 +561,7 @@ private struct HistoryRecordRow: View {
         panel.nameFieldStringValue = "Glyvox_\(formatter.string(from: asset.createdAt))_\(asset.id.prefix(8)).wav"
         let completion: (NSApplication.ModalResponse) -> Void = { response in
             guard response == .OK, let destination = panel.url else { return }
-            state.exporting = true
-            Task {
-                defer { state.exporting = false }
-                do {
-                    // NSSavePanel obtains explicit replacement confirmation.
-                    try await Task.detached { try history.exportRecording(id: asset.id, to: destination, replacing: true) }.value
-                } catch { errorMessage = FailureText.because(String(localized: "Audio could not be saved."), error) }
-            }
+            container.audioExports.start(asset.id, to: destination, from: history)
         }
         if let window = NSApp.keyWindow { panel.beginSheetModal(for: window, completionHandler: completion) }
         else { panel.begin(completionHandler: completion) }

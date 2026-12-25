@@ -8,6 +8,7 @@ struct HistoryRecordingControls: View {
     let exporting: Bool
     let play: @MainActor () -> Void
     let save: @MainActor () -> Void
+    let stopSaving: @MainActor () -> Void
     let reveal: @MainActor () -> Void
     let retranscribe: (@MainActor () -> Void)?
     let delete: (@MainActor () -> Void)?
@@ -47,10 +48,9 @@ struct HistoryRecordingControls: View {
                 }
             }
             .environment(\.layoutDirection, .leftToRight)
-            Button(exporting ? "Saving…" : "Save Audio…", action: save)
+            Button(exporting ? "Stop Saving" : "Save Audio…") { if exporting { stopSaving() } else { save() } }
                 .appFont(.supporting)
                 .buttonStyle(SoftButtonStyle())
-                .disabled(exporting)
                 .accessibilityIdentifier("recording.save.\(asset.id)")
             if accessibilityOnly { fileActions }
             else {
