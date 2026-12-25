@@ -142,7 +142,8 @@ export const es: Messages = {
       speechMac: "El audio nunca sale de tu Mac.",
       speechCloud: "El audio va al proveedor, con tu propia clave de API.",
       refinementMac: "Un modelo local limpia la transcripción. Se queda aquí.",
-      refinementPlan: "Usa el plan de Claude o ChatGPT que ya pagas.",
+      refinementPlan:
+        "La transcripción va a Claude o ChatGPT, con tu propio plan.",
       refinementCloud: "La transcripción va al proveedor que elijas.",
     },
     agent: {
@@ -254,7 +255,7 @@ export const es: Messages = {
       data: [
         "¿Qué sale de mi Mac?",
         [
-          "Los modelos locales procesan el dictado en tu Mac. El reconocimiento en la nube envía audio al proveedor y el refinamiento en la nube envía texto y el contexto que actives. La app donde pegues el texto podría sincronizarlo. Consulta ",
+          "Los modelos locales procesan el dictado en tu Mac. El reconocimiento en la nube envía audio al proveedor y el refinamiento en la nube envía el texto, tu vocabulario, las instrucciones del perfil y el contexto que actives. La app donde pegues el texto podría sincronizarlo. Consulta ",
           { link: "localGuide", text: "dictado local o en la nube" },
           ".",
         ],
