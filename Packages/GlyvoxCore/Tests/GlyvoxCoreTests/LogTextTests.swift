@@ -14,7 +14,7 @@ final class LogTextTests: XCTestCase {
     }
 
     func testAnErrorIsNamedByItsTypeAndCodeWithoutItsText() {
-        let path = "/Users/alex/Library/Application Support/Glyvox/history.sqlite"
+        let path = "/Users/runner/Library/Application Support/Glyvox/history.sqlite"
         let disk = NSError(domain: NSPOSIXErrorDomain, code: 28)
         let system = NSError(domain: NSCocoaErrorDomain, code: 640, userInfo: [
             NSFilePathErrorKey: path, NSLocalizedDescriptionKey: "You can’t save the file “\(path)”.", NSUnderlyingErrorKey: disk])
@@ -38,7 +38,7 @@ final class LogTextTests: XCTestCase {
     func testACustomServerAndAModelFileStayUnnamed() {
         let cases = [
             ("openai-compatible:alexs-mac.local/qwen3-4b", "openai-compatible:custom/qwen3-4b"),
-            ("openai-compatible:192.0.2.7//Users/alex/qwen.gguf", "openai-compatible:custom/file"),
+            ("openai-compatible:192.0.2.7//Users/runner/qwen.gguf", "openai-compatible:custom/file"),
             ("openai-compatible:localhost/~/models/qwen.gguf", "openai-compatible:localhost/file"),
             ("openai-compatible:localhost/qwen/qwen3-4b", "openai-compatible:localhost/qwen/qwen3-4b"),
             ("openai-compatible:api.groq.com/openai/gpt-oss-20b", "openai-compatible:api.groq.com/openai/gpt-oss-20b"),
@@ -59,7 +59,7 @@ final class LogTextTests: XCTestCase {
     }
 
     func testAWarmSessionIsNamedWithoutThePathOfItsTool() {
-        let executable = "/Users/alex/.local/bin/claude"
+        let executable = "/Users/runner/.local/bin/claude"
         let refiner = CLIRefiner(tool: .claudeCode, executable: executable, model: "sonnet")
         XCTAssertEqual(refiner.warmLabel, "claudeCode sonnet standard")
         XCTAssertEqual(CLIRefiner(tool: .claudeCode, executable: executable, model: "", fastMode: true).warmLabel, "claudeCode default fast")
