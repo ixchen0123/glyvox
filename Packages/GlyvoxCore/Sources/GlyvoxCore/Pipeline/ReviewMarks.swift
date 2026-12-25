@@ -110,6 +110,19 @@ public enum ReviewMarks {
             j += 1
         }
 
+        // 500 公克 → 500 公斤: the number is written alike and means another amount, so its mark takes in the changed word beside it.
+        func numberKeys(_ tokens: ArraySlice<Token>) -> [String] { tokens.filter { $0.kind == .number }.map(\.key) }
+        func written(_ tokens: ArraySlice<Token>, in text: NSString) -> [String] { tokens.map { fold(text.substring(with: $0.range)) } }
+        for index in hunks.indices.reversed() {
+            let hunk = hunks[index], values = (numberKeys(old[hunk.old]), numberKeys(new[hunk.new]))
+            guard !values.0.isEmpty, !values.1.isEmpty, values.0 != values.1, written(old[hunk.old], in: rawText) == written(new[hunk.new], in: finalText),
+                  let next = [index + 1, index - 1].first(where: { other in
+                      hunks.indices.contains(other) && max(hunks[other].old.lowerBound - hunk.old.upperBound, hunk.old.lowerBound - hunks[other].old.upperBound) <= 3
+                  }) else { continue }
+            let (first, last) = (hunks[min(index, next)], hunks[max(index, next)])
+            hunks.replaceSubrange(min(index, next)...max(index, next), with: [Hunk(old: first.old.lowerBound..<last.old.upperBound, new: first.new.lowerBound..<last.new.upperBound)])
+        }
+
         func span(_ tokens: [Token], _ range: Range<Int>, in text: NSString, after: Int?) -> NSRange {
             guard let first = range.first, let last = range.last else {
                 // An empty side sits right after the previous token (or at the start).
@@ -385,12 +398,13 @@ public enum ReviewMarks {
         // identifier (Kuan三 → Qwen3-ASR) the identifier is what there is to check.
         let names = identifierRanges(in: final)
         let explaining = Set(numbers.pairs.filter { index, _ in
-            !numbers.final[index].isSpelled && !names.contains { NSIntersectionRange($0, numbers.final[index].range).length > 0 }
+            // "An hour" is one hour too.
+            (!numbers.final[index].isSpelled || numbers.final[index].isWord) && !names.contains { NSIntersectionRange($0, numbers.final[index].range).length > 0 }
         }.values)
         let old = numbers.raw.indices.filter { !numbers.repeated.contains($0) }.filter { !numbers.raw[$0].isSpelled || numbers.raw[$0].isWord || explaining.contains($0) || numbers.isMissing($0) }
         let new = numbers.final.indices.filter { index in
             let amount = numbers.final[index]
-            return !amount.isSpelled || amount.isWord || numbers.isAdded(index) || numbers.pairs[index].map { !numbers.raw[$0].isSpelled } == true
+            return !amount.isSpelled || amount.isWord || numbers.isAdded(index) || numbers.pairs[index].map { !numbers.raw[$0].isSpelled || numbers.raw[$0].isWord } == true
         }
         // 三四千 is one token for two amounts, and so is the 3,000–4,000 it became.
         let origins = Dictionary(uniqueKeysWithValues: numbers.pairs.map { ($0.value, $0.key) })
@@ -418,6 +432,7 @@ public enum ReviewMarks {
 
     private static func key(_ amount: SpokenNumbers.Amount) -> String {
         "#" + amount.readings.sorted().joined(separator: "|") + (amount.magnitude.map { "×\($0)" } ?? "") + (amount.isAbout ? "~" : "")
+            + (amount.quantity.map { "@" + $0.readings.sorted().joined(separator: "|") } ?? "")
     }
 
     private static func identifierRanges(in text: String) -> [NSRange] {
