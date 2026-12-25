@@ -8,6 +8,7 @@
 checked the running app (light and dark appearance for interface changes). -->
 
 - [ ] `python3 scripts/test-local-e2e.py` passes
+- [ ] Changes to Swift sources, tests or scripts: the matching checks in `CONTRIBUTING.md` pass
 - [ ] New user-facing text is localized and `python3 scripts/localization.py check` passes
 - [ ] Dependency changes: `python3 scripts/acknowledgements.py generate` was run and its output committed
 - [ ] Documentation affected by the change is updated (`CLAUDE.md` and `AGENTS.md` stay identical)
