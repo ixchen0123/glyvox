@@ -183,7 +183,8 @@ final class CloudPollingTests: XCTestCase {
                 XCTAssertEqual(outcome.results, 2, "\(provider)")
             }
             let refused = await run(provider, result: { _ in .status(404) }) { _ in .done }
-            XCTAssertEqual(refused.results, 1, "\(provider)")
+            // Transcribe tries one more job when the saved one has no text any more (AD-412).
+            XCTAssertEqual(refused.results, provider == .sonioxMedia ? 2 : 1, "\(provider)")
             guard case TranscriberError.http(404, _)? = refused.error else { XCTFail("\(provider) \(String(describing: refused.error))"); continue }
         }
     }
@@ -229,8 +230,10 @@ final class CloudPollingTests: XCTestCase {
         for provider in Provider.allCases {
             for status in [400, 401, 403, 404] {
                 let outcome = await run(provider) { _ in .status(status, retryAfter: "1") }
-                XCTAssertEqual(outcome.checks.count, 1, "\(provider) \(status)")
-                XCTAssertEqual(outcome.deletes, deletions(provider), "\(provider) \(status)")
+                // Transcribe replaces a saved job that is gone with one more (AD-412).
+                let isReplaced = provider == .sonioxMedia && status == 404
+                XCTAssertEqual(outcome.checks.count, isReplaced ? 2 : 1, "\(provider) \(status)")
+                XCTAssertEqual(outcome.deletes, isReplaced ? 2 : deletions(provider), "\(provider) \(status)")
                 guard case TranscriberError.http(let actual, _)? = outcome.error else { XCTFail("\(provider) \(status)"); continue }
                 XCTAssertEqual(actual, status)
             }
