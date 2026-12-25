@@ -119,9 +119,12 @@ import SwiftUI
 /// `-GlyvoxKeyboardOutcome copied|unrefined|mismatch` adds what became of its text, or with
 /// `not-agreed` why nothing starts,
 /// and `-GlyvoxKeyboardNoAccess` turns Full Access off.
+/// `-GlyvoxKeyboardNumbers <1|2|3>` opens the digits on that row of marks, `-GlyvoxKeyboardField url|number`
+/// stands in for such a field, `-GlyvoxKeyboardNoGlobe` hides the globe key and
+/// `-GlyvoxKeyboardWidth <points>` shows the keyboard of a narrower iPhone.
 struct KeyboardPreviewScreen: View {
     @State private var model = KeyboardModel(
-        proxy: { nil }, hasFullAccess: { !ProcessInfo.processInfo.arguments.contains("-GlyvoxKeyboardNoAccess") }, nextKeyboard: {})
+        proxy: { PreviewField.current }, hasFullAccess: { !ProcessInfo.processInfo.arguments.contains("-GlyvoxKeyboardNoAccess") }, nextKeyboard: {})
 
     var body: some View {
         VStack(spacing: 0) {
@@ -132,7 +135,8 @@ struct KeyboardPreviewScreen: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(24)
-            KeyboardView(model: model, showsGlobe: true)
+            KeyboardView(model: model, showsGlobe: !ProcessInfo.processInfo.arguments.contains("-GlyvoxKeyboardNoGlobe"))
+                .frame(width: Self.value("-GlyvoxKeyboardWidth").flatMap(Double.init).map { CGFloat($0) })
                 .background(Color(uiColor: .secondarySystemBackground))
         }
         .task {
@@ -164,8 +168,42 @@ struct KeyboardPreviewScreen: View {
                 recordingStartedAt: phase == .recording ? now.addingTimeInterval(atLimit ? -591 : -7) : nil,
                 message: message, updatedAt: now,
                 keepsRecording: arguments.contains("-GlyvoxKeyboardKept") ? true : nil, recordingLimit: 600)
-            model.refresh()
+            model.appear()
+            if let row = Self.value("-GlyvoxKeyboardNumbers").flatMap(Int.init) {
+                if model.page == .microphone { model.numbersTapped() }
+                for _ in 1..<max(row, 1) { model.moreMarksTapped() }
+            }
         }
+    }
+
+    private static func value(_ argument: String) -> String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: argument), index + 1 < arguments.count else { return nil }
+        return arguments[index + 1]
+    }
+
+    /// A field of the kind `-GlyvoxKeyboardField` names, which takes nothing that is typed.
+    private final class PreviewField: NSObject, UITextDocumentProxy {
+        static let current: PreviewField? = switch KeyboardPreviewScreen.value("-GlyvoxKeyboardField") {
+        case "url": PreviewField(.URL)
+        case "number": PreviewField(.decimalPad)
+        default: nil
+        }
+
+        var keyboardType: UIKeyboardType
+        init(_ type: UIKeyboardType) { keyboardType = type }
+
+        let documentContextBeforeInput: String? = nil
+        let documentContextAfterInput: String? = nil
+        let selectedText: String? = nil
+        let documentInputMode: UITextInputMode? = nil
+        let documentIdentifier = UUID()
+        let hasText = false
+        func adjustTextPosition(byCharacterOffset offset: Int) {}
+        func setMarkedText(_ markedText: String, selectedRange: NSRange) {}
+        func unmarkText() {}
+        func insertText(_ text: String) {}
+        func deleteBackward() {}
     }
 }
 #endif

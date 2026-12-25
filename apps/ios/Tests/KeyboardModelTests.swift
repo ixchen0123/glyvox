@@ -297,26 +297,33 @@ final class KeyboardMarksTests: XCTestCase {
 
     /// The App Store asks a keyboard to work without Full Access (Guideline 4.4.1).
     func testEveryKeyTypesWhatItShowsWithoutFullAccess() throws {
-        let kit = try KeyboardFixture(interfaceLanguage: "zh-Hant")
-        defer { kit.remove() }
-        kit.allowsFullAccess = false
-        kit.model.appear()
-        XCTAssertEqual(kit.model.mode, .needsFullAccess)
-        XCTAssertEqual(kit.model.quickMarks, ["，", "。"])
-        kit.model.numbersTapped()
-        XCTAssertEqual(kit.model.page, .numbers)
-        var expected = ""
-        for key in KeyboardMarks.digits + kit.model.quickMarks { kit.model.insert(key); expected += key }
-        for row in 0..<3 {
-            XCTAssertEqual(kit.model.markRowIndex, row)
-            for mark in kit.model.markRow.marks { kit.model.insert(mark); expected += mark }
-            kit.model.moreMarksTapped()
+        for language in Self.languages {
+            let kit = try KeyboardFixture(interfaceLanguage: language)
+            defer { kit.remove() }
+            kit.allowsFullAccess = false
+            kit.model.appear()
+            XCTAssertEqual(kit.model.mode, .needsFullAccess)
+            XCTAssertEqual(kit.model.quickMarks, Array(try XCTUnwrap(KeyboardMarks.rows[language])[0].prefix(2)))
+            for mark in kit.model.quickMarks { kit.model.insert(mark) }
+            var expected = kit.model.quickMarks.joined()
+            XCTAssertEqual(kit.field.typed, expected, language)
+            kit.model.numbersTapped()
+            XCTAssertEqual(kit.model.page, .numbers)
+            for row in kit.model.markRows.indices {
+                XCTAssertEqual(kit.model.markRowIndex, row)
+                for key in KeyboardMarks.digits + kit.model.markRow.marks {
+                    kit.model.insert(key)
+                    expected += key
+                    XCTAssertEqual(kit.field.typed, expected, "\(language) \(key)")
+                }
+                kit.model.moreMarksTapped()
+            }
+            XCTAssertEqual(kit.model.markRowIndex, 0, "after the last row comes the first")
+            kit.model.insertSpace()
+            kit.model.insertReturn()
+            XCTAssertEqual(kit.field.typed, expected + " \n")
+            XCTAssertTrue(kit.posted.isEmpty)
         }
-        XCTAssertEqual(kit.model.markRowIndex, 0, "after the last row comes the first")
-        kit.model.insertSpace()
-        kit.model.insertReturn()
-        XCTAssertEqual(kit.field.typed, expected + " \n")
-        XCTAssertTrue(kit.posted.isEmpty)
     }
 
     func testListeningAndWritingKeepTheMicrophonePage() throws {
