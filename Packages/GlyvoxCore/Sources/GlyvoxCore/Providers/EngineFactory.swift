@@ -443,7 +443,8 @@ public actor EngineFactory {
     var pendingRequests: (inLease: Int, waiting: Int) { (leaseOperations, retirementWaiters.values.reduce(0, +)) }
 
     /// What an engine is needed for. `loading` is ahead of the speech, so nobody should wait long.
-    /// `installing` may download the language of Apple Speech, and `media` never does: its setup asks first.
+    /// `installing` may download the language of Apple Speech. On a Mac `media` never does, since its
+    /// setup asks first. iPhone has no such setup and installs it for `media` too (AD-419).
     private enum Need { case installing, loading, transcribing, media }
 
     private func prepareExclusive(_ config: ASRConfig, for need: Need, onPreparing: (@Sendable () async -> Void)? = nil) async throws -> any Transcriber {
@@ -461,7 +462,7 @@ public actor EngineFactory {
             await MainActor.run { status.set(engine.id, .ready, at: date) }
             return engine
         }
-        if config.kind == .apple, need != .installing, need == .media || !AppleSpeechTranscriber.installsWhenNeeded {
+        if config.kind == .apple, need != .installing, !AppleSpeechTranscriber.installsWhenNeeded {
             let error = TranscriberError.modelNotDownloaded
             await MainActor.run { status.set(engine.id, .failed(error.localizedDescription)) }
             throw error

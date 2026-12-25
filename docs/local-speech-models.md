@@ -313,7 +313,9 @@ bounds every wait for it (AD-407):
 `OperationDeadline` lets go at once and drops a late answer, so the engine lease is free for a
 retry or another model. Loading or using another model asks Apple Speech nothing: the system
 keeps its model, so there is nothing to unload. Every transcription has an analyzer of its
-own, so nothing has to be retired as a stopped model load is. Time asleep does not count.
+own, so nothing has to be retired as a stopped model load is. Time asleep does not count, and
+neither does the time iOS keeps the app stopped in the background, except for up to five seconds
+each time (AD-419).
 
 On a Mac these install a missing language:
 
@@ -325,10 +327,11 @@ On a Mac these install a missing language:
 - Retrying a kept recording.
 
 Speech that was just recorded never waits for a download. When its language turns out to be
-missing, dictation keeps the audio and says to connect to the internet and retry. Transcribe
+missing, dictation keeps the audio and says to connect to the internet and retry. On a Mac, Transcribe
 installs only in its setup, and otherwise fails with the message for a model that is not
 downloaded. None of the limits above applies to a download; where it runs as a model load, the
-120 seconds of a load do. iPhone also installs the language when a transcription needs it.
+120 seconds of a load do. iPhone also installs the language when a dictation or a transcript in
+Transcribe needs it.
 
 The numbers are estimates from one Mac, not measurements of a slow one: finishing took 0.04 to
 0.12 s for a few seconds of speech and 0.76 s for 85 s. Carried on in a straight line, ten

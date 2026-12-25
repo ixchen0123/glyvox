@@ -30,6 +30,16 @@ final class TranscribeControllerTests: XCTestCase {
         func set(_ value: Double) { seconds.withLock { $0 = value } }
     }
 
+    /// The system's language for Apple Speech, which installs only while the test is online.
+    private final class Language: Sendable {
+        let isInstalled = Mutex(false), isOnline = Mutex(false), attempts = Mutex(0)
+        func install() throws {
+            attempts.withLock { $0 += 1 }
+            guard isOnline.withLock({ $0 }) else { throw URLError(.notConnectedToInternet) }
+            isInstalled.withLock { $0 = true }
+        }
+    }
+
     /// Soniox without a connection: it answers when the test says so, and counts who asks for the key,
     /// which every upload needs first.
     private actor Service {
@@ -69,12 +79,13 @@ final class TranscribeControllerTests: XCTestCase {
         let clock = Clock()
         let activities = FixtureActivities()
 
-        init(_ folder: URL, history: HistoryStore? = nil, service: Service? = nil, titles: RecordingTitle = .localized) throws {
+        init(_ folder: URL, history: HistoryStore? = nil, service: Service? = nil, titles: RecordingTitle = .localized,
+             factory: EngineFactory = EngineFactory(status: EngineStatus())) throws {
             let history = try history ?? HistoryStore(directory: folder)
             self.history = history
             let defaults = PhoneScratch.defaults(in: folder)
             weak var launch: Launch?
-            let clock = clock, factory = EngineFactory(status: EngineStatus())
+            let clock = clock
             var cleanup: MediaJobRunner.RemoteCleanup?
             if let service { cleanup = { _ in try await service.cleanUp() } }
             // Never the simulator's Keychain, which refuses an unsigned build such as the one CI tests.
@@ -499,6 +510,38 @@ final class TranscribeControllerTests: XCTestCase {
         let saved = try XCTUnwrap(next.controller.documents.first)
         XCTAssertNil(next.controller.runner?.issue)
         XCTAssertEqual(next.controller.notice(for: saved), TranscriptNotice(text: reason, isProblem: true))
+    }
+
+    /// AD-419: Transcribe refused to install the language and sent people to a page without a
+    /// download for it. Now it installs it, as a dictation does, and Resume tries again.
+    func testTranscribeInstallsTheLanguageOfAppleSpeech() async throws {
+        let language = Language()
+        let factory = EngineFactory(status: EngineStatus(), transcriberBuilder: { config in
+            AppleSpeechTranscriber(locale: config.effectiveAppleLocale, isInstalled: { language.isInstalled.withLock { $0 } },
+                                    installer: { try language.install() }, recognizer: { _ in Transcript(text: "Open the door", engine: "apple-speech", latencyMs: 1) })
+        })
+        let launch = try Launch(folder(), factory: factory), history = launch.history, controller = launch.controller
+        controller.configuration.selectModelChoice("apple")
+        controller.configuration.identifySpeakers = false
+        let asset = try history.saveRecording(samples: Array(repeating: 0.5, count: 16_000))
+        _ = try history.createDocument(asset: asset, title: "Talk", configuration: controller.configuration)
+        await controller.reload()
+
+        controller.transcribe(try XCTUnwrap(controller.documents.first))
+        try await launch.settle()
+        let failed = try XCTUnwrap(controller.documents.first)
+        XCTAssertEqual(controller.stage(of: failed), .failed)
+        let notice = try XCTUnwrap(controller.notice(for: failed))
+        XCTAssertTrue(notice.text.contains("Connect to the internet, then retry to install it."), notice.text)
+        XCTAssertEqual(language.attempts.withLock { $0 }, 1)
+
+        language.isOnline.withLock { $0 = true }
+        controller.transcribe(failed)
+        try await launch.settle()
+        let finished = try XCTUnwrap(controller.documents.first)
+        XCTAssertEqual(controller.stage(of: finished), .completed, controller.runner?.issue ?? "")
+        XCTAssertEqual(finished.text, "Open the door")
+        XCTAssertEqual(language.attempts.withLock { $0 }, 2)
     }
 
     func testATranscriptSaysWhyItStoppedAndWhatItMisses() async throws {
