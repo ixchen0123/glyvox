@@ -509,6 +509,34 @@
         }
       }
     },
+    "Anything you said after that wasn’t recorded." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que dijiste después no se grabó."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その後に話した内容は録音されていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后说的话没有录到。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之後說的話沒有錄到。"
+          }
+        }
+      }
+    },
     "API key" : {
       "localizations" : {
         "es" : {
@@ -3977,6 +4005,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "支援"
+          }
+        }
+      }
+    },
+    "The keyboard session ended because a call, Siri or another app took the microphone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sesión de teclado terminó porque una llamada, Siri u otra app empezó a usar el micrófono."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "電話、Siri、またはほかのアプリがマイクを使い始めたため、キーボードセッションを終了しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来电、Siri 或其他 App 占用了麦克风，键盘会话已结束。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來電、Siri 或其他 App 使用了麥克風，鍵盤工作階段已結束。"
+          }
+        }
+      }
+    },
+    "The keyboard session ended because the microphone stopped working." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sesión de teclado terminó porque el micrófono dejó de funcionar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイクが使えなくなったため、キーボードセッションを終了しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麦克风停止工作，键盘会话已结束。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麥克風停止運作，鍵盤工作階段已結束。"
           }
         }
       }

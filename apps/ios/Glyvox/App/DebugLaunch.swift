@@ -87,6 +87,7 @@ enum DebugLaunch {
         case "limit-urgent": container.dictation.showPreviewLimit(remaining: 9)
         case "limit-stopped": container.dictation.showPreviewLimit(remaining: nil)
         case "limit-notice": container.controller.debugShow(notice: RecordingLimitStop.phoneSetting(seconds: 600).notice)
+        case "interrupted": container.controller.debugShow(notice: PhoneFailure.Interruption.recording(.inputChanged).notice)
         default: break
         }
     }
@@ -117,7 +118,8 @@ import SwiftUI
 /// `-GlyvoxKeyboardKept` adds a recording that waits for a retry and `-GlyvoxKeyboardLimit`
 /// a recording nine seconds before its limit or, in the other phases, one that stopped there;
 /// `-GlyvoxKeyboardOutcome copied|unrefined|mismatch` adds what became of its text, or with
-/// `not-agreed` why nothing starts,
+/// `not-agreed` why nothing starts, `-GlyvoxKeyboardInterrupted` a call that ended the recording, or the
+/// session when there is no outcome,
 /// and `-GlyvoxKeyboardNoAccess` turns Full Access off.
 /// `-GlyvoxKeyboardNumbers <1|2|3>` opens the digits on that row of marks, `-GlyvoxKeyboardField url|number`
 /// stands in for such a field, `-GlyvoxKeyboardNoGlobe` hides the globe key and
@@ -161,7 +163,8 @@ struct KeyboardPreviewScreen: View {
             let message: String? = switch phase {
             case .recording: nil
             case .processing: stop?.notice
-            case .ready, .off: DictationController.keyboardMessage(outcome, stopped: stop)
+            case .ready, .off: DictationController.keyboardMessage(outcome, stopped: stop, interruption: !arguments.contains("-GlyvoxKeyboardInterrupted") ? nil
+                : outcome == nil ? .session(.inputChanged) : .recording(.inputChanged))
             }
             KeyboardBridge.Store()?.state = KeyboardBridge.State(
                 phase: phase, endsAt: phase == .off ? nil : now.addingTimeInterval(300),

@@ -94,6 +94,98 @@ final class BackgroundTimeTests: XCTestCase {
         }
     }
 
+    /// A call, Siri or a failing microphone ends a recording or the keyboard session, and Home and the
+    /// keyboard say so, never that the words became text when they did not (AD-367).
+    func testAnInterruptionSaysWhatItEnded() async throws {
+        let kit = try ControllerFixture()
+        defer { kit.remove() }
+        let short = "Recording stopped because a call, Siri or another app took the microphone."
+        let whole = short + " Anything you said after that wasn’t recorded."
+        let ended = "The keyboard session ended because a call, Siri or another app took the microphone."
+        func interrupt(_ cause: AudioRecorderError = .inputChanged) { kit.input.interruptionHandler?(cause) }
+
+        do { // While the text is made, and once it is there
+            kit.controller.debugShowSession(endingAt: Date().addingTimeInterval(300))
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            interrupt()
+            await kit.until { kit.store.state.phase == .processing }
+            XCTAssertEqual(kit.store.state.message, whole)
+            XCTAssertEqual(kit.controller.notice, whole)
+            XCTAssertFalse(kit.controller.isSessionActive)
+            kit.controller.cancel()
+            XCTAssertNil(kit.controller.interruption)
+
+            kit.speech.withLock { $0 = .success("hello") }
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            interrupt()
+            await kit.until { kit.store.delivery != nil }
+            for expired in Array(kit.open.values) { expired() }
+            await kit.until { !kit.copied.isEmpty }
+            XCTAssertEqual(kit.copied, ["hello"])
+            XCTAssertEqual(kit.store.state.message, "Dictation copied\n" + short)
+            XCTAssertEqual(kit.store.state.phase, .off)
+            XCTAssertEqual(kit.controller.notice, whole)
+        }
+
+        do { // On Home, by a microphone that gives nothing any more
+            kit.controller.start(origin: .app)
+            XCTAssertNil(kit.controller.notice)
+            interrupt(.sessionUnavailable(0))
+            await kit.until { kit.dictation.phase == .idle && kit.controller.origin == nil }
+            XCTAssertEqual(kit.controller.notice,
+                           "Recording stopped because no usable sound came from the microphone. Anything you said after that wasn’t recorded.")
+        }
+
+        do { // Nothing was heard
+            kit.recorder.level = 0
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            interrupt()
+            await kit.until { kit.store.state.message?.contains("No sound") == true }
+            XCTAssertEqual(kit.store.state.message, "No sound was heard in this recording.\n" + short)
+            XCTAssertEqual(kit.controller.notice, "No sound was heard in this recording.\n" + whole)
+            kit.recorder.level = 0.1
+        }
+
+        do { // No text: the recording waits, its card says why, and a retry leaves the call behind
+            kit.speech.withLock { $0 = .failure(.init()) }
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            interrupt()
+            await kit.until { kit.dictation.kept != nil && kit.store.state.phase == .off && kit.store.state.message != nil }
+            XCTAssertEqual(kit.store.state.message, short)
+            XCTAssertEqual(kit.controller.notice, whole)
+            kit.speech.withLock { $0 = .success("hello") }
+            await kit.controller.retry()
+            XCTAssertNil(kit.dictation.kept)
+            XCTAssertNil(kit.controller.notice)
+        }
+
+        do { // In standby
+            kit.controller.debugShowSession(endingAt: Date().addingTimeInterval(300))
+            interrupt()
+            await kit.until { !kit.controller.isSessionActive }
+            XCTAssertEqual(kit.store.state.phase, .off)
+            XCTAssertEqual(kit.store.state.message, ended)
+            XCTAssertEqual(kit.controller.notice, ended)
+            interrupt()
+            try await Task.sleep(for: .milliseconds(20))
+            XCTAssertEqual(kit.controller.notice, ended, "said once")
+        }
+
+        do { // In standby, while the text waits for the keyboard
+            let copied = kit.copied.count
+            kit.controller.debugShowSession(endingAt: Date().addingTimeInterval(300))
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            let stop = Task { await kit.controller.stop() }
+            await kit.until { kit.store.delivery != nil }
+            interrupt(.sessionUnavailable(0))
+            await kit.until { !kit.controller.isSessionActive }
+            for expired in Array(kit.open.values) { expired() }
+            await stop.value
+            XCTAssertEqual(kit.copied.count, copied + 1)
+            XCTAssertEqual(kit.store.state.message, "Dictation copied\nThe keyboard session ended because the microphone stopped working.")
+        }
+    }
+
     /// Without History, a retried text is only on Home, which says so beside its Copy button.
     func testARetriedTextThatHistoryCannotSaveSaysSo() async throws {
         let kit = try ControllerFixture()
@@ -221,6 +313,8 @@ private final class ControllerFixture {
     let agrees = OSAllocatedUnfairLock(initialState: true)
     let settings: AppSettings
     let recorder = FixtureRecorder()
+    /// The app's own input, never opened here: only its interruptions are used.
+    let input = AudioRecorder()
     let store: KeyboardBridge.Store
     private(set) var copied: [String] = []
     let dictation: MobileDictation
@@ -258,7 +352,7 @@ private final class ControllerFixture {
             open[requested] = expired
             return requested
         }, giveBack: { [unowned self] in open[$0] = nil })
-        controller = DictationController(dictation: dictation, recorder: AudioRecorder(), settings: settings,
+        controller = DictationController(dictation: dictation, recorder: input, settings: settings,
                                          mobile: mobile, factory: factory, backgroundTime: time, activity: activity, store: store,
                                          copy: { [unowned self] in copied.append($0) })
     }
