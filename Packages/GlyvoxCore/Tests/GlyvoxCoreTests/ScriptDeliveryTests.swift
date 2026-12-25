@@ -134,6 +134,30 @@ final class ScriptDeliveryTests: XCTestCase {
             kill(child, SIGKILL)
         }
     }
+
+    /// What a script left running still writes after the result is in. That must not end it (AD-360).
+    func testAChildThatWritesAfterItsScriptFinishesItsWork() async throws {
+        // The child waits for the result, writes more than a pipe holds to each stream, then does its work.
+        let fixture = try ScriptFixture(body: """
+        /bin/cat > received.txt
+        (
+          until [ -e delivered ]; do /bin/sleep 0.05; done
+          /usr/bin/head -c 200000 /dev/zero
+          /usr/bin/head -c 200000 /dev/zero >&2
+          /usr/bin/touch finished
+        ) &
+        printf '%s' "$!" > child.txt
+
+        """)
+        defer { fixture.remove() }
+        try await ScriptDelivery.send(text: "text", to: fixture.script.path, timeout: 30, scripts: CLIToolProcesses(endsGroup: false))
+        let child = try XCTUnwrap(pid_t(try fixture.read("child.txt")))
+        defer { kill(child, SIGKILL) }
+        try Data().write(to: fixture.directory.appendingPathComponent("delivered"))
+        try await waitUntil("the child finishes after the result") {
+            FileManager.default.fileExists(atPath: fixture.directory.appendingPathComponent("finished").path)
+        }
+    }
 }
 
 private struct ScriptFixture {

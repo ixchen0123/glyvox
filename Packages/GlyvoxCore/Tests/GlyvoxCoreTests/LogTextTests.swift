@@ -43,11 +43,15 @@ final class LogTextTests: XCTestCase {
             ("openai-compatible:localhost/qwen/qwen3-4b", "openai-compatible:localhost/qwen/qwen3-4b"),
             ("openai-compatible:api.groq.com/openai/gpt-oss-20b", "openai-compatible:api.groq.com/openai/gpt-oss-20b"),
             ("soniox:stt-async-v6", "soniox:stt-async-v6"),
+            ("openAI:ft:gpt-4.1-mini-2025-04-14:alexs-company:notes:AbC123", "openAI:ft:gpt-4.1-mini-2025-04-14"),
+            ("openai-compatible:api.openai.com/ft:gpt-4.1-mini:alexs-company::AbC123:ckpt-step-90",
+             "openai-compatible:api.openai.com/ft:gpt-4.1-mini"),
         ]
         for (id, expected) in cases { XCTAssertEqual(LogText.engine(id), expected) }
         XCTAssertEqual(LogText.engine(LLMConfig(kind: .openAICompatible, baseURL: "http://alexs-mac.local:1234/v1", model: "qwen3-4b")),
                        "openai-compatible:custom/qwen3-4b")
         XCTAssertEqual(LogText.engine(LLMConfig(kind: .claudeCode, model: "")), "claudeCode:default")
+        XCTAssertEqual(LogText.engine(LLMConfig(kind: .openAI, model: "ft:gpt-4.1-mini:alexs-company::AbC123")), "openAI:ft:gpt-4.1-mini")
     }
 
     #if os(macOS)
