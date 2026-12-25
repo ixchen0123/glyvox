@@ -174,7 +174,7 @@ public enum ModelSpeechPreview {
             guard let transcript = try await factory.transcribeLiveSegment(samples, hints: request.hints, config: request.asr) else {
                 return nil
             }
-            return (transcript, display(transcript.text, script: request.hints.chineseScript))
+            return (transcript, display(transcript.text, hints: request.hints))
         }, tail: { samples in
             try await factory.transcribe(samples, hints: request.hints, config: request.asr)
         })
@@ -183,8 +183,9 @@ public enum ModelSpeechPreview {
     }
 
     /// Live text as the HUD shows it: trimmed, in the recording's script.
-    static func display(_ text: String, script: ChineseScript) -> String {
-        ChineseScriptConverter.convert(text.trimmingCharacters(in: .whitespacesAndNewlines), to: script)
+    static func display(_ text: String, hints: TranscriptionHints) -> String {
+        ChineseScriptConverter.written(text.trimmingCharacters(in: .whitespacesAndNewlines), in: hints.chineseScript,
+                                       keeping: hints.vocabulary)
     }
 
     /// Meetings: loads the installed model through the factory lease (never a

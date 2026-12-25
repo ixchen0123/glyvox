@@ -25,6 +25,17 @@ final class PipelineAutomationTests: XCTestCase {
             XCTAssertEqual(fixture.settings.asr.effectiveChineseScript, .auto)
         }
 
+        do { // TraditionalSpeechIsNotConvertedAgain (AD-404)
+            let fixture = try Fixture(speech: AutomationSpeech([.text("林志杰說范老師家后面有相片。后小姐后天来")]))
+            defer { fixture.cleanUp() }
+            fixture.settings.asr.chineseScript = .traditional
+            fixture.dictionary.add(DictionaryEntry(term: "后小姐"))
+            try await fixture.pipeline.startFromAutomation()
+            try fixture.pipeline.stopFromAutomation()
+            try await finished(fixture)
+            XCTAssertEqual(fixture.probe.scripts.map(\.text), ["林志杰說范老師家後面有相片。后小姐後天來"])
+        }
+
         do { // ScriptReceivesOnlyFinalTextAfterChineseConversionAndDictionary
             let fixture = try Fixture(speech: AutomationSpeech([.text("汉语 floze")]))
             defer { fixture.cleanUp() }

@@ -602,7 +602,8 @@ public final class MobileDictation {
             await refine(&result, snapshot: snapshot, factory: factory, owner: owner, started: refining)
         }
         // Script normalisation, then the dictionary always has the last word.
-        let normalised = ChineseScriptConverter.convert(result.refined, to: asr.effectiveChineseScript)
+        let normalised = ChineseScriptConverter.written(result.refined, in: asr.effectiveChineseScript,
+                                                        keeping: DictionaryPostProcessor.vocabulary(snapshot.dictionary))
         result.final = DictionaryPostProcessor.apply(normalised, entries: snapshot.dictionary)
         return result
     }

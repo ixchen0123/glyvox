@@ -137,7 +137,8 @@ extension DictationPipeline {
     }
 
     static func finalText(_ refined: String, snapshot: RecordingSnapshot) -> String {
-        let normalised = ChineseScriptConverter.convert(refined, to: snapshot.asr.effectiveChineseScript)
+        let normalised = ChineseScriptConverter.written(refined, in: snapshot.asr.effectiveChineseScript,
+                                                        keeping: DictionaryPostProcessor.vocabulary(snapshot.dictionary))
         return DictionaryPostProcessor.apply(normalised, entries: snapshot.dictionary)
     }
 

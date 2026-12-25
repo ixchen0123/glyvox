@@ -145,7 +145,8 @@ enum RefinementRun {
         if let served = result.servedBy { container.pipeline.onLLMUsed?(served, config) }
         let checked = RefinementFidelity.check(output: result.text, for: request)
         if let violation = checked.violation { throw rejection(violation, config) }
-        let converted = ChineseScriptConverter.convert(checked.text, to: request.chineseScript)
+        let converted = ChineseScriptConverter.written(checked.text, in: request.chineseScript,
+                                                       keeping: DictionaryPostProcessor.vocabulary(request.dictionary))
         return Outcome(text: DictionaryPostProcessor.apply(converted, entries: request.dictionary), config: config,
                        seconds: (ContinuousClock.now - started) / .seconds(1))
     }

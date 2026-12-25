@@ -124,7 +124,9 @@ func refineRequest(_ text: String, _ args: Args) -> RefineRequest {
 
 func refineAndPrint(_ text: String, _ args: Args) async throws {
     let r = try await makeRefiner(args).refine(refineRequest(text, args))
-    let final = DictionaryPostProcessor.apply(ChineseScriptConverter.convert(r.text, to: script(args)), entries: parseDictionary(args["dict"]))
+    let entries = parseDictionary(args["dict"])
+    let written = ChineseScriptConverter.written(r.text, in: script(args), keeping: DictionaryPostProcessor.vocabulary(entries))
+    let final = DictionaryPostProcessor.apply(written, entries: entries)
     print("[llm] engine=\(r.engine) latency=\(r.latencyMs)ms")
     print(final)
 }
