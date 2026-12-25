@@ -207,6 +207,62 @@
         }
       }
     },
+    "The previous dictation is waiting for your review. Paste it or keep the draft first." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El dictado anterior espera tu revisión. Pégalo o guarda el borrador primero."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前の音声入力が確認待ちです。先にペーストするか、下書きを保存してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一段还在等你确认。请先粘贴或保留草稿。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一段還在等你確認。請先貼上或保留草稿。"
+          }
+        }
+      }
+    },
+    "What you said while the previous dictation was processing wasn’t recorded. Press the shortcut and say it again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que dijiste mientras se procesaba el dictado anterior no se grabó. Pulsa el atajo y repítelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前の音声入力の処理中に話した内容は録音されていません。ショートカットを押して、もう一度話してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "处理上一段时说的话没有录到。请按快捷键，再说一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "處理上一段時說的話沒有錄到。請按快速鍵，再說一次。"
+          }
+        }
+      }
+    },
     "You haven’t agreed to send speech to %@. Agree in Glyvox Settings → Online services, or choose a speech model on this iPhone." : {
       "localizations" : {
         "es" : {

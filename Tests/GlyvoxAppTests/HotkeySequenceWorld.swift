@@ -195,12 +195,15 @@ final class HotkeySequenceWorld {
     /// Keys that came up while no monitor could hear them, since that check.
     private var unheard: Set<Key> = []
     private var usedDown: Int64?
-    private var busySince = -1.0
+    /// When a press last meant to stop a recording, which it does without the trigger delay.
+    private var recordingSince = Double.infinity, recordingUntil = -Double.infinity
+    /// A shortcut that was waiting out the trigger delay when the earlier dictation ended.
+    private var waitedThroughEnd = false
     private var presses = 0
     private var broken: HotkeyViolation?
 
     private(set) var acted: [String: Int] = [:]
-    enum Situation: String, CaseIterable { case delayedStart, shortPress, heldThroughStop, secondShortcut, refused, missedRelease }
+    enum Situation: String, CaseIterable { case delayedStart, shortPress, heldThroughStop, secondShortcut, refused, missedRelease, delayedWhileProcessing, startedAfterProcessing }
     private(set) var reached: Set<Situation> = []
 
     init() {
@@ -487,7 +490,7 @@ final class HotkeySequenceWorld {
     }
 
     private func wire() {
-        service.shouldDelayPress = { [weak self] in self.map { !$0.toggles || $0.dictation == .idle } ?? true }
+        service.shouldDelayPress = { [weak self] in self.map { !$0.toggles || $0.dictation != .recording } ?? true }
         service.onPress = { [weak self] in
             guard let self else { return }
             pressedToggles = toggles
@@ -523,14 +526,17 @@ final class HotkeySequenceWorld {
         }
         if usedDown == pressed.sequence { fail(.oneAction, "\(shortcut) started from a press that had already started something") }
         usedDown = pressed.sequence
-        if delay > 0, !(toggle && busySince >= 0 && busySince <= now) {
+        let mayStop = toggle && recordingSince <= now && down.at <= recordingUntil
+        if delay > 0, !mayStop {
             if now - down.at < Double(delay) / 1000 - 1e-6 { fail(.threshold, "\(shortcut) started after \(Int((now - down.at) * 1000)) of \(delay) ms") }
             reached.insert(.delayedStart)
         }
+        defer { waitedThroughEnd = false }
         if quitting { return }
         switch dictation {
         case .idle:
             if otherWork { reached.insert(.refused); changed(); return }
+            if waitedThroughEnd { reached.insert(.startedAfterProcessing) }
             dictation = .recording
             startedBy = shortcut
             began.append(shortcut)
@@ -538,7 +544,8 @@ final class HotkeySequenceWorld {
             changed()
         case .recording:
             if toggle { finishRecording() } else { reached.insert(.secondShortcut) }
-        case .processing: break
+        // `DictationPipeline` explains it; here it only has to wait out the trigger delay first.
+        case .processing: if delay > 0 { reached.insert(.delayedWhileProcessing) }
         }
     }
 
@@ -557,8 +564,11 @@ final class HotkeySequenceWorld {
     }
 
     private func changed() {
-        busySince = dictation == .idle ? -1 : (busySince < 0 ? now : busySince)
-        service.updateDelay(cancelPending: true)
+        if dictation == .recording {
+            (recordingSince, recordingUntil) = (now, .infinity)
+        } else { recordingUntil = min(recordingUntil, now) }
+        // As in `AppContainer.updateTriggerDelay`.
+        service.updateDelay(cancelPending: dictation == .recording)
     }
 
     private func isHeld(_ shortcut: Shortcut) -> Bool {
@@ -589,6 +599,7 @@ final class HotkeySequenceWorld {
             guard held.contains(key) else { return false }
             release(key)
         case .letGo:
+            waitedThroughEnd = false
             guard !held.isEmpty else { return false }
             for key in held.sorted(by: { $0.rawValue < $1.rawValue }) { release(key); settle() }
         case .repeats:
@@ -677,6 +688,7 @@ final class HotkeySequenceWorld {
         case .processed:
             guard dictation == .processing, !mainStalled else { return false }
             dictation = .idle
+            waitedThroughEnd = clocks.contains(where: \.onInput)
             changed()
         case .quit:
             guard !quitting, !mainStalled else { return false }

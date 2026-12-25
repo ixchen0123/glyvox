@@ -113,6 +113,32 @@ final class HotkeySequenceTests: XCTestCase {
         assertHolds([.shortcut(.optionSpace), .delay(ms: 500), .down(.option), .down(.space), .secureInput(true), .repeats])
     }
 
+    /// Every state change of the dictation before used to drop a shortcut that was waiting out its
+    /// trigger delay, so its words were lost without a sign (AD-378).
+    func testAShortcutKeepsWaitingWhileTheDictationBeforeEnds() throws {
+        for toggles in [false, true] {
+            let world = HotkeySequenceWorld()
+            defer { world.close() }
+            let first: [HotkeyStep] = [.shortcut(.rightOption), .toggles(toggles), .delay(ms: 200), .down(.rightOption), .wait(ms: 300), .letGo]
+            let stop: [HotkeyStep] = toggles ? [.down(.rightOption), .letGo] : []
+            for step in first + stop + [.wait(ms: 50), .down(.rightOption), .wait(ms: 100), .processed, .wait(ms: 150)] { try world.run(step) }
+            XCTAssertEqual(world.began, [.rightOption, .rightOption], "toggles \(toggles)")
+            XCTAssertTrue(world.reached.contains(.startedAfterProcessing))
+        }
+    }
+
+    /// In Toggle too: during processing the next press starts a dictation or is ignored, and neither
+    /// may come from keys that were only passing by.
+    func testTheTriggerDelayAppliesDuringProcessing() throws {
+        for (held, counts) in [(100, false), (300, true)] {
+            let world = HotkeySequenceWorld()
+            defer { world.close() }
+            for step: HotkeyStep in [.shortcut(.rightOption), .toggles(true), .delay(ms: 200), .down(.rightOption), .wait(ms: 300), .letGo,
+                                     .down(.rightOption), .letGo, .down(.rightOption), .wait(ms: held), .letGo] { try world.run(step) }
+            XCTAssertEqual(world.reached.contains(.delayedWhileProcessing), counts, "held for \(held) ms")
+        }
+    }
+
     func testLosingAccessWhileTheTriggerDelayRunsStartsNothing() {
         assertHolds([.delay(ms: 500), .down(.option), .down(.control), .access(.someApps), .down(.shift), .wait(ms: 700)])
     }
@@ -269,6 +295,8 @@ struct HotkeySequenceGenerator {
         case 3: steps += [.wait(ms: any([10, 300])), .down(any([.shift, .command])), .wait(ms: hold), .up(any([.shift, .command]))]
         default: steps = [.down(any([.shift, .command])), .down(.a), .up(.a)] + steps + [.wait(ms: hold), .up(any([.shift, .command]))]
         }
+        // The dictation before ends while this shortcut waits out its trigger delay.
+        if chance(15) { steps.insert(contentsOf: [.wait(ms: 50), .processed], at: steps.count - 1) }
         if chance(25) { steps.append(interruption()) }
         if chance(5) { steps += [.tapsTimeOut, .letGoDuringCheck] }
         steps += chance(50) ? [.letGo] : (chance(50) ? keys : keys.reversed()).map(HotkeyStep.up)

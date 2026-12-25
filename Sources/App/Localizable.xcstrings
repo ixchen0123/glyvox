@@ -15558,6 +15558,42 @@
         }
       }
     },
+    "HUDNotRecording" : {
+      "comment" : "Recording window and VoiceOver: the shortcut was pressed while the previous dictation is processed. Keep it as short as possible.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not recording"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se graba"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音していません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有在录音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有在錄音"
+          }
+        }
+      }
+    },
     "If Glyvox isn’t in the list, click +, then “Choose App…”. Drag the Glyvox icon into the file picker and click Open." : {
       "localizations" : {
         "es" : {

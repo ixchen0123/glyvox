@@ -29,7 +29,7 @@ final class PipelineSequenceTests: XCTestCase {
             // The short run cannot do everything, but it always reaches these brief moments.
             let isLong = seeds.count >= 1_000
             let situations: [PipelineSequenceWorld.Situation] = isLong ? .init(PipelineSequenceWorld.Situation.allCases)
-                : [.unsavedAndNowhereElse, .cancelledSend, .cancelledWaiting, .cancelledRefining, .leftRecording, .quitRecognizing, .quitRefining, .quitDelivering]
+                : [.ignoredPress, .ignoredInGrace, .unsavedAndNowhereElse, .cancelledSend, .cancelledWaiting, .cancelledRefining, .leftRecording, .quitRecognizing, .quitRefining, .quitDelivering]
             let missing = situations.filter { reached[$0] == nil }.map(\.rawValue)
                 + (isLong ? SequenceStep.Kind.allCases.filter { acted[$0] == nil }.map(\.rawValue) : [])
             XCTAssertTrue(missing.isEmpty, "Never happened: \(missing.joined(separator: ", "))")
@@ -108,6 +108,111 @@ final class PipelineSequenceTests: XCTestCase {
         for step in steps { try await world.run(step) }
         XCTAssertEqual(try world.history.recent(limit: 10).map(\.rawTranscript), [SequenceWords.raw(1)])
         XCTAssertTrue(world.desktop.posted.isEmpty && world.scripts.value.isEmpty)
+    }
+
+    /// A press while the earlier dictation was processed started nothing, and nothing said so (AD-378).
+    func testAPressDuringProcessingIsExplainedOnce() async {
+        let recorded: [SequenceStep] = [.press, .wait(2), .release, .wait(0.4)]
+        // Held long enough, still held when the text arrives, and twice.
+        await assertExplains([""], after: recorded + [.press, .wait(0.4), .release, .speech(.words)])
+        await assertExplains([""], after: recorded + [.press, .wait(0.4), .speech(.words), .wait(6), .release])
+        await assertExplains([""], after: recorded + [.press, .wait(0.4), .release, .press, .wait(0.4), .release, .speech(.words), .wait(6)])
+        // Every press in Toggle counts, and one that lasts past the end of the earlier dictation.
+        await assertExplains([""], after: recorded + [.toggle, .speech(.words)])
+        await assertExplains([""], after: recorded + [.press, .wait(0.1), .speech(.words), .wait(0.3), .release])
+        // A tap never means to record.
+        await assertExplains([], after: recorded + [.press, .wait(0.1), .release, .speech(.words), .wait(1)])
+        await assertExplains([], after: recorded + [.press, .wait(0.1), .speech(.words), .release, .wait(1)])
+    }
+
+    /// The recording still runs for 0.35 seconds after the release. Holding again then means a new
+    /// dictation; a second press in Toggle is the end of the first one.
+    func testAPressDuringTheReleaseGraceIsExplained() async {
+        await assertExplains([""], after: [.press, .wait(2), .release, .wait(0.1), .press, .wait(0.5), .release, .speech(.words)])
+        await assertExplains([], after: [.press, .wait(2), .release, .wait(0.1), .press, .wait(0.1), .release, .wait(0.4), .speech(.words)])
+        await assertExplains([], after: [.toggle, .wait(2), .toggle, .wait(0.1), .toggle, .wait(0.4), .speech(.words)])
+        // Released while its destination was still being found.
+        await assertExplains([""], after: [.leave, .press, .wait(1), .release, .press, .wait(0.5), .release, .arrive(1), .wait(0.4), .speech(.words)])
+    }
+
+    /// The earlier dictation keeps every word of its own message, before the explanation.
+    func testAnIgnoredPressNeverReplacesAnotherMessage() async throws {
+        let press: [SequenceStep] = [.press, .wait(2), .release, .wait(0.4), .press, .wait(0.4), .release]
+        for (before, answer) in [([], .speech(.fails)), ([.pastes(arrive: false)], .speech(.words)),
+                                 ([.output(.file), .outputs(work: false)], .speech(.words))] as [([SequenceStep], SequenceStep)] {
+            await assertWorld(after: before + press + [answer, .wait(1)], line: #line) { world in
+                XCTAssertEqual(world.messages.count, 1, "\(world.messages)")
+                XCTAssertEqual(world.explanations, world.messages)
+                XCTAssertEqual(world.pipeline.lastIssue, world.messages.first)
+                guard let message = world.messages.first else { return }
+                switch world.pipeline.state {
+                case .failed(let shown), .notice(let shown, requiresAttention: true):
+                    XCTAssertEqual(shown, message + "\n" + DictationPipeline.ignoredPressNotice)
+                default: XCTFail("\(world.pipeline.state)")
+                }
+            }
+        }
+        // A text that waits for History says where it is first, and the explanation comes with it.
+        let world = try PipelineSequenceWorld()
+        defer { world.close() }
+        for step in [.output(.file), .outputs(work: false), .historySlow(true)] + press + [.speech(.words), .wait(1)] { try await world.run(step) }
+        XCTAssertEqual(world.explanations, [])
+        try await world.run(.historySlow(false))
+        XCTAssertEqual(world.explanations.count, 1)
+        XCTAssertEqual(world.explanations, world.messages)
+    }
+
+    func testCancellingOrANewDictationEndsTheExplanation() async {
+        let ignored: [SequenceStep] = [.press, .wait(2), .release, .wait(0.4), .press, .wait(0.4), .release]
+        await assertExplains([], after: ignored + [.cancel, .wait(1)])
+        // The explanation does not hold up the dictation it asks for.
+        let again: [SequenceStep] = ignored + [.speech(.words), .press, .wait(2), .release, .wait(0.4), .speech(.words)]
+        await assertExplains([""], after: again)
+        await assertPastes(2, after: again)
+    }
+
+    /// The notice about the limit in Settings already says that nothing after it was recorded.
+    func testAPressAfterTheLimitAddsNothingToItsNotice() async {
+        let limit = Double(PipelineSequenceWorld.limit)
+        let steps: [SequenceStep] = [.press, .wait(limit + 1), .press, .wait(0.5), .release, .speech(.words), .wait(1)]
+        await assertExplains([], after: steps)
+        await assertMessages(1, after: steps)
+        // One about the Mac being locked does not.
+        await assertWorld(after: [.press, .wait(2), .sleeps, .wakes, .press, .wait(0.5), .release, .speech(.words), .wait(1)], line: #line) {
+            XCTAssertEqual($0.explanations.count, 1)
+            XCTAssertEqual($0.explanations, $0.messages)
+        }
+    }
+
+    /// The window shows it from the first moment until the dictation ends; VoiceOver waits until a
+    /// recording was meant and the microphone is closed.
+    func testAnIgnoredPressShowsAtOnceAndIsSpokenWhenItCounts() async throws {
+        let world = try PipelineSequenceWorld()
+        defer { world.close() }
+        let pipeline = world.pipeline
+        var events: [DictationPipeline.IgnoredPressEvent] = []
+        pipeline.onIgnoredPress = { events.append($0) }
+        for step: SequenceStep in [.press, .wait(2), .release, .wait(0.1), .press, .wait(0.1)] { try await world.run(step) }
+        XCTAssertFalse(pipeline.showsIgnoredPress, "It still records")
+        try await world.run(.wait(0.21))
+        XCTAssertTrue(pipeline.showsIgnoredPress)
+        for step: SequenceStep in [.release, .press, .wait(0.1)] { try await world.run(step) }
+        XCTAssertEqual(events, [.notRecording])
+        try await world.run(.release)
+        XCTAssertTrue(pipeline.showsIgnoredPress, "The label stays, so the window keeps its width")
+        for step: SequenceStep in [.press, .wait(0.3)] { try await world.run(step) }
+        XCTAssertEqual(events, [.notRecording, .notRecording])
+        XCTAssertTrue(pipeline.keepsRecordingWindow)
+        try await world.run(.speech(.words))
+        XCTAssertEqual(events.last, .explained(DictationPipeline.ignoredPressNotice))
+        XCTAssertEqual(events.count, 3)
+        XCTAssertFalse(pipeline.showsIgnoredPress || pipeline.keepsRecordingWindow)
+        XCTAssertNil(pipeline.lastIssue)
+    }
+
+    private func assertExplains(_ beside: [String], after steps: [SequenceStep], line: UInt = #line) async {
+        await assertHolds(steps, line: line)
+        await assertWorld(after: steps, line: line) { XCTAssertEqual($0.explanations, beside, line: line) }
     }
 
     /// An explanation never covers a message the person is still reading, and is given once.
@@ -682,7 +787,7 @@ struct SequenceGenerator: RandomNumberGenerator {
     }
 
     private mutating func scene() -> [SequenceStep] {
-        switch pick([(12, 0), (4, 1), (3, 2), (2, 3), (2, 4), (3, 5), (2, 6), (2, 7), (2, 8), (2, 9), (2, 10), (2, 11)]) {
+        switch pick([(12, 0), (4, 1), (3, 2), (2, 3), (2, 4), (3, 5), (2, 6), (2, 7), (2, 8), (2, 9), (2, 10), (2, 11), (4, 12)]) {
         case 0: return dictation()
         case 1: return [.retry(pick([(3, .newest), (1, .oldest)]))] + results()
         case 2: return [setting(), setting()]
@@ -722,6 +827,7 @@ struct SequenceGenerator: RandomNumberGenerator {
             let ending: [SequenceStep] = next() % 2 == 0 ? [] : [.history(works: true), .saveAgain]
             return [.output(.cursor), .wakes, .arrive(pick([(2, 0), (2, 1), (1, 3)])), .pastes(arrive: false), .replacesClipboard(true), .history(works: false),
                     .historySlow(next() % 3 == 0)] + dictation() + [.historySlow(false), .replacesClipboard(false), .pastes(arrive: true)] + ending
+        case 12: return ignoredPress()
         case 8: // Esc while an app that cannot confirm a paste still reads the clipboard.
             return [.output(.cursor), .arrive(2), .press, .wait(1), .release, .wait(0.4), .speech(.words), .refinement(.words),
                     .press, .wait(0.5), .release, .wait(0.4), .speech(.words), .refinement(.words), .cancel]
@@ -733,6 +839,28 @@ struct SequenceGenerator: RandomNumberGenerator {
             let changed: [SequenceStep] = self.next() % 2 == 0 ? [] : [setting()]
             return failing + [.historySlow(true)] + dictation() + changed + next
         }
+    }
+
+    /// The shortcut again while the earlier dictation still stops, is processed or has just ended (AD-378).
+    private mutating func ignoredPress() -> [SequenceStep] {
+        let press = pick([(3, SequenceStep.press), (1, .toggle)])
+        let held: Double = pick([(1, 0.1), (1, 0.2), (3, 0.5), (1, 1)])
+        let (before, after): ([SequenceStep], [SequenceStep]) = switch next() % 5 {
+        case 0: ([.pastes(arrive: false)], [.pastes(arrive: true)])
+        case 1: ([.historySlow(true)], [.historySlow(false)])
+        case 2: ([.output(.file), .outputs(work: false), .historySlow(true)], [.historySlow(false), .outputs(work: true), .output(.cursor)])
+        default: ([], [])
+        }
+        let start: [SequenceStep] = [.wakes, .arrive(place()), .press, .wait(1), .release]
+        let words: [SequenceStep] = [.speech(.words), .refinement(.words)]
+        let middle: [SequenceStep] = switch next() % 5 {
+        case 0: start + [.wait(0.1), .press, .wait(held), .release, .wait(0.4)] + results()
+        case 1: start + [.wait(0.4), .press, .wait(0.1)] + words + [.wait(held), .release]
+        case 2: [.wakes, .arrive(place()), .press, .wait(31), press, .wait(held), .release] + results()
+        case 3: start + [.wait(0.4), press, .wait(held)] + results() + [.release]
+        default: start + [.wait(0.4), press, .wait(held), .release, press, .wait(held), .release] + results()
+        }
+        return before + middle + after
     }
 
     private mutating func dictation() -> [SequenceStep] {
