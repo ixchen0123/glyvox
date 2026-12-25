@@ -19,7 +19,8 @@ enum ProfilePreview {
     }
 
     static func open(directory: URL) {
-        let container = container(directory: directory)
+        // The folder may be the one of `--e2e-local`, whose lease `AppContainer.shared` holds.
+        let container = container(directory: directory.appendingPathComponent("profile-preview"))
         container.startAppearanceUpdates()
         let host = NSHostingView(rootView: MainWindowView().environment(container))
         let frame = NSRect(x: 0, y: 0, width: Theme.windowWidth, height: 660)

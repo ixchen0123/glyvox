@@ -8,8 +8,7 @@ import GlyvoxCore
 /// test directory. This entry point and its argument handling never ship.
 @MainActor
 enum LocalE2E {
-    nonisolated static func argument(_ name: String) -> String? {
-        let args = CommandLine.arguments
+    nonisolated static func argument(_ name: String, in args: [String] = CommandLine.arguments) -> String? {
         guard let index = args.firstIndex(of: name), index + 1 < args.count else { return nil }
         return args[index + 1]
     }

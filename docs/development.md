@@ -121,7 +121,8 @@ then delivery (cursor, clipboard, file or script), and finally history.
   `ProfileStore`. Built-ins keep stable IDs and stay resettable. Setup stays
   preset-driven: users never have to write a prompt to get a good result.
 - **Debug-only test paths.** Renders, self-tests and `--e2e-local` fixtures
-  compile only into Debug builds and use disposable data directories. Views read
+  compile only into Debug builds and use disposable data directories. Without `--e2e-local`
+  they stop before any data is opened (`DebugLaunch`; `docs/local-e2e.md`). Views read
   `RenderMode`, never process arguments or environment variables directly.
 
 ## Interface conventions

@@ -127,6 +127,11 @@ enum SelfTest {
             }
             return
         }
+        // Before the override below, which would stay in the person's settings.
+        if mode == "llm" {
+            runLLM(container)
+            return
+        }
         container.pipeline.insertionEnabled = false
 
         // GLYVOX_SELFTEST_ASR=<ASRProviderKind raw value>[:model or locale], e.g. qwen3:<modelId>,
@@ -152,10 +157,6 @@ enum SelfTest {
         container.pipeline.onOutcome = { outcome in
             log.notice("outcome raw=\(outcome.raw, privacy: .public)")
             log.notice("outcome final=\(outcome.final, privacy: .public) asrMs=\(outcome.asrMs) llmMs=\(outcome.llmMs) skipped=\(outcome.llmSkippedReason ?? "-", privacy: .public)")
-        }
-        if mode == "llm" {
-            runLLM(container)
-            return
         }
         if mode == "window" {
             runWindow(container)

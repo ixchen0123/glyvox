@@ -35,15 +35,17 @@ final class AppContainer {
 
     static let shared: AppContainer = {
         #if DEBUG
-        // UI automation may relaunch a crashed copied bundle without its arguments.
-        // Such a launch must stop before opening the user's real preferences/data.
-        if Bundle.main.bundleIdentifier?.hasSuffix(".e2e") == true, !LocalE2E.isActive {
-            print("E2E bundle requires --e2e-local; refusing normal startup")
+        // Nothing before this opens the person's preferences or data (AD-401).
+        return DebugLaunch.open(refuse: { reason in
+            DebugLaunch.say(reason)
             exit(64)
-        }
-        if LocalE2E.isActive { return LocalE2E.makeContainer() }
-        #endif
+        }, make: {
+            if LocalE2E.isActive { return LocalE2E.makeContainer() }
+            return DebugLaunch.isPreviewHost() ? PreviewData.container : AppContainer()
+        })
+        #else
         return AppContainer()
+        #endif
     }()
     nonisolated static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "app")
 

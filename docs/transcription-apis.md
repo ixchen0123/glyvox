@@ -233,10 +233,13 @@ OpenRouter's model catalog is public: it returns HTTP 200 even with an invalid
 Bearer token. The key check must succeed separately before reporting Connected.
 
 `GLYVOX_SELFTEST=connections` runs the same read-only checker for saved keys and
-logs only provider names and sanitized outcomes; absent keys are skipped.
+logs only provider names and sanitized outcomes; absent keys are skipped. It and
+`GLYVOX_SELFTEST=llm` are the only Debug tools that open your own data (`docs/local-e2e.md`).
 `GLYVOX_RENDER_ASR` and `GLYVOX_RENDER_ASR_MODEL` render each choice without
 changing saved settings. `GLYVOX_RENDER_CONNECTION=testing|success|error` supplies
 visual fixtures only during `--render-window`; no credentials or network calls.
+`GLYVOX_RENDER_FILTER=cloud` opens Models on its cloud list, and
+`GLYVOX_RENDER_CLOUD_PROVIDER=<kind>` on one provider.
 
 ## Provider integration notes
 

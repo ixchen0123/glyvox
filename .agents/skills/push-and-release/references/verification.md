@@ -48,7 +48,7 @@ Moon 可用時採用既有 tasks。若 Moon 或 XcodeGen 不在 PATH，依 repo 
 
 ## 實際 App 流程
 
-使用 `docs/local-e2e.md` 的 `--e2e-local` 入口與最小環境，確保 API key 環境變數不會傳入。每個獨立案例使用新資料目錄，設定外部 process timeout，檢查 exit code 與 `result.json`。
+使用 `docs/local-e2e.md` 的 `--e2e-local` 入口與最小環境，確保 API key 環境變數不會傳入。拍圖與自我檢查（`--render-window`、`--render-hud`、`GLYVOX_SELFTEST`）同樣一定要帶 `--e2e-local`，缺少時 App 會印出原因並以 64 結束。每個獨立案例使用新資料目錄，設定外部 process timeout，檢查 exit code 與 `result.json`。
 
 一般本機 E2E 至少涵蓋：
 
