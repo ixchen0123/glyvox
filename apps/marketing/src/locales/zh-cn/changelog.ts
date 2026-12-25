@@ -3,6 +3,31 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-38-4": {
+    title: "设置向导会告诉你什么时候可以试听写",
+    changes: [
+      {
+        title: "设置向导会告诉你什么时候可以试听写",
+        description:
+          "以前语音模型还在下载时，练习步骤就让你按快捷键，但这时按了不会有反应。现在会说明模型准备好就能试；能根据下载速度估算时，也会写出大约还要多久。如果需要先处理别的事，例如下载失败，会让你先完成那个步骤。可以开始时，会换回快捷键的说明，“旁白”也会读出来。",
+      },
+      {
+        title: "练习时太早松开，会说明该怎么做",
+        description:
+          "以前练习时只轻按一下快捷键，Glyvox 不会有任何说明，或让你靠近麦克风一点。现在会提醒你说话时要一直按住。如果快捷键设为“切换”，会提醒你先说话，说完再按一次。语音模型还在加载时，也会告诉你。",
+      },
+      {
+        title: "设置完成后，知道去哪里找 Glyvox",
+        description:
+          "最后一步现在会说明，关闭窗口后 Glyvox 会留在菜单栏。设置向导和“设置”中的“登录时打开”，也会说明关闭时会怎样：每次重新开机后，要先打开 Glyvox，快捷键才有反应。你原来的选择不会改变。",
+      },
+      {
+        title: "在“终端”和 iTerm2 中，无法确认的粘贴不再算失败",
+        description:
+          "在“终端”或 iTerm2 中运行的程序，可能用别的方式显示粘贴的文字，例如把长内容折叠成一行。以前 Glyvox 会因此找不到你说的话，即使文字已经送达，仍显示“听写内容已复制”。现在无法确认时不会显示消息，“历史记录”会标为“已粘贴，未确认”，剪贴板也会恢复成你原来复制的内容，和 Warp、Ghostty 一样。如果你开启了“在无法确认的终端中也发送”，这时按 Shift 发送也会按下 Return。如果终端中没有出现文字，可以从“历史记录”复制。",
+      },
+    ],
+  },
   "0-38-3": {
     title: "离开编辑界面，转录文本的修改也会留着",
     changes: [

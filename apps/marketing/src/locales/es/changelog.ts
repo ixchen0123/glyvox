@@ -3,6 +3,32 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-38-4": {
+    title: "La configuración te dice cuándo puedes probar el dictado",
+    changes: [
+      {
+        title: "La configuración te dice cuándo puedes probar el dictado",
+        description:
+          "El paso de práctica te pedía usar el atajo aunque el modelo de voz todavía se estuviera descargando, cuando aún no podía responder. Ahora indica que podrás probarlo en cuanto el modelo esté listo y, si la descarga permite calcularlo, cuánto falta más o menos. Si antes tienes que hacer algo, por ejemplo porque falló una descarga, te pide completar ese paso. Cuando puedes empezar, vuelven las instrucciones del atajo y VoiceOver las lee.",
+      },
+      {
+        title: "La práctica explica qué hacer si sueltas demasiado pronto",
+        description:
+          "Si al practicar solo tocabas el atajo un instante, Glyvox no decía nada o te sugería acercarte al micrófono. Ahora te indica que lo mantengas pulsado mientras hablas. Si el atajo está en «Alternar», te indica que hables primero y vuelvas a pulsarlo al terminar. Si el modelo de voz todavía se está cargando, también te lo dice.",
+      },
+      {
+        title: "La configuración indica dónde encontrar Glyvox después",
+        description:
+          "El último paso indica ahora que Glyvox sigue en la barra de menús cuando cierras la ventana. «Abrir al iniciar sesión», tanto en la configuración guiada como en Ajustes, explica qué pasa si está desactivado: después de cada reinicio, tienes que abrir Glyvox para que el atajo funcione. Tu elección no cambia.",
+      },
+      {
+        title:
+          "En Terminal e iTerm2, un pegado sin confirmar ya no cuenta como fallo",
+        description:
+          "Un programa que se ejecuta en Terminal o iTerm2 puede mostrar el texto pegado de otra forma, por ejemplo resumiendo un pegado largo en una línea. Glyvox no encontraba entonces tus palabras y mostraba «Dictado copiado», aunque hubieran llegado. Ahora, si no puede confirmar un dictado ahí, no muestra ningún mensaje y el Historial indica «Pegado, sin confirmar». Lo que habías copiado antes vuelve al portapapeles, igual que con Warp y Ghostty. Si tienes activado «Enviar en terminales que no pueden confirmar», enviar con Shift pulsa ahora Return también en ese caso. Si el texto no está en la terminal, cópialo desde el Historial.",
+      },
+    ],
+  },
   "0-38-3": {
     title: "Los cambios sin guardar de una transcripción se conservan al salir",
     changes: [

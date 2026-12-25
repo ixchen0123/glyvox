@@ -47,6 +47,43 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-38-4",
+    version: "0.38.4",
+    date: "2026-12-25",
+    title: "Setup tells you when you can try dictating",
+    changes: [
+      {
+        title: "Setup tells you when you can try dictating",
+        description:
+          "The practice step asked you to use the shortcut even while the speech model was still downloading, when nothing could happen yet. It now says that you can try as soon as the model is ready, and about how long that takes once Glyvox can tell from the download. If something needs you first, such as a failed download, it points you to that step. When you can start, the shortcut instructions are back, and VoiceOver reads them out.",
+        kind: "fixed",
+      },
+      {
+        title: "Practice explains what to do if you let go too soon",
+        description:
+          "If you only tapped the shortcut while practicing, Glyvox showed nothing or suggested moving closer to the microphone. It now tells you to keep holding while you speak. If your shortcut is set to Toggle, it tells you to speak first and then press it again. If the speech model is still loading, it says so.",
+        kind: "fixed",
+      },
+      {
+        title: "Setup says where to find Glyvox afterwards",
+        description:
+          "The last step now says that Glyvox stays in the menu bar after you close the window. Open at login, in setup and in Settings, now explains what happens when it’s off: after each restart, you open Glyvox before your shortcut works. Your choice stays as it was.",
+        kind: "improved",
+      },
+      {
+        title:
+          "Terminal and iTerm2 no longer call an unconfirmed paste a failure",
+        description:
+          "A program running in Terminal or iTerm2 can show pasted text differently, for example by folding a long paste into one line. Glyvox then couldn’t find your words and showed “Dictation copied”, even if they had arrived. When it can’t confirm a dictation there, it now shows no message, and History says “Pasted, unconfirmed”. What you had copied before returns to the clipboard, as it does with Warp and Ghostty. If Send in terminals that can’t confirm is on, Shift to send now presses Return even then. If the text isn’t in the terminal, copy it from History.",
+        kind: "improved",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-38-3",
     version: "0.38.3",
     date: "2026-12-25",
