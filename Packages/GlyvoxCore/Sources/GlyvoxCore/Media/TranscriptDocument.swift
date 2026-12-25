@@ -30,6 +30,8 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
     public var turns: [TranscriptTurn] = []
     /// What the model could not finish. nil without any, and in documents saved before 0.36.0.
     public var gaps: [TranscriptGap]?
+    /// The ones among `gaps` that the imported file itself lacks (AD-397). No model can fill them.
+    public var missingFromFile: [TranscriptGap]?
     public var speakerNames: [String: String] = [:]
     public var summary: String?
     /// The template that produced `summary`; nil for summaries made before templates.

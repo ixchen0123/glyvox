@@ -15,6 +15,16 @@ public struct TranscriptGap: Codable, Sendable, Equatable, Hashable {
         else { gaps.append(gap) }
     }
 
+    /// What is left of it outside the others.
+    func outside(_ others: [Self]) -> [Self] {
+        others.reduce([self]) { pieces, other in
+            pieces.flatMap { piece in
+                guard other.start < piece.end, other.end > piece.start else { return [piece] }
+                return [Self(start: piece.start, end: other.start), Self(start: other.end, end: piece.end)].filter { $0.end - $0.start > 0.001 }
+            }
+        }
+    }
+
     /// "3:12–3:16", in whole seconds that cover the gap.
     public var timeRange: String {
         func clock(_ value: Double, _ rule: FloatingPointRoundingRule) -> String {
@@ -52,33 +62,23 @@ extension TranscriptDocument {
 
     mutating func addGaps(_ new: [TranscriptGap]) {
         guard !new.isEmpty else { return }
-        var all = gaps ?? []
-        for gap in new {
-            // The end that an imported file lacks is marked before any of the rest is transcribed.
-            let later = all.firstIndex { $0.start >= gap.end - 0.001 } ?? all.endIndex
-            var before = Array(all[..<later])
-            TranscriptGap.append(gap, to: &before)
-            all = before + all[later...]
-        }
-        gaps = all
-    }
-
-    /// The end that an imported file states but does not hold: a gap that starts where its audio ends (AD-397).
-    func missingEnd(after duration: Double) -> TranscriptGap? {
-        gaps?.last.flatMap { duration > 0 && $0.start >= duration - 0.001 ? $0 : nil }
+        // What an imported file lacks is marked before anything is transcribed, and stays apart.
+        let missing = missingFromFile ?? []
+        var failed = (gaps ?? []).filter { !missing.contains($0) }
+        for gap in new.flatMap({ $0.outside(missing) }) { TranscriptGap.append(gap, to: &failed) }
+        gaps = (failed + missing).sorted { $0.start < $1.start }
     }
 
     /// Nothing in the recording can be played there.
-    public func isMissingFromFile(_ gap: TranscriptGap) -> Bool { stage == .completed && gap == missingEnd(after: completedSeconds) }
+    public func isMissingFromFile(_ gap: TranscriptGap) -> Bool { missingFromFile?.contains(gap) == true }
 
     public var hasGaps: Bool { gaps?.isEmpty == false }
 
     /// For a finished transcript that misses something.
     public var gapNotice: String? {
         guard let gaps, !gaps.isEmpty, stage == .completed else { return nil }
-        let end = missingEnd(after: completedSeconds).map { _ in
-            String(localized: "This file ends earlier than it says. The transcript shows what is missing. Import a complete copy to get the rest.", bundle: .module)
-        }
+        let endsEarly = missingFromFile?.contains { $0.start >= completedSeconds - 0.001 } == true
+        let end = !endsEarly ? nil : String(localized: "This file ends earlier than it says. The transcript shows what is missing. Import a complete copy to get the rest.", bundle: .module)
         guard end == nil || gaps.count > 1 else { return end }
         let parts = String(localized: "Some parts couldn’t be transcribed. The transcript shows where.", bundle: .module)
         return FailureText.sentences([parts, end].compactMap(\.self))

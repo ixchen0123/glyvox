@@ -6,10 +6,15 @@ import Foundation
 /// number here comes from the file, so none may overflow or be trusted as an offset.
 struct StatedLength: Equatable {
     /// The whole length, when the file is shorter than it says. nil when it is whole or states nothing.
-    /// With `parts`, the length of the last one.
     var secondsWhenCut: Double?
-    /// Where each MP3 file lies in one made of several. Empty for every other file.
-    var parts: [Range<UInt64>] = []
+    /// The MP3 files in one made of several. Empty for every other file.
+    var parts: [Part] = []
+
+    struct Part: Equatable {
+        var range: Range<UInt64>
+        /// nil when it states no length.
+        var seconds: Double?
+    }
 
     /// Encoders pad and trim, and some count their own header. A real cut loses more.
     static let toleranceSeconds = 1.0
@@ -26,11 +31,10 @@ struct StatedLength: Equatable {
         return mp3(file)
     }
 
-    /// The part of the file's own length that `decoded` seconds do not reach. The sizes and the decoded
-    /// sound have to agree that something is missing.
-    func missing(after decoded: Double) -> Double? {
-        guard let stated = secondsWhenCut, stated.isFinite, stated - decoded >= Self.toleranceSeconds else { return nil }
-        return stated
+    /// How many seconds `decoded` falls short of a stated length, or nil when that means nothing.
+    static func shortfall(of stated: Double?, after decoded: Double) -> Double? {
+        guard let stated, stated.isFinite, stated - decoded >= toleranceSeconds else { return nil }
+        return stated - decoded
     }
 
     // MARK: - WAV
@@ -67,33 +71,51 @@ struct StatedLength: Equatable {
         let rate = packed >> 44, channels = (packed >> 41 & 7) + 1, bits = (packed >> 36 & 31) + 1, samples = packed & 0xF_FFFF_FFFF
         // Zero samples mean unknown. An encoder fed by a pipe can pass on the pipe's placeholder.
         guard rate > 0, samples > 0, samples * channels * bits / 8 < placeholder else { return .init() }
-        // FLAC states no number of bytes, so `missing(after:)` compares the sound alone.
+        // FLAC states no number of bytes, so `shortfall` compares the sound alone.
         return .init(secondsWhenCut: Double(samples) / Double(rate))
     }
 
     // MARK: - MP3
 
     private static func mp3(_ file: Bytes) -> Self {
-        var parts: [Range<UInt64>] = [], secondsWhenCut: Double?, next = file.firstFrame(from: 0)
+        var parts: [Part] = [], secondsWhenCut: Double?, next = file.firstFrame(from: 0)
         while let first = next {
             var end = file.size
             next = nil
             // Without a header of its own, a part lasts to the end of the file.
-            if parts.count < 1000, let stated = stated(by: first.header, at: first.offset, in: file) {
+            let stated = parts.count < 1000 ? stated(by: first.header, at: first.offset, in: file) : nil
+            if let stated {
                 if stated.bytes > file.size - first.offset { secondsWhenCut = stated.seconds }
                 else {
                     end = first.offset + stated.bytes
-                    // Titles, lyrics and pictures between or after the parts are no audio.
-                    next = file.firstFrame(from: end)
+                    // Titles, lyrics and pictures between or after the parts are no audio. A damaged part
+                    // can hide where the one after it begins, and only a header is proof enough there.
+                    next = file.firstFrame(from: end) ?? firstStated(from: end, in: file)
                 }
             }
-            parts.append(first.offset..<end)
+            parts.append(.init(range: first.offset..<end, seconds: stated?.seconds))
         }
-        return .init(secondsWhenCut: secondsWhenCut, parts: parts.count > 1 ? parts : [])
+        guard parts.count > 1 else { return .init(secondsWhenCut: secondsWhenCut) }
+        return .init(parts: parts)
+    }
+
+    private static func firstStated(from start: UInt64, in file: Bytes) -> (offset: UInt64, header: FrameHeader)? {
+        var start = start
+        while start < file.size, let window = file.block(at: start, Int(min(1 << 20, file.size - start))) {
+            for index in window.indices.dropLast(3) where window[index] == 0xFF {
+                guard let header = FrameHeader(window[index..<index + 4]), stated(by: header, at: start + UInt64(index), in: file) != nil else { continue }
+                return (start + UInt64(index), header)
+            }
+            // The last three bytes can begin a frame that goes on in the next piece.
+            guard window.count > 3 else { return nil }
+            start += UInt64(window.count - 3)
+            guard file.size - start > 3 else { return nil }
+        }
+        return nil
     }
 
     /// The size in the Xing or Info header that encoders put in place of the first frame.
-    private static func stated(by header: FrameHeader, at offset: UInt64, in file: Bytes) -> (bytes: UInt64, seconds: Double)? {
+    fileprivate static func stated(by header: FrameHeader, at offset: UInt64, in file: Bytes) -> (bytes: UInt64, seconds: Double)? {
         guard let tag = file.block(at: offset + header.infoOffset, 16),
               ["Xing", "Info"].contains(String(decoding: tag.prefix(4), as: UTF8.self)) else { return nil }
         func number(_ index: Int) -> UInt64 { tag[index..<index + 4].reduce(0) { $0 << 8 | UInt64($1) } }
@@ -167,13 +189,14 @@ private struct Bytes {
     }
 
     /// The first frame from here on. Padding or an unknown tag may come before it, so two frames in a
-    /// row have to agree; a tag full of other data does not pass as audio.
+    /// row have to agree, or one has to state a length; a tag full of other data does not pass as audio.
     func firstFrame(from start: UInt64) -> (offset: UInt64, header: StatedLength.FrameHeader)? {
         guard let start = afterTags(from: start), let window = block(at: start, Int(min(65_536, size - start))) else { return nil }
         for index in window.indices.dropLast(3) where window[index] == 0xFF {
             guard let header = StatedLength.FrameHeader(window[index..<index + 4]) else { continue }
             let offset = start + UInt64(index)
-            guard let next = block(at: offset + UInt64(header.length), 4).flatMap(StatedLength.FrameHeader.init), next.continues(header) else { continue }
+            let next = block(at: offset + UInt64(header.length), 4).flatMap(StatedLength.FrameHeader.init)
+            guard next?.continues(header) == true || StatedLength.stated(by: header, at: offset, in: self) != nil else { continue }
             return (offset, header)
         }
         return nil

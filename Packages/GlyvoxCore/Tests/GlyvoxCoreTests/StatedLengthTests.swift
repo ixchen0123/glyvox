@@ -64,7 +64,7 @@ final class StatedLengthTests: XCTestCase {
         ]
         for (name, data) in files {
             let decoded = try await decode(data, "mp3", in: folder)
-            XCTAssertNil(decoded.statedDuration, name)
+            XCTAssertEqual(decoded.missing, [], name)
             XCTAssertEqual(decoded.duration, Self.seconds(400), accuracy: 0.15, name)
             XCTAssertEqual(StatedLength.read(folder.appendingPathComponent("source.mp3")).parts, [], name)
         }
@@ -76,11 +76,11 @@ final class StatedLengthTests: XCTestCase {
         for kept in [0.1, 0.5, 0.9] {
             let decoded = try await decode(whole.prefix(Int(Double(whole.count) * kept)), "mp3", in: folder)
             XCTAssertEqual(decoded.duration, Self.seconds(400) * kept, accuracy: 0.2)
-            XCTAssertEqual(try XCTUnwrap(decoded.statedDuration), Self.seconds(400), accuracy: 0.001)
+            XCTAssertEqual(try XCTUnwrap(decoded.missing.last?.end), Self.seconds(400), accuracy: 0.001)
         }
         // Without a header nothing says so, and Glyvox does not guess.
         let bare = try await decode(mp3(400, tag: nil).prefix(40_000), "mp3", in: folder)
-        XCTAssertNil(bare.statedDuration)
+        XCTAssertEqual(bare.missing, [])
     }
 
     /// Only the first file was transcribed.
@@ -94,14 +94,40 @@ final class StatedLengthTests: XCTestCase {
         for (name, data, frames) in joins {
             let decoded = try await decode(data, "mp3", in: folder)
             XCTAssertEqual(decoded.duration, Self.seconds(frames), accuracy: 0.3, name)
-            XCTAssertNil(decoded.statedDuration, name)
+            XCTAssertEqual(decoded.missing, [], name)
         }
         // Two frame headers in a row that begin nothing: the first file is still imported.
         let noise = try await decode(mp3(200) + Self.frame + Self.frame.prefix(4) + Data(repeating: 0x55, count: 9000), "mp3", in: folder)
         XCTAssertEqual(noise.duration, Self.seconds(200), accuracy: 0.3)
         let cut = try await decode((mp3(200) + mp3(300)).dropLast(30_000), "mp3", in: folder)
-        XCTAssertEqual(try XCTUnwrap(cut.statedDuration), Self.seconds(500), accuracy: 0.2)
+        XCTAssertEqual(try XCTUnwrap(cut.missing.last?.end), Self.seconds(500), accuracy: 0.2)
         XCTAssertLessThan(cut.duration, Self.seconds(500) - 3)
+    }
+
+    /// A part that cannot be read costs its own sound and nothing else. Silence keeps the times of the rest.
+    func testADamagedPartOfAJoinedMP3IsSkippedAndSaid() async throws {
+        let folder = try directory(), first = Self.seconds(200), lost = Self.seconds(300), last = Self.seconds(100)
+        /// The header stays and the sound does not.
+        func damaged(_ frames: Int) -> Data { mp3(frames).prefix(208) + Data(repeating: 0x55, count: 208 * frames) }
+        let cases: [(String, Data, Double, [(Double, Double)])] = [
+            ("middle", mp3(200) + damaged(300) + mp3(100), first + lost + last, [(first, first + lost)]),
+            ("last", mp3(200) + mp3(100) + damaged(300), first + last, [(first + last, first + last + lost)]),
+            ("first", damaged(300) + mp3(200), lost + first, [(0, lost)]),
+            ("two in a row", mp3(200) + damaged(300) + damaged(300) + mp3(100), first + 2 * lost + last, [(first, first + 2 * lost)]),
+            ("middle and last", mp3(200) + damaged(300) + mp3(100) + damaged(300), first + lost + last,
+             [(first, first + lost), (first + lost + last, first + 2 * lost + last)]),
+            // Nothing says how long this one was, or that it was sound, but the one after it is still found.
+            ("without its header", mp3(200) + Data(repeating: 0x55, count: 90_000) + mp3(100), first + last, []),
+        ]
+        for (name, data, duration, missing) in cases {
+            let decoded = try await decode(data, "mp3", in: folder)
+            XCTAssertEqual(decoded.duration, duration, accuracy: 0.5, name)
+            XCTAssertEqual(decoded.missing.count, missing.count, name)
+            for (gap, expected) in zip(decoded.missing, missing) {
+                XCTAssertEqual(gap.start, expected.0, accuracy: 0.5, name)
+                XCTAssertEqual(gap.end, expected.1, accuracy: 0.5, name)
+            }
+        }
     }
 
     // MARK: - WAV and FLAC
@@ -110,13 +136,13 @@ final class StatedLengthTests: XCTestCase {
         let folder = try directory()
         let whole = WAVEncoder.encode(samples: tone(10))
         let complete = try await decode(whole, "wav", in: folder)
-        XCTAssertNil(complete.statedDuration)
+        XCTAssertEqual(complete.missing, [])
         let cut = try await decode(whole.prefix(whole.count / 2), "wav", in: folder)
         XCTAssertEqual(cut.duration, 5, accuracy: 0.05)
-        XCTAssertEqual(try XCTUnwrap(cut.statedDuration), 10, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(cut.missing.last?.end), 10, accuracy: 0.001)
         // A size a little too large is a careless recorder's, not a loss.
         let careless = try await decode(setting(whole, UInt32(whole.count), at: 40), "wav", in: folder)
-        XCTAssertNil(careless.statedDuration)
+        XCTAssertEqual(careless.missing, [])
         // The size stays unknown when a recorder writes into a pipe.
         for size in [0, 0x7FFF_F000, 0x7FFF_FFFF, 0x8000_0000, 0xFFFF_FFFF] as [UInt32] {
             let file = folder.appendingPathComponent("unfilled.wav")
@@ -140,11 +166,11 @@ final class StatedLengthTests: XCTestCase {
         }
         let whole = try Data(contentsOf: file)
         let complete = try await decode(whole, "flac", in: folder)
-        XCTAssertNil(complete.statedDuration)
+        XCTAssertEqual(complete.missing, [])
         XCTAssertEqual(complete.duration, 10, accuracy: 0.05)
         let cut = try await decode(whole.prefix(whole.count / 2), "flac", in: folder)
         XCTAssertLessThan(cut.duration, 9)
-        XCTAssertEqual(try XCTUnwrap(cut.statedDuration), 10, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(cut.missing.last?.end), 10, accuracy: 0.001)
     }
 
     /// A header is somebody else's data. Whatever it says, reading it ends and never overflows.
@@ -164,7 +190,7 @@ final class StatedLengthTests: XCTestCase {
             try data.write(to: file)
             let stated = StatedLength.read(file)
             XCTAssertTrue(stated.secondsWhenCut?.isFinite ?? true)
-            XCTAssertTrue(stated.parts.allSatisfy { $0.upperBound <= UInt64(data.count) })
+            XCTAssertTrue(stated.parts.allSatisfy { $0.range.upperBound <= UInt64(data.count) })
         }
     }
 
@@ -259,5 +285,54 @@ final class StatedLengthTests: XCTestCase {
         await runner.finished()
         XCTAssertEqual(runner.document?.stage, .completed)
         XCTAssertEqual(runner.document?.gaps, [.init(start: 10, end: 20)])
+    }
+
+    /// Every way of transcribing ends at the end of the audio and marks what the file lacks behind it.
+    func testEveryEngineReachesTheEndOfACutOffFile() async throws {
+        let missing = TranscriptGap(start: 40, end: 60)
+        let configurations: [(String, MediaConfiguration)] = [
+            ("words with times", .init(identifySpeakers: false)),
+            ("words with times and speakers", .init(identifySpeakers: true)),
+            ("passages with times", .init(language: "en", identifySpeakers: false, localModel: .qwenLarge)),
+            ("passages with times and speakers", .init(language: "en", identifySpeakers: true, localModel: .qwenLarge)),
+            ("Soniox", .init(engine: .soniox)),
+        ]
+        for (name, configuration) in configurations {
+            let (root, history) = try fixture()
+            let source = root.appendingPathComponent("call.wav")
+            try WAVEncoder.encode(samples: tone(60)).prefix(44 + 40 * 32_000).write(to: source)
+            let runner = MediaJobRunner(history: history, directory: root,
+                factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in nil }), credentialReader: { _ in XCTFail("Read a credential"); return nil },
+                windowDecoder: { samples, offset, _ in [.init(start: offset, end: offset + Double(samples.count) / 16_000, text: "words ")] },
+                speakerDecoder: { _, _ in [.init(start: 0, end: 40, speaker: "0")] })
+            runner.cloudTranscriber = { _, _, _ in [.init(start: 0, end: 39, text: "words")] }
+            runner.importFile(source, configuration: configuration)
+            await runner.finished()
+            let saved = try XCTUnwrap(history.documents().first, name)
+            XCTAssertEqual(saved.stage, .completed, "\(name) \(runner.issue ?? "")")
+            XCTAssertEqual(saved.completedSeconds, 40, name)
+            XCTAssertEqual(try history.recording(id: XCTUnwrap(saved.recordingID))?.duration, 40, name)
+            XCTAssertEqual(saved.gaps, [missing], name)
+            XCTAssertTrue(saved.isMissingFromFile(missing), name)
+            XCTAssertEqual(saved.passages.last, .gap(missing), name)
+            XCTAssertNil(saved.issue, name)
+            XCTAssertTrue(try XCTUnwrap(saved.gapNotice, name).hasPrefix("This file ends earlier than it says."), name)
+            let json = String(decoding: try TranscriptExport.data(saved, format: .json), as: UTF8.self)
+            XCTAssertTrue(json.contains("\"gaps\""), name)
+            XCTAssertFalse(json.contains("missingFromFile"), "Only the app needs the difference")
+        }
+    }
+
+    func testAMissingMiddleStaysApartFromFailedPassages() throws {
+        var document = TranscriptDocument(recordingID: "r", title: "Joined", configuration: .init(identifySpeakers: false))
+        let middle = TranscriptGap(start: 10, end: 20)
+        document.gaps = [middle]; document.missingFromFile = [middle]
+        document.addGaps([.init(start: 8, end: 25)])
+        document.addGaps([.init(start: 25, end: 26), .init(start: 30, end: 31)])
+        XCTAssertEqual(document.gaps, [.init(start: 8, end: 10), middle, .init(start: 20, end: 26), .init(start: 30, end: 31)])
+        document.stage = .completed; document.completedSeconds = 40
+        XCTAssertEqual(document.gapNotice, "Some parts couldn’t be transcribed. The transcript shows where.")
+        XCTAssertTrue(document.isMissingFromFile(middle))
+        XCTAssertFalse(document.isMissingFromFile(.init(start: 8, end: 10)))
     }
 }

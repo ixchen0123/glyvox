@@ -5,8 +5,8 @@ public enum MediaAudioDecoder {
     public struct Decoded: Sendable, Equatable {
         /// Seconds of sound in the managed copy.
         public var duration: Double
-        /// The length the file states, when it ends well before that (AD-397).
-        public var statedDuration: Double?
+        /// What the file states to hold and lacks, in seconds of that copy (AD-397).
+        public var missing: [TranscriptGap] = []
     }
     /// Decode one selected audio track through AVFoundation. Bounded PCM buffers; no audio output device.
     public static func normalize(_ source: URL, to destination: URL) async throws -> Decoded {
@@ -21,7 +21,7 @@ public enum MediaAudioDecoder {
         defer { if accessed { source.stopAccessingSecurityScopedResource() } }
         let stated = StatedLength.read(source)
         if !stated.parts.isEmpty {
-            // What follows the first part may be no sound after all. Then the file is read like any other.
+            // When no part can be read, the file is read like any other.
             do { return try joined(source, stated, to: destination) } catch MediaError.invalidAudio {}
         }
         // Without this key a file that does not state its length gets one guessed from its first moments:
@@ -67,7 +67,8 @@ public enum MediaAudioDecoder {
                 guard CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: count * 4, destination: &samples) == noErr else { throw MediaError.invalidAudio }
                 return samples
             }
-            return .init(duration: duration, statedDuration: stated.parts.isEmpty ? stated.missing(after: duration) : nil)
+            let lost = StatedLength.shortfall(of: stated.secondsWhenCut, after: duration)
+            return .init(duration: duration, missing: lost.map { [.init(start: duration, end: duration + $0)] } ?? [])
         } catch {
             reader.cancelReading()
             // An MP4 cut off by an unfinished download still lists the missing part. AVFoundation says "Invalid sample cursor".
@@ -77,21 +78,37 @@ public enum MediaAudioDecoder {
     }
 
     /// Several MP3 files joined into one. The system stops after the length that the first one states,
-    /// so each is decoded as the file it was, whatever its rate and channels (AD-397).
+    /// so each is decoded as the file it was, whatever its rate and channels (AD-397). Where one cannot be
+    /// read, silence as long as it states keeps the times of the rest, and the place is reported.
     private static func joined(_ source: URL, _ stated: StatedLength, to destination: URL) throws -> Decoded {
-        var waiting = stated.parts[...], part: MP3Part?, before = 0.0, seconds = 0.0
+        var waiting = stated.parts[...], part: MP3Part?, length: Double?
+        var written = 0, decoded = 0, silence = 0, held: [Float]?, missing: [TranscriptGap] = []
+        func note() {
+            if silence > 0 { missing.append(.init(start: Double(written) / 16_000, end: Double(written + silence) / 16_000)) }
+        }
         let duration = try write(to: destination) {
             while true {
-                if let samples = try part?.next() {
-                    seconds += Double(samples.count) / 16_000
-                    return samples
+                try Task.checkCancellation()
+                if let samples = held {
+                    let count = min(silence, 16_384)
+                    guard count > 0 else {
+                        held = nil
+                        written += samples.count; decoded += samples.count
+                        return samples
+                    }
+                    silence -= count; written += count
+                    return Array(repeating: 0, count: count)
                 }
-                guard let range = waiting.popFirst() else { return nil }
-                before += seconds; seconds = 0
-                part = try MP3Part(source, range)
+                do { held = try part?.next() } catch MediaError.invalidAudio { held = nil }
+                if held != nil { note(); continue }
+                // The part is over, or nothing more of it can be read.
+                if let lost = StatedLength.shortfall(of: length, after: Double(decoded) / 16_000) { silence += Int(lost * 16_000) }
+                guard let next = waiting.popFirst() else { note(); return nil }
+                length = next.seconds; decoded = 0
+                do { part = try MP3Part(source, next.range) } catch MediaError.invalidAudio { part = nil }
             }
         }
-        return .init(duration: duration, statedDuration: stated.missing(after: seconds).map { before + $0 })
+        return .init(duration: duration, missing: missing)
     }
 
     /// Writes 16 kHz mono samples until `next` has no more, and returns their seconds.
@@ -182,6 +199,7 @@ private final class MP3Part {
         }
         guard status == noErr else { throw MediaError.invalidAudio }
         guard frames > 0 else { return nil }
+        guard samples[..<(Int(frames) * channels)].allSatisfy(\.isFinite) else { throw MediaError.invalidAudio }
         guard channels == 2 else { return Array(samples[..<Int(frames)]) }
         // As AVFoundation mixes every other file, so a joined one is not quieter.
         let gain = Float(0.5).squareRoot()

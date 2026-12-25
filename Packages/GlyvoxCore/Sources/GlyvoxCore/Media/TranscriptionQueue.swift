@@ -410,7 +410,7 @@ public final class TranscriptionQueue {
                 edit(job.id, item.id) { $0.documentID = nil }
                 guard stop == nil else { return nil }
                 runner.transcribeRecording(recording, configuration: request.configuration, dictation: request.dictation, title: item.title,
-                                           missingEnd: saved.missingEnd(after: recording.duration))
+                                           missing: saved.missingFromFile)
                 return nil
             }
         }

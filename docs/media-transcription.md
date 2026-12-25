@@ -57,7 +57,9 @@ the transcript editor show the same line.
   MP3 without renewing its header leaves a wrong length, which Glyvox believes.
 - Several MP3 files joined into one are decoded one after the other, each with its own
   rate and channels, since the system stops after the first. Tags and padding after the
-  sound are no further file.
+  sound are no further file. Where one of them cannot be read, the others stay: silence as
+  long as it states keeps their times, and the transcript marks the place. One that states
+  no length leaves nothing to mark. Only when none can be read is the file read like any other.
   The decoder writes a managed 16 kHz mono, 16-bit PCM WAV through bounded buffers.
   It does not play the source or modify the original file.
 - `RecordingAsset.source == .imported` keeps this WAV independent of dictation's
@@ -298,11 +300,12 @@ on. `TranscriptionHints.marksGaps` asks for it, on both the text-only and the ti
   a gap as its own row that plays the audio there. Copy, TXT and the `glyvox` command
   write a mark with its times; JSON adds `gaps`. `text` and `originalText` stay the
   words alone, so search and previews never read a mark.
-- An imported file that was cut off begins with a gap from the end of its audio to the
-  length it states (AD-397). It is saved with the new document, stays apart from failed
-  passages, survives Resume, a queued file that starts over and further transcripts of the
-  same recording, and does not make a transcript without words fail. The editor does not
-  play it. Once the last transcript that held it is deleted, a new one cannot know.
+- What an imported file itself lacks is a gap from the start (AD-397): the end of a cut-off
+  file, from the end of its audio to the length it states, and a part of a joined MP3 that
+  cannot be read. `TranscriptDocument.missingFromFile` names those gaps too. They are saved
+  with the new document, stay apart from failed passages, survive Resume, a queued file that starts over and further transcripts of the
+  same recording, and do not make a transcript without words fail. The editor does not
+  play them. Once the last transcript that held them is deleted, a new one cannot know.
 - Subtitles never show a mark as speech: VTT lists gaps in a `NOTE` comment, and SRT has
   no comments, so there only the app and the command report them.
 - A summary request marks the place and forbids guessing, and the saved summary ends

@@ -142,7 +142,7 @@ public final class MediaJobRunner {
                 let asset = try await Task.detached { try history.importRecording(from: normalized) }.value
                 do {
                     document = try history.createDocument(asset: asset, title: title ?? url.deletingPathExtension().lastPathComponent, configuration: configuration,
-                                                          missingEnd: decoded.statedDuration.map { TranscriptGap(start: asset.duration, end: $0) })
+                                                          missing: decoded.missing)
                     isImporting = false
                 } catch {
                     // The original is unchanged. A copy without its document would only take up space.
@@ -154,9 +154,9 @@ public final class MediaJobRunner {
             } catch { await failed(error) }
         }
     }
-    /// Another transcript of a file that was cut off lacks the same end. `missingEnd` hands it over when
+    /// Another transcript of an incomplete file lacks the same parts. `missing` hands them over when
     /// the transcript that knew is gone.
-    public func transcribeRecording(_ asset: RecordingAsset, configuration: MediaConfiguration, dictation: MediaDictationRequest? = nil, title: String? = nil, missingEnd: TranscriptGap? = nil) {
+    public func transcribeRecording(_ asset: RecordingAsset, configuration: MediaConfiguration, dictation: MediaDictationRequest? = nil, title: String? = nil, missing: [TranscriptGap]? = nil) {
         guard !isBusy else { return }
         begin()
         vocabulary = TranscriptVocabulary(dictionary())
@@ -165,9 +165,9 @@ public final class MediaJobRunner {
             defer { end() }
             do {
                 let configuration = try Self.configured(configuration, dictation: dictation, chineseScript: script)
-                let missingEnd = try missingEnd ?? history.document(recordingID: asset.id)?.missingEnd(after: asset.duration)
+                let missing = try missing ?? history.document(recordingID: asset.id)?.missingFromFile
                 document = try history.createDocument(asset: asset,
-                    title: title ?? asset.title ?? MeetingLibraryEntry.defaultTitle(for: asset.source), configuration: configuration, missingEnd: missingEnd)
+                    title: title ?? asset.title ?? MeetingLibraryEntry.defaultTitle(for: asset.source), configuration: configuration, missing: missing)
                 onChange?()
                 try await run(dictation: dictation)
             } catch { await failed(error) }
@@ -295,13 +295,12 @@ public final class MediaJobRunner {
             }
         }
     }
-    /// A transcript of nothing but gaps is a failure. It starts over on Resume. The end that the file
-    /// itself lacks is no such gap: what there is may be silent, and Resume cannot bring it back.
+    /// A transcript of nothing but gaps is a failure. It starts over on Resume. What the file
+    /// itself lacks is no such gap: the rest may be silent, and Resume cannot bring it back.
     private func refuseOnlyGaps() async throws {
         guard let document, document.hasGaps, document.originalText.allSatisfy(\.isWhitespace) else { return }
-        let missingEnd = document.missingEnd(after: document.completedSeconds).map { [$0] }
-        guard document.gaps != missingEnd else { return }
-        try await persist { $0.gaps = missingEnd; $0.words = []; $0.turns = []; $0.completedSeconds = 0 }
+        guard document.gaps != document.missingFromFile else { return }
+        try await persist { $0.gaps = $0.missingFromFile; $0.words = []; $0.turns = []; $0.completedSeconds = 0 }
         throw LocalASRRecovery.incomplete
     }
     // Includes queueing and the existing 120-second model load budget. A late
