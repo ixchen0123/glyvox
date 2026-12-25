@@ -192,7 +192,10 @@ public final class HistoryStore: Sendable {
     private static var configuration: Configuration {
         var config = Configuration()
         config.busyMode = .timeout(5)
-        config.prepareDatabase { db in try db.execute(sql: "PRAGMA secure_delete = ON") }
+        config.prepareDatabase { db in
+            try db.execute(sql: "PRAGMA secure_delete = ON")
+            SearchFunctions.register(in: db)
+        }
         return config
     }
 
@@ -535,12 +538,10 @@ public final class HistoryStore: Sendable {
     public func recent(limit: Int = 200, query: String = "", offset: Int = 0) throws -> [DictationRecord] {
         try dbQueue.read { db in
             var request = DictationRecord.order(Column("createdAt").desc, Column("id").desc).limit(limit, offset: max(0, offset))
-            let q = query.trimmingCharacters(in: .whitespaces)
-            if !q.isEmpty {
-                let pattern = "%\(q)%"
-                request = request.filter(
-                    Column("rawTranscript").like(pattern) || Column("finalText").like(pattern) || Column("appName").like(pattern)
-                )
+            if TextSearch(query) != nil {
+                let matches = SearchFunctions.matches
+                request = request.filter(matches(Column("rawTranscript"), query) || matches(Column("finalText"), query)
+                    || matches(Column("appName"), query))
             }
             return try request.fetchAll(db)
         }
@@ -737,15 +738,14 @@ public final class HistoryStore: Sendable {
                 var scan = max(0, offset)
                 var entries: [RecordingPage.Entry] = []
                 let filter = query.isEmpty ? "" : """
-                    AND (a.id LIKE ? OR EXISTS (
+                    AND (textMatches(a.id, ?) OR EXISTS (
                         SELECT 1 FROM dictation d WHERE d.recordingID = a.id AND
-                        (d.rawTranscript LIKE ? OR d.finalText LIKE ? OR d.appName LIKE ?))
-                    OR EXISTS (SELECT 1 FROM mediaDocument m WHERE m.recordingID = a.id AND (m.title LIKE ? OR m.text LIKE ?)))
+                        (textMatches(d.rawTranscript, ?) OR textMatches(d.finalText, ?) OR textMatches(d.appName, ?)))
+                    OR EXISTS (SELECT 1 FROM mediaDocument m WHERE m.recordingID = a.id AND (textMatches(m.title, ?) OR textMatches(m.text, ?))))
                     """
                 while entries.count < pageSize {
-                    let pattern = "%\(query)%"
                     var arguments: StatementArguments = [source?.rawValue, source?.rawValue]
-                    if !query.isEmpty { arguments += [pattern, pattern, pattern, pattern, pattern, pattern] }
+                    if !query.isEmpty { arguments += [query, query, query, query, query, query] }
                     arguments += [pageSize, scan]
                     let batch = try RecordingAsset.fetchAll(db, sql: """
                         SELECT a.* FROM recordingAsset a WHERE (? IS NULL OR a.source = ?) \(filter)

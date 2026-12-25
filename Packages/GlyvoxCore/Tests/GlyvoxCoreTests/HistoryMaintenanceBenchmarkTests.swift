@@ -128,6 +128,48 @@ final class HistoryMaintenanceBenchmarkTests: XCTestCase {
         print("HISTORY_COUNT_BENCHMARK " + String(decoding: try JSONSerialization.data(withJSONObject: result, options: .sortedKeys), as: UTF8.self))
     }
 
+    /// AD-395: a search without a result compares every text. `LIKE` on the same rows is the measure.
+    func testSearchWithLargeHistory() async throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard environment["GLYVOX_BENCHMARK"] == "1" else { throw XCTSkip("Opt-in history maintenance benchmark") }
+        let count = Int(environment["GLYVOX_BENCHMARK_HISTORY_COUNT"] ?? "") ?? 2000
+        let cases = [("English", Self.sentence, "xylophone"),
+                     ("Chinese", "請把會議改到星期四下午，然後通知設計團隊。", "預算表"),
+                     ("German", "Bitte sage dem Team, dass wir uns in der Hauptstraße treffen. ", "Rechnung"),
+                     ("Hindi", "कृपया टीम को बता दें कि समीक्षा गुरुवार को होगी। ", "बजट")]
+        var result: [String: Double] = ["historyCount": Double(count)]
+        for (name, sentence, query) in cases {
+            for length in [160, 1_000] {
+                let store = try HistoryStore(inMemory: true)
+                let text = String(repeating: sentence, count: length / sentence.count + 1)
+                try await store.dbQueue.write { db in
+                    for _ in 0..<count {
+                        var row = DictationRecord(mode: "clean", family: "document", rawTranscript: text, refinedText: text, finalText: text,
+                                                  asrEngine: "benchmark", audioSeconds: 6, asrMs: 1, llmMs: 0, inserted: true)
+                        try row.insert(db)
+                    }
+                }
+                var searchMs: [Double] = [], likeMs: [Double] = []
+                for _ in 0..<3 {
+                    var started = ContinuousClock.now
+                    XCTAssertTrue(try store.recent(query: query).isEmpty)
+                    searchMs.append(Self.milliseconds(ContinuousClock.now - started))
+                    started = .now
+                    let matches = try await store.dbQueue.read { db in
+                        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM dictation WHERE rawTranscript LIKE ? OR finalText LIKE ? OR appName LIKE ?",
+                                         arguments: ["%\(query)%", "%\(query)%", "%\(query)%"])
+                    }
+                    likeMs.append(Self.milliseconds(ContinuousClock.now - started))
+                    XCTAssertEqual(matches, 0)
+                }
+                result["\(name)-\(length)-searchMs"] = Self.median(searchMs)
+                result["\(name)-\(length)-likeMs"] = Self.median(likeMs)
+                try store.close()
+            }
+        }
+        print("HISTORY_SEARCH_BENCHMARK " + String(decoding: try JSONSerialization.data(withJSONObject: result, options: .sortedKeys), as: UTF8.self))
+    }
+
     private func record(text: String, date: Date) -> DictationRecord {
         DictationRecord(createdAt: date, appBundleId: "com.example.editor", appName: "Editor", mode: "clean",
                         family: "document", rawTranscript: text, refinedText: text, finalText: text,

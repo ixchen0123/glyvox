@@ -3,9 +3,9 @@ import GRDB
 
 /// Which dictations a listing, search or export covers. Nothing set means all.
 public struct DictationFilter: Sendable, Equatable {
-    /// Words in the dictated or raw text.
+    /// Words in the dictated or raw text, compared as `TextSearch` does.
     public var query: String
-    /// An app's name or bundle ID, ignoring case.
+    /// An app's name or bundle ID, ignoring case, accents and width.
     public var app: String?
     public var since: Date?
     /// Entries before this date.
@@ -40,26 +40,17 @@ extension HistoryStore {
 
     private static func request(_ filter: DictationFilter) -> QueryInterfaceRequest<DictationRecord> {
         var request = DictationRecord.all()
-        let query = filter.query.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !query.isEmpty {
-            let pattern = "%" + escaped(query) + "%"
-            request = request.filter(Column("finalText").like(pattern, escape: "\\")
-                || Column("rawTranscript").like(pattern, escape: "\\"))
+        if TextSearch(filter.query) != nil {
+            let matches = SearchFunctions.matches
+            request = request.filter(matches(Column("finalText"), filter.query) || matches(Column("rawTranscript"), filter.query))
         }
-        if let app = filter.app?.trimmingCharacters(in: .whitespacesAndNewlines), !app.isEmpty {
-            let pattern = escaped(app)
-            request = request.filter(Column("appName").like(pattern, escape: "\\")
-                || Column("appBundleId").like(pattern, escape: "\\"))
+        if let app = filter.app, TextSearch(app) != nil {
+            let isAll = SearchFunctions.isAll
+            request = request.filter(isAll(Column("appName"), app) || isAll(Column("appBundleId"), app))
         }
         if let since = filter.since { request = request.filter(Column("createdAt") >= since) }
         if let until = filter.until { request = request.filter(Column("createdAt") < until) }
         if filter.withAudio { request = request.filter(Column("audioFilename") != nil) }
         return request
-    }
-
-    /// `%` and `_` in the caller's words are text, not wildcards.
-    static func escaped(_ text: String) -> String {
-        text.replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "%", with: "\\%").replacingOccurrences(of: "_", with: "\\_")
     }
 }

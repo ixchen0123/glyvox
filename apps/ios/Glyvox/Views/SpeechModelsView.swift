@@ -571,11 +571,10 @@ struct SpeechLanguageView: View {
 
     /// Finds a language by its name here or by its own name, so 日本語 and Japanese both work.
     static func matching(_ search: String, in codes: [String]) -> [String] {
-        let search = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !search.isEmpty else { return codes }
+        guard let search = TextSearch(search) else { return codes }
         return codes.filter { code in
             let own = Locale(identifier: code).localizedString(forIdentifier: code) ?? ""
-            return !code.isEmpty && [label(for: code), own].contains { $0.localizedStandardContains(search) }
+            return !code.isEmpty && [label(for: code), own].contains(where: search.matches)
         }
     }
 

@@ -66,21 +66,19 @@ extension HistoryStore {
     public func meetings(limit: Int = 100, offset: Int = 0, query: String = "", titles: RecordingTitle = .localized) throws -> [MeetingLibraryEntry] {
         try audioLock.withLock {
             try dbQueue.read { db in
-                let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
-                let pattern = "%\(query)%"
                 let unnamed = titles.savedTitles(matching: query)
                 let isUnnamed = unnamed.isEmpty ? "" : """
                      OR id IN (SELECT id FROM (\(Self.librarySQL)) WHERE title IN (\(unnamed.map { _ in "?" }.joined(separator: ", "))))
                     """
-                let words = StatementArguments([pattern, pattern, pattern, pattern, pattern])
-                let arguments = words + StatementArguments(unnamed) + StatementArguments([pattern, pattern]) + StatementArguments(unnamed)
+                let words = StatementArguments([query, query, query, query, query])
+                let arguments = words + StatementArguments(unnamed) + StatementArguments([query, query]) + StatementArguments(unnamed)
                 let rows = try Row.fetchAll(db, sql: """
                     SELECT a.id, a.createdAt, 0 AS orphan FROM recordingAsset a
-                    WHERE a.source != 'dictation' AND (a.id LIKE ? OR a.source LIKE ? OR a.title LIKE ? OR EXISTS
-                        (SELECT 1 FROM mediaDocument m WHERE m.recordingID = a.id AND (m.title LIKE ? OR m.text LIKE ?))\(isUnnamed))
+                    WHERE a.source != 'dictation' AND (textMatches(a.id, ?) OR textMatches(a.source, ?) OR textMatches(a.title, ?) OR EXISTS
+                        (SELECT 1 FROM mediaDocument m WHERE m.recordingID = a.id AND (textMatches(m.title, ?) OR textMatches(m.text, ?)))\(isUnnamed))
                     UNION ALL
                     SELECT m.id, m.createdAt, 1 AS orphan FROM mediaDocument m
-                    WHERE m.recordingID IS NULL AND (m.title LIKE ? OR m.text LIKE ?\(isUnnamed))
+                    WHERE m.recordingID IS NULL AND (textMatches(m.title, ?) OR textMatches(m.text, ?)\(isUnnamed))
                     ORDER BY createdAt DESC, id DESC LIMIT ? OFFSET ?
                     """, arguments: arguments + StatementArguments([max(1, min(limit, 500)), max(0, offset)]))
                 return try rows.map { try libraryEntry($0, in: db) }
@@ -122,12 +120,11 @@ extension HistoryStore {
     public func transcripts(titled title: String? = nil, limit: Int = 50, offset: Int = 0) throws -> TranscriptLibraryPage {
         try audioLock.withLock {
             try dbQueue.read { db in
-                let title = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                let pattern = "%" + Self.escaped(title) + "%"
-                let filter = " FROM (\(Self.librarySQL)) WHERE title LIKE ? ESCAPE '\\'"
-                let total = try Int.fetchOne(db, sql: "SELECT COUNT(*)" + filter, arguments: [pattern]) ?? 0
+                let title = title ?? ""
+                let filter = " FROM (\(Self.librarySQL)) WHERE textMatches(title, ?)"
+                let total = try Int.fetchOne(db, sql: "SELECT COUNT(*)" + filter, arguments: [title]) ?? 0
                 let rows = try Row.fetchAll(db, sql: "SELECT *" + filter + " ORDER BY createdAt DESC, id DESC LIMIT ? OFFSET ?",
-                                            arguments: [pattern, max(0, limit), max(0, offset)])
+                                            arguments: [title, max(0, limit), max(0, offset)])
                 return TranscriptLibraryPage(total: total, entries: try rows.map { try libraryEntry($0, in: db) })
             }
         }

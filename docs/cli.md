@@ -202,6 +202,10 @@ transcript has unsaved changes: the app now keeps those changes when its editor 
 
 `glyvox commands --json` is authoritative for arguments. Details the table leaves out:
 
+- `history search`, every `--search` and `--app` ignore case, accents and full or half
+  width, as the app's own search fields do: `reunion` finds "Reunión". Every other
+  character stands for itself, `%` and `_` included. The `--app` of the `history` commands
+  takes the whole name or bundle ID.
 - `dictate recordings` covers the dictations kept after a failure, or because no
   words were recognized in 3 s or more of sound; discarding one needs `--yes`.
   `dictate stop` and a retry without words answer `not_found`, and `next` names
