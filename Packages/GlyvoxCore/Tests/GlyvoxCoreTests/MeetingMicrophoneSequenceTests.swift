@@ -185,11 +185,10 @@ final class MeetingMicrophoneSequenceTests: XCTestCase {
             }
             if abs(Double(saved.count) / 16_000 - end) > Self.tolerance { return "\(track) is \(Double(saved.count) / 16_000) s long, not \(end) s" }
             longest = max(longest, end)
-            // What is missing is told, and nothing else (AD-377). Close calls may go either way.
+            // What is missing is known, and nothing else (AD-377). Close calls may go either way.
             var least = 0.0, most = 0.0, last = 0.0
-            for piece in pieces {
+            for piece in pieces where track == .microphone {
                 let missing = piece.start - last, shortest = last == 0 ? 5.0 : 1
-                if track == .system, last == 0 { last = piece.end; continue } // It may have had nothing to play.
                 if missing >= shortest + 0.1 { least += missing - 0.1 }
                 if missing >= shortest - 0.1 { most += missing + 0.1 }
                 last = max(last, piece.end)

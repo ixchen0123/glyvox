@@ -12,7 +12,7 @@ public struct MeetingDraft: Codable, Identifiable, Sendable {
     public var choseApplication: Bool?
     /// False for a recording of the microphone alone, which misses no app audio (AD-317).
     public var appAudio: Bool?
-    /// What a source did not deliver, known once the recording has stopped. Long enough to be told.
+    /// What a source did not deliver, known once the recording has stopped. Long enough to matter.
     public var losses: [MeetingLoss]?
     /// Older drafts do not say. An iPhone can record only its microphone.
     var recordsApps: Bool {
@@ -60,8 +60,8 @@ public final class MeetingAudioWriter {
     private let folder: URL
     private var handles: [MeetingTrack: FileHandle] = [:]
     private var ends: [MeetingTrack: Int] = [:]
-    /// Breaks after which a source went on.
-    private var breaks: [MeetingTrack: MeetingLoss] = [:]
+    /// Breaks after which the microphone went on.
+    private var breaks = MeetingLoss(track: .microphone, start: 0, seconds: 0, isUntilEnd: false)
     private(set) var draft: MeetingDraft
     private let disk: RecordingDisk
     private var lastSyncFrame = 0
@@ -106,8 +106,9 @@ public final class MeetingAudioWriter {
         let count = min(samples.count - skipped, Int(MediaConfiguration.maximumDuration * 16_000) - position)
         guard count > 0 else { throw MediaError.tooLong }
         let missing = Double(position - previous) / 16_000
-        if missing >= (previous == 0 ? MeetingLoss.opening : MeetingLoss.shortestBreak), MeetingLoss.counts(track, from: Double(previous)) {
-            breaks[track, default: MeetingLoss(track: track, start: Double(previous) / 16_000, seconds: 0, isUntilEnd: false)].seconds += missing
+        if track == .microphone, missing >= (previous == 0 ? MeetingLoss.opening : MeetingLoss.shortestBreak) {
+            if breaks.seconds == 0 { breaks.start = Double(previous) / 16_000 }
+            breaks.seconds += missing
         }
         if position - previous > 4_000 {
             try note(String(localized: "\(track.displayName) gap at \(NumberText.decimal(Double(previous) / 16_000)) seconds (\(NumberText.decimal(Double(position - previous) / 16_000)) seconds).", bundle: .module))
@@ -143,9 +144,7 @@ public final class MeetingAudioWriter {
         if let stoppedAt, stoppedAt.isFinite, stoppedAt - stop >= MeetingLoss.shortestBreak { stop = min(stoppedAt, MediaConfiguration.maximumDuration) }
         let recorded = MeetingTrack.allCases.filter { $0 == .system ? draft.recordsApps : draft.microphone }
         let untilEnd = recorded.compactMap { MeetingLoss.untilEnd($0, end: end(of: $0), stop: stop) }
-        draft.losses = recorded.flatMap { track in
-            [breaks[track]].compactMap { $0 }.filter { $0.seconds >= MeetingLoss.shortestTold } + untilEnd.filter { $0.track == track }
-        }
+        draft.losses = [breaks].filter { $0.seconds >= MeetingLoss.shortestTold } + untilEnd
         if let reason { try note(reason) }
         if draft.recordsApps && (ends[.system] ?? 0) == 0 { try note(MeetingAudioStore.noAppAudio) }
         if draft.microphone && (ends[.microphone] ?? 0) == 0 { try note(MeetingAudioStore.noMicrophoneAudio) }

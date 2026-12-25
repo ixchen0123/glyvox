@@ -1,7 +1,8 @@
 import Foundation
 
 /// Part of a recording in which one source delivered no buffers although it was being recorded (AD-377).
-/// Silence is not a loss: a muted microphone and an app that plays nothing still deliver zeros.
+/// Silence is not a loss: a muted microphone still delivers zeros. Whether apps that play nothing do has not
+/// been measured, so what they miss is only written in the details and never told.
 public struct MeetingLoss: Codable, Sendable, Equatable {
     public var track: MeetingTrack
     /// Seconds into the recording at which it began, or first began.
@@ -24,16 +25,13 @@ public struct MeetingLoss: Codable, Sendable, Equatable {
         return switch (track, isUntilEnd) {
         case (.microphone, true) where start == 0: MeetingAudioStore.noMicrophoneAudio
         case (.microphone, true): String(localized: "No microphone audio was received after \(at) in the recording.", bundle: .module)
-        case (.system, true): String(localized: "No app audio was received after \(at) in the recording.", bundle: .module)
+        case (.system, _): String(localized: "No app audio was received after \(at) in the recording.", bundle: .module)
         case (.microphone, false): String(localized: "The microphone cut out for about \(length) seconds in total, starting \(at) into the recording.", bundle: .module)
-        case (.system, false): String(localized: "App audio cut out for about \(length) seconds in total, starting \(at) into the recording.", bundle: .module)
         }
     }
 
-    /// Apps that have delivered nothing yet may have had nothing to play. The details still say when none came at all.
-    static func counts(_ track: MeetingTrack, from end: Double) -> Bool { track == .microphone || end > 0 }
-    /// `end` is where the source's audio ends and `stop` where the recording does.
+    /// `end` is where the source's audio ends and `stop` where the recording does. App audio that never came has a sentence of its own.
     static func untilEnd(_ track: MeetingTrack, end: Double, stop: Double) -> MeetingLoss? {
-        stop - end >= shortestTold && counts(track, from: end) ? MeetingLoss(track: track, start: end, seconds: stop - end, isUntilEnd: true) : nil
+        stop - end >= shortestTold && (track == .microphone || end > 0) ? MeetingLoss(track: track, start: end, seconds: stop - end, isUntilEnd: true) : nil
     }
 }

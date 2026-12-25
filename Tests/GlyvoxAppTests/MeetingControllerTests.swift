@@ -186,12 +186,12 @@ final class MeetingControllerTests: XCTestCase {
 
     /// AD-377: the apps went on, so nobody noticed that the microphone was gone. It is told once after the
     /// recording was saved, whoever stopped it, and stays in the details.
-    func testSourceThatStoppedDeliveringIsToldAfterTheStop() async throws {
+    func testMicrophoneThatStoppedDeliveringIsToldAfterTheStop() async throws {
         let gone = "No microphone audio was received after 0:02 in the recording.", saved = "What was recorded is saved in Transcribe."
         let workspace = NotificationCenter()
         let lost = controller(microphoneSeconds: 2, appSeconds: 10, workspace: workspace)
-        func start(_ controller: MeetingController, app: Int32? = nil) async throws {
-            controller.start(applicationID: app, microphoneID: nil, microphone: true)
+        func start(_ controller: MeetingController) async throws {
+            controller.start(applicationID: nil, microphoneID: nil, microphone: true)
             try await controller.started()
         }
         try await start(lost)
@@ -222,16 +222,13 @@ final class MeetingControllerTests: XCTestCase {
         XCTAssertEqual(told.count, 2)
         XCTAssertEqual(short.saved?.captureIssue, "Microphone ended 2.0 seconds before the recording stopped.")
 
-        // An app that was closed has nothing more to record; one that is still open has.
-        for isRunning in [false, true] {
-            told = []
-            let app = controller(microphoneSeconds: 10, appSeconds: 2)
-            app.surroundings.isRunning = { _ in isRunning }
-            try await start(app, app: 4_242)
-            await app.stop()
-            XCTAssertEqual(told, isRunning ? ["No app audio was received after 0:02 in the recording. \(saved)"] : [])
-            XCTAssertEqual(app.saved?.captureIssue, "No app audio was received after 0:02 in the recording.")
-        }
+        // Apps that play nothing may deliver nothing, so their silence is only a detail.
+        let app = controller(microphoneSeconds: 10, appSeconds: 2)
+        try await start(app)
+        await app.stop()
+        XCTAssertEqual(told.count, 2)
+        XCTAssertNil(app.unseenStop)
+        XCTAssertEqual(app.saved?.captureIssue, "No app audio was received after 0:02 in the recording.")
     }
 
     /// The user's own stop is told too when nothing was kept, or the save failed.

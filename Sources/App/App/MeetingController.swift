@@ -26,7 +26,7 @@ final class MeetingController {
     private(set) var recoveryIssue: String?
     var onBusyChanged: ((Bool) -> Void)?
     /// Told once, after saving, when a recording ended without the user stopping it, could not
-    /// be saved (AD-295) or misses part of a source (AD-377).
+    /// be saved (AD-295) or misses part of the microphone (AD-377).
     @ObservationIgnored var onUnexpectedStop: ((String) -> Void)?
     private var stopNotice: String?
     private var draftsSeen = false
@@ -54,8 +54,6 @@ final class MeetingController {
     @ObservationIgnored private let history: HistoryStore
     @ObservationIgnored let canStart: () -> Bool
     @ObservationIgnored private var session: (any MeetingCapturing)?
-    /// The one app being recorded; nil for All Apps.
-    @ObservationIgnored private var applicationID: Int32?
     typealias CaptureFactory = (URL, Bool, @escaping @Sendable (MeetingCaptureStatus) -> Void, @escaping @Sendable (String) -> Void) throws -> any MeetingCapturing
     @ObservationIgnored var captureFactory: CaptureFactory = { try MeetingCaptureSession(directory: $0, microphone: $1, onStatus: $2, onFailure: $3) }
     @ObservationIgnored var sourceProvider: @Sendable () async throws -> [MeetingAudioSource] = { try await MeetingCaptureSession.sources() }
@@ -69,7 +67,6 @@ final class MeetingController {
         var freeSpace: @MainActor (URL) throws -> Int64? = {
             try $0.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
         }
-        var isRunning: @MainActor (Int32) -> Bool = { NSRunningApplication(processIdentifier: $0)?.isTerminated == false }
         var recover: @Sendable (MeetingDraft, URL, HistoryStore, Bool) throws -> RecordingAsset = {
             try MeetingAudioStore.recover($0, directory: $1, history: $2, interrupted: $3)
         }
@@ -108,7 +105,6 @@ final class MeetingController {
         state = .starting; onBusyChanged?(true); saved = nil; issue = nil; elapsed = 0
         microphoneReceived = false; systemReceived = false; microphoneLevel = 0; systemLevel = 0
         microphoneEnabled = microphone; self.sourceName = sourceName; lastStatusAt = surroundings.now(); lastAudioAt = lastStatusAt
-        self.applicationID = applicationID
         generation = UUID(); let token = generation
         task = Task { [self] in
             do {
@@ -272,10 +268,10 @@ final class MeetingController {
         stopNotice = notice
         onUnexpectedStop?(notice)
     }
-    /// What a source stopped delivering. An app that was closed has nothing more to record.
+    /// What the microphone stopped delivering. App audio that is missing stays in the details: apps that
+    /// play nothing may deliver nothing (AD-377).
     private func lossMessages(in draft: MeetingDraft) -> [String] {
-        let isClosed = applicationID.map { !surroundings.isRunning($0) } ?? false
-        return (draft.losses ?? []).filter { !(isClosed && $0.track == .system && $0.isUntilEnd) }.map(\.message)
+        (draft.losses ?? []).filter { $0.track == .microphone }.map(\.message)
     }
     /// Nothing arrived, so nothing waits for recovery.
     private func nothingArrived(_ reason: String?) -> String? {

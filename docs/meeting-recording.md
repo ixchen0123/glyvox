@@ -77,15 +77,16 @@ The header actions share the 28-point control height.
   silence detector. Capture more than five seconds behind the host clock also
   stops. Gaps over 0.25 seconds, missing sources and early track endings become
   recording details; interruption may leave an incomplete tail.
-- A source that delivered no buffers for three seconds or more is told once after the
+- A microphone that delivered no buffers for three seconds or more is told once after the
   recording stops, also after the user's own stop, with the time in the recording from
   which it is missing (`MeetingLoss`, AD-377). Breaks after which it went on are added up
-  from one second each; the first five seconds, in which a microphone opens, are not a break,
-  nor is the time before the first app audio, when the apps may have had nothing to play.
+  from one second each; the first five seconds, in which it opens, are not a break.
   Only buffers count, never their level, so a muted or quiet microphone is not a loss.
-  When both sources fell silent together, the time of the stop shows it. An app that was
-  chosen and then closed is only noted in the details. Nothing is said while recording:
-  the microphone could record it.
+  When both sources fell silent together, the time of the stop shows it. Nothing is said
+  while recording: the microphone could record it.
+- App audio that ended early or paused is only written in the recording details, never
+  told. Whether macOS keeps delivering buffers while the apps play nothing has not been
+  measured; if it does not, every quiet end of a call would be reported as a loss.
 - App audio that is nothing but zeros is noted like app audio that never arrived,
   with no level threshold. With All Apps it is noted only when the microphone heard
   nothing either: a conversation in the room has no app audio to miss.
@@ -132,8 +133,9 @@ recording window, for five seconds and by VoiceOver: why it stopped, and that
 what was recorded is in Transcribe. The message shows in Classic when the
 recording window is None. `ScreenPresence` holds it while the Mac or its displays
 sleep or the session is locked. A save that fails is told the same way, also after
-the user's own stop, and so is a source that stopped delivering audio. Any other normal
-stop says nothing, and Quit never does. The menu keeps Recording Stopped… until Transcribe is the page in an active window. The lock alone ends nothing, so a
+the user's own stop, and so is a microphone that stopped delivering audio. Any other normal
+stop says nothing, and Quit never does. The menu keeps Recording Stopped…
+until Transcribe is the page in an active window. The lock alone ends nothing, so a
 call goes on behind it; `glyvox record start` is refused while the Mac is locked,
 asleep or shows another user (`user_away`). Drafts found at launch
 use the same menu item without a message; it promises audio to recover only when one

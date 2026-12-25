@@ -171,7 +171,8 @@ final class MeetingCaptureTests: XCTestCase {
             "The microphone cut out for about 4 seconds in total, starting 0:04 into the recording.",
             "No microphone audio was received after 0:12 in the recording."])
         result = try outcome(microphone: [0...20], app: [0...4, 9...20])
-        XCTAssertEqual(result.losses.map(\.message), ["App audio cut out for about 5 seconds in total, starting 0:04 into the recording."])
+        XCTAssertEqual(result.losses, [], "Breaks in app audio are only details")
+        XCTAssertEqual(result.saved, "App audio gap at 4.0 seconds (5.0 seconds).")
 
         // The last two seconds are only a detail, and so is one short break.
         result = try outcome(microphone: [0...18], app: [0...20])

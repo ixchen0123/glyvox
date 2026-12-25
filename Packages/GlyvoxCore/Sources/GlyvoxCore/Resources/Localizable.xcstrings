@@ -4235,40 +4235,6 @@
         }
       }
     },
-    "App audio cut out for about %lld seconds in total, starting %@ into the recording." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "App audio cut out for about %1$lld seconds in total, starting %2$@ into the recording."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El audio de las apps se cortó unos %1$lld segundos en total, a partir de %2$@ en la grabación."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "録音の %2$@ から、アプリの音声が合計で約 %1$lld 秒間途切れました。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 音频从录音 %2$@ 开始中断，总共约 %1$lld 秒没有音频。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 音訊從錄音 %2$@ 開始中斷，總共約 %1$lld 秒沒有音訊。"
-          }
-        }
-      }
-    },
     "Apple Intelligence preparing · check System Settings" : {
       "localizations" : {
         "en" : {
