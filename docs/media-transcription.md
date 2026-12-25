@@ -224,6 +224,13 @@ keeps its kanji-only turns too. Resume uses the script saved in the document, so
 one transcript never mixes two settings. Documents without a saved script,
 including unfinished ones from earlier versions, keep the script they were recognized in.
 
+`ChineseScriptConverter.written` converts everything a person receives, here and in dictation,
+live text and `glyvox refine` (AD-404). It judges each sentence alone: one that is already in the
+chosen script keeps the characters both scripts write (范老師, 干貝, 相片, 大阪), and one with a
+character that only the other script writes is converted as before. A Vocabulary spelling written
+in the chosen script keeps its characters wherever it occurs; one written in the other script is
+converted with its sentence. `convert` remains for comparing two texts.
+
 Vocabulary comes last, as in dictation (AD-394): `rebuildTurns(vocabulary:)` applies
 `DictionaryPostProcessor` to each whole turn after the script, for local models and
 Soniox alike, and stores the result as the edited text. Words, times and Original stay as

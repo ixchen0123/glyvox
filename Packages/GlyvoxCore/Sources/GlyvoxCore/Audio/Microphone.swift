@@ -137,10 +137,11 @@ public enum MicrophoneDevices {
 
     private static func string(_ id: AudioDeviceID, _ selector: AudioObjectPropertySelector) -> String? {
         var address = address(selector)
-        var value: CFString = "" as CFString
-        var size = UInt32(MemoryLayout<CFString>.size)
+        var value: Unmanaged<CFString>?
+        var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
         guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value) == noErr else { return nil }
-        return value as String
+        // Core Audio hands over a string that the caller releases.
+        return value?.takeRetainedValue() as String?
     }
 
     private static func inputChannelCount(_ id: AudioDeviceID) -> Int {

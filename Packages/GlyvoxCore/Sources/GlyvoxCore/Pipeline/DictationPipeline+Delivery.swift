@@ -482,7 +482,7 @@ extension DictationPipeline {
         // Rejected or failed refinement has no engine.
         let refinedBy = refinement.llmEngine != nil && report.outputSucceeded ? snapshot.llm : nil
         let transcribedBy = report.outputSucceeded ? snapshot.asr : nil
-        deliveryTail = Task { @MainActor [timings, unsavedNotice, noticeRequiresAttention] in
+        deliveryTail = Task { @MainActor [self, timings, unsavedNotice, noticeRequiresAttention] in
             var timings = timings
             await previousTail?.value
             if savesHistory { await self.retryHistorySave() }

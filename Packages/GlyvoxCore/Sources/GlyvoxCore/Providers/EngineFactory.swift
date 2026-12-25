@@ -366,7 +366,7 @@ public actor EngineFactory {
             let result = try await engine.transcribe(samples: samples, hints: hints)
             try Task.checkCancellation()
             await self.markUsed(engine.id)
-            return ChineseScriptConverter.convert(result.text.trimmingCharacters(in: .whitespacesAndNewlines), to: hints.chineseScript)
+            return ModelSpeechPreview.display(result.text, hints: hints)
         }
     }
 

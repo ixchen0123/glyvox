@@ -29,6 +29,15 @@ final class MobileDictationTests: XCTestCase {
             XCTAssertFalse(result.refinementRejected)
         }
 
+        do { // TraditionalSpeechIsNotConvertedAgain (AD-404)
+            let spoken = "林志杰說范老師家后面有相片。后小姐后天来"
+            let fixture = Fixture(speech: spoken, reply: { $0 })
+            let result = try await XCTUnwrapAsync(await fixture.process(
+                dictionary: [DictionaryEntry(term: "后小姐")],
+                asr: ASRConfig(kind: .senseVoiceMultilingual, language: "zh", chineseScript: .traditional)))
+            XCTAssertEqual(result.final, "林志杰說范老師家後面有相片。后小姐後天來")
+        }
+
         do { // OutputInAnotherScriptIsRejected
             let fixture = Fixture(speech: speech, reply: { _ in "私は毎日エアドラフトを使います。" })
             let result = try await XCTUnwrapAsync(await fixture.process(dictionary: dictionary))
@@ -684,10 +693,10 @@ private struct Fixture {
                                 refinerBuilder: { _ in FixtureRefiner(requests: requests, reply: reply) })
     }
 
-    func process(dictionary: [DictionaryEntry], profileID: UUID = RefinementProfile.cleanID,
+    func process(dictionary: [DictionaryEntry], profileID: UUID = RefinementProfile.cleanID, asr: ASRConfig = ASRConfig(kind: .apple),
                  samples: [Float] = [Float](repeating: 0.1, count: 16_000)) async throws -> MobileDictationResult? {
         let profile = try XCTUnwrap(RefinementProfile.defaults.first { $0.id == profileID })
-        let snapshot = MobileDictationSnapshot(asr: ASRConfig(kind: .apple), profile: profile,
+        let snapshot = MobileDictationSnapshot(asr: asr, profile: profile,
                                                llm: LLMConfig(kind: .openAI, model: "fixture-model"), baseRules: PromptBuilder.defaultBaseRules,
                                                dictionary: dictionary)
         return try await MobileDictation.process(samples: samples, snapshot: snapshot, factory: factory)

@@ -1364,6 +1364,18 @@ class AccessibilityAccessTests(PortableTestCase):
         self.assertEqual(callers, ['Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/AccessibilityAccess.swift'])
 
 
+class ChineseOutputTests(PortableTestCase):
+    ROOT = Path(__file__).resolve().parents[1]
+    # These compare two texts, which `convert` changes alike. Text for a person goes through `written` (AD-404).
+    COMPARING = {'ChineseTextOutput.swift', 'RefinementOmission.swift', 'RefinementReasoning.swift', 'RefinementSpokenForms.swift',
+                 'ReviewMarks.swift', 'SubtitleTimeline.swift'}
+
+    def test_text_for_a_person_is_never_converted_a_second_time(self):
+        callers = {path.name for folder in ('Sources', 'Packages', 'apps/ios') for path in (self.ROOT / folder).rglob('*.swift')
+                   if '/.build/' not in str(path) and 'Tests/' not in str(path) and 'ChineseScriptConverter.convert(' in path.read_text()}
+        self.assertEqual(callers, self.COMPARING)
+
+
 class DisposableSettingsTests(PortableTestCase):
     """AD-302: a named UserDefaults suite leaves a file in ~/Library/Preferences for good."""
     ROOT = Path(__file__).resolve().parents[1]

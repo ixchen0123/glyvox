@@ -3,6 +3,7 @@ import Foundation
 /// Character-level Simplified <-> Traditional conversion via ICU. It is the
 /// safety net after ASR biasing and the LLM instruction; phrase-level
 /// vocabulary differences (軟體/软件) are left to the LLM prompt.
+/// `convert` is for comparing texts; whatever a person receives goes through `written`.
 public enum ChineseScriptConverter {
     public static func convert(_ text: String, to script: ChineseScript) -> String {
         guard script != .auto, containsHan(text), !containsKana(text) else { return text }

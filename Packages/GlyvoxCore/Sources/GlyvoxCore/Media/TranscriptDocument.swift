@@ -176,7 +176,7 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
         let script = turnScript
         for index in turns.indices {
             let original = turns[index].originalText
-            let text = vocabulary.apply(to: script.map { ChineseScriptConverter.convert(original, to: $0) } ?? original)
+            let text = vocabulary.apply(to: original, script: script)
             if text != original { turns[index].editedText = text }
         }
     }
