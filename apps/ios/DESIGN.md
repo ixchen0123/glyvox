@@ -33,6 +33,8 @@ shared (they live in files that use AppKit). Change them together:
 
 - Touch targets are at least 44 points; compact buttons keep 44 points of hit
   area around a 36-point face.
+- A text button on a page uses a soft button style, and so does a button that opens a menu.
+  Plain blue text is only for the system's bars and questions and a menu picker's value.
 - Text uses Dynamic Type text styles, never fixed sizes; copy wraps at large
   sizes. The Mac's own Text size setting does not exist here.
 - In the accessibility text sizes a row's value or control goes below its text
