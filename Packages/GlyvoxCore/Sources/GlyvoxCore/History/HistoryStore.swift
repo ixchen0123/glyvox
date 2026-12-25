@@ -2,6 +2,7 @@ import Foundation
 import GRDB
 import Darwin
 import OSLog
+import Synchronization
 
 public struct DictationRecord: Codable, Sendable, Identifiable, Hashable, FetchableRecord, MutablePersistableRecord {
     public static let databaseTableName = "dictation"
@@ -166,6 +167,8 @@ public final class HistoryStore: Sendable {
     private let audioDirectory: URL?
     // GRDB serializes SQL; this also covers the corresponding sidecar operations.
     let audioLock = NSLock()
+    /// See `UnfinishedSummary`. It lives here because every way to delete a transcript ends here.
+    let unfinishedSummary = Mutex<UnfinishedSummary?>(nil)
     private static let log = Logger(subsystem: "com.ixchen.glyvox", category: "history")
 
     public init(directory: URL) throws {
@@ -185,6 +188,7 @@ public final class HistoryStore: Sendable {
     /// Release the database handle before a disposable fixture removes its files.
     /// Call only after its pipeline work has been cancelled or completed.
     public func close() throws {
+        forgetUnfinishedSummary()
         try dbQueue.close()
     }
 
@@ -618,6 +622,7 @@ public final class HistoryStore: Sendable {
                 try removeOrphanAudio(retaining: [])
                 _ = try DictationRecord.deleteAll(db)
                 try db.execute(sql: "DELETE FROM mediaDocument")
+                forgetUnfinishedSummary()
                 try db.execute(sql: "DELETE FROM speakerName")
                 _ = try RecordingAsset.deleteAll(db)
             }
@@ -631,6 +636,7 @@ public final class HistoryStore: Sendable {
             try dbQueue.write { db in
                 _ = try DictationRecord.deleteAll(db)
                 try db.execute(sql: "DELETE FROM mediaDocument")
+                forgetUnfinishedSummary()
                 // Speaker names come from transcripts, so text cleanup removes them too.
                 try db.execute(sql: "DELETE FROM speakerName")
                 // A title is text someone wrote, like the transcript titles above.

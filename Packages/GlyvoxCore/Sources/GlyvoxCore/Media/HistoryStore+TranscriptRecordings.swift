@@ -39,6 +39,7 @@ extension HistoryStore {
         try deleteRecordingIfUnused { db in
             let recording = try String.fetchOne(db, sql: "SELECT recordingID FROM mediaDocument WHERE id = ?", arguments: [id])
             try db.execute(sql: "DELETE FROM mediaDocument WHERE id = ?", arguments: [id])
+            forgetUnfinishedSummary(of: id)
             return recording
         }
     }

@@ -134,7 +134,10 @@ extension HistoryStore {
         [("remoteFileID", \.remoteFileID), ("remoteJobID", \.remoteJobID)]
     }
     public func deleteDocument(id: String) throws {
-        try dbQueue.write { db in try db.execute(sql: "DELETE FROM mediaDocument WHERE id = ?", arguments: [id]) }
+        try dbQueue.write { db in
+            try db.execute(sql: "DELETE FROM mediaDocument WHERE id = ?", arguments: [id])
+            forgetUnfinishedSummary(of: id)
+        }
     }
 
     /// Adopts a completed, normalized WAV under the SQL writer lease. The importer owns its staging file.
