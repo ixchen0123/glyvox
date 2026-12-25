@@ -149,7 +149,7 @@ def verify(app, work, timeout, negative, require_enforcement=False):
             raise RuntimeError("this host does not enforce library validation (--require-library-validation)")
         copy = work / "negative" / app.name
         copy.parent.mkdir()
-        run(["ditto", str(app), str(copy)])
+        run(["cp", "-cR", str(app), str(copy)])
         run(["codesign", "--force", "--sign", "-", "--options", "runtime",
              "--preserve-metadata=identifier,entitlements", str(copy)], capture_output=True)
         code, output, _ = launch(copy, work / "negative/launch", timeout)
