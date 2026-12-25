@@ -1,6 +1,6 @@
 import AppKit
 import CoreGraphics
-import GlyvoxCore
+@testable import GlyvoxCore
 import XCTest
 
 /// One thing a person, macOS or Glyvox does around the shortcuts. `HotkeySequenceTests` runs

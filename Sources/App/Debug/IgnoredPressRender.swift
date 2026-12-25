@@ -30,6 +30,7 @@ enum IgnoredPressRender {
         print("PASS: ignored press \(choice)")
     }
 
+    @MainActor
     static let levels = (0..<DictationPipeline.levelHistoryLength).map { Float(0.04 + 0.21 * abs(sin(Double($0) * 0.9))) }
 
     /// One capsule per row, on a light and a dark desktop.
