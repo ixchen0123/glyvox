@@ -208,6 +208,12 @@ transcript has unsaved changes: the app now keeps those changes when its editor 
   the retry when the audio was kept. `record drafts` and `record recover` save an
   interrupted Transcribe recording. One that holds no audio is removed instead and
   answers `not_found`.
+- `status` names in `activity` what keeps Glyvox busy: `idle`, `starting`, `loading-model`,
+  `dictating`, `transcribing`, `refining`, `inserting`, `recording-audio`,
+  `saving-recording`, `transcribing-file`, `summarizing`, `downloading-model` (for a
+  transcription being set up in Transcribe) or `maintenance`. More values can be added.
+  Before 0.38.3, `recording-audio` also covered saving, and `transcribing-file` a summary
+  and that download. A queued job gives way to dictation, so it does not show here.
 - `dictate stop` waits for a dictation that is starting or already being processed, and
   `record stop` for a recording being saved. Without one, `next` names where the text or
   recording is, and `record stop` and `record status` give `lastRecording`. Once the text

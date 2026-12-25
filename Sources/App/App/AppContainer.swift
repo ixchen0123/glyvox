@@ -247,6 +247,7 @@ final class AppContainer {
             // Setup may wait for a download that began in Models or by a command, with its window closed.
             self?.applyOnboardingSpeechIfReady()
         }
+        pipeline.describeTranscribeWork = { [weak self] in self?.transcribeWork }
         if let history { setUpTranscription(with: history) }
         pipeline.onHistoryOpened = { [weak self] in self?.setUpTranscription(with: $0) }
         // A copy without the data lease names that cause, not a cleanup in progress.
@@ -264,6 +265,13 @@ final class AppContainer {
     /// dictation and other downloads wait for it all the same (AD-358).
     var isInstallingMediaModels = false {
         didSet { pipeline.isProcessingMedia = isInstallingMediaModels }
+    }
+
+    private var transcribeWork: TranscribeWork? {
+        if let meeting, meeting.isBusy { return meeting.state == .finishing ? .savingRecording : .recording }
+        if isInstallingMediaModels { return .modelDownload }
+        guard let media, media.isBusy else { return nil }
+        return media.isSummarizing ? .summary : .transcription
     }
 
     /// Makes what Transcribe works with, once: at launch, or as soon as History opens later, whichever

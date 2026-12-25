@@ -60,6 +60,11 @@ public enum DictationCancelResult: Sendable, Equatable {
     case sendCancelled
 }
 
+/// What Transcribe is doing while a dictation has to wait for it (AD-365).
+public enum TranscribeWork: Sendable, Equatable {
+    case transcription, summary, modelDownload, recording, savingRecording
+}
+
 /// Wall-clock stages, in milliseconds. Preparation can overlap recording/ASR;
 /// only preparationWaitMs belongs to the final refinement wait.
 public struct DictationTimings: Sendable, Equatable {
@@ -141,6 +146,8 @@ public final class DictationPipeline {
     var deliveryAtQuit: Task<Void, Never>?
     public var isProcessingMedia = false
     public var isCapturingMeeting = false
+    /// Tells the kinds of work behind those two flags apart. The app asks its own controllers.
+    @ObservationIgnored public var describeTranscribeWork: (@MainActor () -> TranscribeWork?)?
     public internal(set) var previewText = ""
     /// While `previewEnabledForRecording`, a problem the live-text window shows.
     /// Without it, why this recording has no live text: the HUD shows that
@@ -591,9 +598,18 @@ public final class DictationPipeline {
         if isMaintainingData {
             return maintenanceReason ?? String(localized: "Recording is unavailable while Glyvox manages its data.", bundle: .module)
         }
-        if isCapturingMeeting { return String(localized: "Stop the audio recording in Transcribe before dictating.", bundle: .module) }
-        if isProcessingMedia { return String(localized: "Wait for the media transcription to finish before dictating.", bundle: .module) }
-        return nil
+        return switch transcribeWork {
+        case .recording: String(localized: "Stop the audio recording in Transcribe before dictating.", bundle: .module)
+        case .savingRecording: String(localized: "Wait for the recording to be saved before dictating.", bundle: .module)
+        case .transcription: String(localized: "Wait for the media transcription to finish before dictating.", bundle: .module)
+        case .summary: String(localized: "Wait for the summary to finish before dictating.", bundle: .module)
+        case .modelDownload: String(localized: "Wait for the model download to finish before dictating.", bundle: .module)
+        case nil: nil
+        }
+    }
+    public var transcribeWork: TranscribeWork? {
+        guard isCapturingMeeting || isProcessingMedia else { return nil }
+        return describeTranscribeWork?() ?? (isCapturingMeeting ? .recording : .transcription)
     }
     /// Whether queued files may run. Everything the user starts comes first, and a
     /// delivered dictation finishes saving before the queue takes the engine back.

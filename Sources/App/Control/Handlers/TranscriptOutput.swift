@@ -93,7 +93,7 @@ enum CommandFailure {
             }
         case let error as MediaError:
             switch error {
-            case .busy: ControlError(.busy, "Glyvox is busy with other audio work. Try again when it finishes.", next: "glyvox status")
+            case .busy: ControlError(.busy, "Glyvox is busy with other work. Try again when it finishes.", next: "glyvox status")
             case .conflict: ControlError(.busy, "The transcript changed meanwhile. Read it again and repeat the command.")
             case .unavailable: ControlError(.notFound, "The transcript or its audio is no longer in Glyvox.", next: "glyvox transcripts list")
             case .missingSpeakerModel:
@@ -129,7 +129,7 @@ enum CommandFailure {
     }
 
     static let busyDictating = ControlError(
-        .busy, "Glyvox is dictating or busy with other audio work. Try again when it finishes.", next: "glyvox status")
+        .busy, "Glyvox is dictating or busy with other work. Try again when it finishes.", next: "glyvox status")
     static let noHistory = ControlError(.internal, "Glyvox could not open its history.", next: "glyvox doctor")
 }
 

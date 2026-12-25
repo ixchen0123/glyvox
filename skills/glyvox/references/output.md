@@ -18,6 +18,9 @@ With `--json`, stdout holds exactly one object:
 
 - A `notice` in `data` or in a job's item says the result differs from what was
   asked, for example the recognized words because refinement failed. Pass it on.
+- `activity` from `status` says what keeps Glyvox busy, for example `dictating`,
+  `transcribing-file` or `downloading-model`. New values can appear; anything but `idle`
+  is busy. A job that runs shows in `glyvox jobs list`, not here.
 - `delivered` is also true for a paste that could not be confirmed; `deliveryStatus` is
   then `sentUnverified`. Say so instead of promising that the text is there.
 - `scriptMayHaveRun: true` and `fileMayHaveText: true` after a dictation mean that its

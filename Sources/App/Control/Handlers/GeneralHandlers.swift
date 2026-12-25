@@ -86,8 +86,13 @@ enum GeneralHandlers {
         case .inserting: return "inserting"
         case .idle, .failed, .notice: break
         }
-        if pipeline.isCapturingMeeting { return "recording-audio" }
-        if pipeline.isProcessingMedia { return "transcribing-file" }
-        return pipeline.isBusy ? "starting" : "idle"
+        return switch pipeline.transcribeWork {
+        case .recording: "recording-audio"
+        case .savingRecording: "saving-recording"
+        case .transcription: "transcribing-file"
+        case .summary: "summarizing"
+        case .modelDownload: "downloading-model"
+        case nil: pipeline.isBusy ? "starting" : "idle"
+        }
     }
 }
