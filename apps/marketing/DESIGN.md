@@ -161,7 +161,9 @@ pages take measured values through `src/locales/es/numbers.ts`.
 One gesture, seven sections: the promise, one thought written three ways, mixed
 languages and names, where each step runs, AI agents, recordings, Get Glyvox
 with the real Settings window, then questions. The download, the source link
-and the requirements are in the first screen at every size. Nothing is said
+and the requirements are in the first screen at every size. On a Mac, pressing
+the download puts the next step in the requirements' place, which always holds
+the taller of the two lines, so nothing moves. Nothing is said
 twice: the questions answer only what the sections above leave open, and no two
 samples share a sentence. A word of the app's own (profile, refinement) is
 explained in the line where it first appears.

@@ -85,6 +85,8 @@ export interface Messages {
     /** The hero's quiet link to the source code. */
     source: string;
     requirements: string;
+    /** On a Mac, stands there instead once the download was pressed. */
+    next: string;
     /** One spoken thought, written by three profiles for three apps. */
     ways: {
       title: Line;
@@ -147,7 +149,12 @@ export interface Messages {
       help: string;
       action: string;
       setup: string;
-      facts: [string, string][];
+      facts: Record<
+        "model" | "permissions" | "refinement",
+        [term: string, text: string]
+      >;
+      /** The link to Support's permission steps. */
+      permissionsHelp: string;
       /** The Settings window picture's description. */
       window: string;
       build: string;

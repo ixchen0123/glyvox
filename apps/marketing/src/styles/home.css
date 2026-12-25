@@ -146,8 +146,18 @@
     align-items: center;
     gap: 14px 28px;
   }
-  .hero-actions + .fine {
+  /* The requirements and, after the download, the next step: one place, as tall
+     as the taller of the two, so the key above never moves. */
+  .hero-note {
+    display: grid;
     margin-block-start: 16px;
+  }
+  .hero-note > p {
+    grid-area: 1 / 1;
+  }
+  .hero-note:not(.is-next) > :last-child,
+  .hero-note.is-next > :first-child {
+    visibility: hidden;
   }
 
   /* ---- The key ----
@@ -718,6 +728,13 @@
     .hero-actions > a {
       justify-self: start;
     }
+    /* Only the link is handed over here, so there is no next step. */
+    .hero-note > :last-child {
+      display: none;
+    }
+    .hero-note.is-next > :first-child {
+      visibility: visible;
+    }
     .home .lead {
       margin-block-start: 20px;
     }
@@ -827,7 +844,7 @@
     .hero-actions {
       row-gap: 8px;
     }
-    .hero-actions + .fine {
+    .hero-note {
       margin-block-start: 8px;
     }
   }

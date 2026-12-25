@@ -64,6 +64,7 @@ export const es: Messages = {
     copied: "Enlace copiado. Ábrelo en tu Mac.",
     source: "Ver en GitHub",
     requirements: "macOS 15+ con chip de Apple · Certificada por Apple",
+    next: "Ahora abre Glyvox.dmg y arrastra Glyvox a Aplicaciones.",
     ways: {
       title: [
         "Una idea, tres formas de escribirla",
@@ -211,16 +212,21 @@ export const es: Messages = {
       help: "Cómo instalarla",
       action: "Descargar para Mac",
       setup: "Qué pide la configuración",
-      facts: [
-        [
+      facts: {
+        model: [
           "Un modelo de voz",
           "La configuración descarga uno, de unos 528 MB. El tamaño puede variar según el idioma. Después, el dictado funciona sin conexión.",
         ],
-        [
+        permissions: [
           "Dos permisos",
-          "Micrófono, para oírte. Inserción de texto, para pegar en el cursor.",
+          "Micrófono, para oírte. Accesibilidad, para detectar el atajo y pegar en el cursor. Desde macOS 27.3 se llama «Anulación de las protecciones del sistema y las apps»: macOS muestra una advertencia seria y pide la contraseña de inicio de sesión del Mac.",
         ],
-      ],
+        refinement: [
+          "Texto pulido (opcional)",
+          "El refinamiento quita las muletillas. Está desactivado hasta que lo activas, en el último paso o más tarde. Es gratis en un Mac compatible con Apple Intelligence, con macOS 26 o posterior. Si no, usa Claude Code o Codex si tienes alguno instalado, tu propio servicio de IA o un modelo local.",
+        ],
+      },
+      permissionsHelp: "Cómo activarlos",
       window:
         "La ventana de ajustes de Glyvox: tarjetas para el micrófono y el aspecto junto a la barra lateral.",
       build: "Compílala tú",

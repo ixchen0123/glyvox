@@ -290,7 +290,11 @@ and Local releases below.
   the latest free Glyvox.dmg. At 700px or less with JavaScript, the hero
   hands over the localized public #get-glyvox URL instead, even on dev: touch
   screens with a share sheet open it, others copy the link, and a few words
-  beside it say Glyvox installs on a Mac. Sharing is not counted. Always
+  beside it say Glyvox installs on a Mac. Sharing is not counted. On a Mac, pressing
+  the hero's download shows the next step in the requirements' place (`data-after-download`),
+  one line in every language so nothing moves; it is not counted. Get Glyvox lists what setup
+  asks for: the speech model, both permissions by the name macOS gives them, and refinement,
+  which is optional and off at first. Always
   keep a direct download in Get Glyvox. Glyvox is free (AD-172): the site never shows a price, plan,
   trial or checkout, and `/pricing/` in every language redirects to that
   language's `#get-glyvox`. Get Glyvox offers the signed download,
