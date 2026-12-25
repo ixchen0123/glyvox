@@ -416,6 +416,72 @@ final class UpgradePathTests: XCTestCase {
         XCTAssertEqual(try MediaConfiguration(timing: speech, identifySpeakers: false).asr.engineID, "soniox:stt-async-v5")
     }
 
+    /// AD-413: `TranscriptDocument` is encoded by hand, so a field without its two lines would be lost.
+    func testEveryFieldOfATranscriptIsSaved() throws {
+        var document = TranscriptDocument(recordingID: "recording", title: "Call", configuration: .init(), createdAt: Date(timeIntervalSince1970: 1_700_000_000))
+        document.stage = .paused; document.completedSeconds = 2.5
+        document.transcriptionComplete = true; document.diarizationComplete = true
+        document.speakerIntervals = [.init(start: 0, end: 1, speaker: "1")]
+        document.words = [.init(start: 0, end: 1, text: "Hello", speaker: "1")]
+        document.turns = [.init(id: 4, start: 0, end: 1, originalText: "Hello", editedText: "Hello.", overlapping: false)]
+        document.unrefinedTurn = 4
+        document.gaps = [.init(start: 1, end: 2)]; document.missingFromFile = [.init(start: 1, end: 2)]
+        document.speakerNames = ["1": "Ana"]
+        document.summary = "A greeting."; document.summaryTemplate = MeetingSummaryTemplate.allCases[0]
+        document.issue = "Paused"; document.remoteFileID = "file"; document.remoteJobID = "job"; document.revision = 3
+        let fields = Mirror(reflecting: document).children.compactMap(\.label).filter { $0 != "newerFields" }
+        XCTAssertEqual(Set(fields), Set(TranscriptDocument.CodingKeys.allCases.map(\.rawValue)))
+        let data = try JSONEncoder().encode(document)
+        let saved = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(Set(saved.keys), Set(fields), "Every field was set above")
+        XCTAssertEqual(try JSONDecoder().decode(TranscriptDocument.self, from: data), document)
+    }
+
+    /// AD-413: a transcript saved by a newer version keeps what this one does not know, and one from
+    /// before has nothing left to refine. A version that drops the mark still has every word.
+    func testATranscriptMovesBetweenVersionsWithoutLosingAnything() throws {
+        let history = try HistoryStore(directory: folder)
+        defer { try? history.close() }
+        let asset = try history.saveRecording(samples: Array(repeating: 0, count: 16_000), source: .imported)
+        var document = try history.createDocument(asset: asset, title: "Call", configuration: .init(identifySpeakers: false))
+        document.stage = .paused; document.completedSeconds = 1
+        document.turns = [.init(id: 0, start: 0, end: 1, originalText: "Hello there", overlapping: false)]
+        document.unrefinedTurn = 0
+        document = try history.updateDocument(document)
+        func payload() throws -> [String: Any] {
+            let data = try XCTUnwrap(try history.dbQueue.read { try Data.fetchOne($0, sql: "SELECT payload FROM mediaDocument") })
+            return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        }
+        func save(_ payload: [String: Any]) throws {
+            let data = try JSONSerialization.data(withJSONObject: payload)
+            try history.dbQueue.write { try $0.execute(sql: "UPDATE mediaDocument SET payload = ?", arguments: [data]) }
+        }
+
+        var newer = try payload()
+        newer["later"] = ["a": [1, true, 2.5, "x"] as [Any]]
+        try save(newer)
+        document = try XCTUnwrap(try history.document(id: document.id))
+        document.title = "Renamed"
+        document.unrefinedTurn = nil
+        document = try history.updateDocument(document)
+        var saved = try payload()
+        XCTAssertEqual(saved["title"] as? String, "Renamed")
+        let later = try JSONSerialization.data(withJSONObject: XCTUnwrap(saved["later"]))
+        XCTAssertEqual(String(decoding: later, as: UTF8.self), #"{"a":[1,true,2.5,"x"]}"#)
+        XCTAssertNil(saved["unrefinedTurn"], "A field this version knows is cleared for good")
+
+        // An earlier version writes back only what it knows.
+        document.unrefinedTurn = 0
+        document = try history.updateDocument(document)
+        saved = try payload()
+        saved["unrefinedTurn"] = nil; saved["later"] = nil
+        try save(saved)
+        let back = try XCTUnwrap(try history.document(id: document.id))
+        XCTAssertNil(back.unrefinedTurn)
+        XCTAssertEqual(back.text, "Hello there")
+        XCTAssertEqual(back.completedSeconds, 1, "Its audio is not sent again")
+    }
+
     func testWhatANewerVersionAddedToProfilesSurvivesSavingHere() throws {
         try profiles(root: #""later":{"a":[1,true,2.5]},"#, profile: #""tone":"warm","#,
                      speech: #"{"kind":"futureEngine","model":"future","tuning":3}"#,

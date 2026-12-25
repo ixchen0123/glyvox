@@ -115,6 +115,27 @@ final class TranscribeSequenceTests: XCTestCase {
         }
     }
 
+    /// AD-413: the words are there and refinement is under way. Whatever stops it, the speech is not sent
+    /// again, and the words are refined later.
+    func testWordsStoppedDuringRefinementAreRefinedLaterAndNotHeardAgain() async {
+        let work: [(start: TranscribeStep, pause: TranscribeStep, goOn: TranscribeStep)] = [
+            (.importFile(.refined), .cancelWork, .resume(.newest)),
+            (.submit(1, .refined, .all), .cancelJob(.newest), .resumeJob(.newest)),
+            (.submit(1, .refined, .none), .cancelJob(.newest), .resumeJob(.newest)),
+        ]
+        for (start, pause, goOn) in work {
+            let heard = [start, .answer(.works)]
+            for stop in [pause, .dictate, .quit, .crash] {
+                for next: [TranscribeStep] in [[], [goOn], [.crash]] {
+                    await assertHolds(heard + [stop] + next + [.finishWork, .wait(10), .finishWork])
+                }
+            }
+            for answer: TranscribeStep in [.answer(.fails), .answer(.nothing)] { await assertHolds(heard + [answer, .finishWork, .quit]) }
+            await assertHolds([.history(refuses: .changes)] + heard + [.answer(.works), .history(refuses: .nothing), .finishWork])
+            await assertHolds([start, .history(refuses: .changes), .answer(.works), .answer(.works), .history(refuses: .nothing), .finishWork])
+        }
+    }
+
     // MARK: - Running and shortening
 
     private static func failures(seeds: [UInt64], workers: Int = 8) async -> [Failure] {
@@ -321,7 +342,7 @@ struct TranscribeSequenceGenerator: RandomNumberGenerator {
         return choices[0].1
     }
     private mutating func which() -> TranscribeStep.Pick { pick([(3, .newest), (1, .oldest)]) }
-    private mutating func mode() -> TranscribeStep.Mode { pick([(3, .text), (2, .words), (2, .wordsAndSpeakers), (1, .segments), (2, .speakers), (3, .cloud)]) }
+    private mutating func mode() -> TranscribeStep.Mode { pick([(3, .text), (2, .refined), (2, .words), (2, .wordsAndSpeakers), (1, .segments), (2, .speakers), (3, .cloud)]) }
     private mutating func answer() -> TranscribeStep { .answer(pick([(5, .works), (2, .fails), (1, .nothing)])) }
 
     /// How work that has begun goes on.

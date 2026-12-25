@@ -101,12 +101,22 @@ measured, the time left.
 
 The worker receives one recording up to ten minutes. Longer inputs use bounded
 reads and quiet cuts, checkpointing each completed section with its exact frame
-offset. A section may take 120 seconds plus one and a half times its length, and at
-least five minutes, with loading and refinement (AD-396). Apple Speech has a shorter limit of its
-own (AD-407, `docs/local-speech-models.md`). Resume requires
+offset. The speech of a section may take 120 seconds plus one and a half times its
+length, and at least five minutes, with loading (AD-396). Apple Speech has a shorter
+limit of its own (AD-407, `docs/local-speech-models.md`). Resume requires
 matching profile ID, speech engine, language, script and refinement selection.
 The profile contents and dictionary are read anew on resume. Uploads and
-refinement require confirmation again. Unfinished sections can be sent again.
+refinement require confirmation again.
+
+The recognized words of a section are saved, with the Chinese script and Vocabulary
+applied, before they are refined (AD-413). `unrefinedTurn` names them until refinement
+ends. Paused, quit or cut off in between, Resume refines those words and never sends
+their audio again; only a section whose speech was not finished is sent again.
+Refinement has the time limit of a dictation. One that fails or takes too long has
+ended: the recognized words stay, the notice says why and Resume does not try again.
+Meanwhile the page, Copy, exports and the `glyvox` command show the recognized words
+of a paused transcript. Editing that passage with `glyvox transcripts edit` settles it,
+so Resume does not replace the edit.
 No credentials, prompts or dictionary entries are stored in the selection.
 Older documents with no dictation selection continue on their timed path.
 

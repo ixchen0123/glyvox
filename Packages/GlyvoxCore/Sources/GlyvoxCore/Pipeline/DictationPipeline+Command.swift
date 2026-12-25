@@ -103,7 +103,7 @@ extension DictationPipeline {
             guard let dictation = try await mediaRequest(for: options).dictation else { throw DictationCommandError.busy }
             let samples = try await Task.detached(operation: loadSamples).value
             try Task.checkCancellation()
-            let result = try await dictation.process(samples) {}
+            let result = try await dictation.process(samples)
             // This result is one text without places to mark.
             guard result.gaps.isEmpty else { throw LocalASRRecovery.incomplete }
             return SavedTranscription(rawText: result.raw, text: result.final, profileID: dictation.selection.profileID,

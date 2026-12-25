@@ -12,16 +12,44 @@ public struct MediaDictationSelection: Codable, Equatable, Sendable {
     public let refinement: String?
 }
 
+/// One section in two steps, so that its words can be saved before refinement starts (AD-413).
 public struct MediaDictationRequest: Sendable {
     public let selection: MediaDictationSelection
-    let process: @MainActor @Sendable ([Float], @escaping @MainActor @Sendable () -> Void) async throws -> Result
+    let recognize: @MainActor @Sendable ([Float]) async throws -> Speech
+    /// Refines words saved earlier, without their audio.
+    let refine: @MainActor @Sendable (String) async throws -> Refined
 
+    struct Speech: Sendable {
+        let raw: String
+        /// `raw` in the chosen Chinese script and with Vocabulary: what stays when refinement fails.
+        let text: String
+        /// Relative to the samples it was given.
+        var gaps: [TranscriptGap] = []
+        /// Nil when these words are not refined.
+        var refinement: Refinement?
+    }
+    /// The model was prepared while the speech was recognized. Without `run`, `discard` lets go of it.
+    struct Refinement: Sendable {
+        let run: @MainActor @Sendable () async throws -> Refined
+        var discard: @MainActor @Sendable () -> Void = {}
+    }
+    /// Throws only when it was cancelled: a failure keeps the recognized words and gives the reason.
+    struct Refined: Sendable {
+        let text: String
+        var notice: String?
+    }
     struct Result: Sendable {
         let raw: String
         let final: String
         let notice: String?
-        /// Relative to the samples it was given.
-        var gaps: [TranscriptGap] = []
+        let gaps: [TranscriptGap]
+    }
+
+    /// Both steps, for a result that nobody saves in between.
+    @MainActor func process(_ samples: [Float]) async throws -> Result {
+        let speech = try await recognize(samples)
+        let refined = try await speech.refinement?.run()
+        return Result(raw: speech.raw, final: refined?.text ?? speech.text, notice: refined?.notice, gaps: speech.gaps)
     }
 }
 
@@ -47,30 +75,57 @@ extension DictationPipeline {
             model: asr.modelDisplayName, language: asr.language,
             chineseScript: asr.effectiveChineseScript, uploadsAudio: !asr.runsOnThisMac,
             refinement: profile.usesLLM ? current.llm.kind.rawValue + "/" + current.llm.model : nil)
-        return MediaDictationRequest(selection: selection) { [settings, dictionary, profiles, factory, prepareRefinement] samples, onRefining in
+        let worker: @MainActor @Sendable () -> DictationPipeline = { [settings, dictionary, profiles, factory, prepareRefinement] in
+            let worker = DictationPipeline(settings: settings, dictionary: dictionary, profiles: profiles,
+                                           history: nil, factory: factory)
+            worker.prepareRefinement = prepareRefinement
+            return worker
+        }
+        return MediaDictationRequest(selection: selection, recognize: { [factory] samples in
             try Task.checkCancellation()
             if snapshot.asr.kind == .apple, !(await factory.transcriber(for: snapshot.asr).isReady()) {
                 throw TranscriberError.modelNotDownloaded
             }
-            let worker = DictationPipeline(settings: settings, dictionary: dictionary, profiles: profiles,
-                                           history: nil, factory: factory)
-            worker.prepareRefinement = prepareRefinement
-            worker.onStateChange = { state in
-                if state == .refining && !Task.isCancelled { onRefining() }
-            }
-            worker.reviewGeneration = worker.generation
-            worker.set(.transcribing)
-            await worker.process(samples: samples, seconds: Double(samples.count) / AudioRecorder.sampleRate,
-                                 context: .empty, target: nil, token: worker.generation,
-                                 snapshot: snapshot, reviewOnly: true)
+            return try await worker().recognizeMedia(samples, snapshot: snapshot)
+        }, refine: { try await worker().refineMedia($0, snapshot: snapshot) })
+    }
+
+    /// Speech as `process` recognizes it for a review, with the same rule for silence. A file without
+    /// words is a finished transcript without text, not a failure.
+    private func recognizeMedia(_ samples: [Float], snapshot: RecordingSnapshot) async throws -> MediaDictationRequest.Speech {
+        guard !AudioActivity.isSilent(samples) else { return .init(raw: "", text: "") }
+        let token = generation
+        reviewGeneration = token
+        set(.transcribing)
+        let transcript = await transcribe(samples, context: .empty, target: nil, token: token, snapshot: snapshot, reviewOnly: true)
+        guard let transcript, !Task.isCancelled else {
+            discardRefinementPreparation(for: token)
             try Task.checkCancellation()
-            if let outcome = worker.reviewOutcome {
-                return .init(raw: outcome.raw, final: outcome.final, notice: worker.lastIssue, gaps: worker.reviewGaps)
-            }
-            // A file without words is a finished transcript without text, not a failure.
-            if worker.wordlessSession == nil, let issue = worker.lastIssue { throw MediaDictationFailure(message: issue) }
-            return .init(raw: "", final: "", notice: nil, gaps: worker.reviewGaps)
+            throw MediaDictationFailure(message: lastIssue ?? TranscriberError.timedOut.localizedDescription)
         }
+        refinementPreparation?.prefixTask?.cancel()
+        let raw = transcript.isEmpty ? "" : transcript.text
+        var speech = MediaDictationRequest.Speech(raw: raw, text: Self.finalText(raw, snapshot: snapshot), gaps: transcript.gaps)
+        if !raw.isEmpty, Self.refinementSkipReason(for: raw, snapshot: snapshot) == nil {
+            speech.refinement = .init(run: { try await self.refineMedia(raw, snapshot: snapshot) },
+                                      discard: { self.discardRefinementPreparation(for: token) })
+        } else {
+            discardRefinementPreparation(for: token)
+        }
+        return speech
+    }
+
+    /// Refinement has its own time limit, which starts here and includes what is left of preparing the model.
+    private func refineMedia(_ raw: String, snapshot: RecordingSnapshot) async throws -> MediaDictationRequest.Refined {
+        let token = generation
+        // Does nothing when recognizing the speech began it.
+        startRefinementPreparation(context: .empty, snapshot: snapshot, token: token)
+        defer { discardRefinementPreparation(for: token) }
+        var timings = DictationTimings()
+        let stage = await refine(Transcript(text: raw, engine: snapshot.asr.engineID, latencyMs: 0),
+                                 context: .empty, snapshot: snapshot, token: token, timings: &timings)
+        if !stage.isRefined { try Task.checkCancellation() }
+        return .init(text: Self.finalText(stage.refined, snapshot: snapshot), notice: stage.llmError.map(Self.rawTextNotice))
     }
 
     private static func mediaSpeech(_ current: ASRConfig, speechModel: ProfileSpeechModel?, language: String?) -> ASRConfig {

@@ -552,6 +552,28 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertEqual(try history.transcripts().total, 0)
     }
 
+    /// AD-413: words that wait for refinement can be edited, and Resume leaves that edit alone.
+    func testEditingAPassageThatWaitsForRefinementSettlesIt() async throws {
+        let asset = try history.saveRecording(samples: Self.samples, source: .imported)
+        var configuration = MediaConfiguration(identifySpeakers: false)
+        configuration.dictation = container.pipeline.mediaDictation(refine: false).selection
+        var document = try history.createDocument(asset: asset, title: "Weekly", configuration: configuration)
+        document.turns = [.init(id: 0, start: 0, end: 0.5, originalText: "Hello", overlapping: false),
+                          .init(id: 1, start: 0.5, end: 1, originalText: "there", overlapping: false)]
+        document.unrefinedTurn = 1
+        document.stage = .paused
+        document = try history.updateDocument(document)
+
+        let shown = try await run("transcripts show", ["transcript": "Weekly"]).data["transcript"]?.objectValue
+        XCTAssertEqual(shown?["passages"]?.arrayValue?.compactMap { $0.objectValue?["text"] }, ["Hello", "there"])
+        _ = try await run("transcripts edit", ["transcript": "Weekly", "passage": "0", "text": "Hi"])
+        XCTAssertEqual(try history.document(id: document.id)?.unrefinedTurn, 1)
+        _ = try await run("transcripts edit", ["transcript": "Weekly", "passage": "1", "text": "you"])
+        let edited = try XCTUnwrap(try history.document(id: document.id))
+        XCTAssertNil(edited.unrefinedTurn)
+        XCTAssertEqual(edited.turns.map(\.text), ["Hi", "you"])
+    }
+
     /// What a person typed in the open editor could not be saved any more once a command had
     /// changed the same transcript (AD-359).
     func testATranscriptBeingEditedIsLeftAlone() async throws {

@@ -404,17 +404,27 @@ public final class MediaJobRunner {
         return timed
     }
 
-    /// How long one section of a text-only transcript may take, with queueing, model loading and
-    /// refinement. It follows the audio, since a section that ran out of time starts over on Resume:
-    /// a fixed five minutes never let a slower Mac past ten minutes of speech (AD-396).
+    /// How long the speech of one section of a text-only transcript may take, with queueing and model
+    /// loading. Refinement has its own limit and never costs the words (AD-413). It follows the audio,
+    /// since a section that ran out of time starts over on Resume: a fixed five minutes never let a
+    /// slower Mac past ten minutes of speech (AD-396).
     nonisolated static func sectionTimeout(seconds: Double) -> TimeInterval { max(300, 120 + 1.5 * seconds) }
 
     /// One dictation per recording up to the shortcut's maximum duration. Longer
     /// files checkpoint whole dictations, without presenting them as timed words.
+    /// The words of each are saved before they are refined, so stopping in between
+    /// never sends the same audio twice (AD-413).
     private func runDictation(_ request: MediaDictationRequest, url: URL, duration: Double) async throws {
         activityLabel = String(localized: "Transcribing…", bundle: .module)
         try await persist { $0.stage = .transcribing; $0.issue = nil }
         continueProgress(from: document?.completedSeconds ?? 0, of: duration)
+        if let id = document?.unrefinedTurn {
+            if let raw = document?.turns.first(where: { $0.id == id })?.originalText {
+                try await refineTurn(id) { try await request.refine(raw) }
+            } else {
+                try await persist { $0.unrefinedTurn = nil }
+            }
+        }
         let limit = Double(SpeechInputLimits.recordingSecondsRange.upperBound)
         while let current = document, current.completedSeconds < duration {
             try Task.checkCancellation()
@@ -426,37 +436,50 @@ public final class MediaJobRunner {
             }.value
             guard !samples.isEmpty else { throw MediaError.invalidAudio }
             let end = Double(Int((offset * 16_000).rounded()) + samples.count) / 16_000
-            isRefining = false
             let report = decodeReport(offset: offset, seconds: end - offset, of: duration)
-            let result: MediaDictationRequest.Result
+            let speech: MediaDictationRequest.Speech
             do {
-                result = try await OperationDeadline.run(seconds: Self.sectionTimeout(seconds: end - offset), sleep: sectionSleep) { [weak self] in
-                    try await DecodeProgress.$report.withValue(report) {
-                        try await request.process(samples) { [weak self] in
-                            guard let self, self.isBusy, self.document?.id == current.id else { return }
-                            self.isRefining = true
-                        }
-                    }
+                speech = try await OperationDeadline.run(seconds: Self.sectionTimeout(seconds: end - offset), sleep: sectionSleep) {
+                    try await DecodeProgress.$report.withValue(report) { try await request.recognize(samples) }
                 }
             } catch RefinerError.timeout { throw TranscriberError.timedOut }
-            try Task.checkCancellation()
+            defer { speech.refinement?.discard() }
+            let id = current.turns.count
+            // Also after a cancellation: these words are here, and a provider was paid for them.
             try await persist {
-                if !result.raw.isEmpty {
-                    $0.turns.append(TranscriptTurn(id: $0.turns.count, start: offset, end: end,
-                        originalText: result.raw, editedText: result.final == result.raw ? nil : result.final,
+                if !speech.raw.isEmpty {
+                    $0.turns.append(TranscriptTurn(id: id, start: offset, end: end,
+                        originalText: speech.raw, editedText: speech.text == speech.raw ? nil : speech.text,
                         overlapping: false))
+                    if speech.refinement != nil { $0.unrefinedTurn = id }
                 }
                 $0.completedSeconds = end
-                $0.addGaps(result.gaps.map { $0.shifted(by: offset) })
-                if let notice = result.notice { $0.issue = notice }
+                $0.addGaps(speech.gaps.map { $0.shifted(by: offset) })
             }
             // Without a decoder report this section was silent, or a provider handled all of it.
             pace.skip(to: end, now: now())
             advance(to: end, of: duration, at: now())
+            guard document?.unrefinedTurn == id, let refinement = speech.refinement else { continue }
+            try Task.checkCancellation()
+            try await refineTurn(id, refinement.run)
         }
         // Everything is saved, so a cancellation that arrives now has nothing left to stop (AD-353).
         try await refuseOnlyGaps()
         try await persist { $0.transcriptionComplete = true; $0.stage = .completed }
+    }
+
+    /// Refines a turn whose words are saved. Only a cancellation leaves it for Resume: a failure
+    /// keeps the words as recognized and says why, as a dictation does.
+    private func refineTurn(_ id: Int, _ run: @MainActor @Sendable () async throws -> MediaDictationRequest.Refined) async throws {
+        isRefining = true
+        defer { isRefining = false }
+        let refined = try await run()
+        try await persist {
+            $0.unrefinedTurn = nil
+            guard let index = $0.turns.firstIndex(where: { $0.id == id }) else { return }
+            $0.turns[index].editedText = refined.text == $0.turns[index].originalText ? nil : refined.text
+            if let notice = refined.notice { $0.issue = notice }
+        }
     }
 
     private func run(dictation: MediaDictationRequest?, resuming saved: TranscriptDocument? = nil) async throws {
