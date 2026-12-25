@@ -26,6 +26,15 @@ public struct InsertionTarget {
     /// The field is an xterm.js terminal's hidden input, which empties itself on every paste
     /// (`TextInserter.isXtermInput`). Read once with the field, never decided again later.
     fileprivate(set) var isXtermInput = false
+    /// The field is Google's own keyboard input for a document, presentation or spreadsheet, read once
+    /// like the class above (`TextInserter.googleInput`). Without a caret it also names the focused element.
+    fileprivate(set) var googleInput: GoogleInput?
+
+    struct GoogleInput {
+        let field: AXUIElement
+        /// Its text goes to the page and never shows here. False while a cell is being edited.
+        let hidesText: Bool
+    }
 
     fileprivate enum ReviewEvidence: Equatable {
         case selection(hash: Int)
@@ -70,6 +79,11 @@ public final class TextInserter {
         var postPaste: () -> Bool
         var pasteboard: NSPasteboard
         var readText: (AXUIElement, CFRange) -> String? = { _, _ in nil }
+        /// One parameterized Accessibility request, given up after that many seconds.
+        var readParameterized: (AXUIElement, CFString, CFTypeRef, TimeInterval) -> CFTypeRef? = { _, _, _, _ in nil }
+        /// One plain Accessibility request to an element other than the focused one, which carries no
+        /// time limit of its own, given up after that many seconds.
+        var readRelated: (AXUIElement, CFString, TimeInterval) -> CFTypeRef? = { _, _, _ in nil }
         /// Presses Return with no modifiers (AD-104).
         var postReturn: () -> Bool = { false }
         /// Modifier keys currently held, in `CGEventFlags` bits.
@@ -108,6 +122,19 @@ public final class TextInserter {
                 guard AXUIElementCopyParameterizedAttributeValue(element,
                     kAXStringForRangeParameterizedAttribute as CFString, parameter, &ref) == .success else { return nil }
                 return ref as? String
+            }, readParameterized: { element, attribute, parameter, seconds in
+                // Zero would mean the system's own, much longer limit.
+                AXUIElementSetMessagingTimeout(element, Float(max(0.01, seconds)))
+                defer { AXUIElementSetMessagingTimeout(element, 0.3) }
+                var ref: CFTypeRef?
+                guard AXUIElementCopyParameterizedAttributeValue(element, attribute, parameter, &ref) == .success else { return nil }
+                return ref
+            }, readRelated: { element, attribute, seconds in
+                AXUIElementSetMessagingTimeout(element, Float(max(0.01, seconds)))
+                defer { AXUIElementSetMessagingTimeout(element, 0.3) }
+                var ref: CFTypeRef?
+                guard AXUIElementCopyAttributeValue(element, attribute, &ref) == .success else { return nil }
+                return ref
             }, postReturn: { postReturnKey() },
             modifierFlags: { CGEventSource.flagsState(.combinedSessionState).rawValue },
             mayControl: { AccessibilityAccess.mayControl($0) },
@@ -188,19 +215,67 @@ public final class TextInserter {
     /// the field tells them apart and the app never does (AD-372). Its label is translated.
     static let xtermInputClass = "xterm-helper-textarea"
 
-    /// One bounded read of the captured field. Only that exact class counts: an app that does not
-    /// publish classes, a failed read or any other answer leaves an ordinary field.
-    private func isXtermInput(_ field: AXUIElement) -> Bool {
+    /// The IDs Google gives the hidden inputs of a document or presentation and of a spreadsheet. The
+    /// page draws the text itself, so neither ever shows a paste (AD-373). In Docs and Slides the ID
+    /// belongs to an empty element beside the input (`isBesideGoogleInputID`); only with the page's
+    /// screen reader support on do Chromium browsers report that element as the focused one.
+    static let googleDocumentInputID = "docs-texteventtarget-descendant"
+    static let googleSheetInputID = "waffle-rich-text-editor"
+    /// Google's frame holds two elements. A web area with more is an ordinary page.
+    static let maximumGoogleFrameChildren = 4
+
+    /// One bounded read of the captured field. Only that exact class or ID counts: an app that does
+    /// not publish classes, a failed read or any other answer leaves an ordinary field. Only a web
+    /// field answers the first question, so no other field is asked for its ID.
+    private func recognizeWebInput(_ field: AXUIElement, in target: inout InsertionTarget) {
         let (status, ref) = environment.readAttribute(field, "AXDOMClassList" as CFString)
-        guard status == .success, let classes = ref as? [String] else { return false }
-        return classes.contains(Self.xtermInputClass)
+        guard status == .success || status == .noValue else { return }
+        if status == .success, let classes = ref as? [String], classes.contains(Self.xtermInputClass) {
+            target.isXtermInput = !target.isCaretless
+            return
+        }
+        target.googleInput = googleInput(field)
+    }
+
+    private func googleInput(_ field: AXUIElement) -> InsertionTarget.GoogleInput? {
+        let (status, ref) = environment.readAttribute(field, "AXDOMIdentifier" as CFString)
+        guard status == .success || status == .noValue else { return nil }
+        switch ref as? String ?? (ref == nil ? "" : nil) {
+        case "": return isBesideGoogleInputID(field) ? .init(field: field, hidesText: true) : nil
+        case Self.googleDocumentInputID: return .init(field: field, hidesText: true)
+        case Self.googleSheetInputID:
+            // Only line breaks while a cell is selected; a cell being edited shows its text here.
+            let (status, value) = environment.readAttribute(field, kAXValueAttribute as CFString)
+            return .init(field: field, hidesText: status == .success && (value as? String)?.allSatisfy(\.isWhitespace) == true)
+        default: return nil
+        }
+    }
+
+    /// Whether a field without an ID is the input of a Google document or presentation: directly in a
+    /// web area of a few elements, one of which has exactly Google's ID. Nothing further up or down
+    /// is read, and all requests together share `webReadTime`.
+    private func isBesideGoogleInputID(_ field: AXUIElement) -> Bool {
+        let deadline = ContinuousClock.now.advanced(by: webReadTime)
+        func ask(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
+            let left = ContinuousClock.now.duration(to: deadline)
+            guard left > .zero else { return nil }
+            return environment.readRelated(element, attribute as CFString, left / .seconds(1))
+        }
+        guard let parent = ask(field, kAXParentAttribute), CFGetTypeID(parent) == AXUIElementGetTypeID() else { return false }
+        let frame = parent as! AXUIElement
+        guard ask(frame, kAXRoleAttribute) as? String == "AXWebArea",
+              let children = ask(frame, kAXChildrenAttribute) as? [AXUIElement],
+              children.count <= Self.maximumGoogleFrameChildren,
+              children.contains(where: { CFEqual($0, field) }) else { return false }
+        return children.contains { !CFEqual($0, field) && ask($0, "AXDOMIdentifier") as? String == Self.googleDocumentInputID }
     }
 
     /// Whether no read-back could ever confirm the paste, so waiting for one only holds up the
-    /// next dictation: an editor that draws its own text without a caret, or an xterm.js terminal,
-    /// which hands the text to the program inside and empties its field. An edit there still
-    /// reports the missing confirmation, as in Terminal.
+    /// next dictation: an editor that draws its own text without a caret, an xterm.js terminal,
+    /// which hands the text to the program inside and empties its field, or Google's hidden input.
+    /// An edit there still reports the missing confirmation, as in Terminal.
     private static func neverShowsPaste(_ target: InsertionTarget) -> Bool {
+        if !target.isEdit, target.googleInput?.hidesText == true { return true }
         if target.isCaretless { return drawsOwnText(bundleID: target.bundleID) }
         return target.isXtermInput && !target.isEdit
     }
@@ -226,6 +301,9 @@ public final class TextInserter {
     /// a busy Electron window can show the pasted text later than a second.
     /// A confirmed paste still returns as soon as the text appears.
     var confirmationTimeout: Duration = .seconds(2)
+    /// For all requests of one reading of a web body, or of the elements beside a web field, together;
+    /// a slower one keeps the recovery notice.
+    var webReadTime: Duration = .milliseconds(200)
     /// How long a recording waits for its destination to settle.
     var captureTimeout: Duration = .milliseconds(1500)
     /// The time behind clipboard restores and receiver windows; tests replace it (AD-316).
@@ -309,7 +387,8 @@ public final class TextInserter {
                 ? String(localized: "Couldn't identify the destination app.", bundle: .module)
                 : Self.explanation(unrestored), failure: unrestored)
         }
-        guard let target else { return InsertionResult(method: .clipboardOnly, notice: nil) }
+        guard var target else { return InsertionResult(method: .clipboardOnly, notice: nil) }
+        let isGoogleInput = target.googleInput != nil
 
         // Both persisted settings use one paste operation. AXSelectedText can
         // report writable and still fail or expose a stale value after a write.
@@ -325,8 +404,15 @@ public final class TextInserter {
         }
         guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
         Self.log.notice("insert: destination matched by \(target.selection == nil ? "app window" : "field and caret", privacy: .public)")
+        // With a caret the field was matched above. Without one only the window was, and the paste
+        // may be about to reach another field of the page.
+        if target.isCaretless, let input = target.googleInput,
+           focusedElement(pid: target.processID).map({ CFEqual($0, input.field) }) != true {
+            target.googleInput = nil
+        }
         let unverifiable = Self.neverShowsPaste(target)
-        let readBack = unverifiable ? nil : pasteReadBack(text, target: target)
+        let body = unverifiable ? nil : webBody(target)
+        let readBack = unverifiable ? nil : body.flatMap { bodyReadBack(text, body: $0, target: target) } ?? pasteReadBack(text, target: target)
         // Reading the baseline may involve another process. Recheck the field
         // and caret after that read, immediately before posting the only paste.
         guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
@@ -334,12 +420,14 @@ public final class TextInserter {
             Self.log.notice("insert: destination changed after baseline reason=\(reason.rawValue, privacy: .public)")
             return copyOnly(text, notice: Self.notice(reason, target: target), detail: Self.explanation(reason), failure: reason)
         }
-        return await insertViaPaste(text, pasteboard: environment.pasteboard,
-                                    postPaste: environment.postPaste, confirmation: readBack?.confirmed,
-                                    diagnose: readBack?.diagnose,
-                                    unverifiable: unverifiable,
-                                    unconfirmedIsUnverified: Self.mayNotShowPaste(target),
-                                    onDelivered: onDelivered)
+        var result = await insertViaPaste(text, pasteboard: environment.pasteboard,
+                                          postPaste: environment.postPaste, confirmation: readBack?.confirmed,
+                                          diagnose: readBack?.diagnose,
+                                          unverifiable: unverifiable,
+                                          unconfirmedIsUnverified: Self.mayNotShowPaste(target),
+                                          onDelivered: onDelivered)
+        result.allowsReturn = body == nil && !isGoogleInput
+        return result
     }
 
     /// True only when macOS says no and the app does not let its captured field be read either.
@@ -500,7 +588,8 @@ public final class TextInserter {
     /// back once it is on its way (AD-360).
     public func pressReturn(target: InsertionTarget?, isWithdrawn: () -> Bool = { false },
                             willPress: () -> Void = {}) async -> Bool {
-        guard let target, !Task.isCancelled, environment.isTrusted(), !isRefused(target) else { return false }
+        // `InsertionResult.allowsReturn` already says so; in a document Return only adds a line.
+        guard let target, target.googleInput == nil, !Task.isCancelled, environment.isTrusted(), !isRefused(target) else { return false }
         if target.isXtermInput {
             // Its paste is reported before the terminal has read the clipboard, and VS Code reads it
             // asynchronously: a Return sent now could arrive first and submit without the words.
@@ -542,7 +631,8 @@ public final class TextInserter {
     /// The destination captured when recording began may be caretless because
     /// the user had not yet clicked a field. Just before delivery, look again:
     /// a field and caret that now exist win. Editors that draw their own text
-    /// never expose one, so they keep their target without the extra wait. An edit
+    /// never expose one, so they keep their target without the extra wait. Google's hidden
+    /// input counts as a field even without a caret. An edit
     /// never looks elsewhere, and `insert` never replaces text selected in a field found here.
     public func refreshedTarget(_ target: InsertionTarget?) async -> InsertionTarget? {
         if let target {
@@ -550,7 +640,7 @@ public final class TextInserter {
         }
         guard environment.isTrusted(), !environment.isAway(), !Task.isCancelled else { return target }
         guard var fresh = await captureTarget(timeout: .milliseconds(400), forReview: false),
-              !fresh.isCaretless, fresh.bundleID != Bundle.main.bundleIdentifier else { return target }
+              !fresh.isCaretless || fresh.googleInput != nil, fresh.bundleID != Bundle.main.bundleIdentifier else { return target }
         Self.log.notice("insert: destination refreshed at delivery (was \(target == nil ? "none" : "caretless", privacy: .public))")
         fresh.wasFoundAtDelivery = true
         return fresh
@@ -572,15 +662,20 @@ public final class TextInserter {
         while !Task.isCancelled, clock.now < deadline {
             if let app = environment.frontmostApplication() {
                 var webAccessibility: Bool?
+                var focus: AXUIElement?
                 let target = await Self.captureTarget(processID: app.processID, bundleID: app.bundleID,
                     timeout: clock.now.duration(to: deadline),
-                    isFrontmost: { self.environment.frontmostApplication()?.processID == app.processID },
-                    readFocus: {
+                    isFrontmost: {
+                        let isFrontmost = self.environment.frontmostApplication()?.processID == app.processID
+                        // The focus is not read while another app is in front, so the last one is too old.
+                        if !isFrontmost { focus = nil }
+                        return isFrontmost
+                    }, readFocus: {
                         // Read even when macOS allows only some apps and has not said yes to this
                         // one: for an app set to Ask First, macOS asks the person only when it
                         // receives such a request. A posted ⌘V alone is dropped without asking.
-                        let element = self.focusedElement(pid: app.processID)
-                        return (element, element.flatMap(self.selection))
+                        focus = self.focusedElement(pid: app.processID)
+                        return (focus, focus.flatMap(self.selection))
                     }, readWindow: {
                         self.environment.isTrusted() ? self.environment.focusedWindow(app.processID) : nil
                     }, enableWebAccessibility: {
@@ -595,10 +690,11 @@ public final class TextInserter {
                        Self.selectionMatches(range, selection(field)) {
                         target.reviewEvidence = reviewEvidence(field, range: range, deadline: deadline)
                     }
-                    // Once as well, and not for an app whose own list already answers.
-                    if let field = target.element, target.selection != nil, clock.now < deadline,
-                       !Self.drawsOwnText(bundleID: target.bundleID), !Self.isCaretTerminal(target.bundleID) {
-                        target.isXtermInput = isXtermInput(field)
+                    // Once as well, and not for an app whose own list already answers. The last reading
+                    // of the focus still holds: capture ends with it and never waits afterwards.
+                    if clock.now < deadline, !Self.drawsOwnText(bundleID: target.bundleID), !Self.isCaretTerminal(target.bundleID),
+                       let field = target.isCaretless ? focus ?? focusedElement(pid: target.processID) : target.element {
+                        recognizeWebInput(field, in: &target)
                     }
                     logCapture(target, webAccessibility: webAccessibility)
                     return target
@@ -665,7 +761,7 @@ public final class TextInserter {
     /// the kind of app rather than the app.
     private func logCapture(_ target: InsertionTarget, webAccessibility: Bool?) {
         guard target.selection == nil else {
-            Self.log.notice("capture: field and caret xterm=\(target.isXtermInput, privacy: .public)")
+            Self.log.notice("capture: field and caret xterm=\(target.isXtermInput, privacy: .public) google=\(target.googleInput != nil, privacy: .public)")
             return
         }
         let focus = focusedElement(pid: target.processID)
@@ -674,7 +770,8 @@ public final class TextInserter {
         Self.log.notice("""
             capture: app window app=\(target.bundleID ?? "?", privacy: .private) \
             family=\(AppFamily.classify(bundleID: target.bundleID).rawValue, privacy: .public) \
-            drawsOwnText=\(Self.drawsOwnText(bundleID: target.bundleID), privacy: .public) role=\(role, privacy: .public) \
+            drawsOwnText=\(Self.drawsOwnText(bundleID: target.bundleID), privacy: .public) \
+            google=\(target.googleInput != nil, privacy: .public) role=\(role, privacy: .public) \
             selectionStatus=\(selectionStatus.map(String.init) ?? "none", privacy: .public) \
             window=\(target.window != nil, privacy: .public) web=\(webAccessibility.map(String.init) ?? "none", privacy: .public)
             """)
@@ -769,9 +866,25 @@ public final class TextInserter {
         let rawSystemFocus = environment.systemFocus()
         let systemFocus = ownedFocus(rawSystemFocus, pid: pid)
         if rawSystemFocus != nil, systemFocus == nil { return nil }
-        if let systemFocus, selection(systemFocus) != nil { return systemFocus }
+        var isUnsupported = false
+        if let systemFocus, askSelection(systemFocus, isUnsupported: &isUnsupported) != nil { return systemFocus }
+        // Both usually name one element. Once it has said that it has no selection, it is not asked
+        // again. After any other answer it is: a busy app may fail once and answer the next time.
+        if isUnsupported, let systemFocus, let appFocus, CFEqual(systemFocus, appFocus) { return appFocus }
         if let appFocus, selection(appFocus) != nil { return appFocus }
         return appFocus ?? systemFocus
+    }
+
+    /// `isUnsupported` is true only when the element clearly supports neither selection attribute.
+    private func askSelection(_ element: AXUIElement, isUnsupported: inout Bool) -> CFRange? {
+        var answers: [AXError] = []
+        let range = Self.selection { attribute in
+            let answer = environment.readAttribute(element, attribute)
+            answers.append(answer.0)
+            return answer
+        }
+        isUnsupported = answers == [.attributeUnsupported, .attributeUnsupported]
+        return range
     }
 
     private func ownedFocus(_ element: AXUIElement?, pid: Int32) -> AXUIElement? {
@@ -867,6 +980,86 @@ public final class TextInserter {
                 !Self.selectionMatches(range, finalCaret) &&
                 self.environment.readText(field, insertedRange).map { Self.equivalentDeliveredText($0, text) } == true
         }
+    }
+
+    // MARK: - Web bodies without a caret
+
+    /// Longer bodies keep the recovery notice: reading them could hold up the paste.
+    static let maximumBodyLength = 50_000
+    /// Room for the line breaks and spaces an editor adds around a paste.
+    static let bodyChangeSlack = 8
+
+    /// The body of a message in Mail is one editable web area. WebKit gives a web area no caret and
+    /// no value, only text markers, so every paste there looked unconfirmed (AD-373). Its role
+    /// decides, never the app. A web page without a focused field looks the same and ignores a
+    /// paste, so only `bodyReadBack` can say that text arrived.
+    private func webBody(_ target: InsertionTarget) -> AXUIElement? {
+        guard target.isCaretless, let field = focusedElement(pid: target.processID), selection(field) == nil,
+              environment.readAttribute(field, kAXRoleAttribute as CFString).1 as? String == "AXWebArea" else { return nil }
+        return field
+    }
+
+    /// Confirms a paste only when the same body, still focused in the same window, gained the text.
+    /// Nil when it cannot be read within the limits. The body stays in memory until the paste is
+    /// decided and is never logged, saved or sent anywhere.
+    private func bodyReadBack(_ text: String, body: AXUIElement, target: InsertionTarget) -> PasteReadBack? {
+        guard let before = bodyText(body) else {
+            Self.log.notice("insert: web body too long, slow or unreadable")
+            return nil
+        }
+        var nextReading = ContinuousClock.now
+        return PasteReadBack(confirmed: {
+            guard ContinuousClock.now >= nextReading, !self.environment.isAway(),
+                  self.environment.frontmostApplication()?.processID == target.processID,
+                  self.applicationMismatch(target) == nil,
+                  let focused = self.focusedElement(pid: target.processID), CFEqual(focused, body) else { return false }
+            let started = ContinuousClock.now
+            let after = self.bodyText(body)
+            let ended = ContinuousClock.now
+            // A page that ignores the paste is read until the deadline, so leave the app time to work.
+            nextReading = ended.advanced(by: max(.milliseconds(100), (ended - started) * 4))
+            return after.map { Self.gained(text, before: before, after: $0) } ?? false
+        }, diagnose: { .caretless })
+    }
+
+    /// The length comes first, so a long body is never copied out of its app.
+    private func bodyText(_ body: AXUIElement) -> String? {
+        let deadline = ContinuousClock.now.advanced(by: webReadTime)
+        func ask(_ attribute: String, _ parameter: CFTypeRef) -> CFTypeRef? {
+            let left = ContinuousClock.now.duration(to: deadline)
+            guard left > .zero else { return nil }
+            return environment.readParameterized(body, attribute as CFString, parameter, left / .seconds(1))
+        }
+        guard let range = ask("AXTextMarkerRangeForUIElement", body),
+              let length = ask("AXLengthForTextMarkerRange", range) as? Int, length <= Self.maximumBodyLength,
+              let text = ask("AXStringForTextMarkerRange", range) as? String,
+              text.utf16.count <= Self.maximumBodyLength else { return nil }
+        return text
+    }
+
+    /// Whether `after` is `before` with `text` put in one place. The words must appear more often
+    /// than before, since the body may already hold them, and nothing else may have changed: another
+    /// message shown in the same view can hold the same words. A replaced selection may be any length.
+    static func gained(_ text: String, before: String, after: String) -> Bool {
+        let words = normalizedDeliveredText(text).trimmingCharacters(in: .whitespacesAndNewlines)
+        let old = normalizedDeliveredText(before), new = normalizedDeliveredText(after)
+        guard !words.isEmpty, occurrences(of: words, in: new) > occurrences(of: words, in: old) else { return false }
+        let oldUnits = Array(old.utf16), newUnits = Array(new.utf16)
+        let shorter = min(oldUnits.count, newUnits.count)
+        var start = 0, end = 0
+        while start < shorter, oldUnits[start] == newUnits[start] { start += 1 }
+        while end < shorter - start, oldUnits[oldUnits.count - 1 - end] == newUnits[newUnits.count - 1 - end] { end += 1 }
+        return newUnits.count - start - end <= words.utf16.count + bodyChangeSlack
+    }
+
+    private static func occurrences(of words: String, in text: String) -> Int {
+        var count = 0
+        var rest = text.startIndex..<text.endIndex
+        while let found = text.range(of: words, options: .literal, range: rest) {
+            count += 1
+            rest = found.upperBound..<text.endIndex
+        }
+        return count
     }
 
     /// Editors may store pasted text with their own line endings, typographic

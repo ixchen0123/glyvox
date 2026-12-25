@@ -112,8 +112,11 @@ then delivery (cursor, clipboard, file or script), and finally history.
   a posted paste or probe an editor with an Accessibility text write. A receiver
   that cannot confirm keeps the transcript on the clipboard with a recovery
   notice, except the self-drawing editors listed in
-  `TextInserter.selfDrawingEditorBundlePrefixes` and the terminals in
-  `caretTerminalBundlePrefixes` and xterm.js terminal fields (`isXtermInput`), which are recorded as sent unverified. `TextDeliveryRegressionTests` covers these paths; keep it passing.
+  `TextInserter.selfDrawingEditorBundlePrefixes`, the terminals in
+  `caretTerminalBundlePrefixes`, xterm.js terminal fields (`isXtermInput`) and the
+  hidden input of Google Docs, Slides and Sheets (`googleInput`), which are recorded as sent unverified.
+  A web area without a caret, such as the body of a message in Mail, is confirmed only when its
+  text gained the words (`bodyReadBack`). `TextDeliveryRegressionTests` covers these paths; keep it passing.
 - **Profiles, not modes.** Refinement behaviors are `RefinementProfile`s in
   `ProfileStore`. Built-ins keep stable IDs and stay resettable. Setup stays
   preset-driven: users never have to write a prompt to get a good result.

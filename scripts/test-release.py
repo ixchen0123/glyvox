@@ -684,10 +684,21 @@ private struct Helper {
 
     def test_release_uploads_the_stable_dmg_beside_the_versioned_one(self):
         source = (Path(__file__).with_name('release.py')).read_text()
-        self.assertIn('shutil.copyfile(archive, stable)', source)
+        self.assertIn('clone(archive, stable)', source)
         self.assertIn('gh("release", "create", tag, *assets, output / "release.json"', source)
         # The appcast is generated before the copy and keeps the versioned download URL.
-        self.assertLess(source.index('package-update.py'), source.index('shutil.copyfile(archive, stable)'))
+        self.assertLess(source.index('package-update.py'), source.index('clone(archive, stable)'))
+
+    def test_a_cloned_release_file_is_identical_and_independent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            archive, stable = Path(directory) / 'Glyvox-1.dmg', Path(directory) / 'Glyvox.dmg'
+            archive.write_bytes(b'signed and notarized')
+            release.clone(archive, stable)
+            self.assertEqual(stable.read_bytes(), b'signed and notarized')
+            archive.write_bytes(b'the next build')
+            self.assertEqual(stable.read_bytes(), b'signed and notarized')
+            with self.assertRaises(subprocess.CalledProcessError):
+                release.clone(Path(directory) / 'missing.dmg', stable)
 
     def test_release_builds_the_official_distribution_without_licensing(self):
         source = (Path(__file__).with_name('release.py')).read_text()

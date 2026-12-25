@@ -25638,6 +25638,62 @@
         }
       }
     },
+    "OpenRouter may remove %@ after %@. Dictation would then use raw text without refinement. Choose another refinement model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que OpenRouter retire %1$@ después del %2$@. En ese caso, el dictado usaría el texto sin procesar, sin refinamiento. Elige otro modelo de refinamiento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter は %2$@より後に %1$@ の提供をやめる可能性があります。その場合、音声入力では整形していない元のテキストが使われます。別の整形モデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter 可能在 %2$@之后移除 %1$@。届时听写会使用未经润色的原始文本。请选择其他润色模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter 可能在 %2$@之後移除 %1$@。屆時聽寫會使用未經潤稿的原始文字。請選擇其他潤稿模型。"
+          }
+        }
+      }
+    },
+    "OpenRouter may remove this model after %@. Dictation would then use raw text." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que OpenRouter retire este modelo después del %@. En ese caso, el dictado usaría el texto sin procesar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter は %@より後にこのモデルの提供をやめる可能性があります。その場合、音声入力では元のテキストが使われます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter 可能在 %@之后移除此模型，届时听写会使用原始文本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter 可能在 %@之後移除此模型，屆時聽寫會使用原始文字。"
+          }
+        }
+      }
+    },
     "OpenRouter model page" : {
       "localizations" : {
         "es" : {

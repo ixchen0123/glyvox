@@ -148,7 +148,7 @@ extension DictationPipeline {
 
     /// Decides the send for one delivered dictation. Pure, so every rule is tested.
     static func sendDecision(request: SendRequest?, delivered: TextDeliveryStatus, bundleID: String?,
-                             flags: [DictationFlag], options: SpeedOptions) -> SendDecision {
+                             flags: [DictationFlag], options: SpeedOptions, allowsReturn: Bool = true) -> SendDecision {
         guard let request, delivered != .notDelivered else { return .none }
         let unconfirmed = String(localized: "Pasted, not sent: this app can't confirm the paste.", bundle: .module)
         switch request {
@@ -167,6 +167,9 @@ extension DictationPipeline {
             if delivered == .sentUnverified, !options.sendsWhenUnconfirmed {
                 return .blocked(unconfirmed)
             }
+        }
+        guard allowsReturn else {
+            return .blocked(delivered == .delivered ? String(localized: "Pasted, not sent.", bundle: .module) : unconfirmed)
         }
         let holding = HighRiskFlags.holdingSend(flags)
         guard holding.isEmpty else { return .hold(holding) }

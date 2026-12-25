@@ -203,8 +203,8 @@ extension DictationPipeline {
                         // "Paste" can never be interpreted as "Send", even by an auto-send profile.
                         if speed.request != nil { report.submitted = false }
                     } else {
-                        await applySend(speed, delivered: result.delivery, target: target, stopRequested: stopRequested,
-                                        token: token, report: &report, timings: &timings)
+                        await applySend(speed, delivered: result.delivery, allowsReturn: result.allowsReturn, target: target,
+                                        stopRequested: stopRequested, token: token, report: &report, timings: &timings)
                     }
                 }
             case .copy:
@@ -312,12 +312,12 @@ extension DictationPipeline {
 
     /// AD-104: after a delivered paste, press Return when the request allows it,
     /// or say why not. Nothing here repeats the paste.
-    func applySend(_ speed: SpeedPlan, delivered: TextDeliveryStatus, target: InsertionTarget?,
+    func applySend(_ speed: SpeedPlan, delivered: TextDeliveryStatus, allowsReturn: Bool, target: InsertionTarget?,
                    stopRequested: TimeInterval?, token: UUID, report: inout DeliveryReport,
                    timings: inout DictationTimings) async {
         let flags = speed.flags ?? []
         var decision = Self.sendDecision(request: speed.request, delivered: delivered, bundleID: target?.bundleID,
-                                         flags: flags, options: speed.options)
+                                         flags: flags, options: speed.options, allowsReturn: allowsReturn)
         if speed.request == .auto, case .blocked(let reason) = decision {
             decision = .none
             // The profile asks every time, so an app is mentioned once until Glyvox quits, and
@@ -479,6 +479,8 @@ extension DictationPipeline {
         let refined = refinement.refined
         let llmMs = refinement.llmMs
         let skipReason = refinement.skipReason
+        // Rejected or failed refinement has no engine.
+        let refinedBy = refinement.llmEngine != nil && report.outputSucceeded ? snapshot.llm : nil
         deliveryTail = Task { @MainActor [timings, unsavedNotice, noticeRequiresAttention] in
             var timings = timings
             await previousTail?.value
@@ -505,6 +507,13 @@ extension DictationPipeline {
             if ownsState { self.lastOutcomeGeneration = token }
             self.lastOutcome = outcome
             self.onOutcome?(outcome)
+            if let refinedBy {
+                // Starts at most one small request of its own, which nothing here waits for.
+                self.settings.openRouterDates.delivered(refinedBy: refinedBy) { [weak self] in
+                    guard let self else { return false }
+                    return !self.isQuitting && !self.isMaintainingData && !self.settings.isOnboardingPractice
+                }
+            }
             if self.deliveryTailID == tailID {
                 self.deliveryTail = nil
                 self.isFinishingDelivery = false

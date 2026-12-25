@@ -1112,6 +1112,65 @@ final class PipelineAutomationTests: XCTestCase {
         }
     }
 
+    /// AD-342: OpenRouter is asked about its date only after it refined a text that was delivered,
+    /// and a question that never ends holds back neither that dictation, the next nor quitting.
+    func testOpenRouterIsAskedOnlyAfterADeliveryAndNothingWaitsForTheAnswer() async throws {
+        let refiner = GatedRefiner()
+        refiner.release = true
+        let fixture = try Fixture(speech: AutomationSpeech([.text("First words"), .text("Second words"), .text("Third words")]), refiner: refiner)
+        defer { fixture.cleanUp() }
+        let asked = Locked<[String]>([]), holds = Locked(true)
+        let dates = fixture.settings.openRouterDates, lastDay = Date.distantFuture
+        dates.fetch = { model in
+            asked.withLock { $0.append(model) }
+            while holds.value { try? await Task.sleep(for: .milliseconds(5)) }
+            return lastDay
+        }
+        defer { holds.value = false }
+        func use(_ kind: LLMProviderKind) {
+            var llm = LLMConfig()
+            llm.select(kind)
+            (llm.model, llm.minWordsForLLM) = ("openai/gpt-4.1-mini", 0)
+            fixture.settings.llm = llm
+        }
+        use(.openAICompatible)
+        try await recordOnce(fixture)
+        XCTAssertNil(dates.request, "Another service refined it")
+
+        use(.openRouter)
+        try await recordOnce(fixture)
+        let request = try XCTUnwrap(dates.request)
+        try await waitUntil("The question is out") { asked.value == ["openai/gpt-4.1-mini"] }
+        try await recordOnce(fixture)
+        XCTAssertEqual(fixture.probe.scripts.map(\.text), ["First words", "Second words", "Third words"])
+        XCTAssertEqual(try fixture.history.count(), 3)
+        XCTAssertFalse(fixture.pipeline.hasPendingDelivery, "Quitting does not wait for it either")
+
+        fixture.pipeline.beginQuitting()
+        holds.value = false
+        await request.value
+        XCTAssertEqual(asked.value.count, 1)
+        XCTAssertTrue(dates.answers.isEmpty, "An answer during quitting is dropped")
+    }
+
+    /// Raw text was delivered, or nothing was: OpenRouter has refined nothing to ask about.
+    func testOpenRouterIsNotAskedAfterAFailedRefinementOrDelivery() async throws {
+        for (scriptFails, refines) in [(false, false), (true, true)] {
+            let refiner = GatedRefiner()
+            refiner.release = true
+            let fixture = try Fixture(refiner: refines ? refiner as any Refiner : RefusingRefiner(), scriptFails: scriptFails)
+            defer { fixture.cleanUp() }
+            fixture.settings.openRouterDates.fetch = { _ in XCTFail("Nothing to ask about"); return nil }
+            var llm = LLMConfig()
+            llm.select(.openRouter)
+            (llm.model, llm.minWordsForLLM) = ("openai/gpt-4.1-mini", 0)
+            fixture.settings.llm = llm
+            try await recordOnce(fixture)
+            XCTAssertEqual(try fixture.history.count(), 1)
+            XCTAssertNil(fixture.settings.openRouterDates.request)
+        }
+    }
+
     /// AD-264: cancelling a slow refinement threw away words that were already recognized.
     func testCancellingRefinementKeepsTheWordsInHistoryAsNotDelivered() async throws {
         let refiner = GatedRefiner()
@@ -1518,6 +1577,11 @@ private final class AutomationTestRecorder: AudioRecording, @unchecked Sendable 
     }
     func stop() -> [Float] { stopCount += 1; isRecording = false; return [Float](repeating: amplitude, count: sampleCount) }
     func cancel() { isRecording = false }
+}
+
+private struct RefusingRefiner: Refiner {
+    let id = "automation-refusing-refiner"
+    func refine(_ request: RefineRequest) async throws -> RefineResult { throw RefinerError.timeout }
 }
 
 /// Holds refinement until released; cancellation ends the wait.

@@ -145,11 +145,19 @@ raw transcript is delivered as after any other failure, and the reason reads "â€
 been retired. Choose another refinement model in Models." Before the day, the same reply
 says the provider does not offer the model.
 
+OpenRouter states its own day for a model (`expiration_date`, the date after which the model
+may be removed). It is not the maker's retirement, so `OpenRouterDates` keeps it apart from
+the table above. After OpenRouter has refined a dictation and the text has been delivered,
+Glyvox reads `GET /api/v1/model/<author>/<model>` without a key: at most once a day for each
+model, and not again for an hour after a failure. Opening Glyvox, practice, quitting and
+cleanup ask nothing, and nothing waits for the answer. Home, Models and `glyvox doctor` say
+that OpenRouter may remove the model after that day. Once the day is over they say nothing,
+since OpenRouter may have found another host. Reset All removes the saved dates.
+
 Not listed, because no page states a day:
 
 - Groq and Cerebras have announced nothing since Glyvox added them.
-- OpenRouter's model pages show none, and other hosts often keep a model after its maker
-  stops. Its model list has an `expiration_date` field that Glyvox does not read.
+- Makers' dates say nothing about OpenRouter, where other hosts often keep a model longer.
 - Google gives only the earliest day it might retire `gemini-3.1-flash-lite`.
 - Anthropic has not set the day for `claude-mythos-preview`.
 - Claude Code and Codex manage their own models.

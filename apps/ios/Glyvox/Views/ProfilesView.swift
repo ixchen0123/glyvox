@@ -138,7 +138,7 @@ private struct StorageNotice: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(message).font(.footnote).foregroundStyle(.secondary)
-            Button(action, action: retry).frame(minHeight: MobileTheme.touchTarget)
+            Button(action, action: retry).buttonStyle(.softCompact)
         }
     }
 }

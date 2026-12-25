@@ -105,6 +105,11 @@ def run(*args, cwd=ROOT, capture=False, **kwargs):
     return result.stdout.strip() if capture else None
 
 
+def clone(source, target):
+    """An identical, independent file. On APFS its bytes are not written again; elsewhere cp copies them."""
+    run("/bin/cp", "-c", source, target)
+
+
 def gh(*args, capture=False):
     return run("gh", *args, capture=capture, env=owner_environment())
 
@@ -740,16 +745,16 @@ def prepare(commit, test_scope="full", unverified_live_insertion=None, run_inser
                     "--sparkle-bin", tools, "--output", artifacts, "--release-notes", output / "notes.html",
                     "--download-url-prefix", f"https://github.com/{REPO}/releases/download/{tag}/",
                     *(["--rehearse"] if rehearse else [])], source, output / "build.log")
-            for asset in artifacts.iterdir():
+            for asset in list(artifacts.iterdir()):
                 if asset.is_file() and asset.suffix in (".xml", ".dmg", ".json"):
-                    shutil.copy2(asset, output / asset.name)
+                    asset.replace(output / asset.name)  # Same volume, so nothing is written again.
     archive = output / f"Glyvox-{version}-{build}-arm64.dmg"
     assets = [archive, output / "appcast.xml"]
     stable = output / STABLE_DMG
     stable.unlink(missing_ok=True)
     if has_stable_dmg(version) and not rehearse:
         # The appcast keeps pointing at the versioned DMG; this copy only serves fixed links.
-        shutil.copyfile(archive, stable)
+        clone(archive, stable)
         assets.append(stable)
     manifest = {"commit": commit, "tag": tag, "version": version, "build": build, "signing": signing,
                 "verification": verification, "shortTests": short_tests,

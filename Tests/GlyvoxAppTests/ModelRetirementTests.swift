@@ -1,6 +1,6 @@
 import Foundation
 import GlyvoxControl
-import GlyvoxCore
+@testable import GlyvoxCore
 import XCTest
 
 /// AD-269, AD-342: what Home, Models and `glyvox doctor` say about a cloud speech or
@@ -170,5 +170,35 @@ final class ModelRetirementTests: ControlTestCase {
         XCTAssertEqual(answered.state, .ok)
         XCTAssertNil(answered.next)
         XCTAssertTrue(answered.message.contains("Gemini 3.5 Flash Lite from 2026-12-01"), answered.message)
+    }
+
+    /// OpenRouter's own date never reads as the maker retiring the model, and `doctor` only
+    /// repeats what an earlier dictation learned.
+    func testOpenRoutersDateNamesOpenRouterAndIsNotASetupProblem() async throws {
+        let dates = container.settings.openRouterDates, lastDay = RefinementModelRetirement.day(2027, 1, 14)
+        XCTAssertNil(dates.fetch, "Isolated data never reaches OpenRouter")
+        container.settings.llm.select(.openRouter)
+        container.settings.llm.model = "openai/gpt-4.1-mini"
+        func checks(at now: Date) -> [ReadinessChecks.Check] { ReadinessChecks(container: container).retirements(at: now) }
+        XCTAssertTrue(checks(at: lastDay).isEmpty)
+        let issues = container.readiness.issueCount
+
+        dates.fetch = { _ in lastDay }
+        dates.delivered(refinedBy: container.settings.llm) { true }
+        await dates.request?.value
+        XCTAssertEqual(container.readiness.issueCount, issues)
+        let found = try XCTUnwrap(checks(at: lastDay).first)
+        XCTAssertEqual(found.id, "refinement-retirement")
+        XCTAssertEqual(found.state, .warning)
+        XCTAssertEqual(found.message, "OpenRouter may remove GPT-4.1 Mini, used for refinement, after 2027-01-14. Dictation would then use the raw text.")
+        XCTAssertEqual(found.next, "glyvox refinement models openRouter")
+        XCTAssertTrue(checks(at: lastDay.addingTimeInterval(86_400)).isEmpty)
+
+        let notice = try XCTUnwrap(dates.notice(for: container.settings.llm, at: lastDay)), date = notice.dateText()
+        XCTAssertEqual(notice.message,
+                       "OpenRouter may remove GPT-4.1 Mini after \(date). Dictation would then use raw text without refinement. Choose another refinement model.")
+        XCTAssertEqual(notice.detail, "OpenRouter may remove this model after \(date). Dictation would then use raw text.")
+        container.profiles.setActive(RefinementProfile.verbatimID)
+        XCTAssertTrue(checks(at: lastDay).isEmpty)
     }
 }

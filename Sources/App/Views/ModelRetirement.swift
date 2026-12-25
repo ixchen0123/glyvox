@@ -58,6 +58,18 @@ extension RefinementModelRetirement {
     }
 }
 
+extension OpenRouterDates.Notice {
+    /// Home's sentence. It names OpenRouter: the model's maker may well keep it longer.
+    var message: String {
+        String(localized: "OpenRouter may remove \(title) after \(dateText()). Dictation would then use raw text without refinement. Choose another refinement model.")
+    }
+
+    /// Below the model chosen in Models, which already names it.
+    var detail: String {
+        String(localized: "OpenRouter may remove this model after \(dateText()). Dictation would then use raw text.")
+    }
+}
+
 /// Home's reminder that a model in use is being retired (AD-269, AD-342). The model
 /// still works, so it is not a setup step and never holds dictation back.
 struct ModelRetirementNotices: View {
@@ -84,6 +96,13 @@ struct ModelRetirementNotices: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("home.refinement-retirement")
+        }
+        if let notice = container.settings.openRouterNotice(profiles: container.profiles, at: .now) {
+            InlineNotice(notice.message) {
+                Button("Open Models") { container.navigation.page = .models }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("home.openrouter-date")
         }
     }
 }

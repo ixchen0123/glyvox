@@ -96,9 +96,9 @@ struct RefinementSettingsView: View {
                                 }
                             } label: {
                                 Label("Choose", systemImage: "chevron.up.chevron.down")
-                                    .frame(maxWidth: .infinity, minHeight: MobileTheme.touchTarget)
                             }
-                            .background { MobileRaisedSurface(shape: MobileTheme.controlShape) }
+                            .menuStyle(.button)
+                            .buttonStyle(.soft)
                         }
                     }
                     if settings.llm.needsModel || isUnlisted {
@@ -130,7 +130,10 @@ struct RefinementSettingsView: View {
         .onChange(of: settings.llm.kind) { list.clear() }
         .onChange(of: settings.llm.baseURL) { list.clear() }
         #if DEBUG
-        .onAppear { if let error = DebugFailure.modelListError { list.debugShow(issue: PhoneFailure.modelList(error, from: settings.llm)) } }
+        .onAppear {
+            if let error = DebugFailure.modelListError { list.debugShow(issue: PhoneFailure.modelList(error, from: settings.llm)) }
+            if let models = DebugFailure.modelList { list.debugShow(models: models) }
+        }
         #endif
     }
 
