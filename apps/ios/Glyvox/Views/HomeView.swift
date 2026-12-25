@@ -69,7 +69,7 @@ struct HomeView: View {
 
     private var hero: some View {
         SoftCard {
-            HStack(alignment: .firstTextBaseline) {
+            AdaptiveRow(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(setupProblem == nil ? statusTitle : LocalizedStringKey("Setup needed"))
                         .font(.title3.weight(.semibold))
@@ -78,7 +78,7 @@ struct HomeView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 8)
+            } trailing: {
                 if dictation.phase == .recording, let started = dictation.recordingStartedAt {
                     RecordingTimeLabel(started: started, limit: dictation.recordingLimit, elapsedLabel: Text("Recording time"))
                         .font(.body)
@@ -139,15 +139,9 @@ private struct SetupProblemRow: View {
         let layout = textSize.isAccessibilitySize || page != nil ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
             : AnyLayout(HStackLayout(spacing: 12))
         layout {
-            HStack(spacing: 12) {
-                Image(systemName: "exclamationmark.triangle")
-                    .foregroundStyle(.orange)
-                    .accessibilityHidden(true)
-                Text(problem)
-                    .font(.footnote)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-            }
+            IssueNote(text: Text(problem))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             button
                 .buttonStyle(.soft)
                 .fixedSize(horizontal: page == nil, vertical: true)

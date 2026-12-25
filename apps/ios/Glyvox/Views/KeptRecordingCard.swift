@@ -17,13 +17,15 @@ struct KeptRecordingCard: View {
 
     var body: some View {
         SoftCard {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: "exclamationmark.triangle")
-                    .foregroundStyle(.orange)
-                    .accessibilityHidden(true)
-                Text("Recording not transcribed")
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
+            AdaptiveRow(alignment: .firstTextBaseline) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                        .accessibilityHidden(true)
+                    Text("Recording not transcribed")
+                        .accessibilityAddTraits(.isHeader)
+                }
+            } trailing: {
                 Text(Self.length(recording.seconds))
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)

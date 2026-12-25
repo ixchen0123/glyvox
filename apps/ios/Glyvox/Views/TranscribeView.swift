@@ -38,7 +38,8 @@ struct TranscribeView: View {
                             }
                             .buttonStyle(.soft)
                         }
-                        .disabled(transcribe.runner?.isBusy == true || transcribe.isPreparing)
+                        // Without a runner History is not open: neither could start, and the reason is below.
+                        .disabled(transcribe.runner?.isBusy != false || transcribe.isPreparing)
                     }
                     if let runner = transcribe.runner, runner.isBusy {
                         RowDivider()

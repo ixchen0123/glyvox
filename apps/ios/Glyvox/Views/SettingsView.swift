@@ -297,11 +297,12 @@ struct AboutView: View {
                 WebLink(title: "Source Code", destination: GlyvoxLinks.sourceCode)
             }
             if let url = Bundle.main.url(forResource: "Acknowledgements", withExtension: "txt") {
-                NavigationLink { AcknowledgementsView(url: url) } label: {
-                    SettingLink(title: "Acknowledgements", value: "")
+                SoftCard {
+                    NavigationLink { AcknowledgementsView(url: url) } label: {
+                        SettingLink(title: "Acknowledgements", value: "")
+                    }
+                    .buttonStyle(.plain)
                 }
-                .padding(.horizontal, MobileTheme.cardPadding)
-                .background { MobileRaisedSurface(shape: MobileTheme.cardShape, elevation: .card) }
             }
         }
         .navigationTitle("About")
