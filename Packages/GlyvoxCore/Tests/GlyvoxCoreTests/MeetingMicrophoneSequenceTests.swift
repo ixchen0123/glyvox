@@ -65,6 +65,17 @@ final class MeetingMicrophoneSequenceTests: XCTestCase {
         }
     }
 
+    /// AD-377: only the apps went on. Stopping, the lock and sleep end it the same way: the clock goes no further.
+    func testMicrophoneThatStaysAwayIsALoss() async {
+        for steps: [Step] in [[.wait(2), .stops(.microphone), .wait(10)],
+                              [.wait(2), .stops(.microphone), .stops(.system), .wait(10)],
+                              [.wait(2), .stops(.microphone), .wait(4), .resumes(.microphone), .wait(2), .stops(.microphone), .wait(4)],
+                              [.wait(2), .stops(.microphone), .wait(10), .fails]] {
+            let problem = await Self.problem(after: steps)
+            XCTAssertNil(problem)
+        }
+    }
+
     // MARK: - One recording
 
     /// How far a sound may sit from when it was heard: the two tracks must stay together.
@@ -140,6 +151,10 @@ final class MeetingMicrophoneSequenceTests: XCTestCase {
         session.receive(try buffer(sources[.microphone]!), track: .microphone)
         if try samples(.microphone) != tracks[.microphone] { return "Audio was added after the end" }
 
+        // Where the recording stopped. After a failure only the other source shows it.
+        let lastEnd = MeetingTrack.allCases.map { delivered[$0]?.map(\.end).max() ?? 0 }.max()!
+        let quiet = failures.value.isEmpty ? now - lastEnd : 0
+        let earliestStop = quiet >= 1.1 ? now : lastEnd, latestStop = quiet >= 0.9 ? now : lastEnd
         var longest = 0.0
         for track in MeetingTrack.allCases {
             let saved = tracks[track]!
@@ -170,6 +185,22 @@ final class MeetingMicrophoneSequenceTests: XCTestCase {
             }
             if abs(Double(saved.count) / 16_000 - end) > Self.tolerance { return "\(track) is \(Double(saved.count) / 16_000) s long, not \(end) s" }
             longest = max(longest, end)
+            // What is missing is told, and nothing else (AD-377). Close calls may go either way.
+            var least = 0.0, most = 0.0, last = 0.0
+            for piece in pieces {
+                let missing = piece.start - last, shortest = last == 0 ? 5.0 : 1
+                if track == .system, last == 0 { last = piece.end; continue } // It may have had nothing to play.
+                if missing >= shortest + 0.1 { least += missing - 0.1 }
+                if missing >= shortest - 0.1 { most += missing + 0.1 }
+                last = max(last, piece.end)
+            }
+            let isGone = track == .microphone || end > 0
+            for (isUntilEnd, least, most) in [(false, least, most), (true, isGone ? earliestStop - end - 0.1 : 0, isGone ? latestStop - end + 0.1 : 0)] {
+                let loss = (draft.losses ?? []).first { $0.track == track && $0.isUntilEnd == isUntilEnd }
+                if least >= 3, loss == nil { return "\(track) misses \(least) s and nobody is told (\(isUntilEnd))" }
+                if most < 3, let loss { return "\(track) misses \(most) s, but \(loss) is told" }
+                if isUntilEnd, let loss, abs(loss.start - end) > 0.1 { return "\(track) is gone from \(end) s, not \(loss.start) s" }
+            }
         }
         let history = try HistoryStore(directory: directory.appendingPathComponent("History", isDirectory: true))
         let asset = try MeetingAudioStore.recover(draft, directory: directory, history: history, interrupted: false)

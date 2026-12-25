@@ -131,6 +131,85 @@ final class MeetingCaptureTests: XCTestCase {
         XCTAssertTrue(recovered.contains(neither) && !recovered.contains(missing) && !recovered.contains(noMicrophone), recovered)
     }
 
+    /// AD-377: a source that stopped delivering is told with the time from which it is missing. Only
+    /// buffers count: silence is audio.
+    func testSourceThatStopsDeliveringIsALossFromThatTime() throws {
+        typealias Span = ClosedRange<Double>
+        /// The losses, and what a saved and a cut-off recording say in their details.
+        func outcome(microphone: [Span]?, app: [Span], level: Float = 0.2, stoppedAt: Double? = nil) throws -> (losses: [MeetingLoss], saved: String, recovered: String) {
+            var details: [String] = [], losses: [MeetingLoss] = []
+            for finishes in [true, false] {
+                let root = try directory(); let history = try HistoryStore(directory: root)
+                let writer = try MeetingAudioWriter(directory: root, microphone: microphone != nil)
+                for (track, spans) in [(MeetingTrack.microphone, microphone ?? []), (.system, app)] {
+                    for span in spans {
+                        for start in stride(from: span.lowerBound, to: span.upperBound, by: 1) {
+                            let seconds = min(1, span.upperBound - start)
+                            try writer.append([Float](repeating: level, count: Int(seconds * 16_000)), track: track, at: start)
+                        }
+                    }
+                }
+                if finishes { losses = try XCTUnwrap(writer.finish(stoppedAt: stoppedAt).losses) }
+                let draft = try XCTUnwrap(MeetingAudioStore.drafts(in: root).first)
+                details.append(try MeetingAudioStore.recover(draft, directory: root, history: history, interrupted: !finishes).captureIssue ?? "")
+            }
+            return (losses, details[0], details[1])
+        }
+        let gone = "No microphone audio was received after 0:05 in the recording."
+        var result = try outcome(microphone: [0...5], app: [0...20])
+        XCTAssertEqual(result.losses, [MeetingLoss(track: .microphone, start: 5, seconds: 15, isUntilEnd: true)])
+        XCTAssertEqual(result.losses.map(\.message), [gone])
+        XCTAssertEqual(result.saved, gone)
+        XCTAssertTrue(result.recovered.contains(gone), "A recording that was cut off says it too: \(result.recovered)")
+
+        result = try outcome(microphone: [0...20], app: [0...5])
+        XCTAssertEqual(result.losses.map(\.message), ["No app audio was received after 0:05 in the recording."])
+
+        // It came back and left again. The first sentence covers what came back, the second the rest.
+        result = try outcome(microphone: [0...4, 6...8, 10...12], app: [0...20])
+        XCTAssertEqual(result.losses.map(\.message), [
+            "The microphone cut out for about 4 seconds in total, starting 0:04 into the recording.",
+            "No microphone audio was received after 0:12 in the recording."])
+        result = try outcome(microphone: [0...20], app: [0...4, 9...20])
+        XCTAssertEqual(result.losses.map(\.message), ["App audio cut out for about 5 seconds in total, starting 0:04 into the recording."])
+
+        // The last two seconds are only a detail, and so is one short break.
+        result = try outcome(microphone: [0...18], app: [0...20])
+        XCTAssertEqual(result.losses, [])
+        XCTAssertEqual(result.saved, "Microphone ended 2.0 seconds before the recording stopped.")
+        result = try outcome(microphone: [0...4, 6...20], app: [0...20])
+        XCTAssertEqual(result.losses, [])
+        XCTAssertEqual(result.saved, "Microphone gap at 4.0 seconds (2.0 seconds).")
+
+        // Opening a microphone takes time; one that opens much later missed something.
+        XCTAssertEqual(try outcome(microphone: [4...20], app: [0...20]).losses, [])
+        XCTAssertEqual(try outcome(microphone: [8...20], app: [0...20]).losses,
+                       [MeetingLoss(track: .microphone, start: 0, seconds: 8, isUntilEnd: false)])
+
+        // Apps may have had nothing to play before their first buffer, or at all.
+        XCTAssertEqual(try outcome(microphone: [0...20], app: [8...20]).losses, [])
+        result = try outcome(microphone: [0...20], app: [])
+        XCTAssertEqual(result.losses, [])
+        XCTAssertEqual(result.saved, "No app audio was received.")
+
+        // Nothing at all, and a microphone that was left out on purpose.
+        result = try outcome(microphone: [], app: [0...20])
+        XCTAssertEqual(result.losses.map(\.message), ["No microphone audio was received."])
+        XCTAssertEqual(result.saved, "No microphone audio was received.")
+        XCTAssertEqual(try outcome(microphone: nil, app: [0...20]).losses, [])
+
+        // A muted microphone delivers zeros.
+        XCTAssertEqual(try outcome(microphone: [0...20], app: [0...20], level: 0).losses, [])
+        XCTAssertEqual(try outcome(microphone: [0...5], app: [0...20], level: 0).saved, "No app or microphone audio was received.")
+
+        // Both fell silent together, which only the time of the stop shows. Buffers still on their way do not count.
+        XCTAssertEqual(try outcome(microphone: [0...5], app: [0...5], stoppedAt: 14).losses.map(\.track), [.microphone, .system])
+        XCTAssertEqual(try outcome(microphone: [0...5], app: [0...5], stoppedAt: 5.6).losses, [])
+        XCTAssertEqual(try outcome(microphone: [0...5], app: [0...5], stoppedAt: 5.6).saved, "")
+        XCTAssertEqual(MeetingLoss(track: .microphone, start: 3_725.9, seconds: 9, isUntilEnd: true).message,
+                       "No microphone audio was received after 1:02:05 in the recording.")
+    }
+
     func testDraftRecoveryIsIdempotentSkipsUnreadableDraftsAndRejectsUnsafeFiles() throws {
         // An interrupted writer recovers without a header or transcript, with idempotent adoption.
         do {

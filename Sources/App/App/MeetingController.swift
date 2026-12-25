@@ -25,8 +25,8 @@ final class MeetingController {
     var issue: String?
     private(set) var recoveryIssue: String?
     var onBusyChanged: ((Bool) -> Void)?
-    /// Told once, after saving, when a recording ended without the user stopping it or
-    /// could not be saved (AD-295).
+    /// Told once, after saving, when a recording ended without the user stopping it, could not
+    /// be saved (AD-295) or misses part of a source (AD-377).
     @ObservationIgnored var onUnexpectedStop: ((String) -> Void)?
     private var stopNotice: String?
     private var draftsSeen = false
@@ -54,6 +54,8 @@ final class MeetingController {
     @ObservationIgnored private let history: HistoryStore
     @ObservationIgnored let canStart: () -> Bool
     @ObservationIgnored private var session: (any MeetingCapturing)?
+    /// The one app being recorded; nil for All Apps.
+    @ObservationIgnored private var applicationID: Int32?
     typealias CaptureFactory = (URL, Bool, @escaping @Sendable (MeetingCaptureStatus) -> Void, @escaping @Sendable (String) -> Void) throws -> any MeetingCapturing
     @ObservationIgnored var captureFactory: CaptureFactory = { try MeetingCaptureSession(directory: $0, microphone: $1, onStatus: $2, onFailure: $3) }
     @ObservationIgnored var sourceProvider: @Sendable () async throws -> [MeetingAudioSource] = { try await MeetingCaptureSession.sources() }
@@ -67,6 +69,7 @@ final class MeetingController {
         var freeSpace: @MainActor (URL) throws -> Int64? = {
             try $0.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
         }
+        var isRunning: @MainActor (Int32) -> Bool = { NSRunningApplication(processIdentifier: $0)?.isTerminated == false }
         var recover: @Sendable (MeetingDraft, URL, HistoryStore, Bool) throws -> RecordingAsset = {
             try MeetingAudioStore.recover($0, directory: $1, history: $2, interrupted: $3)
         }
@@ -105,6 +108,7 @@ final class MeetingController {
         state = .starting; onBusyChanged?(true); saved = nil; issue = nil; elapsed = 0
         microphoneReceived = false; systemReceived = false; microphoneLevel = 0; systemLevel = 0
         microphoneEnabled = microphone; self.sourceName = sourceName; lastStatusAt = surroundings.now(); lastAudioAt = lastStatusAt
+        self.applicationID = applicationID
         generation = UUID(); let token = generation
         task = Task { [self] in
             do {
@@ -240,14 +244,16 @@ final class MeetingController {
             let draft = try await capture.stop(reason: reason)
             let directory = directory; let history = history; let recover = surroundings.recover
             saved = try await Task.detached { try recover(draft, directory, history, reason != nil) }.value
-            var notes = [reason ?? saved?.captureIssue].compactMap { $0 }
+            let missed = lossMessages(in: draft)
+            var notes = reason.map { [$0] + missed } ?? [saved?.captureIssue].compactMap { $0 }
             if !title.isEmpty, let id = saved?.id {
                 do { saved = try history.renameRecording(id: id, title: title) } catch {
                     notes.append(String(localized: "The recording is saved in Transcribe, but its name could not be saved."))
                 }
             }
             issue = notes.isEmpty ? nil : FailureText.sentences(notes)
-            notice = reason.map { Self.adding(String(localized: "What was recorded is saved in Transcribe."), to: $0) }
+            let told = [reason].compactMap { $0 } + missed
+            notice = told.isEmpty ? nil : Self.adding(String(localized: "What was recorded is saved in Transcribe."), to: FailureText.sentences(told))
         } catch MeetingError.noAudio {
             _ = try? MeetingAudioStore.discardEmpty(id: capture.id, directory: directory)
             notice = nothingArrived(reason)
@@ -265,6 +271,11 @@ final class MeetingController {
         guard let notice else { return }
         stopNotice = notice
         onUnexpectedStop?(notice)
+    }
+    /// What a source stopped delivering. An app that was closed has nothing more to record.
+    private func lossMessages(in draft: MeetingDraft) -> [String] {
+        let isClosed = applicationID.map { !surroundings.isRunning($0) } ?? false
+        return (draft.losses ?? []).filter { !(isClosed && $0.track == .system && $0.isUntilEnd) }.map(\.message)
     }
     /// Nothing arrived, so nothing waits for recovery.
     private func nothingArrived(_ reason: String?) -> String? {
