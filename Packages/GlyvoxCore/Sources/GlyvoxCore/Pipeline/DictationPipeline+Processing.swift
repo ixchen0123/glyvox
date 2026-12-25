@@ -395,6 +395,7 @@ extension DictationPipeline {
             }
         } catch {
             guard isCurrent(token) else { return nil }
+            let error = settings.openRouterDates.explained(error, by: asrConfig)
             keepForRetry(samples, issue: Self.transcriptionFailure(error, isLocal: asrConfig.kind.isLocal),
                          context: context, target: target, token: token, snapshot: snapshot, reviewOnly: reviewOnly)
             return nil

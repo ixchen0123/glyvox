@@ -19,8 +19,7 @@ extension SpeechModelRetirementNotice {
                 ? String(localized: "\(model) stops working on \(date). Choose another model.")
                 : String(localized: "\(model) may stop working on \(date). Choose another model.")
         case .profiles(let names):
-            // Each name keeps its own quotation marks: “Email” and “Notes” are two profiles.
-            let profiles = names.map { String(localized: "“\($0)”") }.formatted(.list(type: .and))
+            let profiles = Self.quoted(names)
             if retirement.hasPassed(at: now) {
                 return String(localized: "\(model), used by \(profiles), may have been retired on \(date). Choose another model.")
             }
@@ -28,6 +27,13 @@ extension SpeechModelRetirementNotice {
                 ? String(localized: "\(model), used by \(profiles), stops working on \(date). Choose another model.")
                 : String(localized: "\(model), used by \(profiles), may stop working on \(date). Choose another model.")
         }
+    }
+}
+
+extension SpeechModelRetirementNotice {
+    /// Each name keeps its own quotation marks: “Email” and “Notes” are two profiles.
+    static func quoted(_ names: [String]) -> String {
+        names.map { String(localized: "“\($0)”") }.formatted(.list(type: .and))
     }
 }
 
@@ -70,6 +76,18 @@ extension OpenRouterDates.Notice {
     }
 }
 
+extension OpenRouterDates.SpeechNotice {
+    /// Home's sentence. The button beside it names the page.
+    var message: String {
+        switch use {
+        case .appDefault:
+            String(localized: "OpenRouter may remove \(notice.title) after \(notice.dateText()). Choose another model.")
+        case .profiles(let names):
+            String(localized: "OpenRouter may remove \(notice.title), used by \(SpeechModelRetirementNotice.quoted(names)), after \(notice.dateText()). Choose another model.")
+        }
+    }
+}
+
 /// Home's reminder that a model in use is being retired (AD-269, AD-342). The model
 /// still works, so it is not a setup step and never holds dictation back.
 struct ModelRetirementNotices: View {
@@ -79,15 +97,12 @@ struct ModelRetirementNotices: View {
         // A model its provider replaces by itself leaves nothing to do here.
         ForEach(SpeechModelRetirementNotice.current(profiles: container.profiles, settings: container.settings)
             .filter { $0.retirement.replacement == nil }) { notice in
-            InlineNotice(notice.message(at: .now)) {
-                if notice.use == .appDefault {
-                    Button("Open Models") { container.navigation.page = .models }
-                } else {
-                    Button("Open Profiles") { container.navigation.page = .profiles }
-                }
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("home.model-retirement")
+            speechNotice(notice.message(at: .now), use: notice.use)
+                .accessibilityIdentifier("home.model-retirement")
+        }
+        ForEach(container.settings.openRouterSpeechNotices(profiles: container.profiles, at: .now)) { notice in
+            speechNotice(notice.message, use: notice.use)
+                .accessibilityIdentifier("home.openrouter-speech-date")
         }
         if let refinement = RefinementModelRetirement.inUse(profiles: container.profiles, settings: container.settings),
            refinement.replacement == nil {
@@ -105,11 +120,48 @@ struct ModelRetirementNotices: View {
             .accessibilityIdentifier("home.openrouter-date")
         }
     }
+
+    private func speechNotice(_ message: String, use: SpeechModelRetirementNotice.Use) -> some View {
+        InlineNotice(message) {
+            if use == .appDefault {
+                Button("Open Models") { container.navigation.page = .models }
+            } else {
+                Button("Open Profiles") { container.navigation.page = .profiles }
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
 }
 
 /// The date below a Models row's languages, worded to read right before and after it.
 struct ModelRetirementTag: View {
-    let retirement: SpeechModelRetirement
+    let label: String
+    let detail: String
+    /// The date within `label`.
+    private let date: String
+
+    init(_ retirement: SpeechModelRetirement) {
+        (label, detail, date) = (Self.label(retirement), Self.detail(retirement), retirement.dateText(.abbreviated))
+    }
+
+    /// OpenRouter only says that it may remove the model, so its date is an expected one.
+    init(_ notice: OpenRouterDates.Notice) {
+        date = notice.dateText(.abbreviated)
+        label = String(localized: "Expected retirement: \(date)")
+        detail = String(localized: "Date as of \(notice.askedAt.formatted(date: .long, time: .omitted)). The provider may change it.")
+    }
+
+    /// A day OpenRouter states itself comes before the one the model's maker announced. Once it is
+    /// over nothing is said, since OpenRouter may have found another host.
+    @MainActor init?(_ config: ASRConfig, dates: OpenRouterDates?) {
+        if let dates, dates.statesDay(for: config.kind, model: config.speechModelID) {
+            guard let notice = dates.notice(for: config, at: .now) else { return nil }
+            self.init(notice)
+        } else {
+            guard let retirement = SpeechModelRetirement.of(config.kind, model: config.speechModelID) else { return nil }
+            self.init(retirement)
+        }
+    }
 
     static func label(_ retirement: SpeechModelRetirement) -> String {
         let date = retirement.dateText(.abbreviated)
@@ -130,20 +182,17 @@ struct ModelRetirementTag: View {
     }
 
     /// The label with a date that never breaks inside: the narrow column wraps before it.
-    private var text: String {
-        let date = retirement.dateText(.abbreviated)
-        return Self.label(retirement).replacingOccurrences(of: date, with: date.unbroken)
-    }
+    private var text: String { label.replacingOccurrences(of: date, with: date.unbroken) }
 
     var body: some View {
         Text("\(Image(systemName: "calendar")) \(text)")
-            .accessibilityLabel(Self.label(retirement))
+            .accessibilityLabel(label)
             .appFont(.supporting, weight: .medium)
             .fixedSize(horizontal: false, vertical: true)
             .mutedForeground(0.75)
             .padding(.horizontal, 6)
             .frame(minHeight: 18)
             .background(SoftControl.shape.fill(Color.primary.opacity(0.05)))
-            .help(Self.detail(retirement))
+            .help(detail)
     }
 }

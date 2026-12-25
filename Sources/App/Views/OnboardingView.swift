@@ -310,7 +310,9 @@ final class OnboardingSpeechChoice {
 
     func loadOpenRouterModels() async {
         guard useCloud, cloudChoice == .openRouter, !RenderMode.isActive, !RenderMode.excludesCredentials else { return }
-        if let fetched = try? await OpenRouterSpeechCatalog.fetch(), !fetched.isEmpty { openRouterModels = fetched }
+        guard let fetched = try? await OpenRouterSpeechCatalog.fetch(), !fetched.isEmpty else { return }
+        openRouterModels = fetched
+        container?.settings.openRouterDates.learned(from: fetched)
     }
 }
 

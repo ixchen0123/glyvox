@@ -66,6 +66,19 @@ final class TranscriberWireTests: XCTestCase {
             XCTAssertEqual(models[0].documentationURL.absoluteString, "https://openrouter.ai/vendor/new-asr")
         }
 
+        do { // AD-391: the date OpenRouter states, and one in another form that never costs the list
+            let values = ["dated": #""2027-01-14""#, "undated": "null", "words": #""soon""#, "number": "1799884800", "object": "{}"]
+            let rows = values.map { #"{"id":"vendor/\#($0)","expiration_date":\#($1),"architecture":{"input_modalities":["audio"],"output_modalities":["transcription"]}}"# }
+            let json = #"{"data":[\#(rows.joined(separator: ","))]}"#
+            let s = session { _ in (200, json) }
+            defer { s.invalidateAndCancel() }
+            let days = Dictionary(uniqueKeysWithValues: try await OpenRouterSpeechCatalog.fetch(session: s).map { ($0.id, $0.openRouterLastDay) })
+            XCTAssertEqual(days.count, values.count)
+            XCTAssertEqual(days["vendor/dated"], .some(.some(SpeechModelRetirement.day(2027, 1, 14))))
+            XCTAssertEqual(days["vendor/undated"], .some(.some(nil)))
+            for id in ["words", "number", "object"] { XCTAssertEqual(days["vendor/\(id)"], .some(nil), id) }
+        }
+
         do {
             let s = session { request in
                 XCTAssertEqual(request.url?.path, "/api/v1/audio/transcriptions")

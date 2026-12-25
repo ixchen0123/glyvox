@@ -20,6 +20,9 @@ public struct SpeechModelInfo: Identifiable, Sendable, Equatable {
     public var checkedOn: Date? = SpeechModelInfo.lastChecked
     /// What decides between the two amounts in `price`, for a model that costs more with vocabulary.
     public var vocabularyPricing: String? = nil
+    /// What OpenRouter's catalogue says about removing the model: the last day, or none within the
+    /// outer optional. Nil when Glyvox did not read it or could not.
+    var openRouterLastDay: Date?? = nil
 
     /// The one date for every price and description here. Move it only after comparing all
     /// of them with the providers' pages (`docs/transcription-apis.md`).

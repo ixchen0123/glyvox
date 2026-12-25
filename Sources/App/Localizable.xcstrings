@@ -25702,6 +25702,34 @@
         }
       }
     },
+    "OpenRouter may remove %@ after %@. Choose another model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que OpenRouter retire %1$@ después del %2$@. Elige otro modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter は %2$@より後に %1$@ の提供をやめる可能性があります。別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter 可能在 %2$@之后移除 %1$@。请选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter 可能在 %2$@之後移除 %1$@。請選擇其他模型。"
+          }
+        }
+      }
+    },
     "OpenRouter may remove %@ after %@. Dictation would then use raw text without refinement. Choose another refinement model." : {
       "localizations" : {
         "es" : {
@@ -25726,6 +25754,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenRouter 可能在 %2$@之後移除 %1$@。屆時聽寫會使用未經潤稿的原始文字。請選擇其他潤稿模型。"
+          }
+        }
+      }
+    },
+    "OpenRouter may remove %@, used by %@, after %@. Choose another model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que OpenRouter retire %1$@, en uso en %2$@, después del %3$@. Elige otro modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter は %3$@より後に、モード%2$@で使用している %1$@ の提供をやめる可能性があります。別のモデルを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter 可能在 %3$@之后移除%2$@模式使用的 %1$@。请选择其他模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter 可能在 %3$@之後移除%2$@模式使用的 %1$@。請選擇其他模型。"
           }
         }
       }
