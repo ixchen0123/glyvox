@@ -286,8 +286,10 @@ struct MediaImportSheet: View {
         checking = true
         defer { if readinessID == token { checking = false } }
         let config = speech
-        if config.kind == .apple { appleLocales = await AppleSpeechTranscriber.supportedLocaleIdentifiers() }
+        // Without an answer the menu keeps its list, which always holds the chosen language.
+        async let locales = try? await config.kind == .apple ? AppleSpeechTranscriber.answeredLocaleIdentifiers() : []
         let ready = await AppContainer.speechFilesAreReady(config)
+        if let found = await locales, config.kind == .apple { appleLocales = found }
         guard !Task.isCancelled, readinessID == token, config.engineID == speech.engineID else { return }
         speechInstalled = ready
         speakerInstalled = LocalSpeakerDiarizer.isInstalled

@@ -429,7 +429,10 @@ enum ModelHandlers {
     /// The supported Apple Speech locale equal to `text`, as macOS writes it.
     static func appleLocale(_ text: String) async throws(ControlError) -> String {
         func key(_ value: String) -> String { ControlMatch.key(value).replacingOccurrences(of: "_", with: "-") }
-        let supported = await AppleSpeechTranscriber.supportedLocaleIdentifiers()
+        let supported: [String]
+        do { supported = try await AppleSpeechTranscriber.answeredLocaleIdentifiers() } catch {
+            throw ControlError(.internal, "macOS did not say which languages Apple Speech has. Try again.")
+        }
         guard let found = supported.first(where: { key($0) == key(text) }) else {
             throw ControlError(.invalidArgument, supported.isEmpty ? "Apple Speech is not available on this Mac."
                                : "Apple Speech has no language “\(text)”.",

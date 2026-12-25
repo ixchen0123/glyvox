@@ -88,6 +88,22 @@ final class AppleSpeechTranscriberTests: XCTestCase {
         }
     }
 
+    /// A list without an answer must not look like a Mac without languages.
+    func testLanguageListEnds() async throws {
+        let answered = try await AppleSpeechTranscriber.answeredLocaleIdentifiers(sleep: ManualTimer().sleep, list: { ["en_US"] })
+        XCTAssertEqual(answered, ["en_US"])
+        let (system, timer) = (StalledSystem(), ManualTimer())
+        defer { system.release("") }
+        let list = Task { try await AppleSpeechTranscriber.answeredLocaleIdentifiers(sleep: timer.sleep, list: { _ = await system.answer(); return [] }) }
+        try await waitUntil("The question and its limit started") { system.isWaiting && timer.isWaiting }
+        timer.fire()
+        do {
+            _ = try await list.value
+            XCTFail("Expected the limit to end the wait")
+        } catch TranscriberError.appleSpeechTimedOut {}
+        XCTAssertEqual(timer.requested, [5])
+    }
+
     /// AD-123: nil makes the pipeline transcribe the whole capture again.
     func testLiveTextThatNeverFinishesGivesNoTranscript() async throws {
         let capture = [Float](repeating: 0.1, count: 160_000)

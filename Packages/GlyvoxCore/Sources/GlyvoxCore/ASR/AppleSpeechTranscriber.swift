@@ -57,6 +57,20 @@ public actor AppleSpeechTranscriber: Transcriber {
         return await SpeechTranscriber.supportedLocales.map(\.identifier).sorted()
     }
 
+    /// The same list for a button or a command that waits for it: an error when the system does not
+    /// answer (AD-407), since an empty list would read as no languages at all.
+    public static func answeredLocaleIdentifiers(
+        sleep: @escaping @Sendable (TimeInterval) async throws -> Void = OperationDeadline.sleep,
+        list: @escaping @Sendable () async -> [String] = { await AppleSpeechTranscriber.supportedLocaleIdentifiers() }
+    ) async throws -> [String] {
+        do {
+            return try await OperationDeadline.run(seconds: AppleSpeechDeadline.listing, sleep: sleep, operation: list)
+        } catch RefinerError.timeout {
+            AppleSpeechDeadline.log.error("language list gave no answer")
+            throw TranscriberError.appleSpeechTimedOut
+        }
+    }
+
     /// The supported locale for an identifier: the OS equivalent, otherwise a
     /// supported locale of the same language, preferring the requested region and
     /// then the Mac's formatting region (a new setup's fr-BE or en-TW still finds
