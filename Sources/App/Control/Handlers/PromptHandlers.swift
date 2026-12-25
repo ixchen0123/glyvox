@@ -143,19 +143,23 @@ enum RefinementRun {
             }
         } catch { throw failure(error, config) }
         if let served = result.servedBy { container.pipeline.onLLMUsed?(served, config) }
-        let mayTranslate = !profile.task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let checked = RefinementFidelity.check(output: result.text, transcript: text, recentDictations: [],
-                                               allowsLanguageChange: mayTranslate)
-        switch checked.violation {
-        case nil: break
-        case .includesReasoning:
-            throw ControlError(.internal, "\(RefinementNames.name(config.kind)) wrote its reasoning into the text, so the result was discarded.")
-        case .changesLanguage, .repeatsEarlierDictation:
-            throw ControlError(.internal, "\(RefinementNames.name(config.kind)) changed the language of the text, so the result was discarded.")
-        }
+        let checked = RefinementFidelity.check(output: result.text, for: request)
+        if let violation = checked.violation { throw rejection(violation, config) }
         let converted = ChineseScriptConverter.convert(checked.text, to: request.chineseScript)
         return Outcome(text: DictionaryPostProcessor.apply(converted, entries: request.dictionary), config: config,
                        seconds: (ContinuousClock.now - started) / .seconds(1))
+    }
+
+    /// Why the provider's answer is not returned. The text that was sent stays as it was.
+    static func rejection(_ violation: RefinementFidelity.Violation, _ config: LLMConfig) -> ControlError {
+        let did = switch violation {
+        case .includesReasoning: "wrote its reasoning into the text"
+        case .omitsMost: "left out most of the text"
+        case .changesLanguage: "changed the language of the text"
+        // No earlier dictation is compared outside a dictation.
+        case .repeatsEarlierDictation: "repeated an earlier dictation"
+        }
+        return ControlError(.internal, "\(RefinementNames.name(config.kind)) \(did), so the result was discarded.")
     }
 
     /// What can be said before a request is made. Never asks for Keychain access.

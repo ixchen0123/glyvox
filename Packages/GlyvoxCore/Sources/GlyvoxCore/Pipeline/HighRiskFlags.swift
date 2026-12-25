@@ -81,29 +81,20 @@ public enum HighRiskFlags {
             if !token.isEmpty { add(.recognition, token, in: final) }
         }
 
+        // Amounts compare by what they mean: 三百, 300 and 3百 are one amount, 三點半 and 3:30 one time.
         // Membership alone misses swapped values and dropped repeats.
-        // Amounts compare by value: 三百, 300 and 3百 are one amount (AD-190).
-        let rawTokens = ReviewMarks.numberTokens(in: raw)
-        let finalTokens = ReviewMarks.numberTokens(in: final)
-        let rawNumbers = rawTokens.map(\.value)
-        let finalNumbers = finalTokens.map(\.value)
-        if rawNumbers != finalNumbers {
-            var balance: [String: Int] = [:]
-            for number in rawNumbers { balance[number, default: 0] += 1 }
-            for number in finalNumbers { balance[number, default: 0] -= 1 }
-            for token in finalTokens where balance[token.value, default: 0] < 0 { add(.number, token.display, in: final) }
-            for token in rawTokens where balance[token.value, default: 0] > 0 { add(.number, token.display, in: raw) }
-            if balance.values.allSatisfy({ $0 == 0 }) {
-                for (before, after) in zip(rawTokens, finalTokens) where before.value != after.value {
-                    add(.number, after.display, in: final)
-                }
-            }
-        } else if raw != final, Set(rawNumbers).count >= 2,
-                  rawTokens.map(\.display) == digitDisplays(raw), finalTokens.map(\.display) == digitDisplays(final) {
+        let numbers = SpokenNumbers.match(raw: raw, final: final)
+        let added = numbers.added, missing = numbers.missing
+        for amount in added { add(.number, amount.display, in: final) }
+        for amount in missing { add(.number, amount.display, in: raw) }
+        if added.isEmpty, missing.isEmpty {
+            let moved = numbers.moved
+            for amount in moved { add(.number, amount.display, in: final) }
             // The amounts can stay in order while their owners swap places.
             // Require the same unique labels on each side and changed bindings.
-            for index in reassignedAmounts(raw: raw, final: final, amounts: rawNumbers) {
-                add(.number, finalTokens[index].display, in: final)
+            let displays = digitDisplays(final)
+            if moved.isEmpty, raw != final, Set(displays).count >= 2, displays.count == digitDisplays(raw).count {
+                for index in reassignedAmounts(raw: raw, final: final, amounts: displays) { add(.number, displays[index], in: final) }
             }
         }
 

@@ -52,7 +52,10 @@ struct MenuView: View {
             .disabled(container.pipeline.isBusy && !container.pipeline.isRecording)
         waitingUpdate
         if container.pipeline.state.isBusy {
-            Button(String(localized: "Cancel Dictation")) { container.pipeline.cancel() }
+            Button(String(localized: "Cancel Dictation")) {
+                // While Return waits the text is already pasted, so only the send is cancelled.
+                if container.pipeline.isSendPending { container.pipeline.cancelPendingSend() } else { container.pipeline.cancel() }
+            }
         }
         if let id = container.pipeline.copyableDictationID {
             Button(String(localized: "Copy Last Dictation")) {

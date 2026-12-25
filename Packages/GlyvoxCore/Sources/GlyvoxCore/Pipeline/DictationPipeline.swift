@@ -391,11 +391,28 @@ public final class DictationPipeline {
     /// send instead of fading at delivery (AD-104).
     public internal(set) var holdsRecordingWindow = false
     var sendCancelled = false
+    /// The dictation for which Esc was held long enough while its text was being pasted (AD-384).
+    @ObservationIgnored var unsentSession: UUID?
     /// Set from the first press that the dictation being processed ignored until that one ends (AD-378).
     var ignoredPress: IgnoredPress?
     /// Such a press while its shortcut is held and nobody knows yet whether it was only a tap.
     @ObservationIgnored var ignoredHold: (since: TimeInterval, isCovered: Bool, task: Task<Void, Never>)?
     @ObservationIgnored var ignoredPressExplainedAt: TimeInterval?
+    /// The recording window says that Esc has to be held (AD-384).
+    public internal(set) var showsCancelHint = false
+    /// The recording window follows `showsCancelHint` by itself; hidden, it has to open first.
+    @ObservationIgnored public var onCancelHintChange: (() -> Void)?
+    /// The idle state being announced comes from holding Esc and leaves nothing behind.
+    @ObservationIgnored public internal(set) var isDiscardingRecording = false
+    /// Whether macOS has reported Esc as pressed and not yet as let go, which needs no permission.
+    /// The app answers; without an answer nothing is discarded.
+    @ObservationIgnored public var cancelKeyIsDown: @MainActor () -> Bool = { false }
+    /// Runs while Esc is held.
+    @ObservationIgnored var cancelHold: Task<Void, Never>?
+    @ObservationIgnored var cancelHintTask: Task<Void, Never>?
+    /// The recording during which Esc was only tapped.
+    @ObservationIgnored var cancelHintSession: UUID?
+    @ObservationIgnored var hasSpokenCancelHint = false
     /// The review panel is open; delivery has not begun.
     @ObservationIgnored var isReviewOpen = false
     /// The session whose limit notice already says that nothing after it was recorded.

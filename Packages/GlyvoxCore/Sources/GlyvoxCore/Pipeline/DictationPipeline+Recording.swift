@@ -460,6 +460,7 @@ extension DictationPipeline {
     /// with the microphone open. Its speech is processed as usual; what sleep interrupts goes
     /// on afterwards or is kept for retry. Nothing is sent for someone who has left.
     public func personLeft() {
+        interruptCancelKey()
         cancelPendingSend()
         if isBusy { sessionLeft = generation }
         if recordingRequest != nil, !isRecording {
@@ -490,6 +491,7 @@ extension DictationPipeline {
         let live = takeLiveTranscript()
         stopPreview()
         stopShiftMonitor()
+        hideCancelHint()
         sessionSendLock = (generation, sendLocked)
         recordingBadge = nil
         var samples = recorder.stop()
@@ -541,6 +543,7 @@ extension DictationPipeline {
         // Once a write begins, finish recording its outcome before accepting a new session.
         guard !deliveryCommitted else { return }
         forgetIgnoredPress()
+        forgetCancelKey()
         if let kept = keepCancelledText {
             keepCancelledText = nil
             kept.save()

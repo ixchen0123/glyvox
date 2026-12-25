@@ -13,8 +13,11 @@ enum SequenceStep: Equatable, CustomStringConvertible {
     enum Output: Equatable, CaseIterable { case cursor, copy, script, file }
     enum Which: Equatable { case oldest, newest }
 
-    // Shortcuts. `press` and `release` are Hold; `toggle` is one press in Toggle; `cancel` is Esc.
+    // Shortcuts. `press` and `release` are Hold; `toggle` is one press in Toggle; `cancel` is the
+    // menu's Cancel, which needs no hold.
     case press, release, toggle, cancel, shift
+    // Esc goes down and comes up.
+    case escDown, escUp
     case wait(Double)
     // The microphone.
     case room(silent: Bool), cutsOut(Double), interrupt, microphone(works: Bool)
@@ -40,6 +43,8 @@ enum SequenceStep: Equatable, CustomStringConvertible {
         case .toggle: ".toggle"
         case .cancel: ".cancel"
         case .shift: ".shift"
+        case .escDown: ".escDown"
+        case .escUp: ".escUp"
         case .wait(let seconds): ".wait(\(seconds))"
         case .room(let silent): ".room(silent: \(silent))"
         case .cutsOut(let seconds): ".cutsOut(\(seconds))"
@@ -80,7 +85,7 @@ enum SequenceStep: Equatable, CustomStringConvertible {
 extension SequenceStep {
     /// What a batch of sequences has to do at least once.
     enum Kind: String, CaseIterable {
-        case press, release, toggle, cancel, shift, wait, room, cutsOut, interrupt, microphone, leave, arrive, type, pastes, userCopies, replacesClipboard, sleeps, wakes, command
+        case press, release, toggle, cancel, shift, escDown, escUp, wait, room, cutsOut, interrupt, microphone, leave, arrive, type, pastes, userCopies, replacesClipboard, sleeps, wakes, command
         case unload, loadReady, loadFails, speechWords, speechNothing, speechFails, refinementWords, refinementFails, refinementTimesOut, stubborn
         case refines, outputCursor, outputCopy, outputScript, outputFile, outputs, sendsWithShift, history, historySlow, saveAgain
         case retryNewest, retryOldest, discardNewest, discardOldest, removeHistory, removeAudio, removeBoth, copyLast, review, closeReview, quit
@@ -93,6 +98,8 @@ extension SequenceStep {
         case .toggle: .toggle
         case .cancel: .cancel
         case .shift: .shift
+        case .escDown: .escDown
+        case .escUp: .escUp
         case .wait: .wait
         case .room: .room
         case .cutsOut: .cutsOut
@@ -168,6 +175,10 @@ struct SequenceViolation: Error, Equatable {
         case guidanceIsTrue
         /// Only the person, the limit, the time, sleep or the microphone ends a recording.
         case recordingContinues
+        /// Esc cancels the dictation it was pressed for once it was held for 0.8 seconds and
+        /// a moment for a late release, never earlier, and the recording window says so after a shorter press (AD-384).
+        /// Return waits until it is let go, and nothing says that words which were kept are gone.
+        case escIsHeld
         /// History has one row per recording, and it tells the truth about the delivery.
         case historyIsTrue
         /// After Remove History a kept recording goes nowhere but History.
@@ -492,6 +503,7 @@ final class PipelineSequenceWorld {
         case unsaved, unsavedAndNowhereElse, savedLater, recordedWhileSaving, waitedForClipboard
         case cancelledStarting, cancelledRecording, cancelledRecognizing, cancelledRefining, cancelledWaiting, cancelledSend
         case leftStarting, leftRecording, leftProcessing, leftSending, copiedAway, pressedAway
+        case escTapped, escHeldRecording, escHeldRecognizing, escHeldRefining, escHeldSend, escPressedSend, escUpLate, escCutOff
         case ignoredPress, ignoredTap, ignoredInGrace, ignoredBesideMessage, ignoredPastTheEnd, ignoredAfterLimit
         case quitIdle, quitStarting, quitRecording, quitRecognizing, quitRefining, quitDelivering
     }
@@ -522,7 +534,7 @@ final class PipelineSequenceWorld {
         var endedByPerson = false
         /// Remove History cleared where it was going.
         var isRemoved = false
-        /// Esc or quitting ended it before anything was written, so nothing may be copied either.
+        /// Cancelling or quitting ended it before anything was written, so nothing may be copied either.
         var isCancelled = false
         /// Copy Last Dictation was chosen for it: the one way its words may reach the clipboard then.
         var isCopiedByPerson = false
@@ -570,6 +582,16 @@ final class PipelineSequenceWorld {
     private var wronglyExplained: String?
     private var hasQuit = false
     private var shiftIsDown = false
+    /// Glyvox hears Esc only while it records or waits to send, and then until that press ends, as `EscapeKey` does.
+    private var escIsDown = false, escIsHeard = false
+    /// Esc held for the dictation that recorded when it went down.
+    private var escHold: (token: UUID, since: TimeInterval, returns: Int)?
+    /// Recordings that the window said were discarded.
+    private var saidDiscarded: Set<Int> = []
+    /// Until when the recording window explains Esc.
+    private var escHint: (token: UUID, until: TimeInterval)?
+    private var escCancelled = false
+    private var wronglyCancelled: String?
     private var reviews = 0
     private let suite = "glyvox.sequence.\(UUID().uuidString)"
     private let directory: URL
@@ -615,8 +637,10 @@ final class PipelineSequenceWorld {
         }
         pipeline.frontmostBundleID = { [desktop] in desktop.front.map { desktop.places[$0].bundleID } }
         pipeline.applicationName = { $0 }
+        pipeline.cancelKeyIsDown = { [weak self] in self?.answerCancelKey() ?? false }
         pipeline.modifierFlags = { [weak self] in self?.shiftIsDown == true ? Hotkey.maskShift : 0 }
         pipeline.onStateChange = { [weak self] state in
+            if let self, self.pipeline.isDiscardingRecording, let active = self.active { self.saidDiscarded.insert(active) }
             switch state {
             case .recording: self?.noteRecording()
             case .failed(let text), .notice(let text, _):
@@ -624,6 +648,48 @@ final class PipelineSequenceWorld {
             default: break
             }
             if let self, !state.isBusy, let hold = self.ignoredHold, self.clock.now - hold.since < 0.3 { self.ignoredHold?.dictationEnded = true }
+        }
+    }
+
+    /// The pipeline asks this only when it is about to cancel.
+    private func answerCancelKey() -> Bool {
+        let held = clock.now - (escHold?.since ?? .infinity)
+        if escHold?.token != pipeline.generation || held < Self.escHoldSeconds - 1e-6 {
+            wronglyCancelled = "Esc was held for \(held) s, and that was enough"
+        }
+        escHold = nil
+        escCancelled = true
+        if pipeline.isSendPending { reached.insert(.escHeldSend) }
+        else {
+            switch pipeline.state {
+            case .recording: reached.insert(.escHeldRecording)
+            case .transcribing: reached.insert(.escHeldRecognizing)
+            case .refining: reached.insert(.escHeldRefining)
+            default: break
+            }
+            countIgnoredHold()
+            if !pipeline.deliveryCommitted { (owesExplanation, ignoredHold) = (false, nil) }
+        }
+        noteCancel()
+        return true
+    }
+
+    private static let escHoldSeconds = DictationPipeline.cancelHoldSeconds + DictationPipeline.cancelSettleSeconds
+
+    private func checkEsc() throws {
+        func fail(_ detail: String) -> SequenceViolation { SequenceViolation(rule: .escIsHeld, detail: detail) }
+        if let wronglyCancelled { throw fail(wronglyCancelled) }
+        if let escHold, escHold.token == pipeline.generation, pipeline.state.isBusy, !pipeline.deliveryCommitted,
+           clock.now - escHold.since > Self.escHoldSeconds + 1e-3 {
+            throw fail("Esc is held for \(clock.now - escHold.since) s and cancelled nothing: \(pipeline.state)")
+        }
+        if let escHold, escHold.token == pipeline.generation, desktop.returns.count > escHold.returns {
+            throw fail("Return was pressed while Esc was still held")
+        }
+        let hint = escHint.flatMap { $0.token == pipeline.generation && pipeline.isRecording ? $0.until : nil } ?? -.infinity
+        guard abs(clock.now - hint) > 1e-3 else { return }
+        if pipeline.showsCancelHint != (clock.now < hint) {
+            throw fail(pipeline.showsCancelHint ? "Still explains Esc: \(pipeline.state)" : "Does not say that Esc has to be held")
         }
     }
 
@@ -730,6 +796,7 @@ final class PipelineSequenceWorld {
         let messagesBefore = messages.count
         let recordingsBefore = recorder.number
         let wasBusy = pipeline.isBusy
+        escCancelled = false
         if !Self.happensByItself(step) { unread = nil }
         noteIgnoredPress(step)
         if !isFinishing, acts(step) { acted[step.kind, default: 0] += 1 }
@@ -740,13 +807,14 @@ final class PipelineSequenceWorld {
         for message in unchecked { try checkGuidance(message.text, message.records) }
         try checkWhatStaysOnScreen()
         try checkIgnoredPress()
+        try checkEsc()
         do { try check() } catch {
             // Give a slow machine one more chance before calling anything lost.
             try await Task.sleep(for: .milliseconds(80))
             try await settle()
             try check()
         }
-        if wasRecording, let before, !Self.mayEndRecording(step), !(pipeline.isRecording && active == before) {
+        if wasRecording, let before, !Self.mayEndRecording(step), !escCancelled, !(pipeline.isRecording && active == before) {
             throw SequenceViolation(rule: .recordingContinues, detail: "Recording \(before) ended during \(step)")
         }
         if !wasBusy, step == .press || step == .toggle, desktop.isAway {
@@ -765,6 +833,8 @@ final class PipelineSequenceWorld {
         case .press, .review: !pipeline.isBusy
         case .release: pipeline.isRecording || pipeline.recordingRequest != nil
         case .cancel: pipeline.isBusy
+        case .escDown: !escIsDown && (pipeline.isRecording || pipeline.isSendPending)
+        case .escUp: escIsHeard
         case .shift, .cutsOut, .interrupt: recorder.isRecording
         case .room(let silent): silent != recorder.isSilent
         case .microphone(let works): works != recorder.works
@@ -830,31 +900,45 @@ final class PipelineSequenceWorld {
             if pipeline.recordingRequest != nil, !pipeline.isRecording { giveUp("cancelled while starting") }
             pipeline.toggle()
         case .cancel:
-            if pipeline.isSendPending { reached.insert(.cancelledSend); pipeline.cancelPendingSend(); return }
-            // Only words nobody has recognized yet may go. A retry keeps its audio.
-            switch pipeline.state {
-            case .recording: reached.insert(.cancelledRecording)
-            case .transcribing: reached.insert(.cancelledRecognizing)
-            case .refining: reached.insert(.cancelledRefining)
-            case .inserting where pipeline.deliveryAwaitingClipboard: reached.insert(.cancelledWaiting)
-            default: if pipeline.recordingRequest != nil { reached.insert(.cancelledStarting) }
-            }
-            switch pipeline.state {
-            case .refining, .inserting:
-                if let active {
-                    recordings[active]?.endedByPerson = true
-                    if !pipeline.deliveryCommitted { recordings[active]?.isCancelled = true }
-                }
-            default: giveUp("cancelled before its words were known")
-            }
+            noteCancel()
+            if pipeline.isSendPending { pipeline.cancelPendingSend(); return }
             let mayCancel = !(pipeline.state == .inserting && !pipeline.deliveryAwaitingClipboard)
             pipeline.cancel()
-            if mayCancel, pipeline.isBusy { throw SequenceViolation(rule: .workEnds, detail: "Still busy right after Esc: \(pipeline.state)") }
+            if mayCancel, pipeline.isBusy { throw SequenceViolation(rule: .workEnds, detail: "Still busy right after Cancel: \(pipeline.state)") }
         case .shift:
+            let (token, wasLocked) = (pipeline.generation, pipeline.sendLocked)
             shiftIsDown = true
             try await advance(0.1)
+            // What Shift changed takes the place of the hint.
+            if pipeline.generation == token, pipeline.isRecording, pipeline.sendLocked != wasLocked { escHint = nil }
             shiftIsDown = false
             try await advance(0.1)
+        case .escDown:
+            guard !escIsDown else { return }
+            if escIsHeard {
+                // The press before ended unseen.
+                (escHold, escHint) = (nil, nil)
+                pipeline.interruptCancelKey()
+            }
+            escIsDown = true
+            escIsHeard = pipeline.isRecording || pipeline.isSendPending
+            guard escIsHeard else { return }
+            if pipeline.isSendPending { reached.formUnion([.cancelledSend, .escPressedSend]) }
+            else {
+                escHold = (pipeline.generation, clock.now, desktop.returns.count)
+                escHint = (pipeline.generation, .infinity)
+            }
+            pipeline.pressCancelKey()
+        case .escUp:
+            escIsDown = false
+            guard escIsHeard else { return }
+            escIsHeard = false
+            if let escHold, pipeline.isRecording {
+                reached.insert(clock.now - escHold.since < DictationPipeline.cancelHoldSeconds ? .escTapped : .escUpLate)
+            }
+            escHold = nil
+            if escHint != nil { escHint?.until = clock.now + DictationPipeline.cancelHintSeconds }
+            pipeline.releaseCancelKey()
         case .wait(let seconds): try await advance(seconds)
         case .room(let silent): recorder.isSilent = silent
         case .cutsOut(let seconds):
@@ -891,6 +975,9 @@ final class PipelineSequenceWorld {
                 if let active { recordings[active]?.isLeft = true }
             }
             pipeline.personLeft()
+            if escHold != nil { reached.insert(.escCutOff) }
+            (escIsDown, escIsHeard, escHold, escHint) = (false, false, nil, nil)
+            pipeline.interruptCancelKey()
             if pipeline.isRecording || (pipeline.startingCapture != nil && pipeline.pendingStartupStop == nil) {
                 throw SequenceViolation(rule: .microphoneCloses, detail: "Still recording after the person left")
             }
@@ -984,6 +1071,27 @@ final class PipelineSequenceWorld {
         guard let active else { return }
         if recordings[active]?.isRetry == false { recordings[active]?.givenUp = reason }
         if said { recordings[active]?.endedByPerson = true }
+    }
+
+    /// The dictation is about to be cancelled, by the menu or by holding Esc.
+    private func noteCancel() {
+        if pipeline.isSendPending { reached.insert(.cancelledSend); return }
+        // Only words nobody has recognized yet may go. A retry keeps its audio.
+        switch pipeline.state {
+        case .recording: reached.insert(.cancelledRecording)
+        case .transcribing: reached.insert(.cancelledRecognizing)
+        case .refining: reached.insert(.cancelledRefining)
+        case .inserting where pipeline.deliveryAwaitingClipboard: reached.insert(.cancelledWaiting)
+        default: if pipeline.recordingRequest != nil { reached.insert(.cancelledStarting) }
+        }
+        switch pipeline.state {
+        case .refining, .inserting:
+            if let active {
+                recordings[active]?.endedByPerson = true
+                if !pipeline.deliveryCommitted { recordings[active]?.isCancelled = true }
+            }
+        default: giveUp("cancelled before its words were known")
+        }
     }
 
     private func noteRelease() {
@@ -1117,6 +1225,9 @@ final class PipelineSequenceWorld {
         try require(recorder.isRecording == (pipeline.isRecording || pipeline.startingCapture != nil), .microphoneCloses,
                     "Microphone open: \(recorder.isRecording), state \(pipeline.state)")
 
+        let keptWords = saidDiscarded.intersection(Set(saved.keys).union(unsaved).union(keptNumbers))
+        try require(keptWords.isEmpty, .escIsHeld, "Said that recordings \(keptWords.sorted()) were discarded, but their words were kept")
+
         try require(desktop.postedAway == 0, .nothingWhileAway, "\(desktop.postedAway) keys posted behind the lock screen")
 
         let dictations = kept.filter { !$0.info.isReview }
@@ -1188,6 +1299,7 @@ final class PipelineSequenceWorld {
                 ("cancelled words", pipeline.keepCancelledText != nil), ("send", pipeline.isSendPending), ("clipboard wait", pipeline.deliveryAwaitingClipboard),
                 ("recording window", pipeline.holdsRecordingWindow), ("recording notice", pipeline.limitStop != nil || pipeline.captureGap != nil),
                 ("explanation", !pipeline.unsaidNotices.isEmpty && pipeline.state == .idle && clock.next == nil), ("badge", pipeline.recordingBadge != nil),
+                ("explanation of Esc", pipeline.showsCancelHint || pipeline.cancelHintTask != nil), ("Esc", pipeline.cancelHold != nil && !escIsHeard),
                 ("ignored press", pipeline.ignoredPress != nil || pipeline.ignoredHold != nil && ignoredHold == nil),
             ]
             let names = left.filter(\.1).map(\.0)
@@ -1381,6 +1493,7 @@ final class PipelineSequenceWorld {
     func finish() async throws {
         guard !hasQuit else { return }
         isFinishing = true
+        try await run(.escUp)
         try await run(.history(works: true))
         try await run(.historySlow(false))
         try await run(.stubborn(false))

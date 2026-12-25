@@ -46,8 +46,9 @@ final class ModelSpeechPreviewTests: XCTestCase {
             session.append(seconds(1))
             try await waitUntil { decoder.calls.count == 1 }
             for _ in 0..<4 {
-                session.append(seconds(1))
+                // Counted first: the decode can end before the next line runs.
                 let count = decoder.calls.count
+                session.append(seconds(1))
                 try await waitUntil { decoder.calls.count == count + 1 }
             }
             let starts = decoder.calls.map(\.start)

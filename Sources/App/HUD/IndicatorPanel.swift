@@ -32,6 +32,7 @@ final class IndicatorPanelController {
     private let reduceMotion: () -> Bool
     private let screenFrame: () -> NSRect?
     private let announce: @MainActor (String, NSWindow) -> Void
+    private let sleep: @MainActor (TimeInterval) async throws -> Void
     private var currentStyle: HUDStyle = .classic
     private var currentDisco = false
     private var currentDiscoIntensity = AppSettings.defaultDiscoIntensity
@@ -59,7 +60,8 @@ final class IndicatorPanelController {
          messagePasteboard: NSPasteboard = .general,
          reduceMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
          screenFrame: (() -> NSRect?)? = nil,
-         announce: @escaping @MainActor (String, NSWindow) -> Void = IndicatorPanelController.postAnnouncement) {
+         announce: @escaping @MainActor (String, NSWindow) -> Void = IndicatorPanelController.postAnnouncement,
+         sleep: @escaping @MainActor (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }) {
         self.pipeline = pipeline
         self.styleProvider = style
         self.flatSurfacesProvider = flatSurfaces
@@ -70,6 +72,7 @@ final class IndicatorPanelController {
         self.messagePasteboard = messagePasteboard
         self.reduceMotion = reduceMotion
         self.announce = announce
+        self.sleep = sleep
         self.screenFrame = screenFrame ?? {
             let mouse = NSEvent.mouseLocation
             return (NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main ?? NSScreen.screens.first)?.visibleFrame
@@ -129,8 +132,10 @@ final class IndicatorPanelController {
 
     /// Judged by what the window shows: the pipeline returns to idle before a message ends.
     private var shownStyle: HUDStyle {
-        styleProvider().shown(for: lastVisibleState, required: pipeline.requiresRecordingWindow)
+        // Without the hint a short Esc would look like a cancelled recording (AD-384).
+        styleProvider().shown(for: lastVisibleState, required: pipeline.requiresRecordingWindow || showsCancelHint)
     }
+    private var showsCancelHint: Bool { pipeline.showsCancelHint && lastVisibleState == .recording }
 
     func update(for state: PipelineState, isStateChange: Bool = true) {
         if state == .recording {
@@ -140,9 +145,14 @@ final class IndicatorPanelController {
             let notice = pipeline.hudLimit.stopNotice
             stoppedAtLimit = notice != nil
             // Spoken only now: during the countdown the microphone would record VoiceOver.
-            if isStateChange, let notice { announce(notice, panel) }
+            if isStateChange {
+                if let notice { announce(notice, panel) }
+                else if pipeline.takeCancelHintToSpeak() { announce(HUDCancelText.spokenHint, panel) }
+            }
         }
         switch state {
+        case .idle where isStateChange && pipeline.isDiscardingRecording:
+            showDiscarded()
         case .idle:
             if messageTimeoutTask != nil, dismissalID == nil {
                 if flatSurfacesProvider() != currentFlatSurfaces
@@ -190,12 +200,23 @@ final class IndicatorPanelController {
         }
     }
 
+    /// The hint for Esc appears or goes by itself in a window that is open. With None the window
+    /// opens for it, and closes as it looks.
+    func cancelHintChanged() {
+        guard lastVisibleState == .recording, pipeline.isRecording, !pipeline.isDiscardingRecording,
+              styleProvider() == .none, !pipeline.requiresRecordingWindow else { return }
+        if pipeline.showsCancelHint {
+            cancelDismissal()
+            show()
+        } else { dismiss(badge: HUDCancelText.hint) }
+    }
+
     private func showMessage(_ state: PipelineState) {
         cancelDismissal()
         lastVisibleState = state
         show()
-        messageTimeoutTask = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(5)) }
+        messageTimeoutTask = Task { [weak self, sleep] in
+            do { try await sleep(5) }
             catch { return }
             guard !Task.isCancelled else { return }
             self?.dismiss()
@@ -217,17 +238,47 @@ final class IndicatorPanelController {
         }
     }
 
-    private func dismiss() {
+    private func dismiss(badge: String? = nil) {
+        // Already leaving, maybe after a moment to read why.
+        guard dismissalID == nil else { return }
         messageTimeoutTask?.cancel()
         messageTimeoutTask = nil
-        guard dismissalID == nil else { return }
         let id = UUID()
         dismissalID = id
         guard panel.isVisible else {
             releaseContent()
             return
         }
+        freeze(badge: badge)
+        fade(id)
+    }
 
+    /// Holding Esc discarded the recording (AD-384). The picture stops and says so for a second,
+    /// also with None: nothing else would. A new recording takes the window over at once.
+    private func showDiscarded() {
+        cancelDismissal()
+        let id = UUID()
+        dismissalID = id
+        if !panel.isVisible || currentStyle == .none {
+            let style = styleProvider()
+            _ = applyStyle(style == .none ? .classic : style, preview: false)
+        }
+        panel.ignoresMouseEvents = true
+        resize(to: freeze(isDiscarded: true), animated: panel.isVisible)
+        panel.orderFrontRegardless()
+        // Spoken only now that the microphone is closed.
+        announce(HUDCancelText.discarded, panel)
+        messageTimeoutTask = Task { [weak self, sleep] in
+            do { try await sleep(HUDCancelText.discardedSeconds) } catch { return }
+            guard !Task.isCancelled, let self, self.dismissalID == id else { return }
+            self.messageTimeoutTask = nil
+            self.fade(id)
+        }
+    }
+
+    /// Returns the size the frozen picture needs.
+    @discardableResult
+    private func freeze(badge: String? = nil, isDiscarded: Bool = false) -> CGSize {
         // The live pipeline can move to idle while the panel is fading. Freeze
         // the final display so idle cannot bring back the recording timer.
         let reduced = reduceMotion()
@@ -240,12 +291,14 @@ final class IndicatorPanelController {
                                    elapsed: elapsed,
                                    countdown: recordingCountdown?.reading(after: elapsed),
                                    stoppedAtLimit: stoppedAtLimit,
-                                   notRecording: pipeline.hasIgnoredPress && !pipeline.isStartingDictation
+                                   notRecording: !isDiscarded && pipeline.hasIgnoredPress && !pipeline.isStartingDictation
                                        && lastVisibleState.isBusy && lastVisibleState != .recording,
                                    visualizerTime: spatialAnimation.motion.phase,
                                    visualizerEnergy: reduced ? staticEnergy : spatialAnimation.motion.energy,
                                    visualizerDisco: reduced ? .still(energy: staticEnergy, intensity: currentDiscoIntensity)
-                                       : spatialAnimation.disco.frame)
+                                       : spatialAnimation.disco.frame,
+                                   badge: badge,
+                                   isDiscarded: isDiscarded)
         let bounds = screenFrame()?.size ?? CGSize(width: 800, height: 600)
         let host = NSHostingView(rootView: RecordingHUDView(snapshot: snapshot, style: currentStyle,
             timer: currentTimer, discoEnabled: currentDisco, discoIntensity: currentDiscoIntensity, showPreview: currentPreview,
@@ -253,10 +306,14 @@ final class IndicatorPanelController {
             sampleText: currentPreview ? pipeline.previewIssue ?? pipeline.previewText : nil,
             messageMaxWidth: min(560, bounds.width - 36), messageMaxHeight: min(420, bounds.height - 60),
             messagePasteboard: messagePasteboard))
+        let size = isDiscarded ? host.fittingSize : panel.frame.size
         host.sizingOptions = []
         host.frame = NSRect(origin: .zero, size: panel.frame.size)
         panel.contentView = host
+        return size
+    }
 
+    private func fade(_ id: UUID) {
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.5
             context.timingFunction = CAMediaTimingFunction(name: .easeOut)
@@ -867,8 +924,26 @@ struct HUDSnapshot {
     var visualizerTime: TimeInterval = 1.4
     var visualizerEnergy: Double?
     var visualizerDisco: HUDDiscoFrame?
-    /// The recording's send lock or Edit target (AD-104).
+    /// The recording's send lock, Edit target (AD-104) or the hint for Esc (AD-384).
     var badge: String?
+    /// Esc was held and the recording is gone (AD-384).
+    var isDiscarded = false
+}
+
+/// What the recording window and VoiceOver say about Esc (AD-384).
+enum HUDCancelText {
+    static let discardedSeconds: TimeInterval = 1
+
+    static var hint: String {
+        String(localized: "Hold Esc to cancel recording",
+               comment: "Recording window: Esc was pressed only briefly while recording, which cancels nothing. Name the recording, so nobody takes it for the menu they wanted to close. Keep it short.")
+    }
+    static var discarded: String {
+        String(localized: "Recording discarded", comment: "Recording window and VoiceOver: Esc was held, so the recording was thrown away")
+    }
+    static var spokenHint: String {
+        String(localized: "To cancel a recording, hold Esc.", comment: "VoiceOver, once after a recording during which Esc was pressed only briefly")
+    }
 }
 
 /// Preset artwork, optional timer and processing status share one content-sized pill.
@@ -939,7 +1014,7 @@ struct IndicatorView: View {
                             .transition(.recordingCountdown)
                     }
                     if let caption {
-                        Text(caption)
+                        captionLabel(caption)
                             .font(.system(size: 10, weight: .semibold, design: .rounded))
                             .foregroundStyle(Color.white.opacity(showsLimitStop ? 0.95 : 0.7))
                             .fixedSize()
@@ -982,9 +1057,10 @@ struct IndicatorView: View {
 
     private var showsTimer: Bool { timer.isEnabled && state == .recording }
     private var showsCountdown: Bool { countdown != nil && state == .recording }
+    private var isDiscarded: Bool { snapshot?.isDiscarded == true }
     private var showsNotRecording: Bool { snapshot?.notRecording ?? pipeline?.showsIgnoredPress ?? false }
     private var showsLimitStop: Bool {
-        !showsNotRecording && state == .transcribing && (snapshot?.stoppedAtLimit ?? (pipeline?.hudLimit.stopNotice != nil))
+        !showsNotRecording && !isDiscarded && state == .transcribing && (snapshot?.stoppedAtLimit ?? (pipeline?.hudLimit.stopNotice != nil))
     }
 
     /// The timer, or the countdown that replaces it near the limit. The countdown also
@@ -1003,11 +1079,25 @@ struct IndicatorView: View {
         }
     }
 
-    /// Processing status, or while recording the send lock or Edit target (AD-104).
+    /// As wide as the hint it replaces, so the capsule keeps its size until it fades.
+    @ViewBuilder private func captionLabel(_ caption: String) -> some View {
+        if isDiscarded, state == .recording {
+            ZStack(alignment: .leading) {
+                Text(HUDCancelText.hint).hidden()
+                Text(caption)
+            }
+        } else {
+            Text(caption)
+        }
+    }
+
+    /// Processing status, or while recording the hint for Esc (AD-384), the send lock or Edit target (AD-104).
     private var caption: String? {
+        if isDiscarded { return HUDCancelText.discarded }
         if state == .recording {
             if let badge = snapshot?.badge { return badge }
             guard let pipeline else { return nil }
+            if pipeline.showsCancelHint { return HUDCancelText.hint }
             if pipeline.sendLocked { return String(localized: "Send ↩", comment: "Recording window: Return will be pressed after pasting") }
             return pipeline.recordingBadge
         }

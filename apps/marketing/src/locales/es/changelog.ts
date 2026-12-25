@@ -3,6 +3,28 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-38-7": {
+    title: "Mantén pulsado Esc para cancelar una grabación",
+    changes: [
+      {
+        title: "Pulsar Esc un momento ya no descarta la grabación",
+        description:
+          "Cuando grabas sin mantener pulsado el atajo, ahora se cancela manteniendo pulsado Esc. Si solo lo pulsas un momento, la ventana de grabación te lo recuerda.",
+      },
+      {
+        title:
+          "Menos falsas alarmas cuando el refinamiento escribe los números con cifras",
+        description:
+          "El refinamiento puede escribir «cincuenta por ciento» como 50 %. Si usabas «Enviar después de pegar» o «Revisar antes de pegar», Glyvox podía tomarlo por otro número y no enviar el texto, o pedirte que lo revisaras. Ahora compara lo que significan los números, no cómo están escritos. En idiomas como el chino, el japonés, el coreano o el ruso, al dictar solo un teléfono, un porcentaje, una hora o una dirección de correo, también podía pegarse el texto sin procesar. Ahora pasa menos. Glyvox aún puede equivocarse con algunas fechas, horas y unidades, y no siempre detecta un número que ha cambiado.",
+      },
+      {
+        title:
+          "Glyvox comprueba si el refinamiento omitió la mayor parte de lo que dijiste",
+        description:
+          "Un modelo de refinamiento puede reducir un dictado largo a una o dos frases. Con el perfil Limpio y sus instrucciones predeterminadas, Glyvox ahora usa el texto sin procesar cuando lo detecta, y te avisa. No puede detectar todos los casos.",
+      },
+    ],
+  },
   "0-38-6": {
     title: "Sabrás cuándo no se grabó lo que dijiste",
     changes: [

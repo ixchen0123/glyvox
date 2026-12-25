@@ -106,6 +106,20 @@ final class RefinementTrialTests: XCTestCase {
             XCTAssertEqual(reason, .unavailable)
             XCTAssertEqual(calls.logins.withLock { $0 }, 0)
         }
+        // Nor is one that lost most of what it was given (AD-385).
+        do {
+            let long = RefineRequest(transcript: request.transcript + " and tell anna that the meeting on friday moves to ten in the big room",
+                                     profile: request.profile, context: .empty, family: .general, dictionary: [])
+            let lost = trial { "This is a test." }
+            do {
+                _ = try await lost.run(LLMConfig(kind: .claudeCode), request: long)
+                XCTFail("A lost dictation is not a good answer")
+            } catch { XCTAssertEqual(error as? RefinementTrial.Failure, .unavailable) }
+            do {
+                _ = try await RefinementTrial.answer(from: StubRefiner { "This is a test." }, to: long)
+                XCTFail("A lost dictation is not a good answer")
+            } catch { XCTAssertEqual(error.localizedDescription, "Refinement left out most of what you said.") }
+        }
         // No tool to run.
         do {
             let missing = RefinementTrial(makeRefiner: { _ in nil }, isOffline: { false }, isSignedOut: { _ in false })

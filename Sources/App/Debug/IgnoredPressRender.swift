@@ -9,9 +9,6 @@ import SwiftUI
 enum IgnoredPressRender {
     @MainActor
     static func render(_ choice: String, to url: URL) {
-        let environment = ProcessInfo.processInfo.environment
-        let isFlat = environment["GLYVOX_RENDER_INTERFACE_STYLE"] != InterfaceStyle.neumorphism.rawValue
-        let levels = (0..<DictationPipeline.levelHistoryLength).map { Float(0.04 + 0.21 * abs(sin(Double($0) * 0.9))) }
         func processing(_ state: PipelineState, notRecording: Bool = true) -> HUDSnapshot {
             HUDSnapshot(state: state, levels: levels, elapsed: 7.4, notRecording: notRecording)
         }
@@ -29,11 +26,22 @@ enum IgnoredPressRender {
         case "styles": rows = HUDStyle.visibleStyles.map { ($0, processing(.transcribing)) }
         default: preconditionFailure("GLYVOX_RENDER_HUD_IGNORED_PRESS takes states or styles, not \(choice)")
         }
+        draw(rows.map { ($0.0, HUDTimerOptions(), $0.1) }, to: url)
+        print("PASS: ignored press \(choice)")
+    }
+
+    @MainActor
+    static let levels = (0..<DictationPipeline.levelHistoryLength).map { Float(0.04 + 0.21 * abs(sin(Double($0) * 0.9))) }
+
+    /// One capsule per row, on a light and a dark desktop.
+    @MainActor
+    static func draw(_ rows: [(style: HUDStyle, timer: HUDTimerOptions, snapshot: HUDSnapshot)], to url: URL) {
+        let isFlat = ProcessInfo.processInfo.environment["GLYVOX_RENDER_INTERFACE_STYLE"] != InterfaceStyle.neumorphism.rawValue
         let sheet = HStack(spacing: 0) {
             ForEach([ColorScheme.light, .dark], id: \.self) { scheme in
                 VStack(spacing: 16) {
                     ForEach(rows.indices, id: \.self) { index in
-                        IndicatorView(snapshot: rows[index].1, style: rows[index].0)
+                        IndicatorView(snapshot: rows[index].snapshot, style: rows[index].style, timer: rows[index].timer)
                     }
                 }
                 .padding(24)
@@ -44,10 +52,10 @@ enum IgnoredPressRender {
         .environment(\.layoutDirection, DebugRender.appLayoutDirection)
         guard let image = DebugRender.hudRenderer(sheet, flat: isFlat).cgImage,
               let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {
-            preconditionFailure("The ignored-press sheet could not be drawn")
+            preconditionFailure("The recording window sheet could not be drawn")
         }
         do { try png.write(to: url) } catch { preconditionFailure("\(error)") }
-        print("PASS: ignored press \(choice), \(image.width) x \(image.height)")
+        print("PASS: recording window sheet, \(image.width) x \(image.height)")
     }
 }
 #endif

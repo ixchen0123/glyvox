@@ -459,7 +459,7 @@ enum NativeUIVerification {
         precondition(text(find(id: "onboarding.shortcut-status", in: window)).contains("Control and Option"),
                      "The shortcut must be named in words, not only symbols")
         precondition(press(id: "onboarding.customize", in: window)); pump()
-        precondition(text(window).contains("Cancel a recording"))
+        precondition(text(window).contains("Hold to cancel a recording"))
         precondition(press(id: "onboarding.customize", in: window)); pump()
         // Real key events through the window's queue reach the same local monitor as a keyboard.
         func modifiers(_ flags: NSEvent.ModifierFlags, keyCode: UInt16) {

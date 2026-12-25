@@ -117,4 +117,17 @@ final class OnboardingRefinementTrialTests: XCTestCase {
         XCTAssertEqual(key.code, .setupRequired)
         XCTAssertTrue(key.message.contains("API key"))
     }
+
+    /// A discarded answer names its own reason (AD-385), never another one's.
+    func testCommandsSayWhyAnAnswerWasDiscarded() {
+        let reasons: [(RefinementFidelity.Violation, String)] = [
+            (.omitsMost, "left out most of the text"), (.includesReasoning, "wrote its reasoning into the text"),
+            (.changesLanguage, "changed the language of the text"), (.repeatsEarlierDictation, "repeated an earlier dictation"),
+        ]
+        for (violation, did) in reasons {
+            let error = RefinementRun.rejection(violation, LLMConfig(kind: .claudeCode))
+            XCTAssertEqual(error.code, .internal)
+            XCTAssertEqual(error.message, "\(RefinementNames.name(.claudeCode)) \(did), so the result was discarded.")
+        }
+    }
 }

@@ -60,6 +60,9 @@ enum HUDStyle: String, CaseIterable {
     var hasIgnoredPress = false
     var isStartingDictation = false
     var showsIgnoredPress: Bool { hasIgnoredPress && state.isBusy && !isRecording }
+    var showsCancelHint = false
+    var isDiscardingRecording = false
+    func takeCancelHintToSpeak() -> Bool { false }
 }
 
 enum RenderMode { static let isActive = false }

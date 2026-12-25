@@ -69,11 +69,15 @@ public enum ReviewMarks {
                                identifiers: [String] = [], recognition: Bool = false,
                                dictionary: [DictionaryEntry] = [], recentTerms: [String] = []) -> Result {
         let rawText = raw as NSString, finalText = final as NSString
-        let old = tokens(in: raw), new = tokens(in: final)
+        let numbers = SpokenNumbers.match(raw: raw, final: final)
+        let (old, new) = tokens(raw: raw, final: final, numbers: numbers)
         let vocabulary = Set(DictionaryPostProcessor.vocabulary(dictionary).flatMap { term in
             [fold(term)] + tokens(in: term).map(\.key)
         })
         let recent = Set(recentTerms.flatMap { term in [fold(term)] + tokens(in: term).map(\.key) })
+        let isTimed = numbers.raw.contains { $0.stated != nil } && numbers.final.contains { $0.stated != nil }
+        let spokenHalves = isTimed ? SpokenNumbers.halvesOfDay(in: raw) : []
+        let writtenHalves = isTimed ? SpokenNumbers.halvesOfDay(in: final) : []
         let names = nameRanges(in: final), spokenNames = nameRanges(in: raw)
         let rawKeys = Set(old.map(\.key))
         // German capitalizes every noun, so capitals say nothing about names there.
@@ -130,7 +134,11 @@ public enum ReviewMarks {
             // a changed capital inside one identifier (getUserName → getUsername).
             let identifierCase = oldTokens.count == 1 && newTokens.count == 1
                 && oldTokens[0].kind == .identifier && newTokens[0].kind == .identifier
-            if !identifierCase, loose(before) == loose(after) { continue }
+            let oldNumbers = oldTokens.filter { $0.kind == .number }.map(\.key).sorted()
+            let newNumbers = newTokens.filter { $0.kind == .number }.map(\.key).sorted()
+            // 50% → 50 and 3.5 → 35 are more than punctuation.
+            let changesNumber = before != after && !oldNumbers.isEmpty && !newNumbers.isEmpty && oldNumbers != newNumbers
+            if !identifierCase, !changesNumber, loose(before) == loose(after) { continue }
             // A Vocabulary alias replaced by its preferred spelling is the user's own rule.
             if !dictionary.isEmpty, !before.isEmpty,
                tokens(in: DictionaryPostProcessor.apply(before, entries: dictionary)).map(\.key).joined() == newKey {
@@ -138,8 +146,11 @@ public enum ReviewMarks {
             }
             changedTokens += oldTokens.count + newTokens.count
             var reasons = Set<ReviewMark.Reason>()
-            if oldTokens.filter({ $0.kind == .number }).map(\.key).sorted()
-                != newTokens.filter({ $0.kind == .number }).map(\.key).sorted() { reasons.insert(.number) }
+            if oldNumbers != newNumbers { reasons.insert(.number) }
+            // 下午的會議三點 → 上午的會議三點: the hour is written alike, so the changed word is marked.
+            if let spoken = spokenHalves.first(where: { NSIntersectionRange($0.range, source).length > 0 }),
+               let written = writtenHalves.first(where: { NSIntersectionRange($0.range, target).length > 0 }),
+               spoken.hour != written.hour { reasons.insert(.number) }
             var negations = negationMarkers(in: before)
             // "Tuesday, no, Wednesday" or "Tom, I mean, Mara": a correction word
             // within six words after what it takes back is a self-correction, which
@@ -187,15 +198,9 @@ public enum ReviewMarks {
         let rewritten = total >= 12 && Double(changedTokens) / Double(total) > 0.6
         if rewritten {
             // Word-by-word changes mean nothing here. Keep amounts the speech never had.
-            let spoken = numberTokens(in: raw).map(\.value)
-            var balance = Dictionary(spoken.map { ($0, 1) }, uniquingKeysWith: +)
-            marks = numberTokens(in: final).compactMap { number in
-                guard balance[number.value, default: 0] <= 0 else {
-                    balance[number.value, default: 0] -= 1
-                    return nil
-                }
-                return ReviewMark(level: .check, reasons: [.number], range: number.range, source: nil,
-                                  original: "", proposed: finalText.substring(with: number.range))
+            marks = numbers.added.map { number in
+                ReviewMark(level: .check, reasons: [.number], range: number.range, source: nil,
+                           original: "", proposed: number.display)
             }
         } else {
             promoteMovedNegations(raw: raw, final: final, marks: &marks)
@@ -369,17 +374,64 @@ public enum ReviewMarks {
     /// system word tokenizer (Chinese and Japanese by dictionary, one character
     /// at a time where it finds no word).
     static func tokens(in text: String) -> [Token] {
+        tokens(in: text, numbers: SpokenNumbers.amounts(in: text).filter { !$0.isSpelled || $0.isWord }.map { ($0.range, key($0)) })
+    }
+
+    /// Both texts at once, so amounts that mean the same get one key: 三點半 and 3:30.
+    private static func tokens(raw: String, final: String, numbers: SpokenNumbers.Match) -> ([Token], [Token]) {
+        // A spelled number that explains no written one stays a word: 一起 holds no amount. Inside an
+        // identifier (Kuan三 → Qwen3-ASR) the identifier is what there is to check.
+        let names = identifierRanges(in: final)
+        let explaining = Set(numbers.pairs.filter { index, _ in
+            !numbers.final[index].isSpelled && !names.contains { NSIntersectionRange($0, numbers.final[index].range).length > 0 }
+        }.values)
+        let old = numbers.raw.indices.filter { !numbers.raw[$0].isSpelled || numbers.raw[$0].isWord || explaining.contains($0) || numbers.isMissing($0) }
+        let new = numbers.final.indices.filter { index in
+            let amount = numbers.final[index]
+            return !amount.isSpelled || amount.isWord || numbers.isAdded(index) || numbers.pairs[index].map { !numbers.raw[$0].isSpelled } == true
+        }
+        // 三四千 is one token for two amounts, and so is the 3,000–4,000 it became.
+        let origins = Dictionary(uniqueKeysWithValues: numbers.pairs.map { ($0.value, $0.key) })
+        func joined(_ amounts: [SpokenNumbers.Amount], _ others: [SpokenNumbers.Amount], _ pairs: [Int: Int], _ index: Int) -> Bool {
+            guard index > 0 else { return false }
+            if amounts[index - 1].range == amounts[index].range { return true }
+            guard let first = pairs[index - 1], let second = pairs[index] else { return false }
+            return second == first + 1 && others[first].range == others[second].range
+        }
+        func merged(_ indices: [Int], _ amounts: [SpokenNumbers.Amount], isJoined: (Int) -> Bool, key: (Int) -> String) -> [(range: NSRange, key: String)] {
+            var result: [(range: NSRange, key: String)] = [], last = -1
+            for index in indices {
+                if last >= 0, last == index - 1, isJoined(index), let previous = result.popLast() {
+                    result.append((NSUnionRange(previous.range, amounts[index].range), previous.key + key(index)))
+                } else { result.append((amounts[index].range, key(index))) }
+                last = index
+            }
+            return result
+        }
+        return (tokens(in: raw, numbers: merged(old, numbers.raw, isJoined: { joined(numbers.raw, numbers.final, origins, $0) }) { key(numbers.raw[$0]) }),
+                tokens(in: final, numbers: merged(new, numbers.final, isJoined: { joined(numbers.final, numbers.raw, numbers.pairs, $0) }) {
+                    key(numbers.pairs[$0].map { numbers.raw[$0] } ?? numbers.final[$0])
+                }))
+    }
+
+    private static func key(_ amount: SpokenNumbers.Amount) -> String { "#" + amount.readings.sorted().joined(separator: "|") }
+
+    private static func identifierRanges(in text: String) -> [NSRange] {
+        let ns = text as NSString
+        return HighRiskFlags.latinWord.matches(in: text, range: NSRange(location: 0, length: ns.length)).map(\.range)
+            .filter { HighRiskFlags.isIdentifier(ns.substring(with: $0)) }
+    }
+
+    private static func tokens(in text: String, numbers: [(range: NSRange, key: String)]) -> [Token] {
         let ns = text as NSString
         var atoms: [Token] = []
-        let all = NSRange(location: 0, length: ns.length)
-        for match in HighRiskFlags.latinWord.matches(in: text, range: all)
-        where HighRiskFlags.isIdentifier(ns.substring(with: match.range)) {
+        for range in identifierRanges(in: text) {
             // Case matters in code: getUserName and getUsername are different names.
-            let word = ns.substring(with: match.range).folding(options: .widthInsensitive, locale: nil)
-            atoms.append(Token(range: match.range, key: "`" + word, kind: .identifier, isFiller: false))
+            let word = ns.substring(with: range).folding(options: .widthInsensitive, locale: nil)
+            atoms.append(Token(range: range, key: "`" + word, kind: .identifier, isFiller: false))
         }
-        for number in numberTokens(in: text) where !atoms.contains(where: { NSIntersectionRange($0.range, number.range).length > 0 }) {
-            atoms.append(Token(range: number.range, key: "#" + number.value, kind: .number, isFiller: false))
+        for number in numbers where !atoms.contains(where: { NSIntersectionRange($0.range, number.range).length > 0 }) {
+            atoms.append(Token(range: number.range, key: number.key, kind: .number, isFiller: false))
         }
         atoms.sort { $0.range.location < $1.range.location }
 
@@ -412,7 +464,7 @@ public enum ReviewMarks {
             }
         }
         result.sort { $0.range.location < $1.range.location }
-        return markingPhraseFillers(mergingSpelledNumbers(result), in: ns)
+        return markingPhraseFillers(result, in: ns)
     }
 
     /// Fillers of several words ("o sea", "you know") are fillers only together.
@@ -479,125 +531,6 @@ public enum ReviewMarks {
                 return scalar.value == 0x30FC
             }
         }
-    }
-
-    /// English and Spanish number words become one number token, so "three
-    /// hundred" and 300 (or "tres mil" and 3.000) are the same amount.
-    private static func mergingSpelledNumbers(_ tokens: [Token]) -> [Token] {
-        var result: [Token] = []
-        var index = 0
-        while index < tokens.count {
-            var end = index, words: [String] = []
-            while end < tokens.count, tokens[end].kind == .word {
-                let word = tokens[end].key.folding(options: .diacriticInsensitive, locale: nil)
-                guard numberWords[word] != nil || scaleWords[word] != nil
-                        || (joiners.contains(word) && words.last.map { scaleWords[$0] != nil || (numberWords[$0] ?? 0) >= 20 } == true)
-                        || (words.isEmpty && word == "a") else { break }
-                words.append(word)
-                end += 1
-            }
-            // Trailing joiners belong to the sentence, not the number.
-            while let last = words.last, joiners.contains(last) || last == "a" { words.removeLast(); end -= 1 }
-            if !words.isEmpty, !words.allSatisfy({ articles.contains($0) }), let value = spelledValue(words) {
-                let first = tokens[index].range, last = tokens[end - 1].range
-                result.append(Token(range: NSRange(location: first.location, length: NSMaxRange(last) - first.location),
-                                    key: "#\(value)", kind: .number, isFiller: false))
-                index = end
-            } else {
-                result.append(tokens[index])
-                index += 1
-            }
-        }
-        return result
-    }
-
-    private static let articles: Set<String> = ["a", "un", "una"]
-    private static let numberWords: [String: Int] = {
-        var words: [String: Int] = [:]
-        let english = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
-                       "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
-        for (value, word) in english.enumerated() { words[word] = value }
-        for (index, word) in ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"].enumerated() {
-            words[word] = (index + 2) * 10
-        }
-        let spanish = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez",
-                       "once", "doce", "trece", "catorce", "quince", "dieciseis", "diecisiete", "dieciocho", "diecinueve",
-                       "veinte", "veintiuno", "veintidos", "veintitres", "veinticuatro", "veinticinco", "veintiseis",
-                       "veintisiete", "veintiocho", "veintinueve"]
-        for (value, word) in spanish.enumerated() { words[word] = value }
-        words["un"] = 1; words["una"] = 1; words["veintiun"] = 21; words["veintiuna"] = 21
-        for (index, word) in ["treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"].enumerated() {
-            words[word] = (index + 3) * 10
-        }
-        words["cien"] = 100; words["ciento"] = 100
-        // French, German, Italian, Portuguese and Indonesian, without words that
-        // are also articles or common words elsewhere (un, ein, um, due).
-        let more: [String: Int] = [
-            "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "sept": 7, "huit": 8, "neuf": 9, "dix": 10,
-            "onze": 11, "douze": 12, "treize": 13, "quatorze": 14, "seize": 16, "vingt": 20, "vingts": 20,
-            "trente": 30, "quarante": 40, "cinquante": 50, "soixante": 60,
-            "zwei": 2, "drei": 3, "vier": 4, "funf": 5, "sechs": 6, "sieben": 7, "acht": 8, "neun": 9,
-            "zehn": 10, "zwolf": 12, "zwanzig": 20, "dreissig": 30, "dreißig": 30, "vierzig": 40, "funfzig": 50,
-            "tre": 3, "quattro": 4, "cinque": 5, "sette": 7, "otto": 8, "dieci": 10, "undici": 11,
-            "dodici": 12, "venti": 20, "trenta": 30, "quaranta": 40, "cinquanta": 50,
-            "dois": 2, "duas": 2, "tres": 3, "sete": 7, "oito": 8, "nove": 9, "dez": 10,
-            "catorze": 14, "dezesseis": 16, "dezessete": 17, "dezoito": 18, "dezenove": 19, "vinte": 20,
-            "trinta": 30, "quarenta": 40, "cinquenta": 50, "sessenta": 60, "oitenta": 80, "noventa": 90,
-            "satu": 1, "dua": 2, "tiga": 3, "empat": 4, "lima": 5, "enam": 6, "tujuh": 7, "delapan": 8,
-            "sembilan": 9, "sepuluh": 10, "sebelas": 11, "seratus": 100,
-            "один": 1, "одна": 1, "два": 2, "две": 2, "три": 3, "четыре": 4, "пять": 5, "шесть": 6,
-            "семь": 7, "восемь": 8, "девять": 9, "десять": 10, "одиннадцать": 11, "двенадцать": 12,
-            "пятнадцать": 15, "двадцать": 20, "тридцать": 30, "сорок": 40, "пятьдесят": 50, "сто": 100,
-            "واحد": 1, "اثنان": 2, "اثنين": 2, "ثلاثة": 3, "ثلاث": 3, "أربعة": 4, "أربع": 4, "خمسة": 5,
-            "خمس": 5, "ستة": 6, "ست": 6, "سبعة": 7, "سبع": 7, "ثمانية": 8, "ثماني": 8, "تسعة": 9, "تسع": 9,
-            "عشرة": 10, "عشر": 10, "عشرين": 20, "عشرون": 20, "ثلاثين": 30, "مئة": 100, "مائة": 100,
-            "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "छह": 6, "सात": 7, "आठ": 8,
-            "नौ": 9, "दस": 10, "बीस": 20, "सौ": 100,
-        ]
-        words.merge(more) { first, _ in first }
-        for (index, word) in ["doscientos", "trescientos", "cuatrocientos", "quinientos", "seiscientos",
-                              "setecientos", "ochocientos", "novecientos"].enumerated() {
-            let value = [200, 300, 400, 500, 600, 700, 800, 900][index]
-            words[word] = value
-            words[String(word.dropLast(2)) + "as"] = value
-        }
-        return words
-    }()
-    private static let scaleWords: [String: Int] = [
-        "hundred": 100, "thousand": 1_000, "million": 1_000_000, "billion": 1_000_000_000,
-        "mil": 1_000, "millon": 1_000_000, "millones": 1_000_000,
-        "cent": 100, "cents": 100, "mille": 1_000, "hundert": 100, "tausend": 1_000, "cento": 100,
-        "cem": 100, "seribu": 1_000, "ribu": 1_000, "juta": 1_000_000,
-        "puluh": 10, "ratus": 100, "belas": 10,
-    ]
-    /// Scale words that multiply the amount before them (three hundred, dua puluh).
-    private static let multipliers: Set<String> = ["hundred", "cent", "cents", "hundert", "cento", "puluh", "ratus"]
-    /// Words that join parts of one amount: one hundred and five, treinta y dos.
-    private static let joiners: Set<String> = ["and", "y", "et", "e"]
-
-    private static func spelledValue(_ words: [String]) -> Int? {
-        var total = 0, current = 0, any = false
-        for word in words {
-            if (word == "vingt" || word == "vingts"), current % 100 == 4 {
-                current += 76
-                any = true
-            } else if let value = numberWords[word] {
-                current += value
-                any = true
-            } else if word == "belas" {
-                current += 10
-                any = true
-            } else if multipliers.contains(word), let scale = scaleWords[word] {
-                // quatre-vingts is four twenties.
-                current = max(current, 1) * scale
-                any = true
-            } else if let scale = scaleWords[word] {
-                total += max(current, 1) * scale
-                current = 0
-                any = true
-            }
-        }
-        return any ? total + current : nil
     }
 
     /// Case, width, curly apostrophes and Chinese script never count as a change.
@@ -747,130 +680,5 @@ public enum ReviewMarks {
         return correctionPhrases.contains { phrase in
             phrase.contains(" ") || phrase.allSatisfy(\.isASCII) ? spaced.contains(" \(phrase) ") : joined.contains(phrase)
         }
-    }
-
-    static func numberValues(in text: String) -> [String] {
-        numberTokens(in: text).map(\.value).sorted()
-    }
-
-    struct NumberToken: Equatable {
-        let range: NSRange
-        let display: String
-        /// The amount, written the same way for 三百, 300, ３００ and 3百.
-        let value: String
-    }
-
-    private static let chineseDigits: [Character: Int] = [
-        "零": 0, "〇": 0, "一": 1, "二": 2, "兩": 2, "两": 2, "三": 3, "四": 4,
-        "五": 5, "六": 6, "七": 7, "八": 8, "九": 9,
-    ]
-    private static let smallUnits: [Character: Int] = ["十": 10, "百": 100, "千": 1_000]
-    private static let largeUnits: [Character: Int] = ["萬": 10_000, "万": 10_000, "億": 100_000_000, "亿": 100_000_000]
-    /// Measure words that make a single numeral an amount (三個, 五天), not part of a word (三明治).
-    private static let classifiers = Set("個个次天年月日號号點点時时分秒元塊块円圓位人本張张件條条歲岁歳倍名題题頁页台臺部週周回枚冊匹%％")
-
-    private static let numberPattern = try! NSRegularExpression(pattern:
-        #"(?<![0-9０-９])[-−+]?[0-9０-９]+(?:[.,:/][0-9０-９]+)*[%％]?[十百千萬万億亿]*"#
-        + #"|[零〇一二兩两三四五六七八九十][零〇一二兩两三四五六七八九十百千萬万億亿]*(?:[點点][零〇一二三四五六七八九]+)?"#)
-
-    static func numberTokens(in text: String) -> [NumberToken] {
-        let ns = text as NSString
-        return numberPattern.matches(in: text, range: NSRange(location: 0, length: ns.length)).compactMap { match in
-            let display = ns.substring(with: match.range)
-            // A list's "1." or "2)" is formatting, not an amount.
-            if isListMarker(match.range, in: ns) { return nil }
-            let next = NSMaxRange(match.range) < ns.length ? ns.substring(with: NSRange(location: NSMaxRange(match.range), length: 1)) : ""
-            guard let value = value(of: display, next: next) else { return nil }
-            return NumberToken(range: match.range, display: display, value: value)
-        }
-    }
-
-    private static func isListMarker(_ range: NSRange, in text: NSString) -> Bool {
-        let after = NSMaxRange(range)
-        guard after + 1 < text.length || after + 1 == text.length,
-              after < text.length, [0x2E, 0x29].contains(text.character(at: after)) else { return false }
-        if after + 1 < text.length, !(Unicode.Scalar(text.character(at: after + 1)).map(CharacterSet.whitespaces.contains) ?? false) {
-            return false
-        }
-        var index = range.location - 1
-        while index >= 0, text.character(at: index) == 0x20 || text.character(at: index) == 0x09 { index -= 1 }
-        return index < 0 || text.character(at: index) == 0x0A
-    }
-
-    private static func value(of token: String, next: String) -> String? {
-        let ascii = String(token.unicodeScalars.map { scalar -> Character in
-            if (0xFF10...0xFF19).contains(scalar.value), let digit = Unicode.Scalar(scalar.value - 0xFF10 + 0x30) {
-                return Character(digit)
-            }
-            if scalar == "％" { return "%" }
-            if scalar == "−" { return "-" }
-            return Character(scalar)
-        })
-        guard let first = ascii.first else { return nil }
-        if first.isASCII {
-            // Arabic digits, possibly with a unit: 3千, 1.5萬.
-            var digits = ascii
-            var multiplier = Decimal(1)
-            while let last = digits.last, let unit = smallUnits[last] ?? largeUnits[last] {
-                multiplier *= Decimal(unit)
-                digits.removeLast()
-            }
-            var percent = ""
-            if digits.hasSuffix("%") { percent = "%"; digits.removeLast() }
-            // 3,000 is 3000; 3,5 stays a decimal comma's own spelling.
-            if digits.range(of: #"^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$"#, options: .regularExpression) != nil {
-                digits = digits.replacingOccurrences(of: ",", with: "")
-            } else if digits.range(of: #"^[-+]?\d{1,3}(\.\d{3})+$"#, options: .regularExpression) != nil {
-                // 3.000 written with a thousands dot (Spanish, German).
-                digits = digits.replacingOccurrences(of: ".", with: "")
-            }
-            // 3:00 is three o'clock.
-            if digits.range(of: #"^\d{1,2}:00$"#, options: .regularExpression) != nil {
-                digits = String(digits.dropLast(3))
-            }
-            if let number = Decimal(string: digits, locale: Locale(identifier: "en_US_POSIX")),
-               digits.range(of: #"^[-+]?\d+(\.\d+)?$"#, options: .regularExpression) != nil {
-                // An explicit plus is said on purpose: +5 is a change, not 5.
-                return (digits.hasPrefix("+") ? "+" : "") + "\(number * multiplier)" + percent
-            }
-            return digits + percent
-        }
-        // Chinese numerals. A lone 一 or 十 is part of words (一起, 十分);
-        // a run must start with a digit, or 十 followed by one (十五).
-        let characters = Array(ascii)
-        let hasUnit = characters.contains { smallUnits[$0] != nil || largeUnits[$0] != nil || $0 == "點" || $0 == "点" }
-        if characters.count == 1 {
-            guard first != "一", let classifier = next.first, classifiers.contains(classifier),
-                  let digit = chineseDigits[first] ?? smallUnits[first] else { return nil }
-            return String(digit)
-        }
-        if first == "十" {
-            guard characters.count > 1, chineseDigits[characters[1]] != nil else { return nil }
-        } else if chineseDigits[first] == nil {
-            return nil
-        }
-        let parts = token.split(whereSeparator: { $0 == "點" || $0 == "点" }).map(Array.init)
-        guard let integer = parts.first, integer.count <= 12 else { return nil }
-        var total = 0, section = 0, number = 0
-        if !hasUnit || integer.allSatisfy({ chineseDigits[$0] != nil }) {
-            // 二〇二六 reads digit by digit.
-            total = integer.reduce(0) { $0 * 10 + (chineseDigits[$1] ?? 0) }
-        } else {
-            for character in integer {
-                if let digit = chineseDigits[character] {
-                    number = digit
-                } else if let unit = smallUnits[character] {
-                    section += (number == 0 ? 1 : number) * unit
-                    number = 0
-                } else if let unit = largeUnits[character] {
-                    total += (section + number) * unit
-                    section = 0
-                    number = 0
-                }
-            }
-            total += section + number
-        }
-        guard parts.count > 1, let fraction = parts.last, !fraction.isEmpty else { return String(total) }
-        return String(total) + "." + fraction.map { String(chineseDigits[$0] ?? 0) }.joined()
     }
 }

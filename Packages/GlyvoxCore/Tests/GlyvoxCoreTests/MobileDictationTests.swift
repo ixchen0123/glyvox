@@ -36,6 +36,17 @@ final class MobileDictationTests: XCTestCase {
             XCTAssertEqual(result.final, "i use Glyvox every single day")
         }
 
+        do { // CleanupThatLostMostOfTheSpeechIsRejected (AD-385); Concise may shorten
+            let long = "please tell the team that the release moves to next week because the build is broken and nobody could fix it before friday"
+            let fixture = Fixture(speech: long, reply: { _ in "Please tell the team." })
+            let result = try await XCTUnwrapAsync(await fixture.process(dictionary: []))
+            XCTAssertTrue(result.refinementRejected)
+            XCTAssertEqual(result.refinementError, "Refinement left out most of what you said.")
+            XCTAssertEqual(result.final, long)
+            let concise = try await XCTUnwrapAsync(await fixture.process(dictionary: [], profileID: RefinementProfile.conciseID))
+            XCTAssertEqual(concise.final, "Please tell the team.")
+        }
+
         do { // VerbatimNeverCallsTheRefiner
             let fixture = Fixture(speech: speech, reply: { _ in "changed" })
             let result = try await XCTUnwrapAsync(await fixture.process(dictionary: [], profileID: RefinementProfile.verbatimID))
