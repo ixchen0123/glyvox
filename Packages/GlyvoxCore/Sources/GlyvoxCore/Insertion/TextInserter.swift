@@ -662,15 +662,20 @@ public final class TextInserter {
         while !Task.isCancelled, clock.now < deadline {
             if let app = environment.frontmostApplication() {
                 var webAccessibility: Bool?
+                var focus: AXUIElement?
                 let target = await Self.captureTarget(processID: app.processID, bundleID: app.bundleID,
                     timeout: clock.now.duration(to: deadline),
-                    isFrontmost: { self.environment.frontmostApplication()?.processID == app.processID },
-                    readFocus: {
+                    isFrontmost: {
+                        let isFrontmost = self.environment.frontmostApplication()?.processID == app.processID
+                        // The focus is not read while another app is in front, so the last one is too old.
+                        if !isFrontmost { focus = nil }
+                        return isFrontmost
+                    }, readFocus: {
                         // Read even when macOS allows only some apps and has not said yes to this
                         // one: for an app set to Ask First, macOS asks the person only when it
                         // receives such a request. A posted ⌘V alone is dropped without asking.
-                        let element = self.focusedElement(pid: app.processID)
-                        return (element, element.flatMap(self.selection))
+                        focus = self.focusedElement(pid: app.processID)
+                        return (focus, focus.flatMap(self.selection))
                     }, readWindow: {
                         self.environment.isTrusted() ? self.environment.focusedWindow(app.processID) : nil
                     }, enableWebAccessibility: {
@@ -685,9 +690,10 @@ public final class TextInserter {
                        Self.selectionMatches(range, selection(field)) {
                         target.reviewEvidence = reviewEvidence(field, range: range, deadline: deadline)
                     }
-                    // Once as well, and not for an app whose own list already answers.
+                    // Once as well, and not for an app whose own list already answers. The last reading
+                    // of the focus still holds: capture ends with it and never waits afterwards.
                     if clock.now < deadline, !Self.drawsOwnText(bundleID: target.bundleID), !Self.isCaretTerminal(target.bundleID),
-                       let field = target.isCaretless ? focusedElement(pid: target.processID) : target.element {
+                       let field = target.isCaretless ? focus ?? focusedElement(pid: target.processID) : target.element {
                         recognizeWebInput(field, in: &target)
                     }
                     logCapture(target, webAccessibility: webAccessibility)
@@ -860,9 +866,25 @@ public final class TextInserter {
         let rawSystemFocus = environment.systemFocus()
         let systemFocus = ownedFocus(rawSystemFocus, pid: pid)
         if rawSystemFocus != nil, systemFocus == nil { return nil }
-        if let systemFocus, selection(systemFocus) != nil { return systemFocus }
+        var isUnsupported = false
+        if let systemFocus, askSelection(systemFocus, isUnsupported: &isUnsupported) != nil { return systemFocus }
+        // Both usually name one element. Once it has said that it has no selection, it is not asked
+        // again. After any other answer it is: a busy app may fail once and answer the next time.
+        if isUnsupported, let systemFocus, let appFocus, CFEqual(systemFocus, appFocus) { return appFocus }
         if let appFocus, selection(appFocus) != nil { return appFocus }
         return appFocus ?? systemFocus
+    }
+
+    /// `isUnsupported` is true only when the element clearly supports neither selection attribute.
+    private func askSelection(_ element: AXUIElement, isUnsupported: inout Bool) -> CFRange? {
+        var answers: [AXError] = []
+        let range = Self.selection { attribute in
+            let answer = environment.readAttribute(element, attribute)
+            answers.append(answer.0)
+            return answer
+        }
+        isUnsupported = answers == [.attributeUnsupported, .attributeUnsupported]
+        return range
     }
 
     private func ownedFocus(_ element: AXUIElement?, pid: Int32) -> AXUIElement? {
