@@ -244,10 +244,12 @@ extension DictationPipeline {
     /// a cancel either stops Return or finds nothing to stop. Nil when it was cancelled.
     func performSend(window: Double, target: InsertionTarget?, stopRequested: TimeInterval?, token: UUID) async -> Bool? {
         isSendPending = true
-        sendCancelled = false
+        sendCancelled = unsentSession == token
         defer { isSendPending = false }
         let deadline = (stopRequested ?? clock.uptime()) + window
-        while clock.uptime() < deadline {
+        // Esc that is still held from the recording decides first: held long enough it stops the
+        // send, let go before it does not.
+        while clock.uptime() < deadline || cancelHold != nil {
             guard !sendCancelled, isCurrent(token) else { return nil }
             await clock.sleep(0.02)
         }

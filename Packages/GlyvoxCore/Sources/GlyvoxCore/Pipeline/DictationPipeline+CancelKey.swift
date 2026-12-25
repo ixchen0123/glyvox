@@ -62,8 +62,11 @@ extension DictationPipeline {
     private func finishCancelHold(_ token: UUID) {
         guard generation == token, state.isBusy, cancelKeyIsDown() else { return }
         if isSendPending { cancelPendingSend(); return }
-        // Words that are already known go to History and are not discarded.
-        isDiscardingRecording = keepCancelledText == nil && onKeepReviewDraft == nil
+        // The paste is under way and stays; Return was not asked for yet and is left out.
+        if deliveryCommitted { unsentSession = token; return }
+        // Words that are already known go to History and are not discarded, also while the
+        // delivery still waits for the clipboard.
+        isDiscardingRecording = state != .inserting && keepCancelledText == nil && onKeepReviewDraft == nil
         defer { isDiscardingRecording = false }
         cancel()
     }

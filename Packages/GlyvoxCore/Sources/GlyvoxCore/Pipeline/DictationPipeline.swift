@@ -391,6 +391,8 @@ public final class DictationPipeline {
     /// send instead of fading at delivery (AD-104).
     public internal(set) var holdsRecordingWindow = false
     var sendCancelled = false
+    /// The dictation for which Esc was held long enough while its text was being pasted (AD-384).
+    @ObservationIgnored var unsentSession: UUID?
     /// Set from the first press that the dictation being processed ignored until that one ends (AD-378).
     var ignoredPress: IgnoredPress?
     /// Such a press while its shortcut is held and nobody knows yet whether it was only a tap.
