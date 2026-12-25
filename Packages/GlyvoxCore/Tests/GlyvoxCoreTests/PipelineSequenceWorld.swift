@@ -177,6 +177,7 @@ struct SequenceViolation: Error, Equatable {
         case recordingContinues
         /// Esc cancels the dictation it was pressed for once it was held for 0.8 seconds and
         /// a moment for a late release, never earlier, and the recording window says so after a shorter press (AD-384).
+        /// Return waits until it is let go, and nothing says that words which were kept are gone.
         case escIsHeld
         /// History has one row per recording, and it tells the truth about the delivery.
         case historyIsTrue
@@ -584,7 +585,9 @@ final class PipelineSequenceWorld {
     /// Glyvox hears Esc only while it records or waits to send, and then until that press ends, as `EscapeKey` does.
     private var escIsDown = false, escIsHeard = false
     /// Esc held for the dictation that recorded when it went down.
-    private var escHold: (token: UUID, since: TimeInterval)?
+    private var escHold: (token: UUID, since: TimeInterval, returns: Int)?
+    /// Recordings that the window said were discarded.
+    private var saidDiscarded: Set<Int> = []
     /// Until when the recording window explains Esc.
     private var escHint: (token: UUID, until: TimeInterval)?
     private var escCancelled = false
@@ -637,6 +640,7 @@ final class PipelineSequenceWorld {
         pipeline.cancelKeyIsDown = { [weak self] in self?.answerCancelKey() ?? false }
         pipeline.modifierFlags = { [weak self] in self?.shiftIsDown == true ? Hotkey.maskShift : 0 }
         pipeline.onStateChange = { [weak self] state in
+            if let self, self.pipeline.isDiscardingRecording, let active = self.active { self.saidDiscarded.insert(active) }
             switch state {
             case .recording: self?.noteRecording()
             case .failed(let text), .notice(let text, _):
@@ -678,6 +682,9 @@ final class PipelineSequenceWorld {
         if let escHold, escHold.token == pipeline.generation, pipeline.state.isBusy, !pipeline.deliveryCommitted,
            clock.now - escHold.since > Self.escHoldSeconds + 1e-3 {
             throw fail("Esc is held for \(clock.now - escHold.since) s and cancelled nothing: \(pipeline.state)")
+        }
+        if let escHold, escHold.token == pipeline.generation, desktop.returns.count > escHold.returns {
+            throw fail("Return was pressed while Esc was still held")
         }
         let hint = escHint.flatMap { $0.token == pipeline.generation && pipeline.isRecording ? $0.until : nil } ?? -.infinity
         guard abs(clock.now - hint) > 1e-3 else { return }
@@ -918,7 +925,7 @@ final class PipelineSequenceWorld {
             guard escIsHeard else { return }
             if pipeline.isSendPending { reached.formUnion([.cancelledSend, .escPressedSend]) }
             else {
-                escHold = (pipeline.generation, clock.now)
+                escHold = (pipeline.generation, clock.now, desktop.returns.count)
                 escHint = (pipeline.generation, .infinity)
             }
             pipeline.pressCancelKey()
@@ -1217,6 +1224,9 @@ final class PipelineSequenceWorld {
 
         try require(recorder.isRecording == (pipeline.isRecording || pipeline.startingCapture != nil), .microphoneCloses,
                     "Microphone open: \(recorder.isRecording), state \(pipeline.state)")
+
+        let keptWords = saidDiscarded.intersection(Set(saved.keys).union(unsaved).union(keptNumbers))
+        try require(keptWords.isEmpty, .escIsHeld, "Said that recordings \(keptWords.sorted()) were discarded, but their words were kept")
 
         try require(desktop.postedAway == 0, .nothingWhileAway, "\(desktop.postedAway) keys posted behind the lock screen")
 

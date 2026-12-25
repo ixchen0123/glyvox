@@ -604,6 +604,48 @@ final class PipelineSequenceTests: XCTestCase {
         }
     }
 
+    /// Esc went down shortly before the recording ended, so its time is over later than the send's.
+    /// Return waits for the answer: a full hold keeps the paste unsent, a shorter one changes nothing.
+    func testReturnWaitsWhileEscIsHeld() async {
+        let steps: [SequenceStep] = [.sendsWithShift(true), .press, .wait(2), .shift, .release, .wait(0.25), .escDown, .wait(0.15), .speech(.words), .wait(0.65)]
+        await assertWorld(after: steps, line: #line) { world in
+            XCTAssertTrue(world.pipeline.isSendPending, "The second after the release is over")
+            XCTAssertTrue(world.desktop.returns.isEmpty)
+        }
+        for (rest, returns) in [([SequenceStep.wait(0.3), .escUp], 0), ([.escUp, .wait(0.3)], 1)] {
+            await assertHolds(steps + rest)
+            await assertWorld(after: steps + rest + [.wait(5)], line: #line) { world in
+                XCTAssertEqual(world.reached.contains(.escHeldSend), returns == 0)
+                XCTAssertEqual(world.desktop.pasted.count, 1)
+                XCTAssertEqual(world.desktop.returns.count, returns, "\(rest)")
+            }
+        }
+    }
+
+    /// The words are known and wait for an earlier paste's receiver: they go to History, so the
+    /// recording window must not say that they are gone.
+    func testHoldingEscWhileWaitingForTheClipboardSavesTheText() async throws {
+        let steps: [SequenceStep] = [.arrive(2), .press, .wait(1), .release, .wait(0.4), .speech(.words), .press, .wait(0.5), .escDown, .wait(0.1),
+                                     .release, .wait(0.4), .speech(.words)]
+        await assertHolds(steps + [.wait(0.5), .escUp])
+        let world = try PipelineSequenceWorld()
+        defer { world.close() }
+        for step in steps { try await world.run(step) }
+        XCTAssertTrue(world.pipeline.deliveryAwaitingClipboard)
+        let announce = world.pipeline.onStateChange
+        var discarded: [Bool] = []
+        world.pipeline.onStateChange = { [weak pipeline = world.pipeline] state in
+            discarded.append(pipeline?.isDiscardingRecording == true)
+            announce?(state)
+        }
+        for step: SequenceStep in [.wait(0.5), .escUp, .wait(5)] { try await world.run(step) }
+        XCTAssertTrue(world.reached.contains(.cancelledWaiting))
+        XCTAssertFalse(discarded.isEmpty)
+        XCTAssertFalse(discarded.contains(true))
+        XCTAssertEqual(world.desktop.pasted.count, 1)
+        XCTAssertEqual(try world.history.recent(limit: 10).filter { $0.outputSucceeded == false }.count, 1)
+    }
+
     /// VoiceOver says it after the recording, once per launch, and not for a recording that was cancelled.
     func testTheHintIsSpokenOncePerLaunch() async throws {
         let world = try PipelineSequenceWorld()
@@ -1036,7 +1078,12 @@ struct SequenceGenerator: RandomNumberGenerator {
         case 4: return start + [.refines(true), .escDown, .wait(0.1)] + stop + [.speech(.words), .wait(held), .escUp, .refinement(.words)]
         case 5: // Held into the moment in which Return waits, or pressed only then.
             let first: [SequenceStep] = [.sendsWithShift(true), .refines(false)] + start + [.shift]
-            return next() % 2 == 0 ? first + [.escDown] + stop + words + [.wait(0.5), .escUp] : first + stop + words + [.escDown, .wait(0.1), .escUp, .wait(1)]
+            switch next() % 3 {
+            case 0: return first + [.escDown] + stop + words + [.wait(0.5), .escUp]
+            case 1: return first + stop + words + [.escDown, .wait(0.1), .escUp, .wait(1)]
+            default: // Its time is over only after the send's.
+                return first + [.release, .wait(0.25), .escDown, .wait(0.15)] + words + [.wait(pick([(1, 0.3), (2, 0.65), (2, 1)])), .escUp, .wait(1)]
+            }
         case 6: // A busy app hears of the release just after the time was over.
             return start + [.escDown, .wait(0.82), .escUp] + (next() % 2 == 0 ? [] : [.escDown, .wait(held), .escUp]) + stop + results()
         case 7: return start + [.escDown, .wait(0.3), .sleeps, .wait(1), .wakes] + results()

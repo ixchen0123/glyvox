@@ -1195,6 +1195,34 @@ final class SpeedPipelineTests: XCTestCase {
             XCTAssertFalse(fixture.pipeline.holdsRecordingWindow)
         }
 
+        // Esc held since the recording, whose time is over while the text is being pasted (AD-384).
+        for isHeld in [true, false] {
+            let fixture = try SpeedFixture(speech: "Message for the team")
+            defer { fixture.cleanUp() }
+            let hold = SequenceGate<Void>(), paste = SequenceGate<Void>()
+            defer { hold.answersAlways(()); paste.answersAlways(()) }
+            fixture.setActiveProfile(output: nil, sendsAutomatically: true)
+            fixture.pasting.value = { try? await paste.wait() }
+            fixture.pipeline.cancelKeyIsDown = { isHeld }
+            let sleep = fixture.pipeline.clock.sleep
+            fixture.pipeline.clock.sleep = { seconds in
+                if seconds == DictationPipeline.cancelHoldSeconds { try? await hold.wait() } else { await sleep(seconds) }
+            }
+            fixture.pipeline.startRecording()
+            try await waitUntil("recording") { fixture.pipeline.isRecording }
+            fixture.pipeline.pressCancelKey()
+            fixture.pipeline.stopAndProcess()
+            try await waitUntil("the text is being pasted") { paste.count == 1 }
+            XCTAssertFalse(fixture.pipeline.isSendPending)
+            hold.answer(.success(()))
+            try await waitUntil("the hold is over") { fixture.pipeline.cancelHold == nil }
+            paste.answer(.success(()))
+            try await fixture.finished()
+            XCTAssertEqual(fixture.probe.insertedTexts.count, 1, "The text stays pasted")
+            XCTAssertEqual(fixture.probe.returns, isHeld ? 0 : 1)
+            XCTAssertEqual(try fixture.history.recent().first?.submitted, !isHeld)
+        }
+
         // Esc, a shortcut and a command do the same (AD-360).
         let cancels: [@MainActor (DictationPipeline) throws -> Void] = [
             { $0.cancelPendingSend() },
@@ -2038,6 +2066,8 @@ private struct SpeedFixture {
     /// The app in front: ChatGPT's desktop app unless a test changes it.
     let app = Locked("com.openai.chat")
     let confirmsPaste = Locked(true)
+    /// Runs after the text was pasted and before the paste is confirmed.
+    let pasting = Locked<(@Sendable () async -> Void)?>(nil)
     /// Disposable: copy-only delivery never touches the user's clipboard.
     let clipboard = NSPasteboard.withUniqueName()
 
@@ -2066,7 +2096,7 @@ private struct SpeedFixture {
                                     transcriberBuilder: { _ in transcriber }, refinerBuilder: refinerBuilder)
         profiles = ProfileStore(directory: directory)
         let context = self.context
-        let app = self.app, confirmsPaste = self.confirmsPaste
+        let app = self.app, confirmsPaste = self.confirmsPaste, pasting = self.pasting
         // An untrusted fake OS whose app in front has no field to read.
         let environment = TextInserter.Environment(
             frontmostApplication: { .init(processID: 101, bundleID: app.value) },
@@ -2080,6 +2110,7 @@ private struct SpeedFixture {
             inserter: TextInserter(environment: environment),
             insertText: { text, _, _ in
                 probe.insert(text)
+                await pasting.value?()
                 var result = InsertionResult(method: .accessibility, notice: nil)
                 result.isVerified = confirmsPaste.value
                 return result
