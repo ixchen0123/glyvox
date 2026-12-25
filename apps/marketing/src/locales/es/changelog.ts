@@ -3,6 +3,34 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-38-9": {
+    title: "Vocabulario en los subtítulos y más cambios de números detectados",
+    changes: [
+      {
+        title:
+          "Vocabulario también corrige subtítulos y transcripciones con marcas de tiempo",
+        description:
+          "Al elegir «Con marcas de tiempo», Transcribir no usaba tu vocabulario, así que un nombre que salía bien al dictar podía seguir mal en los subtítulos. Ahora las transcripciones nuevas lo usan, tanto en la app como en los archivos exportados. «Original» sigue mostrando lo que se reconoció. Las transcripciones terminadas no cambian: para aplicarles tu vocabulario, vuelve a transcribir la grabación.",
+      },
+      {
+        title:
+          "Glyvox detecta más números que el refinamiento cambió por error",
+        description:
+          "El refinamiento podía convertir $3.5M en $3.5B sin que Glyvox lo notara. Si usas «Enviar después de pegar» o «Revisar antes de pegar», ahora se detiene ante cambios como ese. Los días de la semana también se comparan, pero solo en chino, japonés, coreano e inglés. Aún no lo detecta todo: puede pasar por alto una unidad equivocada, como MB en lugar de GB, o un número pequeño que falta.",
+      },
+      {
+        title:
+          "La búsqueda ignora los acentos y las mayúsculas en todos los idiomas",
+        description:
+          "Al buscar reunion en Historial no aparecía Reunión, y con москва no aparecía Москва. Ahora la búsqueda de Historial, Transcribir, Vocabulario y Modelos no distingue acentos, mayúsculas ni caracteres de ancho completo o medio.",
+      },
+      {
+        title: "Una versión más reciente de Parakeet TDT v3 (ONNX)",
+        description:
+          "Si instalaste este modelo antes de Glyvox 0.35.0, sigues teniendo sus archivos antiguos. Ahora Modelos ofrece la versión más reciente, que cometió menos errores en las pruebas de Glyvox. La descarga ocupa 671,6 MB y solo empieza cuando haces clic en «Descargar». Mientras tanto, puedes seguir dictando con la versión que tienes.",
+      },
+    ],
+  },
   "0-38-8": {
     title: "Correcciones en Vocabulario y en las grabaciones largas",
     changes: [

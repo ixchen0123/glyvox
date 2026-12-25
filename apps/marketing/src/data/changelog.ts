@@ -47,6 +47,42 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-38-9",
+    version: "0.38.9",
+    date: "2026-12-25",
+    title: "Vocabulary in subtitles, and more changed numbers noticed",
+    changes: [
+      {
+        title: "Vocabulary also corrects subtitles and timed transcripts",
+        description:
+          "With timestamps, Transcribe didn’t use your Vocabulary, so a name that dictation got right could stay wrong in your subtitles. New transcripts now use it, in the app and in exported files. Original still shows what was recognized. Finished transcripts don’t change: to use your Vocabulary there, transcribe the recording again.",
+        kind: "improved",
+      },
+      {
+        title: "Glyvox notices more numbers that refinement got wrong",
+        description:
+          "Refinement could turn Wednesday into Thursday, or $3.5M into $3.5B, without Glyvox noticing. If you use Send after pasting or Review before pasting, it now stops for these changes. It also knows that half an hour and 30 minutes are the same, so it doesn’t stop for that. It still can’t catch everything: a wrong unit, such as MB instead of GB, or a small number that was left out can go unnoticed.",
+        kind: "fixed",
+      },
+      {
+        title: "Search ignores accents and capital letters in every language",
+        description:
+          "Searching History for reunion didn’t find Reunión, and москва didn’t find Москва. In History, Transcribe, Vocabulary and Models, search now ignores accents, capital letters, and the difference between full-width and half-width characters.",
+        kind: "fixed",
+      },
+      {
+        title: "A newer version of Parakeet TDT v3 (ONNX)",
+        description:
+          "If you installed this model before Glyvox 0.35.0, you still have its older files. Models now offers the newer version, which made fewer mistakes in Glyvox’s tests. The download is 671.6 MB and starts only when you click Download. You can keep dictating with the version you have until the new one is ready.",
+        kind: "new",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-38-8",
     version: "0.38.8",
     date: "2026-12-25",

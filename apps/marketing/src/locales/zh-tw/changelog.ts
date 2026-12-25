@@ -5,6 +5,31 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-38-9": {
+    title: "字幕也會套用「詞彙」，更常發現被改錯的數字",
+    changes: [
+      {
+        title: "字幕和有時間戳記的逐字稿，也會套用「詞彙」",
+        description:
+          "以前選「加上時間戳記」轉錄時不會套用「詞彙」，所以聽寫能寫對的名字，在字幕裡可能還是錯的。現在新的逐字稿都會套用，App 裡和匯出的檔案都一樣。「原始」仍然顯示辨識出來的文字。已經完成的逐字稿不會改變，要套用「詞彙」，請重新轉錄那段錄音。",
+      },
+      {
+        title: "潤稿改錯數字時，更常發現",
+        description:
+          "以前潤稿把「星期三」改成「星期四」，或把「打八折」改成「打九折」，Glyvox 不會發現。現在使用「貼上後送出」或「貼上前確認」時，遇到這類改動會停下來。它也知道「半小時」和「30 分鐘」一樣，不會為此停下。仍然不是每次都能發現，例如 GB 寫成 MB，或少了一個小數字。",
+      },
+      {
+        title: "搜尋不分重音和大小寫，每種語言都一樣",
+        description:
+          "以前在「記錄」搜尋 reunion 找不到 Reunión，搜尋 москва 也找不到 Москва。現在「記錄」、「轉錄」、「詞彙」和「模型」的搜尋都不分重音、大小寫和全形半形。",
+      },
+      {
+        title: "Parakeet TDT v3（ONNX）有新版本可以下載",
+        description:
+          "如果你在 Glyvox 0.35.0 之前安裝這個模型，用的還是舊檔案。現在「模型」頁會提供新版本，它在 Glyvox 的測試中錯誤較少。下載大小是 671.6 MB，按「下載」才會開始。新版本準備好之前，可以繼續用現有的版本聽寫。",
+      },
+    ],
+  },
   "0-38-8": {
     title: "修正「詞彙」和長錄音的問題",
     changes: [

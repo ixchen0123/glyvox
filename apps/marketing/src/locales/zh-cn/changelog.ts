@@ -3,6 +3,31 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-38-9": {
+    title: "字幕也会应用“词汇”，更常发现被改错的数字",
+    changes: [
+      {
+        title: "字幕和带时间戳的转录稿，也会应用“词汇”",
+        description:
+          "以前选择“带时间戳”转录时不会应用“词汇”，所以听写能写对的名称，在字幕里可能还是错的。现在新的转录稿都会应用，App 里和导出的文件都一样。“原始”仍然显示识别出来的文字。已经完成的转录稿不会改变，要应用“词汇”，请重新转录那段录音。",
+      },
+      {
+        title: "润色改错数字时，更常发现",
+        description:
+          "以前润色把“星期三”改成“星期四”，或把“打八折”改成“打九折”，Glyvox 不会发现。现在使用“粘贴后发送”或“粘贴前确认”时，遇到这类改动会停下来。它也知道“半小时”和“30 分钟”一样，不会为此停下。仍然不是每次都能发现，例如 GB 写成 MB，或少了一个小数字。",
+      },
+      {
+        title: "搜索不区分重音和大小写，每种语言都一样",
+        description:
+          "以前在“历史记录”中搜索 reunion 找不到 Reunión，搜索 москва 也找不到 Москва。现在“历史记录”、“转录”、“词汇”和“模型”的搜索都不区分重音、大小写和全角半角。",
+      },
+      {
+        title: "Parakeet TDT v3（ONNX）有新版本可以下载",
+        description:
+          "如果你在 Glyvox 0.35.0 之前安装了这个模型，用的还是旧文件。现在“模型”页会提供新版本，它在 Glyvox 的测试中错误更少。下载大小是 671.6 MB，点按“下载”才会开始。新版本准备好之前，可以继续用现有的版本听写。",
+      },
+    ],
+  },
   "0-38-8": {
     title: "修复“词汇”和长录音的问题",
     changes: [
