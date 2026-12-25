@@ -29,7 +29,8 @@ final class CLIRefinerIsolationTests: XCTestCase {
                         "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_AGENT_SDK_VERSION", "CLAUDE_EFFORT", "MAX_THINKING_TOKENS"] {
                 XCTAssertTrue(CLIRefiner.Tool.removesFromClaudeEnvironment(key), key)
             }
-            for key in ["CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "HOME", "ANTHROPIC_API_KEY"] {
+            for key in ["CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK",
+                        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "HOME", "ANTHROPIC_API_KEY"] {
                 XCTAssertFalse(CLIRefiner.Tool.removesFromClaudeEnvironment(key), key)
             }
             XCTAssertEqual(codex["flags"] as? [String], CLIRefiner.Tool.codexIsolationFlags)
@@ -43,7 +44,11 @@ final class CLIRefinerIsolationTests: XCTestCase {
         do {
             let help = "Usage: claude [options]\n  --tools <tools...>  Tools\n  --restricted\n  -p, --print\n  --strict-mcp-config, --disable-slash-commands"
             XCTAssertEqual(CLIFlagSupport.parse(help), ["--tools", "--restricted", "--print", "--strict-mcp-config", "--disable-slash-commands"])
-            let cli = try fakeCLI(#"[ "$1" = "--help" ] && echo "  --tools <t>  --restricted --strict-mcp-config --disable-slash-commands" && exit 0; exit 3"#)
+            // Reading the options and the model list turns usage statistics off too (AD-361), for Claude Code alone.
+            XCTAssertEqual(CLIRefiner.Tool.claudeCode.launchEnvironment["DISABLE_TELEMETRY"], "1")
+            XCTAssertEqual(CLIRefiner.Tool.claudeCode.launchEnvironment["DISABLE_ERROR_REPORTING"], "1")
+            XCTAssertEqual(CLIRefiner.Tool.codex.launchEnvironment, CLIRefiner.Tool.environment)
+            let cli = try fakeCLI(#"[ "$1" = "--help" ] && [ "$DISABLE_TELEMETRY$DISABLE_ERROR_REPORTING" = 11 ] && echo "  --tools <t>  --restricted --strict-mcp-config --disable-slash-commands" && exit 0; exit 3"#)
             defer { try? FileManager.default.removeItem(at: cli) }
             let detected = await CLIFlagSupport().capabilities(tool: .claudeCode, executable: cli.path, timeout: 30)
             let flags = try XCTUnwrap(detected.flags)
@@ -120,9 +125,10 @@ final class CLIRefinerIsolationTests: XCTestCase {
             setenv("CLAUDE_CODE_SIMPLE", "1", 1)
             setenv("CLAUDE_CODE_ATTRIBUTION_HEADER", "1", 1)
             setenv("CLAUDE_CODE_HOST_SHORT_SCRATCHPAD", "/tmp/host", 1)
+            setenv("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1", 1)
             defer {
                 unsetenv("CLAUDE_CODE_SIMPLE"); unsetenv("CLAUDE_CODE_ATTRIBUTION_HEADER")
-                unsetenv("CLAUDE_CODE_HOST_SHORT_SCRATCHPAD")
+                unsetenv("CLAUDE_CODE_HOST_SHORT_SCRATCHPAD"); unsetenv("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC")
             }
             let request = RefineRequest(transcript: "test", profile: RefinementProfile.defaults[0], context: .empty, family: .general, dictionary: [])
             var refiner = CLIRefiner(tool: .claudeCode, executable: cli.path, model: "sonnet")
@@ -144,6 +150,9 @@ final class CLIRefinerIsolationTests: XCTestCase {
                 }
                 XCTAssertEqual(environment["CLAUDE_CODE_ATTRIBUTION_HEADER"], "0")
                 XCTAssertEqual(environment["CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS"], "1")
+                XCTAssertEqual(environment["DISABLE_TELEMETRY"], "1", "No usage statistics about runs Glyvox starts (AD-361)")
+                XCTAssertEqual(environment["DISABLE_ERROR_REPORTING"], "1")
+                XCTAssertEqual(environment["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"], "1", "The person's own choice stays")
                 XCTAssertNil(environment["CLAUDE_CODE_SIMPLE"], "--bare mode would refuse the subscription login")
                 XCTAssertNil(environment["CLAUDE_CODE_HOST_SHORT_SCRATCHPAD"], "a host session's scratchpad reaches the prompt")
                 XCTAssertEqual(environment["HOME"], NSHomeDirectory(), "The login lives in the user's own home")

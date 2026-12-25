@@ -187,7 +187,7 @@ private final class CatalogSession {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         process.executableURL = URL(fileURLWithPath: executable)
         process.currentDirectoryURL = directory
-        process.environment = CLIRefiner.Tool.environment
+        process.environment = tool.launchEnvironment
         switch tool {
         case .codex:
             process.arguments = ["app-server"]

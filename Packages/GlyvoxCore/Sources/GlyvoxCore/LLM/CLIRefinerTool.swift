@@ -54,14 +54,19 @@ extension CLIRefiner {
 
         static var claudeIsolationArguments: [String] { claudeIsolationFlagGroups.flatMap { $0 } }
 
-        /// Set for every Claude Code run (AD-227). The attribution header is a system
+        /// Set wherever Glyvox starts Claude Code (AD-361): no usage statistics or error
+        /// reports about runs the person did not start. Both are documented switches; fast
+        /// mode, effort and the model list stay (`verify-cli-refiner-context.py`).
+        static let claudeQuietEnvironment = ["DISABLE_TELEMETRY": "1", "DISABLE_ERROR_REPORTING": "1"]
+
+        /// Set for every Claude Code request (AD-227). The attribution header is a system
         /// block with the CLI version and a prompt fingerprint; the experimental betas
         /// add context management and a one-hour cache write that a one-off request
         /// never reads. Both are documented switches that keep the subscription login.
         static let claudeIsolationEnvironment = [
             "CLAUDE_CODE_ATTRIBUTION_HEADER": "0",
             "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS": "1",
-        ]
+        ].merging(claudeQuietEnvironment) { _, quiet in quiet }
 
         /// Inherited variables are removed when their name starts with one of these
         /// (AD-227). A Glyvox started from a Claude Code or Claude desktop session, or
@@ -75,11 +80,13 @@ extension CLIRefiner {
         /// Removed by exact name as well.
         static let claudeRemovedEnvironment = ["MAX_THINKING_TOKENS", "ANTHROPIC_BETAS", "ANTHROPIC_CUSTOM_HEADERS"]
 
-        /// Kept from those prefixes: where the login lives and how the user signs in.
+        /// Kept from those prefixes: where the login lives, how the user signs in, and
+        /// their own choice to turn off traffic Claude Code does not need.
         static let claudeKeptEnvironment: Set<String> = [
             "CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_REFRESH_TOKEN",
             "CLAUDE_CODE_OAUTH_SCOPES", "CLAUDE_CODE_CLIENT_CERT", "CLAUDE_CODE_CLIENT_KEY",
             "CLAUDE_CODE_CLIENT_KEY_PASSPHRASE", "CLAUDE_CODE_API_KEY_HELPER_TTL_MS",
+            "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
         ]
         static let claudeKeptEnvironmentPrefixes = ["CLAUDE_CODE_USE_", "CLAUDE_CODE_SKIP_"]
 
@@ -106,6 +113,12 @@ extension CLIRefiner {
             env["PATH"] = (searchPaths + ["/bin", "/usr/sbin"]).joined(separator: ":")
             env["HOME"] = NSHomeDirectory()
             return env
+        }
+
+        /// For runs that send no request: the options a version accepts and its model list.
+        var launchEnvironment: [String: String] {
+            guard self == .claudeCode else { return Self.environment }
+            return Self.environment.merging(Self.claudeQuietEnvironment) { _, quiet in quiet }
         }
 
         /// Directories a GUI app has to look in itself: it does not inherit the shell's PATH.

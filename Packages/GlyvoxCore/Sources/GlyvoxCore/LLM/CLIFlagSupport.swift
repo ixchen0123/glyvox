@@ -35,7 +35,7 @@ actor CLIFlagSupport {
         if let cached = cache[key] { return cached }
         // A failed read is retried after 30 seconds, like the model catalogue.
         if let failed = failedAt[key], now().timeIntervalSince(failed) < 30 { return CLICapabilities() }
-        guard let help = await Self.run(executable, tool.helpArguments, timeout: timeout), help.status == 0 else {
+        guard let help = await Self.run(tool, executable, tool.helpArguments, timeout: timeout), help.status == 0 else {
             failedAt[key] = now()
             return CLICapabilities()
         }
@@ -74,7 +74,7 @@ actor CLIFlagSupport {
         var rejected: Set<String> = []
         for _ in all.indices {
             let accepted = all.filter { !rejected.contains(overrideKey($0)) }
-            guard let output = await run(executable, accepted.flatMap { ["-c", $0] } + ["features", "list"], timeout: timeout),
+            guard let output = await run(.codex, executable, accepted.flatMap { ["-c", $0] } + ["features", "list"], timeout: timeout),
                   output.status != 0,
                   let field = unknownField(in: output.stderr + output.stdout),
                   accepted.contains(where: { overrideKey($0) == field }) else { break }
@@ -83,11 +83,11 @@ actor CLIFlagSupport {
         return rejected
     }
 
-    private static func run(_ executable: String, _ arguments: [String], timeout: TimeInterval) async -> CLIProcess.Output? {
+    private static func run(_ tool: CLIRefiner.Tool, _ executable: String, _ arguments: [String], timeout: TimeInterval) async -> CLIProcess.Output? {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
-        process.environment = CLIRefiner.Tool.environment
+        process.environment = tool.launchEnvironment
         process.currentDirectoryURL = FileManager.default.temporaryDirectory
         return try? await CLIProcess.run(process, input: "", timeout: timeout, tools: .shared)
     }

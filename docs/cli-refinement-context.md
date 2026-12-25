@@ -56,6 +56,11 @@ Environment, set for every run:
 | --- | --- |
 | `CLAUDE_CODE_ATTRIBUTION_HEADER=0` | The first system block (CLI version, entry point and a prompt fingerprint) |
 | `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` | `context_management` and the experimental beta headers; the one-hour cache write a one-off request never reads |
+| `DISABLE_TELEMETRY=1` | Claude Code's own usage statistics, which otherwise go to Anthropic and its service providers (AD-361) |
+| `DISABLE_ERROR_REPORTING=1` | Its error reports |
+
+The last two are also set when Glyvox only reads the options or the model list
+(`Tool.launchEnvironment`).
 
 Removed when inherited: every variable whose name starts with `CLAUDE`, plus
 `MAX_THINKING_TOKENS`, `ANTHROPIC_BETAS` and `ANTHROPIC_CUSTOM_HEADERS`. A Glyvox
@@ -68,10 +73,14 @@ second model call per dictation), effort, thinking and fast-mode overrides, and
 `CLAUDE_CONFIG_DIR`, the `CLAUDE_CODE_OAUTH_*` login variables, the client
 certificate variables, `CLAUDE_CODE_API_KEY_HELPER_TTL_MS` and the
 `CLAUDE_CODE_USE_*` / `CLAUDE_CODE_SKIP_*` provider switches: they say where the
-login lives and how the user signs in.
+login lives and how the user signs in. `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is
+kept as the user's own choice; Glyvox does not set it.
 
 Fast mode (`speed`) and effort (`output_config.effort`) still reach the request
-with the betas disabled.
+with the betas, usage statistics and nonessential traffic disabled, in cold and warm
+runs, and the model list still says which models have fast mode (`--models`; checked
+with 2.1.348 on 2026-12-25). `DISABLE_TELEMETRY` also stops Claude Code from fetching
+feature flags, so repeat both checks when it updates.
 
 ### Cannot be switched off (Claude Code 2.1.348)
 
