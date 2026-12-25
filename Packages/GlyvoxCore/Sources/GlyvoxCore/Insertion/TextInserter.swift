@@ -446,15 +446,28 @@ public final class TextInserter {
     /// the same element (its caret has moved by the paste). Waits briefly for
     /// held modifiers so Shift cannot turn Return into a new line; the posted
     /// event also carries no modifier flags. Never retried.
-    public func pressReturn(target: InsertionTarget?) async -> Bool {
+    ///
+    /// `isWithdrawn` ends that wait at once and is asked again as the last thing before Return.
+    /// `willPress` runs in the same step as that answer and the key, so nobody can take the send
+    /// back once it is on its way (AD-360).
+    public func pressReturn(target: InsertionTarget?, isWithdrawn: () -> Bool = { false },
+                            willPress: () -> Void = {}) async -> Bool {
         guard let target, !Task.isCancelled, environment.isTrusted(), !isRefused(target) else { return false }
         _ = await Self.waitForMatch(timeout: .seconds(1)) {
-            self.environment.modifierFlags() & Hotkey.relevantModifierMask == 0
+            isWithdrawn() || self.environment.modifierFlags() & Hotkey.relevantModifierMask == 0
         }
-        guard !Task.isCancelled, stillFocused(on: target) else {
+        // Asking the app for its focus takes time, so the send can still be withdrawn after it.
+        let focused = !isWithdrawn() && stillFocused(on: target)
+        guard !Task.isCancelled, !isWithdrawn() else {
+            Self.log.notice("send: cancelled before Return")
+            return false
+        }
+        guard focused else {
             Self.log.notice("send: destination changed before Return")
             return false
         }
+        // No await from the check above to the key.
+        willPress()
         let posted = environment.postReturn()
         Self.log.notice("send: Return posted=\(posted, privacy: .public)")
         return posted

@@ -1129,6 +1129,75 @@ final class TextDeliveryRegressionTests: XCTestCase {
         XCTAssertNil(delivered.0.failure)
     }
 
+    /// AD-360: after its window a send still waits up to a second for Shift to be let go. A cancel
+    /// then was ignored, and Return went out. Now it ends the wait, or finds the key already on its way.
+    func testASendCanBeCancelledUntilReturnIsPressed() async throws {
+        enum Step: CaseIterable { case nothing, escape, escapeAtTheLastMoment, personLeaves }
+        for step in Step.allCases {
+            let fixture = try DeliveryPipelineFixture(texts: ["Message for the team"])
+            defer { fixture.close() }
+            let editor = fixture.editor, pipeline = fixture.pipeline
+            let ahead = Locked(0.0)
+            pipeline.clock.uptime = { ProcessInfo.processInfo.systemUptime + ahead.value }
+            pipeline.modifierFlags = { 0 }
+            var pendingAtReturn: Bool?
+            editor.onReturn = {
+                pendingAtReturn = pipeline.isSendPending
+                pipeline.cancelPendingSend()
+            }
+            pipeline.startRecording()
+            try await waitUntil("recording starts") { pipeline.isRecording }
+            pipeline.sendLocked = true
+            editor.modifiers = Hotkey.maskShift
+            pipeline.stopAndProcess()
+            try await waitUntil("the send waits") { pipeline.isSendPending }
+            ahead.value = DictationPipeline.personSendWindow
+            try await waitUntil("Return waits for Shift") { editor.modifierReads > 0 }
+            XCTAssertTrue(pipeline.isSendPending, "\(step)")
+            let reads = editor.modifierReads
+            switch step {
+            case .nothing: editor.modifiers = 0
+            case .escape: pipeline.cancelPendingSend()
+            case .escapeAtTheLastMoment:
+                // Esc arrives while the app is asked for its focus, after Shift was let go.
+                editor.onFocusRead = { pipeline.cancelPendingSend() }
+                editor.modifiers = 0
+            case .personLeaves: pipeline.personLeft()
+            }
+            try await waitUntil("the dictation ends") { !pipeline.isBusy && !pipeline.isFinishingDelivery }
+            editor.onFocusRead = nil
+            let sends = step == .nothing
+            XCTAssertEqual(editor.pasted, ["Message for the team"], "\(step): the paste stays, once")
+            XCTAssertEqual(editor.returns, sends ? 1 : 0, "\(step)")
+            XCTAssertEqual(pendingAtReturn, sends ? false : nil, "\(step): once Return is pressed there is nothing left to cancel")
+            XCTAssertEqual(try fixture.history.recent().first?.submitted, sends, "\(step)")
+            if step == .escape || step == .personLeaves {
+                XCTAssertEqual(editor.modifierReads, reads, "\(step): the wait ends without Shift being let go")
+            }
+        }
+    }
+
+    /// The same wait belongs to one dictation: when another has begun, Return is no longer wanted.
+    func testANewDictationWithdrawsAPendingReturn() async throws {
+        let fixture = try DeliveryPipelineFixture(texts: ["Unused"])
+        defer { fixture.close() }
+        let editor = fixture.editor, pipeline = fixture.pipeline
+        pipeline.modifierFlags = { 0 }
+        let target = await fixture.inserter.captureTarget()
+        XCTAssertNotNil(target)
+        editor.modifiers = Hotkey.maskShift
+        let token = pipeline.generation
+        let send = Task { await pipeline.performSend(window: 0, target: target, stopRequested: nil, token: token) }
+        try await waitUntil("Return waits for Shift") { editor.modifierReads > 0 }
+        let reads = editor.modifierReads
+        pipeline.startRecording()
+        XCTAssertNotEqual(pipeline.generation, token)
+        let pressed = await send.value
+        XCTAssertNil(pressed, "Cancelled, not a changed field")
+        XCTAssertEqual(editor.returns, 0)
+        XCTAssertEqual(editor.modifierReads, reads, "The wait ends without Shift being let go")
+    }
+
     func testCaretlessEditorIsReactivatedBeforePaste() async throws {
         let editor = Editor()
         defer { editor.close() }
@@ -2050,10 +2119,14 @@ private final class Editor {
     var away = false
     var posts = 0
     var returns = 0
+    /// Keys the person holds, in `CGEventFlags` bits.
+    var modifiers: UInt64 = 0
+    var modifierReads = 0
     var pasted: [String] = []
     var onSystemFocusRead: (() -> Void)?
     var onFocusRead: (() -> Void)?
     var onPost: (() -> Void)?
+    var onReturn: (() -> Void)?
 
     init() {
         currentField = field
@@ -2136,7 +2209,11 @@ private final class Editor {
             return source.substring(with: NSRange(location: range.location, length: range.length))
         }, postReturn: {
             self.returns += 1
+            self.onReturn?()
             return true
+        }, modifierFlags: {
+            self.modifierReads += 1
+            return self.modifiers
         }, mayControl: { _ in self.allowed }, isAway: { self.away })
         let inserter = TextInserter(environment: environment)
         inserter.restoreDelay = 0

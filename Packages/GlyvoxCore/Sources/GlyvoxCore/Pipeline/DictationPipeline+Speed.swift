@@ -222,13 +222,15 @@ extension DictationPipeline {
         shiftMonitor = nil
     }
 
-    /// Esc during the cancel window keeps the pasted text but presses nothing.
+    /// Esc keeps the pasted text and presses nothing, until the moment Return is pressed.
     public func cancelPendingSend() {
         guard isSendPending else { return }
         sendCancelled = true
     }
 
-    /// Waits out the cancel window, then presses Return once in the original field.
+    /// Waits out the cancel window, then presses Return once in the original field. The send stays
+    /// pending while Return waits for held keys, and stops being so in the step that presses it, so
+    /// a cancel either stops Return or finds nothing to stop. Nil when it was cancelled.
     func performSend(window: Double, target: InsertionTarget?, stopRequested: TimeInterval?, token: UUID) async -> Bool? {
         isSendPending = true
         sendCancelled = false
@@ -239,8 +241,13 @@ extension DictationPipeline {
             await clock.sleep(0.02)
         }
         guard !sendCancelled, isCurrent(token) else { return nil }
-        if let pressReturn { return await pressReturn(target) }
-        return await inserter.pressReturn(target: target)
+        if let pressReturn {
+            isSendPending = false
+            return await pressReturn(target)
+        }
+        let isWithdrawn = { self.sendCancelled || !self.isCurrent(token) }
+        let pressed = await inserter.pressReturn(target: target, isWithdrawn: isWithdrawn, willPress: { self.isSendPending = false })
+        return !pressed && isWithdrawn() ? nil : pressed
     }
 
     // MARK: - Metrics
