@@ -34,8 +34,9 @@ final class AppleSpeechTranscriberTests: XCTestCase {
         } catch TranscriberError.appleSpeechTimedOut {}
         XCTAssertTrue(system.isWaiting, "The limit must not wait for the system")
 
-        // The next one has an answer of its own, whatever the first still says.
-        let answering = AppleSpeechTranscriber(locale: "en-US", sleep: timer.sleep, recognizer: { samples in
+        // The next one has an answer of its own, whatever the first still says, and a
+        // limit of its own: the first one's is over and would race the answer.
+        let answering = AppleSpeechTranscriber(locale: "en-US", sleep: ManualTimer().sleep, recognizer: { samples in
             Transcript(text: "\(samples.count)", engine: "apple-speech:en-US", latencyMs: 0)
         })
         system.release("Late words")
