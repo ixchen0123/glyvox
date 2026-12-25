@@ -57,6 +57,46 @@ final class BackgroundTimeTests: XCTestCase {
         }
     }
 
+    /// The keyboard hears that the text is being made as that begins. Said later, it could come after the
+    /// outcome and take its message away (AD-382).
+    func testTheKeyboardHearsAtOnceThatTheTextIsMade() async throws {
+        let kit = try ControllerFixture()
+        defer { kit.remove() }
+
+        do { // A recording, stopped while the text is made
+            kit.controller.debugShowSession(endingAt: Date().addingTimeInterval(300))
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            XCTAssertEqual(kit.store.state.phase, .recording)
+            let stop = Task { await kit.controller.stop() }
+            await kit.processing()
+            XCTAssertEqual(kit.store.state.phase, .processing)
+            for expired in Array(kit.open.values) { expired() }
+            await stop.value
+            XCTAssertNotNil(kit.dictation.kept)
+        }
+
+        do { // Its retry, which also keeps the session open for longer
+            let ends = Date().addingTimeInterval(1)
+            kit.controller.debugShowSession(endingAt: ends)
+            let retry = Task { await kit.controller.retry() }
+            await kit.processing()
+            XCTAssertEqual(kit.store.state.phase, .processing)
+            XCTAssertGreaterThan(try XCTUnwrap(kit.store.state.endsAt), ends)
+            kit.controller.cancel()
+            await retry.value
+        }
+
+        do { // Silence is over at once, and nothing is written after its outcome
+            kit.recorder.level = 0
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            await kit.controller.stop()
+            let said = kit.store.state
+            XCTAssertEqual(said.message, "No sound was heard in this recording.")
+            try await Task.sleep(for: .milliseconds(20))
+            XCTAssertEqual(kit.store.state, said)
+        }
+    }
+
     /// AD-265: the keyboard shows four lines at most. Once a recording that reached its limit is
     /// over, it first says where the words are; Home keeps the whole explanation.
     /// The one controller test whose settings are a file: there CI read a state that stayed old (AD-382).

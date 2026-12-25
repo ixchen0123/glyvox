@@ -78,6 +78,7 @@ final class DictationController {
         self.factory = factory
         self.backgroundTime = backgroundTime
         dictation.onAutomaticStop = { [weak self] in self?.stopSoon() }
+        dictation.onProcessing = { [weak self] in self?.processingBegan() }
         recorder.interruptionHandler = { [weak self] cause in
             // On the main queue already. Later, it could end a recording that began since (AD-382).
             MainActor.assumeIsolated { self?.interrupted(by: cause) }
@@ -154,7 +155,6 @@ final class DictationController {
         // Held until the text is delivered, whether the app is in the background already
         // or leaves the screen on the way.
         await backgroundTime.hold(current, expired: { [weak self] in self?.ranOutOfTime(current) }) {
-            publishSoon()
             let result = await dictation.stop()
             guard attempt == current else { return }
             await finish(result, origin: origin, keptNow: dictation.kept?.id != waiting)
@@ -172,7 +172,6 @@ final class DictationController {
         notice = nil
         interruption = nil
         await backgroundTime.hold(current, expired: { [weak self] in self?.ranOutOfTime(current) }) {
-            publishSoon(extendingSession: true)
             let result = await dictation.retry()
             guard attempt == current else { return }
             await finish(result, origin: origin, keptNow: result == nil)
@@ -522,14 +521,10 @@ final class DictationController {
         }
     }
 
-    /// Processing starts inside `stop()` and `retry()`; publish once the phase has moved,
-    /// so the keyboard never sees it ready again in between.
-    private func publishSoon(extendingSession: Bool = false) {
-        Task { [weak self] in
-            await Task.yield()
-            guard let self else { return }
-            if extendingSession, self.isSessionActive { self.extendSession() } else { self.publish() }
-        }
+    /// Said at once, so the keyboard never sees it ready again in between. Said later, it could come after
+    /// the outcome of a short recording and take its message away (AD-382).
+    private func processingBegan() {
+        if dictation.isRetrying, isSessionActive { extendSession() } else { publish() }
     }
 
     #if DEBUG

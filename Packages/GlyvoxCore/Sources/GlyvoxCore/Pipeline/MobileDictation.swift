@@ -145,6 +145,8 @@ public final class MobileDictation {
     public private(set) var isRetrying = false
     /// Called when a recording reaches its limit and stops on its own.
     public var onAutomaticStop: (@MainActor () -> Void)?
+    /// Called the moment a recording or a retry begins to be made into text, before anything else runs.
+    public var onProcessing: (@MainActor () -> Void)?
 
     private let settings: AppSettings
     private let profiles: ProfileStore
@@ -360,6 +362,7 @@ public final class MobileDictation {
         let current = token
         phase = .transcribing
         processedSamples = samples
+        onProcessing?()
         defer {
             if token == current {
                 phase = .idle

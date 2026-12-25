@@ -63,23 +63,29 @@ struct SharedSettings {
 
     /// Only states, which hold Glyvox's own sentences, never what someone said.
     func evidence(_ defaults: UserDefaults, key: String, expected: String?) async -> String {
-        func line(_ state: KeyboardBridge.State?) -> String {
-            guard let state else { return "nothing" }
+        /// The app takes both a missing and an unreadable state for `.off`, so this tells them apart.
+        func line(_ data: Data?) -> String {
+            guard let data else { return "NO VALUE" }
+            guard let state = try? JSONDecoder().decode(KeyboardBridge.State.self, from: data) else {
+                return "UNREADABLE, \(data.count) bytes"
+            }
             let age = Int(Date().timeIntervalSince(state.updatedAt) * 1000)
             return "\(state.message == expected ? "the expected state" : "ANOTHER state") phase=\(state.phase.rawValue) written \(age) ms ago message=\(state.message ?? "none")"
         }
-        func onDisk() -> KeyboardBridge.State? {
-            guard let file, let data = try? Data(contentsOf: file),
-                  let all = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else { return nil }
-            return (all[key] as? Data).flatMap { try? JSONDecoder().decode(KeyboardBridge.State.self, from: $0) }
+        func onDisk() -> String {
+            guard let file, let data = try? Data(contentsOf: file) else { return "no file" }
+            guard let all = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else {
+                return "UNREADABLE file, \(data.count) bytes"
+            }
+            return line(all[key] as? Data) + ", among \(all.count) keys"
         }
         let began = ContinuousClock.now
         var lines = ["Settings by \(name) hold another state than the one expected: \(expected ?? "none")"]
         func look(_ when: String) {
             lines.append("\(when), after \(ContinuousClock.now - began):")
-            lines.append("  same object: " + line(state(in: defaults, key: key)))
-            lines.append("  new object: " + line(state(in: open(), key: key)))
-            lines.append("  file: " + line(onDisk()))
+            lines.append("  same object: " + line(defaults.data(forKey: key)))
+            lines.append("  new object: " + line(open()?.data(forKey: key)))
+            lines.append("  file: " + onDisk())
         }
         look("At once")
         try? await Task.sleep(for: .seconds(2))
