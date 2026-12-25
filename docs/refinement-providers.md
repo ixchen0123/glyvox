@@ -43,6 +43,9 @@ the catalog stays selected with an explanation; it is never silently reset.
 Refinement failures continue to insert the raw transcript through the existing
 pipeline fallback. Text Glyvox knows is selected is never replaced by it: the Edit
 shortcut changes nothing, and a dictation with Read app context on is copied.
+An answer that lost most of the speech is such a failure too. Only the built-in Clean
+instructions are held to that (`RefineRequest.keepsLength`): Concise, Summary and
+instructions, rules or language notes someone edited may ask for less.
 Selecting a provider sets `provider.order`, which takes precedence over the
 automatic sorting of `:nitro` and `:floor` model variants.
 

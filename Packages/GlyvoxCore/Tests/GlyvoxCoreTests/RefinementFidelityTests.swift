@@ -279,6 +279,102 @@ final class RefinementFidelityTests: XCTestCase {
                                allowsLanguageChange: true))
     }
 
+    // MARK: - Lost speech (AD-385)
+
+    private func clean(_ transcript: String, _ change: (inout RefineRequest) -> Void = { _ in }) -> RefineRequest {
+        var request = RefineRequest(transcript: transcript, profile: RefinementProfile.defaults[0],
+                                    context: .empty, family: .general, dictionary: [])
+        change(&request)
+        return request
+    }
+
+    nonisolated static let longSpeech = "今天的會議有三件事，第一是預算要在月底前送出，第二是新人的座位還沒安排，第三是客戶希望把交期提前兩週，請大家回去確認自己的工作能不能配合。"
+
+    /// The first sentence alone, a summary, an answer and the request carried out instead of written down.
+    func testRejectsACleanupThatLostMostOfTheSpeech() {
+        let landlord = "I talked to the landlord this morning and he said the heating will be fixed by Friday, but we need to be home between nine and noon, so could you stay that day because I have a meeting I can't move"
+        let lost: [(String, String)] = [
+            (Self.longSpeech, "今天的會議有三件事。"),
+            ("昨天跟客戶談了很久，他們對價格沒有意見，但是希望我們能多給兩個月的保固，另外付款要分成三期，第一期在簽約的時候付，剩下的等驗收完再付，你覺得這樣可以嗎",
+             "客戶希望延長保固並分期付款。"),
+            ("這個專案本來預計十月上線，可是因為設計改了兩次，測試的人又不夠，所以延到十二月，幫我把上面這段總結成一句話",
+             "專案因設計變更與測試人力不足延後上線。"),
+            (landlord, "I talked to the landlord this morning."),
+            (landlord, "Heating repair is scheduled; someone must be home."),
+            ("can you explain why the build on main has been failing since yesterday and which commit caused it and whether we should revert it before the release",
+             "I don't have access to your repository."),
+            ("오늘 회의에서 세 가지를 정했어요 예산은 월말까지 내고 새 직원 자리는 다음 주에 정하고 고객 일정은 두 주 앞당기기로 했으니 모두 확인해 주세요",
+             "오늘 회의 내용입니다."),
+        ]
+        for (transcript, output) in lost {
+            XCTAssertEqual(RefinementFidelity.check(output: output, for: clean(transcript)).violation, .omitsMost, output)
+        }
+    }
+
+    /// Cleanup that is right to be short: words taken back, fillers, repetition, numbers and spelling.
+    func testKeepsACleanupThatIsRightToBeShort() {
+        let right: [(String, String)] = [
+            // Taken back, also when recognition and refinement write different Chinese scripts.
+            ("我們下週的產品會議先改到星期二早上，地點在三樓的大會議室，請大家先把簡報準備好，前面都不要，改成下週的會議取消", "下週的會議取消。"),
+            ("我们下周的产品会议先改到星期二早上，地点在三楼的大会议室，请大家先把简报准备好，前面都不要，改成下周的会议取消，我会再寄信给大家",
+             "下週的會議取消，我會再寄信給大家。"),
+            ("跟大家說一下，這週的進度是登入頁已經做完，然後付款的部分還在等設計，喔不對那個是上週的，剛剛說的都不算，這週只做了搜尋",
+             "跟大家說一下，這週只做了搜尋。"),
+            ("先跟客戶道歉然後說明昨天的狀況再約下次開會的時間，算了把剛剛講的全部刪掉只留下會議取消這件事就可以了謝謝", "會議取消。"),
+            ("幫我跟客戶說我們下週三可以到他們公司做一次完整的展示，算了，回他好的", "好的。"),
+            ("hey Sam can you book the big room for Tuesday at ten and tell the design team to bring the new mockups actually scratch all that just tell Sam the meeting is off",
+             "Tell Sam the meeting is off."),
+            ("could you please ask the finance team whether they already sent the invoice to the supplier last week no never mind just say thanks", "Thanks."),
+            ("明日の会議は十時から三階の会議室で行いますので資料を準備してください、いや全部なしで、明日の会議は中止です", "明日の会議は中止です。"),
+            ("dile a Marta que la reunión es el martes a las diez en la sala grande y que traiga los informes, no, olvida todo eso, dile que la reunión se cancela",
+             "Dile que la reunión se cancela."),
+            ("내일 회의는 열 시에 삼 층 회의실에서 하고 자료도 준비해 주세요 아니 다 취소하고 내일 회의는 없다고 해 주세요", "내일 회의는 없습니다."),
+            // Fillers.
+            ("嗯那個就是說呃那個我想說那個就是嗯那個然後呃就是說那個嗯明天呃那個就是嗯開會", "我想說明天開會。"),
+            ("um so uh like you know I mean um uh like so uh you know um I uh like I mean uh we should um uh ship", "We should ship."),
+            // The same sentence again.
+            ("請把報告寄給我請把報告寄給我請把報告寄給我請把報告寄給我", "請把報告寄給我。"),
+            ("can you hear me now can you hear me now can you hear me now can you hear me now", "Can you hear me now?"),
+            // Numbers, spelling and scripts without spaces only look shorter.
+            ("zero nine one two three four five six seven eight nine zero one two three four", "0912345678901234"),
+            ("我的號碼是零九一二三四五六七八零九一二三四五六", "我的號碼是 091234567809123456。"),
+            ("วัน นี้ เรา จะ ไป ประชุม ที่ บริษัท ตอน บ่าย สาม โมง ครับ ทุก คน", "วันนี้เราจะไปประชุมที่บริษัทตอนบ่ายสามโมงครับทุกคน"),
+            // Too short to tell.
+            ("幫我跟他說不用了謝謝", "不用了。"),
+        ]
+        for (transcript, output) in right {
+            XCTAssertNil(RefinementFidelity.check(output: output, for: clean(transcript)).violation, output)
+        }
+        XCTAssertEqual(RefinementFidelity.pieces("g l y v o x 2 app"), ["glyvox", "2", "app"])
+    }
+
+    /// Everything that may ask for less keeps its short answer; unedited text never counts as edited.
+    func testOnlyUneditedCleanInstructionsMustKeepTheSpeech() {
+        let short = "今天的會議有三件事。"
+        func violation(_ change: (inout RefineRequest) -> Void) -> RefinementFidelity.Violation? {
+            RefinementFidelity.check(output: short, for: clean(Self.longSpeech, change)).violation
+        }
+        XCTAssertNil(violation { $0.profile = RefinementProfile.defaults[1] }, "Concise")
+        XCTAssertNil(violation { $0.profile = RefinementProfile.defaults[2] }, "Summary")
+        XCTAssertNil(violation { $0.profile.instructions = "用一句話總結。" })
+        XCTAssertNil(violation { $0.profile.instructions = "" })
+        XCTAssertNil(violation { $0.profile.task = "Write one sentence." })
+        XCTAssertNil(violation { $0.baseRules = "Write one sentence." })
+        XCTAssertNil(violation { $0.speechLanguages = ["zh"]; $0.languageNoteOverrides = ["zh": "只寫一句話。"] })
+        XCTAssertNil(violation { $0.context = AppContext(selectedText: "三件事") })
+        XCTAssertNil(RefinementFidelity.check(output: short, transcript: Self.longSpeech, recentDictations: [],
+                                              allowsLanguageChange: true, purpose: .summary).violation, "Transcribe's summaries")
+
+        XCTAssertEqual(violation { $0.baseRules = PromptBuilder.defaultBaseRules + "\n" }, .omitsMost)
+        XCTAssertEqual(violation { $0.baseRules = "" }, .omitsMost)
+        XCTAssertEqual(violation { $0.speechLanguages = ["zh"]; $0.languageNoteOverrides = ["ja": "短く。"] }, .omitsMost,
+                       "A note that is not sent changes nothing")
+        XCTAssertEqual(violation { $0.profile = RefinementProfile(name: "Copy", instructions: RefinementProfile.defaults[0].instructions) }, .omitsMost)
+        XCTAssertEqual(violation {
+            $0.profile.instructions = "Keep the speaker's wording and length. Do not condense or rephrase beyond what the cleanup rules require."
+        }, .omitsMost, "Clean as it was saved before 0.3.0")
+    }
+
     // MARK: - Prompt
 
     /// Recent dictations contribute terms, not sentences; the OUTPUT LANGUAGE rule survives edited base rules.
@@ -393,6 +489,25 @@ final class RefinementFidelityTests: XCTestCase {
         XCTAssertFalse(record.refinedText.contains("Wait"))
         XCTAssertNil(record.llmEngine)
         XCTAssertTrue(record.error?.contains("reasoning") == true)
+    }
+
+    /// AD-385: the raw transcript is inserted, the window says so and History keeps the reason.
+    func testPipelineInsertsRawTranscriptWhenCleanLostMostOfIt() async throws {
+        for (profile, delivered) in [(RefinementProfile.cleanID, Self.longSpeech), (RefinementProfile.conciseID, "今天的會議有三件事。")] {
+            let fixture = try Fixture(transcript: Self.longSpeech, refined: "今天的會議有三件事。")
+            defer { fixture.cleanUp() }
+            fixture.pipeline.profiles.setActive(profile)
+
+            fixture.pipeline.processSamples(Fixture.samples, context: fixture.context)
+            try await waitUntilIdle(fixture.pipeline)
+
+            XCTAssertEqual(fixture.probe.insertedTexts, [delivered])
+            let record = try XCTUnwrap(fixture.history.recent().first)
+            let rejected = profile == RefinementProfile.cleanID
+            XCTAssertEqual(fixture.pipeline.lastIssue, rejected ? "Refinement didn't match your speech; raw text inserted." : nil)
+            XCTAssertEqual(record.error, rejected ? "Refinement left out most of what you said." : nil)
+            XCTAssertEqual(record.llmEngine, rejected ? nil : "fidelity-test")
+        }
     }
 
     func testRecentDictationsIncludeUnsavedDeliveriesOncePerApp() async throws {

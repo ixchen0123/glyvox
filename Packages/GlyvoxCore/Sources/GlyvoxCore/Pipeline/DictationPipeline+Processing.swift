@@ -527,11 +527,7 @@ extension DictationPipeline {
             }
             guard isCurrent(token) else { return stage }
             if let served = result.servedBy { onLLMUsed?(served, llmConfig) }
-            let allowsLanguageChange = !profile.task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                || context.hasSelection
-            let checked = RefinementFidelity.check(output: result.text, transcript: transcript.text,
-                                                   recentDictations: context.recentDictations,
-                                                   allowsLanguageChange: allowsLanguageChange)
+            let checked = RefinementFidelity.check(output: result.text, for: request)
             if let violation = checked.violation {
                 Self.log.notice("refinement rejected: \(String(describing: violation), privacy: .public) engine=\(LogText.engine(result.engine), privacy: .public)")
                 stage.llmError = violation.message

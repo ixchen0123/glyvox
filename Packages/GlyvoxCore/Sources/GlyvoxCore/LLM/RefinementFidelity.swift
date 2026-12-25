@@ -11,12 +11,14 @@ public enum RefinementFidelity {
         case repeatsEarlierDictation
         case changesLanguage
         case includesReasoning
+        case omitsMost
 
         public var message: String {
             switch self {
             case .repeatsEarlierDictation: return String(localized: "Refinement repeated an earlier dictation instead of this one.", bundle: .module)
             case .changesLanguage: return String(localized: "Refinement changed the language of the transcript.", bundle: .module)
             case .includesReasoning: return String(localized: "Refinement included the model's reasoning, not only the text.", bundle: .module)
+            case .omitsMost: return String(localized: "Refinement left out most of what you said.", bundle: .module)
             }
         }
     }
@@ -34,6 +36,15 @@ public enum RefinementFidelity {
         /// The answer with a recognised preamble or wrapping quotes removed.
         public let text: String
         public let violation: Violation?
+    }
+
+    /// The answer to a dictation's or a sample's request. What may change follows from what it asked for.
+    public static func check(output: String, for request: RefineRequest) -> Checked {
+        let hasTask = !request.profile.task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let checked = check(output: output, transcript: request.transcript, recentDictations: request.context.recentDictations,
+                            allowsLanguageChange: hasTask || request.context.hasSelection)
+        guard checked.violation == nil, request.keepsLength, omitsMost(of: request.transcript, in: checked.text) else { return checked }
+        return Checked(text: checked.text, violation: .omitsMost)
     }
 
     /// The answer to deliver, or the reason it must not be delivered.

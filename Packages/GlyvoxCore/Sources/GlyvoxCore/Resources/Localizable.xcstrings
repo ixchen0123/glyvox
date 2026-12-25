@@ -8547,6 +8547,34 @@
         }
       }
     },
+    "Refinement left out most of what you said." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El refinamiento omitió la mayor parte de lo que dijiste."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整形によって、話した内容の大部分が抜け落ちました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "润色漏掉了你说的大部分内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "潤稿漏掉了你說的大部分內容。"
+          }
+        }
+      }
+    },
     "Refinement model unavailable" : {
       "localizations" : {
         "es" : {
