@@ -66,9 +66,12 @@ public final class MediaJobRunner {
     @ObservationIgnored private let refinerProvider: RefinerProvider?
     /// The script for a new timed transcription whose configuration names none.
     @ObservationIgnored private let chineseScript: @MainActor () -> ChineseScript?
-    /// Vocabulary for timed transcriptions, read when one starts or resumes. It is not saved with
-    /// them, and a finished transcript never changes with it (AD-394).
+    /// Vocabulary for timed transcriptions. It is not saved with them, and a finished transcript
+    /// never changes with it (AD-394).
     @ObservationIgnored private let dictionary: @MainActor () -> [DictionaryEntry]
+    /// What this job uses for its whole transcript, also for what was decoded before a pause. Read
+    /// as the job is asked for: importing a long file takes a while, and what changes meanwhile
+    /// belongs to the next one.
     @ObservationIgnored private var vocabulary = TranscriptVocabulary()
     @ObservationIgnored private let now: @Sendable () -> Double
     @ObservationIgnored private var pace = TranscriptionPace()
@@ -121,6 +124,7 @@ public final class MediaJobRunner {
     public func importFile(_ url: URL, configuration: MediaConfiguration, dictation: MediaDictationRequest? = nil, title: String? = nil) {
         guard !isBusy else { return }
         begin(); isImporting = true
+        vocabulary = TranscriptVocabulary(dictionary())
         let script = chineseScript()
         task = Task {
             defer { end() }
@@ -152,6 +156,7 @@ public final class MediaJobRunner {
     public func transcribeRecording(_ asset: RecordingAsset, configuration: MediaConfiguration, dictation: MediaDictationRequest? = nil, title: String? = nil) {
         guard !isBusy else { return }
         begin()
+        vocabulary = TranscriptVocabulary(dictionary())
         let script = chineseScript()
         task = Task {
             defer { end() }
@@ -187,6 +192,7 @@ public final class MediaJobRunner {
     public func resume(id: String, withoutSpeakers: Bool = false, dictation: MediaDictationRequest? = nil) {
         guard !isBusy else { return }
         begin()
+        vocabulary = TranscriptVocabulary(dictionary())
         task = Task {
             defer { end() }
             do {
@@ -247,7 +253,7 @@ public final class MediaJobRunner {
         document = nil; issue = nil; progress = nil; outcome = nil
         isBusy = true; onBusyChanged?(true)
     }
-    private func end() { if outcome == nil { outcome = .completed }; isRefining = false; isImporting = false; isBusy = false; progress = nil; secondsRemaining = nil; task = nil; onBusyChanged?(false); onChange?() }
+    private func end() { if outcome == nil { outcome = .completed }; isRefining = false; isImporting = false; isBusy = false; progress = nil; secondsRemaining = nil; task = nil; vocabulary = TranscriptVocabulary(); onBusyChanged?(false); onChange?() }
     private func persist(_ edit: (inout TranscriptDocument) -> Void) async throws {
         guard var current = document else { throw MediaError.unavailable }
         edit(&current)
@@ -392,9 +398,6 @@ public final class MediaJobRunner {
             return
         }
         try initial.configuration.validate()
-        // The whole transcript uses one vocabulary, also what was decoded before a pause.
-        vocabulary = TranscriptVocabulary(dictionary())
-        defer { vocabulary = TranscriptVocabulary() }
         let segmentTiming = initial.configuration.usesSegmentTiming
         let speechOnly = segmentTiming && initial.configuration.identifySpeakers
         var speechTurns: [MediaSegmentPlan.Segment] = []

@@ -227,11 +227,13 @@ including unfinished ones from earlier versions, keep the script they were recog
 Vocabulary comes last, as in dictation (AD-394): `rebuildTurns(vocabulary:)` applies
 `DictionaryPostProcessor` to each whole turn after the script, for local models and
 Soniox alike, and stores the result as the edited text. Words, times and Original stay as
-recognized. Vocabulary is read when a run starts and is not saved in the document, so
-Resume uses the entries of that moment for the whole transcript. A finished transcript never
-changes with Vocabulary; transcribe the recording again for new entries. Because a
-running transcription writes every turn again, only finished ones can be edited, in the
-app and with `transcripts edit`. Vocabulary is not sent to the speech model here.
+recognized. Vocabulary is read the moment a transcription or Resume is asked for, before a
+file is imported, and for a queued file when its turn comes. Later changes belong to the next
+one. It is not saved in the document, so Resume uses the entries of that moment for the whole
+transcript. A finished transcript never changes with Vocabulary; transcribe the recording
+again for new entries. Because a running transcription writes every turn again, only finished
+ones can be edited, in the app and with `transcripts edit`. Vocabulary is not sent to the
+speech model here.
 
 Core ML (FluidAudio) windows shorter than 0.3 seconds get trailing silence.
 

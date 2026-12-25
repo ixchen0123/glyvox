@@ -175,6 +175,31 @@ final class MediaDictationTests: XCTestCase {
         XCTAssertEqual(try history.document(id: first.id), first)
     }
 
+    /// Reading the file takes a while, and Vocabulary can change meanwhile.
+    func testAnImportedFileUsesTheVocabularyOfItsStart() async throws {
+        let (root, _, history) = try fixture()
+        let source = root.appendingPathComponent("source.wav")
+        try WAVEncoder.encode(samples: Array(repeating: 0.125, count: 2 * 16_000)).write(to: source)
+        let entries = Locked([DictionaryEntry(term: "Glyvox", aliases: ["glide vox"])])
+        let runner = MediaJobRunner(history: history, directory: root,
+            factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in XCTFail(); return nil }),
+            credentialReader: { _ in XCTFail(); return nil },
+            windowDecoder: { _, offset, _ in [.init(start: offset, end: offset + 1, text: "glide vox")] },
+            speakerDecoder: { _, _ in [] }, dictionary: { entries.value })
+        runner.importFile(source, configuration: .init(identifySpeakers: false))
+        XCTAssertTrue(runner.isImporting)
+        entries.value = []
+        let first = try await wait(runner)
+        XCTAssertEqual(first.text.trimmingCharacters(in: .whitespaces), "Glyvox", runner.issue ?? "")
+        XCTAssertEqual(first.originalText.trimmingCharacters(in: .whitespaces), "glide vox")
+
+        // Nothing of the last job is left for the next one.
+        runner.importFile(source, configuration: .init(identifySpeakers: false))
+        entries.value = [DictionaryEntry(term: "Glyvox", aliases: ["glide vox"])]
+        let second = try await wait(runner)
+        XCTAssertEqual(second.text.trimmingCharacters(in: .whitespaces), "glide vox", runner.issue ?? "")
+    }
+
     func testAResumedTranscriptUsesTheVocabularyOfNowThroughout() async throws {
         let (root, _, history) = try fixture()
         let asset = try history.saveRecording(samples: Array(repeating: 0.125, count: 3 * 16_000), source: .meeting)
@@ -186,11 +211,13 @@ final class MediaDictationTests: XCTestCase {
         paused.rebuildTurns()
         paused.turns[0].editedText = "Ask Glidevox"
         paused = try history.updateDocument(paused)
+        let entries = Locked([DictionaryEntry(term: "Glyvox", aliases: ["glide vox"])])
         let runner = MediaJobRunner(history: history, directory: root,
             factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in XCTFail(); return nil }),
             windowDecoder: { _, _, _ in [.init(start: 2.8, end: 3, text: "glide vox again")] },
-            speakerDecoder: { _, _ in [] }, dictionary: { [.init(term: "Glyvox", aliases: ["glide vox"])] })
+            speakerDecoder: { _, _ in [] }, dictionary: { entries.value })
         runner.resume(id: paused.id)
+        entries.value = []
         let done = try await wait(runner)
         XCTAssertEqual(done.stage, .completed, runner.issue ?? "")
         XCTAssertEqual(done.turns.map(\.text).joined(separator: " ").split(separator: " "), ["Ask", "Glyvox", "Glyvox", "again"])
