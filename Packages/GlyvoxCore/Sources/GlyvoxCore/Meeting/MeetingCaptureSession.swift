@@ -139,6 +139,7 @@ public final class MeetingCaptureSession: NSObject, SCStreamOutput, SCStreamDele
     /// Stop callbacks first, then drain their queue and flush the final samples.
     public func stop(reason: String? = nil) async throws -> MeetingDraft {
         var stopIssue = reason
+        let stopped = now()
         if let stream {
             do { try await stream.stopCapture() }
             catch { stopIssue = reason ?? String(localized: "Audio capture stopped unexpectedly. The end of the recording may be missing.", bundle: .module) }
@@ -150,7 +151,8 @@ public final class MeetingCaptureSession: NSObject, SCStreamOutput, SCStreamDele
                 self.accepting = false
                 do {
                     try self.flushConverters()
-                    continuation.resume(returning: try self.writer.finish(reason: finalIssue))
+                    continuation.resume(returning: try self.writer.finish(reason: finalIssue,
+                        stoppedAt: reason == nil ? stopped - self.origin : nil)) // A reason already explains why nothing came last.
                 }
                 catch { continuation.resume(throwing: error) }
             }

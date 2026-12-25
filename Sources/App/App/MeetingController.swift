@@ -25,8 +25,8 @@ final class MeetingController {
     var issue: String?
     private(set) var recoveryIssue: String?
     var onBusyChanged: ((Bool) -> Void)?
-    /// Told once, after saving, when a recording ended without the user stopping it or
-    /// could not be saved (AD-295).
+    /// Told once, after saving, when a recording ended without the user stopping it, could not
+    /// be saved (AD-295) or misses part of the microphone (AD-377).
     @ObservationIgnored var onUnexpectedStop: ((String) -> Void)?
     private var stopNotice: String?
     private var draftsSeen = false
@@ -240,14 +240,16 @@ final class MeetingController {
             let draft = try await capture.stop(reason: reason)
             let directory = directory; let history = history; let recover = surroundings.recover
             saved = try await Task.detached { try recover(draft, directory, history, reason != nil) }.value
-            var notes = [reason ?? saved?.captureIssue].compactMap { $0 }
+            let missed = lossMessages(in: draft)
+            var notes = reason.map { [$0] + missed } ?? [saved?.captureIssue].compactMap { $0 }
             if !title.isEmpty, let id = saved?.id {
                 do { saved = try history.renameRecording(id: id, title: title) } catch {
                     notes.append(String(localized: "The recording is saved in Transcribe, but its name could not be saved."))
                 }
             }
             issue = notes.isEmpty ? nil : FailureText.sentences(notes)
-            notice = reason.map { Self.adding(String(localized: "What was recorded is saved in Transcribe."), to: $0) }
+            let told = [reason].compactMap { $0 } + missed
+            notice = told.isEmpty ? nil : Self.adding(String(localized: "What was recorded is saved in Transcribe."), to: FailureText.sentences(told))
         } catch MeetingError.noAudio {
             _ = try? MeetingAudioStore.discardEmpty(id: capture.id, directory: directory)
             notice = nothingArrived(reason)
@@ -265,6 +267,11 @@ final class MeetingController {
         guard let notice else { return }
         stopNotice = notice
         onUnexpectedStop?(notice)
+    }
+    /// What the microphone stopped delivering. App audio that is missing stays in the details: apps that
+    /// play nothing may deliver nothing (AD-377).
+    private func lossMessages(in draft: MeetingDraft) -> [String] {
+        (draft.losses ?? []).filter { $0.track == .microphone }.map(\.message)
     }
     /// Nothing arrived, so nothing waits for recovery.
     private func nothingArrived(_ reason: String?) -> String? {

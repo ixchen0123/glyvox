@@ -9854,6 +9854,34 @@
         }
       }
     },
+    "No app audio was received after %@ in the recording." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se recibió audio de las apps a partir de %@ en la grabación."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音の %@ 以降、アプリの音声を受信しませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音 %@ 之后未收到 App 音频。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音 %@ 之後未收到 App 音訊。"
+          }
+        }
+      }
+    },
     "No audio arrived from %@. Record again, or choose another microphone." : {
       "localizations" : {
         "es" : {
@@ -10018,6 +10046,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未收到麥克風音訊。"
+          }
+        }
+      }
+    },
+    "No microphone audio was received after %@ in the recording." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se recibió audio del micrófono a partir de %@ en la grabación."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音の %@ 以降、マイクの音声を受信しませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音 %@ 之后未收到麦克风音频。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音 %@ 之後未收到麥克風音訊。"
           }
         }
       }
@@ -14389,6 +14445,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "麥克風中斷了約 %lld 秒，這段時間說的話沒有錄到。"
+          }
+        }
+      }
+    },
+    "The microphone cut out for about %lld seconds in total, starting %@ into the recording." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The microphone cut out for about %1$lld seconds in total, starting %2$@ into the recording."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El micrófono se cortó unos %1$lld segundos en total, a partir de %2$@ en la grabación."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音の %2$@ から、マイクの音声が合計で約 %1$lld 秒間途切れました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麦克风从录音 %2$@ 开始中断，总共约 %1$lld 秒没有音频。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麥克風從錄音 %2$@ 開始中斷，總共約 %1$lld 秒沒有音訊。"
           }
         }
       }

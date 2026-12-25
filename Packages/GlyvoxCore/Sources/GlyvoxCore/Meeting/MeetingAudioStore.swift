@@ -12,6 +12,8 @@ public struct MeetingDraft: Codable, Identifiable, Sendable {
     public var choseApplication: Bool?
     /// False for a recording of the microphone alone, which misses no app audio (AD-317).
     public var appAudio: Bool?
+    /// What a source did not deliver, known once the recording has stopped. Long enough to matter.
+    public var losses: [MeetingLoss]?
     /// Older drafts do not say. An iPhone can record only its microphone.
     var recordsApps: Bool {
         #if os(macOS)
@@ -58,6 +60,8 @@ public final class MeetingAudioWriter {
     private let folder: URL
     private var handles: [MeetingTrack: FileHandle] = [:]
     private var ends: [MeetingTrack: Int] = [:]
+    /// Breaks after which the microphone went on.
+    private var breaks = MeetingLoss(track: .microphone, start: 0, seconds: 0, isUntilEnd: false)
     private(set) var draft: MeetingDraft
     private let disk: RecordingDisk
     private var lastSyncFrame = 0
@@ -101,6 +105,11 @@ public final class MeetingAudioWriter {
         let position = max(previous, start)
         let count = min(samples.count - skipped, Int(MediaConfiguration.maximumDuration * 16_000) - position)
         guard count > 0 else { throw MediaError.tooLong }
+        let missing = Double(position - previous) / 16_000
+        if track == .microphone, missing >= (previous == 0 ? MeetingLoss.opening : MeetingLoss.shortestBreak) {
+            if breaks.seconds == 0 { breaks.start = Double(previous) / 16_000 }
+            breaks.seconds += missing
+        }
         if position - previous > 4_000 {
             try note(String(localized: "\(track.displayName) gap at \(NumberText.decimal(Double(previous) / 16_000)) seconds (\(NumberText.decimal(Double(position - previous) / 16_000)) seconds).", bundle: .module))
         }
@@ -125,18 +134,29 @@ public final class MeetingAudioWriter {
         draft.choseApplication = true
         try MeetingAudioStore.save(draft, in: folder)
     }
-    public func finish(reason: String? = nil) throws -> MeetingDraft {
+    /// `stoppedAt` is when the recording was stopped, on the clock of `append`. Without it, sources
+    /// that fell silent together leave no trace.
+    public func finish(reason: String? = nil, stoppedAt: Double? = nil) throws -> MeetingDraft {
         guard !closed else { return draft }
+        let longest = ends.values.max() ?? 0
+        var stop = Double(longest) / 16_000
+        // The last buffers of a recording that is well come up to half a second before it stops.
+        if let stoppedAt, stoppedAt.isFinite, stoppedAt - stop >= MeetingLoss.shortestBreak { stop = min(stoppedAt, MediaConfiguration.maximumDuration) }
+        let recorded = MeetingTrack.allCases.filter { $0 == .system ? draft.recordsApps : draft.microphone }
+        let untilEnd = recorded.compactMap { MeetingLoss.untilEnd($0, end: end(of: $0), stop: stop) }
+        draft.losses = [breaks].filter { $0.seconds >= MeetingLoss.shortestTold } + untilEnd
         if let reason { try note(reason) }
         if draft.recordsApps && (ends[.system] ?? 0) == 0 { try note(MeetingAudioStore.noAppAudio) }
         if draft.microphone && (ends[.microphone] ?? 0) == 0 { try note(MeetingAudioStore.noMicrophoneAudio) }
-        let longest = ends.values.max() ?? 0
-        for track in MeetingTrack.allCases where track == .system ? draft.recordsApps : draft.microphone {
-            if let end = ends[track], longest - end > 4_000 { try note(String(localized: "\(track.displayName) ended \(NumberText.decimal(Double(longest - end) / 16_000)) seconds before the recording stopped.", bundle: .module)) }
+        for track in recorded where ends[track] != nil {
+            if let loss = untilEnd.first(where: { $0.track == track }) { try note(loss.message) }
+            else if stop - end(of: track) > 0.25 {
+                try note(String(localized: "\(track.displayName) ended \(NumberText.decimal(stop - end(of: track))) seconds before the recording stopped.", bundle: .module))
+            }
         }
         for handle in handles.values { try disk.synchronize(handle); try handle.close() }
         handles.removeAll(); closed = true
-        guard (ends.values.max() ?? 0) > 0 else { throw MeetingError.noAudio }
+        guard longest > 0 else { throw MeetingError.noAudio }
         return draft
     }
 }
@@ -256,6 +276,16 @@ public enum MeetingAudioStore {
             notes.append(noAppAudio)
         } else if missesMicrophone {
             notes.append(noMicrophoneAudio)
+        }
+        // A recording that was cut off never compared where its sources ended. The files still show it.
+        for (index, track) in MeetingTrack.allCases.enumerated() where tracks[index].1 > 0 && (track == .system ? draft.recordsApps : draft.microphone) {
+            let losses = draft.losses?.filter { $0.track == track && $0.isUntilEnd }
+                ?? [MeetingLoss.untilEnd(track, end: Double(tracks[index].1) / 16_000, stop: Double(length) / 16_000)].compactMap { $0 }
+            for message in losses.map(\.message) {
+                notes.removeAll { $0 == message }
+                // "No microphone audio was received" already covers the end.
+                if track == .system ? !missesApp : !missesMicrophone { notes.append(message) }
+            }
         }
         let asset = try history.importRecording(from: output, source: .meeting, recordingID: draft.id,
             captureIssue: notes.isEmpty ? nil : FailureText.sentences(Array(Set(notes)).sorted()), createdAt: draft.createdAt)

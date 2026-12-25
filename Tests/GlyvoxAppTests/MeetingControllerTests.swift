@@ -23,13 +23,13 @@ final class MeetingControllerTests: XCTestCase {
     }
 
     private func controller(canStart: Bool = true, failure: (any Error)? = nil, waits: Bool = false,
-                            silent: Bool = false, level: Float = 0.2, stopFailure: (any Error)? = nil,
+                            silent: Bool = false, level: Float = 0.2, microphoneSeconds: Int = 0, appSeconds: Int = 2, stopFailure: (any Error)? = nil,
                             workspace: NotificationCenter = NotificationCenter()) -> MeetingController {
         let controller = MeetingController(directory: root, history: history, workspace: workspace, canStart: { canStart })
         controller.captureFactory = { [weak self] directory, microphone, _, onFailure in
             self?.failCapture = onFailure
             return try SyntheticCapture(directory: directory, microphone: microphone, failure: failure, waits: waits,
-                                        silent: silent, level: level, stopFailure: stopFailure)
+                                        silent: silent, level: level, microphoneSeconds: microphoneSeconds, appSeconds: appSeconds, stopFailure: stopFailure)
         }
         controller.onUnexpectedStop = { [weak self] in self?.told.append($0) }
         return controller
@@ -184,6 +184,53 @@ final class MeetingControllerTests: XCTestCase {
         XCTAssertNil(controller.unseenStop)
     }
 
+    /// AD-377: the apps went on, so nobody noticed that the microphone was gone. It is told once after the
+    /// recording was saved, whoever stopped it, and stays in the details.
+    func testMicrophoneThatStoppedDeliveringIsToldAfterTheStop() async throws {
+        let gone = "No microphone audio was received after 0:02 in the recording.", saved = "What was recorded is saved in Transcribe."
+        let workspace = NotificationCenter()
+        let lost = controller(microphoneSeconds: 2, appSeconds: 10, workspace: workspace)
+        func start(_ controller: MeetingController) async throws {
+            controller.start(applicationID: nil, microphoneID: nil, microphone: true)
+            try await controller.started()
+        }
+        try await start(lost)
+        XCTAssertEqual(told, [], "Nothing is said while the microphone could record it")
+        await lost.stop()
+        XCTAssertEqual(told, ["\(gone) \(saved)"])
+        XCTAssertEqual(lost.saved?.captureIssue, gone)
+        XCTAssertEqual(lost.issue, gone)
+        XCTAssertEqual(lost.unseenStop, told.last)
+
+        // The reason comes first when it did not end by the user.
+        try await start(lost)
+        workspace.post(name: NSWorkspace.willSleepNotification, object: nil)
+        try await waitUntilIdle(lost)
+        XCTAssertEqual(told.count, 2)
+        XCTAssertEqual(told.last, "Recording stopped when the Mac went to sleep. \(gone) \(saved)")
+
+        // Quit says nothing, but the details keep it.
+        try await start(lost)
+        await lost.prepareForQuit()
+        XCTAssertEqual(told.count, 2)
+        XCTAssertEqual(lost.saved?.captureIssue?.contains(gone), true)
+
+        // The last two seconds of a recording are only a detail.
+        let short = controller(microphoneSeconds: 8, appSeconds: 10)
+        try await start(short)
+        await short.stop()
+        XCTAssertEqual(told.count, 2)
+        XCTAssertEqual(short.saved?.captureIssue, "Microphone ended 2.0 seconds before the recording stopped.")
+
+        // Apps that play nothing may deliver nothing, so their silence is only a detail.
+        let app = controller(microphoneSeconds: 10, appSeconds: 2)
+        try await start(app)
+        await app.stop()
+        XCTAssertEqual(told.count, 2)
+        XCTAssertNil(app.unseenStop)
+        XCTAssertEqual(app.saved?.captureIssue, "No app audio was received after 0:02 in the recording.")
+    }
+
     /// The user's own stop is told too when nothing was kept, or the save failed.
     func testUnsavedRecordingIsToldWhoeverStoppedIt() async throws {
         let silent = controller(silent: true)
@@ -289,22 +336,29 @@ private actor SyntheticCapture: MeetingCapturing {
     private let waits: Bool
     private let silent: Bool
     private let level: Float
+    private let microphoneSeconds: Int
+    private let appSeconds: Int
     private let stopFailure: (any Error)?
 
-    init(directory: URL, microphone: Bool, failure: (any Error)?, waits: Bool, silent: Bool, level: Float, stopFailure: (any Error)?) throws {
+    init(directory: URL, microphone: Bool, failure: (any Error)?, waits: Bool, silent: Bool, level: Float, microphoneSeconds: Int, appSeconds: Int, stopFailure: (any Error)?) throws {
         writer = try MeetingAudioWriter(directory: directory, microphone: microphone)
         id = writer.id
         self.failure = failure
         self.waits = waits
         self.silent = silent
         self.level = level
+        self.microphoneSeconds = microphoneSeconds
+        self.appSeconds = appSeconds
         self.stopFailure = stopFailure
     }
 
     func start(applicationID: Int32?, microphoneID: String?, includeMicrophone: Bool, microphoneChannel: Int?) async throws {
         if let failure { throw failure }
         if waits { try await Task.sleep(for: .seconds(600)) }
-        if !silent { try writer.append([Float](repeating: level, count: 32_000), track: .system, at: 0) }
+        guard !silent else { return }
+        for (track, seconds) in [(MeetingTrack.system, appSeconds), (.microphone, microphoneSeconds)] {
+            for second in 0..<seconds { try writer.append([Float](repeating: level, count: 16_000), track: track, at: Double(second)) }
+        }
     }
 
     func stop(reason: String?) async throws -> MeetingDraft {
