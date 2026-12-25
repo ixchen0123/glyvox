@@ -9,11 +9,13 @@ enum SpokenNumerals {
         var isSpelled = true
         /// A word of its own, not characters other words share.
         var isWord = false
+        /// `digits` holds what was said, since nobody can tell the amount: 三兩千. It is only equal to itself.
+        var isUnread = false
     }
 
     /// `other` is the text it is compared with: "three thirty" is 3:30 where that has a time at three.
     static func find(in text: String, japanese: Bool, comparedWith other: String) -> [Word] {
-        (chinese(text, japanese: japanese) + kana(text) + hangul(text, other: other) + thai(text) + words(text, other: other)).sorted { $0.range.location < $1.range.location }
+        (chinese(text, japanese: japanese, other: other) + kana(text) + hangul(text, other: other) + thai(text) + words(text, other: other)).sorted { $0.range.location < $1.range.location }
     }
 
     private static func make(_ pattern: String) -> NSRegularExpression {
@@ -24,6 +26,20 @@ enum SpokenNumerals {
     private static func sum(_ digit: Int, _ unit: Int) -> Int? {
         let (product, overflow) = digit.multipliedReportingOverflow(by: unit)
         return overflow ? nil : product
+    }
+
+    /// 三四千 is "three or four thousand" and 一百三四十 "130 or 140": the two amounts, read without one digit each.
+    private static func between<Part>(_ parts: [Part], digit: (Part) -> Int?, read: ([Part]) -> String?) -> String? {
+        guard let index = parts.indices.dropLast().last(where: { digit(parts[$0]) != nil && digit(parts[$0 + 1]) != nil }),
+              let low = digit(parts[index]), let high = digit(parts[index + 1]), low > 0, high == low + 1 || (low, high) == (3, 5),
+              parts[(index + 2)...].allSatisfy({ digit($0) == nil }) else { return nil }
+        func without(_ skipped: Int) -> String? { read(parts.indices.filter { $0 != skipped }.map { parts[$0] }) }
+        guard let first = without(index + 1), let second = without(index) else { return nil }
+        return first + "、" + second
+    }
+
+    private static func unread(_ range: NSRange, _ run: String, isSpelled: Bool = true) -> Word {
+        Word(range: range, digits: run.filter { !$0.isWhitespace && $0 != "\u{200B}" }, isSpelled: isSpelled, isUnread: true)
     }
 
     // MARK: - Chinese characters
@@ -37,16 +53,73 @@ enum SpokenNumerals {
     /// Measure words that make a single numeral an amount (三個, 五天), not part of a word (三明治).
     private static let classifiers = Set("個个次天年月日號号點点時时分秒元塊块円圓位人本張张件條条歲岁歳倍名題题頁页台臺部週周回枚冊匹%％")
 
+    /// 幾千 and 數千 say no amount. 數 also ends other words (人數百分之五), so what stands before it has to fit.
+    private static let several = "[幾几][十百千萬万億亿]+|(?:(?<!\\p{Han})|(?<=[有好近達达約约概過过超破逾上成花了的要這这那是在]))[數数][十百千萬万億亿]+(?!分)"
+    private static let hanSeveral = make(several)
     private static let hanRun = make(
-        "(?<![0-9０-９.])[0-9０-９]+(?:\\.[0-9０-９]+)?(?:[十百千萬万億亿]| [百千]?[萬万億亿])(?:[0-9０-９]*[十百千萬万億亿])*"
-        + "|(?!零下)[〇零一二兩两三四五六七八九十百千][〇零一二兩两三四五六七八九十百千萬万億亿]*(?:[點点][〇零一二兩两三四五六七八九十]+)*")
+        several + "|(?<![0-9０-９.])[0-9０-９]+(?:,[0-9０-９]{3})*(?:\\.[0-9０-９]+)?(?:[十百千萬万億亿]| [百千]?[萬万億亿])(?:[0-9０-９]*[十百千萬万億亿])*"
+        + "|(?!零下)[〇零一二兩两三四五六七八九十百千][〇零一二兩两三四五六七八九十百千萬万億亿]*(?:[點点][〇零一二兩两三四五六七八九]+[百千]?[萬万億亿](?![〇零一二兩两三四五六七八九十百千萬万億亿點点])|(?:[點点][〇零一二兩两三四五六七八九十]+)*)")
 
-    private static func chinese(_ text: String, japanese: Bool) -> [Word] {
+    /// 三、四千 and 3–4千 leave the first unit out. They mean 三四千 only where the other text says both amounts:
+    /// 一到二十 is no 10 to 20, and 三、 may number a list.
+    private static let hanPair = make("(?<![〇零一二兩两三四五六七八九十百千萬万億亿0-9０-９.,/第-])([一二兩两三四五六七八九1-9１-９])\\s*(?:[、,，~～〜–—-]|到|至|或|から)\\s*"
+        + "([一二兩两三四五六七八九1-9１-９])\\s*([十百千萬万億亿]+)(?![〇零一二兩两三四五六七八九十百千萬万億亿0-9０-９])")
+
+    private static func chinese(_ text: String, japanese: Bool, other: String) -> [Word] {
         let ns = text as NSString
+        var found = hanWords(text, japanese: japanese, other: other), said: Set<String>?
+        for match in hanPair.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            func digit(_ group: Int) -> Int? {
+                let character = Character(ns.substring(with: match.range(at: group)))
+                return hanDigits[character] ?? character.wholeNumberValue
+            }
+            guard let low = digit(1), let high = digit(2), low < high,
+                  let unit = value(ns.substring(with: match.range(at: 3)), japanese: japanese).flatMap({ Int($0) }),
+                  let first = sum(low, unit), let second = sum(high, unit) else { continue }
+            let amounts = said ?? amounts(in: other, japanese: japanese)
+            said = amounts
+            guard amounts.contains(String(first)), amounts.contains(String(second)) else { continue }
+            let end = NSRange(location: match.range(at: 2).location, length: NSMaxRange(match.range) - match.range(at: 2).location)
+            found.removeAll { NSIntersectionRange($0.range, match.range).length > 0 }
+            found.append(Word(range: match.range(at: 1), digits: String(first), isSpelled: false))
+            found.append(Word(range: end, digits: String(second), isSpelled: false))
+        }
+        return found
+    }
+
+    private static let writtenNumber = make("[0-9０-９]+(?:,[0-9０-９]{3})*")
+
+    private static func amounts(in text: String, japanese: Bool) -> Set<String> {
+        let ns = text as NSString
+        let written = writtenNumber.matches(in: text, range: NSRange(location: 0, length: ns.length)).map {
+            ns.substring(with: $0.range).applyingTransform(.fullwidthToHalfwidth, reverse: false)?.replacingOccurrences(of: ",", with: "") ?? ""
+        }
+        return Set(written + hanWords(text, japanese: japanese, other: "").flatMap { $0.digits.split(separator: "、").map(String.init) })
+    }
+
+    private static func hanWords(_ text: String, japanese: Bool, other: String) -> [Word] {
+        let ns = text as NSString
+        /// One spelling for a numeral that cannot be read.
+        func unread(_ range: NSRange) -> Word {
+            Self.unread(range, ReviewMarks.fold(ns.substring(with: range)).replacingOccurrences(of: "两", with: "二")
+                .replacingOccurrences(of: "[幾數数]", with: "几", options: .regularExpression), isSpelled: false)
+        }
+        func number(_ run: String) -> String? {
+            value(run, japanese: japanese) ?? between(Array(run), digit: { hanDigits[$0] }) { value(String($0), japanese: japanese) }
+        }
         return hanRun.matches(in: text, range: NSRange(location: 0, length: ns.length)).compactMap { match in
             let run = ns.substring(with: match.range)
             let following = NSMaxRange(match.range) < ns.length ? ns.substring(from: NSMaxRange(match.range)) : ""
             let preceding = ns.substring(to: match.range.location)
+            if "幾几數数".contains(run.first!) {
+                let units = String(run.dropFirst())
+                // 幾千 where the other text has a 數千 that may be something else.
+                guard hanSeveral.firstMatch(in: other, range: NSRange(location: 0, length: (other as NSString).length)) == nil,
+                      ReviewMarks.fold(other).contains("数" + ReviewMarks.fold(units)) else { return unread(match.range) }
+                return (units.count == 1 ? hanUnits[units.first!].map(String.init) : value(units, japanese: japanese)).map {
+                    Word(range: NSRange(location: match.range.location + 1, length: match.range.length - 1), digits: $0)
+                }
+            }
             if run.first?.isNumber == true, hanDigits[run.first!] == nil, hanUnits[run.first!] == nil {
                 return mixed(run).map { Word(range: match.range, digits: $0, isSpelled: false) }
             }
@@ -60,16 +133,23 @@ enum SpokenNumerals {
                     return Word(range: match.range, digits: String(value), isSpelled: !(isPart || (counts && !"百千".contains(first)) || isClock))
                 }
                 // 千萬不要
-                return value(run, japanese: japanese).map { Word(range: match.range, digits: $0, isSpelled: ["千萬", "千万"].contains(run)) }
+                return number(run).map { Word(range: match.range, digits: $0, isSpelled: ["千萬", "千万"].contains(run)) } ?? unread(match.range)
             }
-            let values = parts.map { $0.count == 1 ? (hanDigits[$0.first!] ?? hanUnits[$0.first!]).map(String.init) : value($0, japanese: japanese) }
-            guard values.allSatisfy({ $0 != nil }) else { return nil }
-            let numbers = values.compactMap { $0 }
+            // 一點五萬 is 15,000.
+            if let unit = parts[1].firstIndex(where: { hanDigits[$0] == nil }), unit > parts[1].startIndex, "萬万億亿".contains(run.last!),
+               let whole = parts[0].count == 1 ? (hanDigits[parts[0].first!] ?? hanUnits[parts[0].first!]).map(String.init) : value(parts[0], japanese: japanese),
+               let digits = mixed(whole + "." + parts[1][..<unit].map { String(hanDigits[$0]!) }.joined() + parts[1][unit...]) {
+                return Word(range: match.range, digits: digits, isSpelled: false)
+            }
+            let numbers = parts.compactMap { $0.count == 1 ? (hanDigits[$0.first!] ?? hanUnits[$0.first!]).map(String.init) : number($0) }
+            // 三點四五十分 is 3:40 or 3:50.
+            guard numbers.count == parts.count, !numbers.dropLast().contains(where: { $0.contains("、") }),
+                  parts.count == 2 || !numbers.contains(where: { $0.contains("、") }) else { return unread(match.range) }
             func word(_ digits: String) -> Word { Word(range: match.range, digits: digits, isSpelled: false) }
             // 三點五點二 is a version.
             guard numbers.count == 2 else { return word(numbers.joined(separator: ".")) }
             let isRead = parts[1].allSatisfy { hanDigits[$0] != nil }
-            if following.range(of: "^分(?![之鐘钟の])", options: .regularExpression) != nil { return word(numbers[0] + "點" + String(Int(numbers[1]) ?? 0)) }
+            if following.range(of: "^分(?![之鐘钟の])", options: .regularExpression) != nil { return word(numbers[0] + "點" + (Int(numbers[1]).map(String.init) ?? numbers[1])) }
             // 三點五 is 3.5; 三點零五 and 三點二十 are times too.
             if isRead, !(parts[1].count == 2 && "零〇".contains(parts[1].first!)) { return word(numbers[0] + "." + numbers[1]) }
             return word(numbers[0] + "點" + numbers[1])
@@ -80,10 +160,10 @@ enum SpokenNumerals {
     private static func value(_ run: String, japanese: Bool) -> String? {
         let characters = Array(run)
         if characters.allSatisfy({ hanDigits[$0] != nil }) { return characters.map { String(hanDigits[$0]!) }.joined() }
-        var total = 0, section = 0, number: Int?, lastUnit = 0, skipped = false
+        var total = 0, section = 0, number: Int?, lastUnit = 0, largest = 0, skipped = false
         for character in characters {
             if let digit = hanDigits[character] {
-                // 三四十 is "thirty or forty".
+                // 三四十 is no single amount.
                 guard number == nil || number == 0 else { return nil }
                 number = digit
                 if digit == 0 { skipped = true }
@@ -91,12 +171,15 @@ enum SpokenNumerals {
             }
             guard let unit = hanUnits[character] else { return nil }
             if unit < 10_000 {
-                guard let value = sum(number ?? 1, unit) else { return nil }
+                // 三千四千 are two amounts.
+                guard section == 0 || unit < lastUnit, let value = sum(number ?? 1, unit) else { return nil }
                 section += value
             } else {
-                guard let value = sum(section + (number ?? 0), unit) else { return nil }
-                total += value
-                section = 0
+                // 一萬億: the larger unit counts everything before it.
+                let counted = unit > largest ? total + section + (number ?? 0) : section + (number ?? 0)
+                guard let value = sum(counted, unit) else { return nil }
+                total = unit > largest ? value : total + value
+                (section, largest) = (0, unit)
             }
             (number, lastUnit, skipped) = (nil, unit, false)
         }
@@ -106,15 +189,16 @@ enum SpokenNumerals {
 
     /// 3千, 1.5萬, 3萬5千.
     private static func mixed(_ run: String) -> String? {
-        var total = Decimal(0), section = Decimal(0), digits = ""
+        var total = Decimal(0), section = Decimal(0), largest = 0, digits = ""
         for character in run.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? run {
-            if character == " " { continue }
+            if " ,".contains(character) { continue }
             guard let unit = hanUnits[character] else { digits.append(character); continue }
             let number = digits.isEmpty ? nil : Decimal(string: digits, locale: Locale(identifier: "en_US_POSIX"))
             if unit < 10_000 { section += (number ?? 1) * Decimal(unit) }
             else {
-                total += (section + (number ?? 0)) * Decimal(unit)
-                section = 0
+                let counted = section + (number ?? 0)
+                total = unit > largest ? (total + counted) * Decimal(unit) : total + counted * Decimal(unit)
+                (section, largest) = (0, unit)
             }
             digits = ""
         }
@@ -151,13 +235,20 @@ enum SpokenNumerals {
     /// It never tries another way to divide one: a long run would take forever.
     private static let kanaAmount = make("^(?:\(kanaGroup))++(?=(?:です|に|は|が|を|で|と|の|も|から|まで|くらい|ぐらい|ごろ|だけ)?$)")
 
+    /// Numerals up to a unit that make no amount: さんよんせんえん.
+    private static let kanaUnread = make("^(?=(?:\(kanaDigit))*(?:\(kanaTen)|まん))(?:\(kanaDigit)|\(kanaTen)|まん){3,}+\(kanaUnit)(?=(?:です|に|は|が|を|で|と|の|も|から|まで|くらい|ぐらい|ごろ|だけ)?$)")
+
     private static func kana(_ text: String) -> [Word] {
         let ns = text as NSString
         return kanaRun.matches(in: text, range: NSRange(location: 0, length: ns.length)).compactMap { match in
             let run = ns.substring(with: match.range)
-            guard let found = kanaAmount.firstMatch(in: run, range: NSRange(location: 0, length: match.range.length)),
-                  let digits = readKana((run as NSString).substring(with: found.range)) else { return nil }
-            return Word(range: NSRange(location: match.range.location, length: found.range.length), digits: digits)
+            let whole = NSRange(location: 0, length: match.range.length)
+            if let found = kanaAmount.firstMatch(in: run, range: whole), let digits = readKana((run as NSString).substring(with: found.range)) {
+                return Word(range: NSRange(location: match.range.location, length: found.range.length), digits: digits)
+            }
+            return kanaUnread.firstMatch(in: run, range: whole).map {
+                unread(NSRange(location: match.range.location, length: $0.range.length), (run as NSString).substring(with: $0.range))
+            }
         }
     }
 
@@ -222,7 +313,9 @@ enum SpokenNumerals {
         let digit = "[영공일이삼사오육륙칠팔구]", unit = "[십백천만억]"
         let large = "(?:\(digit)?\(unit))+\(digit)?", point = "(?:\\s*[점쩜]\\s*(?:\(large)|\(digit)+))"
         let native = "(?:\(any(hangulTens.keys))\(any(hangulOnes.keys))?|\(any(hangulOnes.keys)))"
-        return make("(?<read>\(digit){3,})|(?<whole>\(large)|\(digit))(?<point>\(point)+)|(?<large>\(large))"
+        // 삼사천 원 is 3,000 or 4,000 won, but 사오십시오 asks to buy.
+        let pair = "(?<pair>(?:\(digit)?\(unit))*\(digit){2}\(unit)+)(?!시[오요])(?=\(hangulCounter)|(?!\\p{Hangul}))"
+        return make("\(pair)|(?<read>\(digit){3,})|(?<whole>\(large)|\(digit))(?<point>\(point)+)|(?<large>\(large))"
             + "|(?<single>\(digit))(?=\(hangulCounter)|분의)|(?<native>\(native))(?=\(hangulCounter)|(?!\\p{Hangul}))")
     }()
     /// What may stand directly before the next numeral: 이천이십육년십이월.
@@ -239,7 +332,17 @@ enum SpokenNumerals {
                 || hangulLink.matches(in: text, range: NSRange(location: max(0, position - 3), length: position - max(0, position - 3)))
                     .contains { NSMaxRange($0.range) == position }
             guard isHangul(position), isStart, let match = hangulNumber.firstMatch(in: text, options: .anchored, range: rest),
-                  match.range.length > 0, var digits = readHangul(match, in: ns) else { position += 1; continue }
+                  match.range.length > 0 else { position += 1; continue }
+            guard var digits = readHangul(match, in: ns) else {
+                let run = ns.substring(with: match.range)
+                // 천천히 is no amount.
+                if run.contains(where: { hangulDigits[$0] != nil }),
+                   ns.substring(from: NSMaxRange(match.range)).range(of: "^(?:\(hangulCounter)|(?!\\p{Hangul}))", options: .regularExpression) != nil {
+                    result.append(unread(match.range, run))
+                    position = NSMaxRange(match.range)
+                } else { position += 1 }
+                continue
+            }
             let after = ns.substring(from: NSMaxRange(match.range))
             // 이십일 is 21, and the 20th: 21일 would be 이십일일.
             if let value = Int(digits), value % 10 == 1, (11...31).contains(value), !after.hasPrefix("일"),
@@ -295,6 +398,7 @@ enum SpokenNumerals {
             }
             return String(total + section + (number ?? 0))
         }
+        if let run = part("pair") { return between(Array(run), digit: { hangulDigits[$0] }) { sino(String($0)) } }
         if let run = part("read") ?? part("large") ?? part("single") { return sino(run) }
         if let whole = part("whole"), let point = part("point") {
             let values = ([whole] + point.split(whereSeparator: { "점쩜".contains($0) || $0.isWhitespace }).map(String.init)).map(sino)
@@ -398,10 +502,12 @@ enum SpokenNumerals {
                 return found
             }
             let whole = parts("whole"), point = parts("point"), unit = match.range(withName: "unit")
-            guard whole.count > 1 || !point.isEmpty || (unit.location != NSNotFound && !whole[0].isUnit), let value = readThai(whole) else { return nil }
+            guard whole.count > 1 || !point.isEmpty || (unit.location != NSNotFound && !whole[0].isUnit) else { return nil }
             let end = unit.location == NSNotFound ? NSMaxRange(match.range) : unit.location
-            return Word(range: NSRange(location: match.range.location, length: end - match.range.location),
-                        digits: value + (point.isEmpty ? "" : "." + point.map { String($0.value) }.joined()))
+            let range = NSRange(location: match.range.location, length: end - match.range.location)
+            let pair = point.isEmpty ? between(whole, digit: { $0.isUnit ? nil : $0.value }, read: readThai) : nil
+            guard let value = readThai(whole) ?? pair else { return unread(range, ns.substring(with: range)) }
+            return Word(range: range, digits: value + (point.isEmpty ? "" : "." + point.map { String($0.value) }.joined()))
         }
     }
 
@@ -478,7 +584,13 @@ enum SpokenNumerals {
             if read.count >= 3 { add(index + read.count, read.map(String.init).joined()); continue }
             if let (value, end) = arabic(all.map(\.key), from: index, touches: touches) {
                 // "And twenty" ends an amount whose first part was not read: 20 would be another number.
-                if all[index].key.hasPrefix("و"), names[all[index].key] == nil { index = end } else { add(end, String(value)) }
+                if all[index].key.hasPrefix("و"), names[all[index].key] == nil {
+                    if value > 10 {
+                        let range = NSRange(location: all[index].range.location, length: NSMaxRange(all[end - 1].range) - all[index].range.location)
+                        result.append(unread(range, ns.substring(with: range)))
+                    }
+                    index = end
+                } else { add(end, String(value)) }
                 continue
             }
             guard let (value, end) = number(all.map(\.key), from: index, touches: touches) else { index += 1; continue }

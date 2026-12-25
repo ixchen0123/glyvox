@@ -5,7 +5,7 @@ import Foundation
 /// `HighRiskFlags` and `ReviewMarks` both compare through `match`.
 ///
 /// This is the last check on a number refinement wrote. A reading is added only where the words can mean
-/// nothing else; what is not understood gets none, and is flagged.
+/// nothing else; what is not understood is only equal to itself, and is flagged when it changes.
 enum SpokenNumbers {
     struct Amount: Equatable {
         /// The numerals, with what the amount cannot be read without (百分之, 半, PM).
@@ -13,7 +13,7 @@ enum SpokenNumbers {
         let display: String
         /// What it can mean: "n:50" a number, "p:50" a percentage, "t:3:30" a time that does not say which half
         /// of the day, "T:15:30" one that does, "d:12-25" a date, "f:1/3" a fraction, "s:0912" digits that
-        /// begin with zero, "v:3.12" as written.
+        /// begin with zero, "v:3.12" as written, "u:三二千" what nobody can read.
         var readings: Set<String>
         /// Said in words that are often no number (이, 一, one). It can explain a digit in the other text,
         /// but nothing is missing when it goes.
@@ -48,8 +48,17 @@ enum SpokenNumbers {
         /// Index in `raw` for each amount in `final` that means the same.
         var pairs: [Int: Int] = [:]
         /// Amounts that are written as numbers and mean nothing in the other text.
-        var missing: [Amount] { raw.indices.filter { !pairs.values.contains($0) && !raw[$0].isSpelled }.map { raw[$0] } }
-        var added: [Amount] { final.indices.filter { pairs[$0] == nil && (!final[$0].isSpelled || (final[$0].value ?? 0) > 10) }.map { final[$0] } }
+        var missing: [Amount] { raw.indices.filter(isMissing).map { raw[$0] } }
+        func isMissing(_ index: Int) -> Bool {
+            // 삼사천 says two amounts, so finding one of them proves that it is a number.
+            let isPair = [index - 1, index + 1].contains { raw.indices.contains($0) && raw[$0].range == raw[index].range && pairs.values.contains($0) }
+            return !pairs.values.contains(index) && (!raw[index].isSpelled || isPair)
+        }
+        var added: [Amount] { final.indices.filter(isAdded).map { final[$0] } }
+        func isAdded(_ index: Int) -> Bool {
+            let amount = final[index]
+            return pairs[index] == nil && (!amount.isSpelled || (amount.value ?? 0) > 10 || amount.readings.contains { $0.hasPrefix("u:") })
+        }
         /// Amounts that are all there, but in another order.
         var moved: [Amount] {
             let order = pairs.sorted { $0.key < $1.key }
@@ -125,6 +134,10 @@ enum SpokenNumbers {
         }
         func number(_ match: NSTextCheckingResult, _ name: String) -> Int? { part(match, name).flatMap { Int($0) } }
 
+        for (range, run) in written.unread {
+            taken.insert(integersIn: Range(range)!)
+            result.append(written.amount(range, readings: ["u:" + run], in: text as NSString))
+        }
         each(Patterns.date) { match in
             guard let year = number(match, "y"), let month = number(match, "m"), let day = number(match, "d"),
                   (1...12).contains(month), (1...31).contains(day) else { return }
@@ -197,6 +210,8 @@ enum SpokenNumbers {
             // A list's "1." or "2)" is formatting, not an amount.
             guard !isListMarker(match.range, in: written.text) else { return }
             var readings = plain(digits, style: style)
+            // 三點一二五 is no 3,125, though 3.125 may be.
+            if written.hasSpokenPoint(in: match.range) { readings = readings.filter { !$0.hasPrefix("n:") || $0.contains(".") } }
             let isPercent = part(match, "percent") != nil
             if let sign = part(match, "sign") {
                 // An explicit plus is said on purpose: +5 is a change, not 5.
@@ -372,7 +387,9 @@ enum SpokenNumbers {
     private struct Written {
         private(set) var text: NSMutableString
         private var origins: [NSRange] = []
-        private var spelled = IndexSet(), words = IndexSet()
+        private var spelled = IndexSet(), words = IndexSet(), points = IndexSet()
+        /// Numerals that stay as they were said.
+        private(set) var unread: [(range: NSRange, run: String)] = []
 
         init(_ source: String, japanese: Bool, comparedWith other: String) {
             text = NSMutableString()
@@ -391,8 +408,16 @@ enum SpokenNumbers {
             }
             for word in SpokenNumerals.find(in: source, japanese: japanese, comparedWith: other) where word.range.location >= position {
                 copy(to: word.range.location)
+                if word.isUnread {
+                    let start = text.length
+                    copy(to: NSMaxRange(word.range))
+                    unread.append((NSRange(location: start, length: text.length - start), word.digits))
+                    if word.isSpelled { spelled.insert(integersIn: start..<text.length) }
+                    continue
+                }
                 let length = (word.digits as NSString).length
                 if word.isSpelled { spelled.insert(integersIn: text.length..<(text.length + length)) }
+                if word.digits.contains(".") { points.insert(integersIn: text.length..<(text.length + length)) }
                 if word.isWord { words.insert(integersIn: text.length..<(text.length + length)) }
                 text.append(word.digits)
                 origins += Array(repeating: word.range, count: length)
@@ -401,12 +426,14 @@ enum SpokenNumbers {
             copy(to: ns.length)
         }
 
+        func hasSpokenPoint(in range: NSRange) -> Bool { points.intersects(integersIn: Range(range)!) }
+
         func amount(_ range: NSRange, readings: Set<String>, in source: NSString) -> Amount {
             let first = origins[range.location], last = origins[NSMaxRange(range) - 1]
             let origin = NSRange(location: first.location, length: NSMaxRange(last) - first.location)
             let units = Range(range)!
             // Spelled only where every numeral in it is.
-            let digits = units.filter { (0x30...0x39).contains(text.character(at: $0)) }
+            let digits = unread.contains { $0.range == range } ? Array(units) : units.filter { (0x30...0x39).contains(text.character(at: $0)) }
             let isSpelled = !digits.isEmpty && digits.allSatisfy(spelled.contains)
             var amount = Amount(range: origin, display: source.substring(with: origin), readings: readings, isSpelled: isSpelled,
                                 isWord: isSpelled && digits.allSatisfy(words.contains))

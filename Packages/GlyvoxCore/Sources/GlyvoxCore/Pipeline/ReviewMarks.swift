@@ -385,13 +385,33 @@ public enum ReviewMarks {
         let explaining = Set(numbers.pairs.filter { index, _ in
             !numbers.final[index].isSpelled && !names.contains { NSIntersectionRange($0, numbers.final[index].range).length > 0 }
         }.values)
-        let old = numbers.raw.indices.filter { !numbers.raw[$0].isSpelled || numbers.raw[$0].isWord || explaining.contains($0) }
+        let old = numbers.raw.indices.filter { !numbers.raw[$0].isSpelled || numbers.raw[$0].isWord || explaining.contains($0) || numbers.isMissing($0) }
         let new = numbers.final.indices.filter { index in
             let amount = numbers.final[index]
-            return !amount.isSpelled || amount.isWord || numbers.pairs[index].map { !numbers.raw[$0].isSpelled } == true
+            return !amount.isSpelled || amount.isWord || numbers.isAdded(index) || numbers.pairs[index].map { !numbers.raw[$0].isSpelled } == true
         }
-        return (tokens(in: raw, numbers: old.map { (numbers.raw[$0].range, key(numbers.raw[$0])) }),
-                tokens(in: final, numbers: new.map { (numbers.final[$0].range, key(numbers.pairs[$0].map { numbers.raw[$0] } ?? numbers.final[$0])) }))
+        // 三四千 is one token for two amounts, and so is the 3,000–4,000 it became.
+        let origins = Dictionary(uniqueKeysWithValues: numbers.pairs.map { ($0.value, $0.key) })
+        func joined(_ amounts: [SpokenNumbers.Amount], _ others: [SpokenNumbers.Amount], _ pairs: [Int: Int], _ index: Int) -> Bool {
+            guard index > 0 else { return false }
+            if amounts[index - 1].range == amounts[index].range { return true }
+            guard let first = pairs[index - 1], let second = pairs[index] else { return false }
+            return second == first + 1 && others[first].range == others[second].range
+        }
+        func merged(_ indices: [Int], _ amounts: [SpokenNumbers.Amount], isJoined: (Int) -> Bool, key: (Int) -> String) -> [(range: NSRange, key: String)] {
+            var result: [(range: NSRange, key: String)] = [], last = -1
+            for index in indices {
+                if last >= 0, last == index - 1, isJoined(index), let previous = result.popLast() {
+                    result.append((NSUnionRange(previous.range, amounts[index].range), previous.key + key(index)))
+                } else { result.append((amounts[index].range, key(index))) }
+                last = index
+            }
+            return result
+        }
+        return (tokens(in: raw, numbers: merged(old, numbers.raw, isJoined: { joined(numbers.raw, numbers.final, origins, $0) }) { key(numbers.raw[$0]) }),
+                tokens(in: final, numbers: merged(new, numbers.final, isJoined: { joined(numbers.final, numbers.raw, numbers.pairs, $0) }) {
+                    key(numbers.pairs[$0].map { numbers.raw[$0] } ?? numbers.final[$0])
+                }))
     }
 
     private static func key(_ amount: SpokenNumbers.Amount) -> String { "#" + amount.readings.sorted().joined(separator: "|") }
