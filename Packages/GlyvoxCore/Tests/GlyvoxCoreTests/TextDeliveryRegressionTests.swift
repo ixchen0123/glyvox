@@ -1177,6 +1177,42 @@ final class TextDeliveryRegressionTests: XCTestCase {
         }
     }
 
+    /// AD-342: a paste that cannot be confirmed still counts as delivered, so OpenRouter is asked about
+    /// its date. Text that was only copied, before or after a paste, asks nothing.
+    func testOpenRouterIsAskedAfterAnUnconfirmedPasteButNotAfterACopy() async throws {
+        enum Ending: CaseIterable { case sentUnverified, copiedAfterPaste, copiedInstead }
+        let model = "example/sample-model"
+        for ending in Ending.allCases {
+            let fixture = try DeliveryPipelineFixture(texts: ["Message for the team"], caretless: ending == .sentUnverified,
+                                                      refined: "Message for the team.")
+            defer { fixture.close() }
+            let editor = fixture.editor, pipeline = fixture.pipeline, dates = pipeline.settings.openRouterDates
+            fixture.inserter.unverifiedRestoreDelay = 0.05
+            editor.dropPaste = ending == .copiedAfterPaste
+            let asked = Locked<[String]>([])
+            dates.fetch = { model in asked.withLock { $0.append(model) }; return .distantFuture }
+            var llm = LLMConfig()
+            llm.select(.openRouter)
+            (llm.model, llm.minWordsForLLM) = (model, 0)
+            pipeline.settings.llm = llm
+
+            try await fixture.process(RecordingRequest()) {
+                if ending == .copiedInstead { editor.trusted = false }
+            }
+            // Already gone when the answer was quicker than this test.
+            await dates.request?.value
+
+            let isDelivered = ending == .sentUnverified
+            let record = try XCTUnwrap(fixture.history.recent(limit: 1).first)
+            XCTAssertEqual(record.refinedText, "Message for the team.", "\(ending)")
+            XCTAssertEqual(record.outputSucceeded, isDelivered, "\(ending)")
+            XCTAssertEqual(record.deliveryStatus, isDelivered ? .sentUnverified : .notDelivered, "\(ending)")
+            XCTAssertEqual(editor.posts, ending == .copiedInstead ? 0 : 1, "\(ending)")
+            XCTAssertEqual(asked.value, isDelivered ? [model] : [], "\(ending)")
+            XCTAssertEqual(dates.answers[model]?.lastDay, isDelivered ? .distantFuture : nil, "\(ending)")
+        }
+    }
+
     /// The same wait belongs to one dictation: when another has begun, Return is no longer wanted.
     func testANewDictationWithdrawsAPendingReturn() async throws {
         let fixture = try DeliveryPipelineFixture(texts: ["Unused"])
@@ -2574,7 +2610,8 @@ private final class DeliveryPipelineFixture {
     private let directory: URL
 
     /// `edited` turns refinement on with that answer and reports the editor's text as selected.
-    init(texts: [String], caretless: Bool = false, edited: String? = nil) throws {
+    /// `refined` answers without a selection, once the test has chosen a provider.
+    init(texts: [String], caretless: Bool = false, edited: String? = nil, refined: String? = nil) throws {
         if caretless {
             editor.bundleID = Editor.selfDrawingBundleID
             editor.range = nil
@@ -2595,7 +2632,7 @@ private final class DeliveryPipelineFixture {
             factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in
                 XCTFail("Delivery regression tests must not read credentials"); return nil
             }, transcriberBuilder: { _ in ScriptedSpeech(script: script) },
-               refinerBuilder: { _ in edited.map(FixedEdit.init) }), recorder: recorder,
+               refinerBuilder: { _ in (edited ?? refined).map(FixedEdit.init) }), recorder: recorder,
             contextReader: contextReader, inserter: inserter, recordingPreflight: { _, _, _, _, _ in }, requestMicrophoneAccess: { true })
         pipeline.onOutputDelivered = { [weak self] in self?.delivered += 1 }
         pipeline.onOutcome = { [weak self] in self?.outcomes.append($0.final) }

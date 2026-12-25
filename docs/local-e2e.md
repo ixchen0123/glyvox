@@ -214,6 +214,9 @@ and answers nothing.
 `profiles`, `base-prompt`, `language-notes` or `vocabulary`, with the reason beside it.
 With `GLYVOX_RENDER_MEDIA=1` it leaves changes to a transcript on `meetings` and `media-editor`,
 one of which was also made elsewhere.
+`GLYVOX_RENDER_OPENROUTER_DATE=<yyyy-MM-dd>` with `GLYVOX_RENDER_LLM=openRouter` and
+`GLYVOX_RENDER_MODEL=<id>` shows OpenRouter's date for that model on `home` and `refinement`.
+It asks and saves nothing; a day that is over shows nothing, as in the app.
 
 `GLYVOX_RENDER_SETTINGS_SPACER=<points>` with `settings-search` lengthens the
 Settings page above Updates, to check result jumps near its end.
