@@ -452,7 +452,7 @@ final class MeetingSpeakerSummaryTests: XCTestCase {
         media.prepareRefinement = { _ in loading.withLock { $0 = true }; try await Self.never(0); return .lmStudio }
         media.summarize(id: document.id, configuration: LLMConfig(kind: .openAICompatible, model: "fixture"), template: .brief)
         while !loading.value { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertFalse(media.canPause, "A summary starts over")
+        XCTAssertFalse(media.canPause, "A summary has no Resume")
         media.cancel()
         try await finish(media)
         guard case .cancelled = media.outcome else { return XCTFail("\(String(describing: media.outcome))") }

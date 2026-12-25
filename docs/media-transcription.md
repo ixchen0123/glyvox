@@ -154,8 +154,10 @@ the last complete checkpoint available for Resume and discards late results.
 
 While an import, a transcription, a summary or the queue works, Glyvox holds off idle
 system sleep, on battery too (AD-410). Displays still go dark, and closing the lid or
-choosing Sleep still works. The queue lets go while it waits for a dictation. Limits on
-local work do not count time asleep, so it goes on after the Mac wakes.
+choosing Sleep still works. The queue lets go while it waits for a dictation. The limits
+on speech recognized on this Mac do not count time asleep, so it goes on after the Mac
+wakes. An HTTP request for refinement or a summary does count it, to a server on this Mac
+too: such a passage keeps its recognized words, and such a summary its finished sections.
 
 Settings → Experimental features → Identify speakers is off by default.
 It exposes a separate, initially off choice on timed imports and recordings

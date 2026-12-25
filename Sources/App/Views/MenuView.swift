@@ -370,7 +370,7 @@ enum MenuTitle {
     @MainActor static func stop(_ media: MediaJobRunner) -> String {
         if media.canPause { return String(localized: "Pause Transcription", comment: "Menu item; Resume in Transcribe continues it") }
         return media.isSummarizing
-            ? String(localized: "Cancel Summary", comment: "Menu item; stops writing the summary, and nothing of it is kept")
+            ? String(localized: "Cancel Summary", comment: "Menu item; stops writing the summary, which is not saved and has no Resume")
             : String(localized: "Cancel Import", comment: "Menu item; stops reading the audio or video file, and nothing of it is kept")
     }
 

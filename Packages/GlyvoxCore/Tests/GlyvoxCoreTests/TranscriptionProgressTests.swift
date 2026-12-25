@@ -231,6 +231,7 @@ final class TranscriptionProgressTests: XCTestCase {
         XCTAssertNil(runner.secondsRemaining, "Nobody knows how long refinement takes")
         await gate.open()
         try await until("refining") { runner.isRefining }
+        XCTAssertTrue(runner.canPause, "The words are saved, and Resume refines them (AD-413)")
         XCTAssertNil(runner.secondsRemaining)
         await gate.open()
         await runner.finished()

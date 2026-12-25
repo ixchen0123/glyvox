@@ -25,7 +25,7 @@ public final class MediaJobRunner {
     /// The file is still being read: neither its audio nor a transcript is kept yet (AD-358).
     public private(set) var isImporting = false
     /// Whether `cancel()` leaves something that Resume continues. A file that is still being read is
-    /// not kept yet, and a summary is saved only once all of it is written (AD-409).
+    /// not kept yet. A summary is asked for again: its finished sections stay in memory only (AD-409, AD-414).
     public var canPause: Bool { isBusy && !isImporting && !isSummarizing && !isPreparingCleanup }
     /// A cleanup deletes the providers' copies first. It is no job of Transcribe: `cancel()` does nothing.
     public private(set) var isPreparingCleanup = false

@@ -3609,7 +3609,7 @@
       }
     },
     "Cancel Summary" : {
-      "comment" : "Menu item; stops writing the summary, and nothing of it is kept",
+      "comment" : "Menu item; stops writing the summary, which is not saved and has no Resume",
       "localizations" : {
         "es" : {
           "stringUnit" : {
