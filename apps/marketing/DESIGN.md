@@ -140,7 +140,7 @@ pages take measured values through `src/locales/es/numbers.ts`.
 - **Segmented choice (`.segmented`)**: radio inputs on a `--track`, a hairline
   thumb that slides (`segmented.ts`), complete without JavaScript.
 - **Questions (`ui/Disclosure.astro`)**: native `details` between hairlines; the
-  plus lies down into a minus.
+  plus lies down into a minus. A link to one opens it (`site.ts`).
 - **Text pages** open with the title alone. `GuideToc` ("On this page") stands in
   the label column and the caret marks the section being read. Steps, choices
   and guide lists are rows; lists use a short stroke; commands sit on `--track`

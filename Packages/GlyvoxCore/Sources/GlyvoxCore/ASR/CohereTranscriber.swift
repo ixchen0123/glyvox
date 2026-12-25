@@ -33,7 +33,7 @@ public actor CohereTranscriber: Transcriber {
         )).language, model: modelId)
         let model = try await loadedModel()
         let started = Date()
-        let recovery = LocalASRRecovery(marksGaps: hints.marksGaps, hearsBlanksAgain: hints.hearsBlanksAgain)
+        let recovery = LocalASRRecovery(marksGaps: hints.marksGaps)
         let text = try AudioChunker.transcribe(samples, maxSeconds: 25) { window in
             try recovery.decode(window, using: { part in
                 func decode(_ maxTokens: Int) -> String {

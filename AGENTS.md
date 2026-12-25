@@ -953,9 +953,10 @@ and Local releases below.
   display and fade the capsule out over 0.5 seconds. Start at delivery, before
   clipboard restoration and history saving; never return to the recording timer
   or reopen it for a later success notice. New recording cancels the old fade.
-  Exception (AD-104): a dictation that asked to send, or whose flags will be
-  listed, keeps the window through its send window and shows the outcome as a
-  notice (`DictationPipeline.holdsRecordingWindow`).
+  Exceptions (`DictationPipeline.keepsRecordingWindow`): a dictation that asked to send, or
+  whose flags will be listed, keeps the window through its send window and shows the outcome
+  as a notice (AD-104). A shortcut press it ignored keeps the window until that is explained
+  (AD-378).
   Failures and recovery notices expand the native panel over 0.28 seconds to show
   complete wrapping text centered vertically in the panel. Only errors show
   Copy Message at the far right, centered beside the text. Notices and informative
@@ -980,6 +981,8 @@ and Local releases below.
   Never add a color, a sound or a spoken countdown: the microphone would record it. After
   that stop a notice gives the reason (`RecordingLimitStop`), and VoiceOver speaks it once
   with the microphone off. Both reach the window only through `DictationPipeline.hudLimit`.
+  A press ignored during processing shows Not recording in the same white capsule beside the
+  status until that dictation ends, so the window widens once (AD-378).
 - Native menu items never wrap, so the widest title sets the menu-bar menu's
   width. Keep that menu about 270 points wide: pass every dynamic title (status,
   issues, notices, device, profile and provider names) through `MenuTitle.fit`,
@@ -1099,7 +1102,9 @@ and Local releases below.
   late readiness. Choosing that model again waits outside the lease for the retired load,
   at most the load timeout, then loads it (AD-323); other models remain selectable. Keep its files protected through
   `EngineStatus.hasPendingLoad`, and let reset/quit wait for retirement within their
-  existing deadlines. Active inference and its unload still share the factory lease.
+  existing deadlines. `EngineStatus` gives each stopped load a mark of its own, since its end can
+  arrive after the next load of that model began: only that end, or `startLoading`, with which every
+  load begins, clears it (AD-383). Active inference and its unload still share the factory lease.
   Resolve one request-scoped transcriber for preparation and inference; cloud
   credentials are read once for that operation and remain fresh on later calls.
   ASR timings include lease wait, model preparation and inference. Refinement
@@ -1645,12 +1650,16 @@ language pickers list every locale the OS supports, the user's languages first.
 ## Trigger Delay
 
 Settings > Keyboard shortcuts owns Trigger Delay: 0–1000 ms, default 0,
-with typed entry and 50 ms steps. Delay only shortcut starts; Toggle stop/cancel
-and menu/App Intent actions stay immediate. Delayed shortcuts use the Accessibility
+with typed entry and 50 ms steps. Delay only shortcut starts, also in Toggle while an earlier
+dictation is processed; Toggle stop/cancel and menu/App Intent actions stay immediate.
+Delayed shortcuts use the Accessibility
 event tap instead of Carbon. Buffer ordinary shortcut key events and return them
 in order on a short press; discard them only when the hold qualifies. Modifier
 events pass through so normal chords remain usable. Typing another key, changing
 the chord or setup, focus changes and monitor interruptions cancel pending holds.
+Changes in an earlier dictation, such as its end or its message closing, do not: what the press
+does is decided when the delay ends. Only a recording that the press would stop or cancel drops it
+(`DictationPipeline.pressEndsRecording`, AD-378).
 Never start model loading, microphone capture or the HUD before the threshold.
 Keep repeat, release, cancellation and persistence regressions in the core suite.
 Profile and Edit shortcuts (AD-104) use the same delay and Hold/Toggle behavior.
@@ -2102,6 +2111,9 @@ scripts and docs cite.
   `profiles`, `base-prompt`, `language-notes` or `vocabulary`, with its reason.
   `GLYVOX_RENDER_HUD_DISCO=1` with `GLYVOX_RENDER_HUD_DISCO_INTENSITY=<0…1>`
   renders the recording-window previews at that Disco intensity.
+  `GLYVOX_RENDER_HUD_IGNORED_PRESS=states|styles` with `--render-hud <png>` draws the recording
+  window for a press during processing. `GLYVOX_RENDER_CALL_APP=1` renders `meeting-setup` and
+  `meeting-recording` as if FaceTime were open.
   `GLYVOX_RENDER_SHORTCUTS=1` with `--e2e-local` shows what Settings says about the shortcuts in
   the isolated settings without registering any.
   `GLYVOX_RENDER_SAMPLE_DATA=1` uses isolated preview records. Verify the
@@ -2665,6 +2677,12 @@ explains after a newer dictation began waits in `unsaidNotices` until the newer 
 and that message has been read. It starts with the time History shows and never points to Copy Last
 Dictation, which holds the newer text. A command reports only its own session's failure
 (`lastFailure`), never `lastIssue`.
+A shortcut press ignored while an earlier dictation is processed is explained (AD-378): the
+recording window shows Not recording, and after a Toggle press or a hold of 0.3 seconds one line
+under the earlier result asks to say it again. Leave that line out when the person cancelled
+the earlier dictation, when its limit notice already says it and when quitting; an open review
+has its own message. VoiceOver waits until the microphone is off. Never keep the press to start
+later: the first words would be missing without a sign.
 Keep failed speech audio in memory for explicit retry or discard, and warn before
 quitting with recoverable audio or unsaved changes. A kept recording never blocks
 new dictation: keep at most `DictationPipeline.maximumPendingRecordings` (3)
@@ -2776,7 +2794,10 @@ once that recording was started. Progress follows each decoded window (`DecodePr
 the time left appears only after six seconds of decoding are measured
 (`TranscriptionPace`), never an elapsed time. Versions, Save Audio, Show in Finder and deletion stay in the
 menu. New transcripts take the library's default title; the date stays in the
-metadata. The transcript editor keeps a fixed header (title, metadata, playback,
+metadata. That title is saved in English and shown in the interface language through
+`RecordingTitle` (AD-380); JSON and the `glyvox` command keep the saved one. A name somebody chose
+stays as written; only one equal to the default can still count as unnamed.
+The transcript editor keeps a fixed header (title, metadata, playback,
 version, Copy, Export) and footer (Delete, Summarize, Save Changes) around
 Summary, Speakers and a single Transcript card, and never opens with a focused title.
 Renaming a speaker renames every passage of that speaker ID in Edited, Original
@@ -2810,12 +2831,23 @@ The App audio chooser and the recording meters follow `docs/meeting-recording.md
 Verify visible rows in the expanded popup, not only Accessibility entries or the closed
 setup sheet. Apply `AudioLevel.meter` once, with no view gain or logarithmic curve.
 
+FaceTime and Phone calls may miss the other person, with All Apps too (AD-379). Copy says "may"
+and names those two, never all calls (`CallRecordingNotice`). The setup sheet says so while one of
+them (`CallApp`, by bundle ID) is chosen, or runs with All Apps, and never blocks Start. With
+All Apps, when neither ran at the start, the first to open is told once in the recording
+window, never spoken.
+
 Capture, media processing, dictation and cleanup are mutually exclusive. Stop and
 save before quit or sleep, and keep recovery available from Transcribe.
 A recording that ends without the user stopping it, or that cannot be saved, is told once
 in the recording window (`MeetingController.onUnexpectedStop`, AD-295) after
 `ScreenPresence` says someone can see it, and the menu keeps Recording Stopped… until
-Transcribe has been open. A normal stop and Quit say nothing. App audio that is only zeros
+Transcribe has been open. A microphone that delivered no buffers for 3 seconds or more, in
+breaks added up or at the end, is told the same way, also after the user's own stop, with the
+time from which it is missing (`MeetingLoss`, AD-377). When both apply, only the end is told and
+the details keep both. Judge by missing buffers, never by level, and say nothing while
+recording. Missing app audio is only written in the details: apps that play nothing may deliver
+none. Any other normal stop says nothing, and Quit never does. App audio that is only zeros
 is noted like app audio that never arrived, with no level threshold; with All Apps only
 when the microphone heard nothing either (AD-300). Recovering a draft cut off before any audio
 arrived says so and removes it: `MeetingAudioStore.discardEmpty` is the only code that may

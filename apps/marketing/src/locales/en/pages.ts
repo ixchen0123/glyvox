@@ -172,7 +172,7 @@ export const en: PageCopy = {
       description:
         "Record a meeting’s app audio and your microphone, or import an audio or video file, and turn it into text on your Mac, with optional speaker labels.",
       summary:
-        "Record a call or import a file, label speakers, and export subtitles.",
+        "Record a meeting or import a file, label speakers, and export subtitles.",
     },
     "mac-dictation-not-working": {
       title: "Mac dictation not working? What to check first",

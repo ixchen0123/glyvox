@@ -158,7 +158,7 @@ export const zhCn: PageCopy = {
       title: "Mac 会议录音转文字，在本机处理",
       description:
         "在 Mac 上录下会议的 App 音频和麦克风，或导入录音、视频文件，在本机转成文字，可选择标出发言人。另附所需权限、限制和导出格式。",
-      summary: "录下通话或导入文件，标出发言人，再导出字幕。",
+      summary: "录下会议或导入文件，标出发言人，再导出字幕。",
     },
     "mac-dictation-not-working": {
       title: "Mac 听写没反应、语音输入突然不好使怎么办？",

@@ -105,8 +105,7 @@ public actor SherpaTranscriber: Transcriber {
         // Only FireRedASR2 writes word after word, so only it has an output cap (AD-263) and can
         // invent repeats. The others follow the audio frame by frame (AD-271).
         let hasCap = model == .fireRed
-        let recovery = LocalASRRecovery(marksGaps: hints.marksGaps, repeats: hasCap ? .hearAgain : .cutImpossible,
-                                        hearsBlanksAgain: hints.hearsBlanksAgain)
+        let recovery = LocalASRRecovery(marksGaps: hints.marksGaps, repeats: hasCap ? .hearAgain : .cutImpossible)
         var text = try AudioChunker.transcribe(samples, maxSeconds: Self.chunkSeconds) { window in
             try recovery.decode(window, using: { part in
                 let decoded = Self.decode(part, with: recognizer.pointer, hotwords: hotwords)

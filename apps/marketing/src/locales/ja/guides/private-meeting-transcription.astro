@@ -41,7 +41,8 @@ const guide = guidesFor(locale).find(
   <GuideSection id="record" title="会議を録音する">
     <p>
       会議は Glyvox
-      の「文字起こし」ページの使い方のひとつです。このページでは、どのアプリの音声も録音でき、ファイルを読み込んで文字起こしすることもできます。
+      の「文字起こし」ページの使い方のひとつです。このページでは、Mac
+      のアプリの音声を録音するか、ファイルを読み込んで、文字起こしできます。
     </p>
     <ol class="guide-steps">
       <li>
@@ -216,6 +217,14 @@ const guide = guidesFor(locale).find(
       <li>
         Glyvox
         は録音やファイルの文字起こし、話者ラベルの精度の計測結果を公開していません。お使いの録音で試してください。
+      </li>
+      <li>
+        FaceTime の通話と Mac で受けた iPhone
+        の電話では、相手の声が録音されないことがあります。代わりの方法は
+        <a href={href("/support/", locale) + "#call-recording"}>
+          サポートページ
+        </a>
+        にあります。
       </li>
     </ul>
     <div class="guide-actions">

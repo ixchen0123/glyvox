@@ -67,6 +67,8 @@ final class LocalASRRecoveryTests: XCTestCase {
 
     /// Whisper judged the second half of a stopped window to be silence, and two sentences were gone.
     func testAHalfThatComesBackWithoutWordsIsHalvedAgain() throws {
+        func loud(_ seconds: Range<Int>) -> [Float] { speech(seconds).map { $0 * 20 } }
+        func heard(_ samples: [Float]) -> [String] { words(samples.map { $0 / 20 }) }
         // Stops on the whole window, hears nothing in 12 s or more, and hears shorter parts.
         let recovery = LocalASRRecovery()
         let text = try recovery.decode(loud(0..<24), using: { part in
@@ -90,7 +92,10 @@ final class LocalASRRecoveryTests: XCTestCase {
             XCTAssertLessThanOrEqual(recovery.extraDecodes, 10)
         }
 
-        // A quiet half is not halved again.
+        // An ordinary window without words is decoded once, as before, and so is a quiet half.
+        let ordinary = LocalASRRecovery()
+        XCTAssertEqual(try ordinary.decode(loud(0..<24), using: { _ in Decode(text: "") }), "")
+        XCTAssertEqual(ordinary.extraDecodes, 0)
         let quiet = LocalASRRecovery()
         var first = true
         XCTAssertEqual(try quiet.decode([Float](repeating: 0.001, count: 24 * 16_000), using: { _ in
@@ -98,164 +103,6 @@ final class LocalASRRecoveryTests: XCTestCase {
             return Decode(text: "", end: first ? .truncated : .complete)
         }), "")
         XCTAssertEqual(quiet.extraDecodes, 2)
-    }
-
-    // MARK: - Blank windows (AD-376)
-
-    /// `speech`, loud enough to count as sound.
-    private func loud(_ seconds: Range<Int>) -> [Float] { speech(seconds).map { $0 * 20 } }
-    private func heard(_ samples: [Float]) -> [String] { words(samples.map { $0 / 20 }) }
-
-    /// The middle window ends normally without a word, and its neighbours would close over it.
-    func testABlankWindowInTheMiddleIsHeardAgainInHalves() throws {
-        let samples = loud(0..<60)
-        func hear(_ part: [Float]) -> Decode {
-            let all = heard(part)
-            return Decode(text: all.contains("w30") && all.count > 17 ? "" : all.joined(separator: " "))
-        }
-        for marksGaps in [false, true] {
-            let recovery = LocalASRRecovery(marksGaps: marksGaps)
-            var decodes = 0, starts: [Double] = [], ends: [Double] = []
-            let text = try AudioChunker.transcribe(samples, maxSeconds: 25) { window in
-                try recovery.decode(window, using: { decodes += 1; return hear($0) },
-                                    onPart: { starts.append($0.chunk.startSeconds); ends.append($0.endSeconds) })
-            }
-            XCTAssertEqual(text, (0..<60).map { "w\($0)" }.joined(separator: " "))
-            XCTAssertEqual(decodes, 5, "Three windows, and two halves of one")
-            XCTAssertEqual([recovery.blankChecks, recovery.blanksFilled, recovery.extraDecodes], [1, 2, 0])
-            XCTAssertEqual(Array(starts.dropFirst()), Array(ends.dropLast()), "Times stay on the recording's clock")
-            XCTAssertEqual(recovery.runs.map(\.text).joined(separator: " "), marksGaps ? text : "")
-            XCTAssertTrue(recovery.gaps.isEmpty)
-            var transcript = Transcript(text: text, engine: "test", latencyMs: 0)
-            recovery.report(in: &transcript)
-            XCTAssertEqual(transcript.adjustments, [.emptyRetried], "Words found the second time are marked")
-        }
-        // Live text that becomes the transcript decodes window by window and must read the same.
-        let oneByOne = try AudioChunker.split(samples, maxSeconds: 25).map { try LocalASRRecovery().decode($0.samples, using: hear) }
-        XCTAssertEqual(TranscriptJoin.join(oneByOne), (0..<60).map { "w\($0)" }.joined(separator: " "))
-    }
-
-    /// Most blank windows hold only noise. Two more decodes, and the transcript is what it was:
-    /// no invented words, no gap in Transcribe and no failed dictation.
-    func testNoiseStaysBlankWhateverItsHalvesReturn() throws {
-        struct Broken: Error {}
-        let halves: [() throws -> Decode] = [
-            { Decode(text: "") }, { Decode(text: "。") }, { Decode(text: "Thank you.") }, { Decode(text: "<unk>") },
-            { Decode(text: "la la la", end: .truncated) }, { Decode(text: "la", end: .repetition) }, { throw Broken() },
-        ]
-        for (index, half) in halves.enumerated() {
-            for marksGaps in [false, true] {
-                let recovery = LocalASRRecovery(marksGaps: marksGaps)
-                var decodes = 0
-                let texts = try [loud(0..<20), loud(20..<40), loud(40..<60)].map { window in
-                    try recovery.decode(window, using: { part in
-                        decodes += 1
-                        let all = self.heard(part)
-                        if !all.contains(where: { (20..<40).contains(Int($0.dropFirst())!) }) { return Decode(text: all[0]) }
-                        return try all.count > 14 ? Decode(text: "") : half()
-                    })
-                }
-                XCTAssertEqual(texts, ["w0", "", "w40"], "Case \(index)")
-                XCTAssertEqual(decodes, 5)
-                XCTAssertEqual([recovery.blankChecks, recovery.blanksFilled, recovery.extraDecodes], [1, 0, 0])
-                XCTAssertTrue(recovery.gaps.isEmpty)
-                var transcript = Transcript(text: "w0 w40", engine: "test", latencyMs: 0)
-                recovery.report(in: &transcript)
-                XCTAssertEqual(transcript.adjustments, [])
-            }
-        }
-    }
-
-    /// Out of time, a blank window is skipped as before. Noise never uses up the time of a window
-    /// that stops early, which would fail the whole dictation.
-    func testBlankWindowsStopAtTheirShareOfTheTimeLimit() throws {
-        for decodeSeconds in [0.5, 4.0, 16.0] {
-            var clock = 0.0, decodes = 0
-            let recovery = LocalASRRecovery(now: { clock })
-            for _ in 0..<40 {
-                XCTAssertEqual(try recovery.decode(loud(0..<24), using: { _ in
-                    decodes += 1
-                    clock += decodeSeconds
-                    return Decode(text: "")
-                }), "")
-            }
-            XCTAssertGreaterThanOrEqual(recovery.spentSeconds, LocalASRRecovery.checkSeconds)
-            XCTAssertLessThan(recovery.spentSeconds, LocalASRRecovery.checkSeconds + decodeSeconds, "At most one decode past the limit")
-            XCTAssertEqual(decodes, 40 + Int((recovery.spentSeconds / decodeSeconds).rounded()))
-            // Then a window stops early and still comes back whole.
-            let text = try recovery.decode(loud(0..<20), using: { part in
-                clock += 1
-                let all = self.heard(part)
-                return all.count > 14 ? Decode(text: "cut", end: .truncated) : Decode(text: all.joined(separator: " "))
-            })
-            XCTAssertEqual(text, (0..<20).map { "w\($0)" }.joined(separator: " "))
-        }
-        // The time runs out between the halves: what the first one held stays.
-        var clock = 0.0
-        let recovery = LocalASRRecovery(now: { clock })
-        let text = try recovery.decode(loud(0..<24), using: { part in
-            clock += 16
-            let all = self.heard(part)
-            return Decode(text: all.count > 20 ? "" : all[0])
-        })
-        XCTAssertEqual(text, "w0")
-        XCTAssertEqual(recovery.blanksFilled, 1)
-    }
-
-    func testCancellingWhileABlankWindowIsHeardAgainCancels() async {
-        var decodes = 0
-        XCTAssertThrowsError(try LocalASRRecovery().decode(loud(0..<24), using: { _ in
-            decodes += 1
-            if decodes > 1 { throw CancellationError() }
-            return Decode(text: "")
-        })) { XCTAssertTrue($0 is CancellationError) }
-        XCTAssertEqual(decodes, 2)
-
-        let calls = Locked(0), samples = loud(0..<24)
-        let task = Task {
-            try await LocalASRRecovery().decodeAsync(samples, using: { _ in
-                if calls.withLock({ $0 += 1; return $0 }) == 2 { withUnsafeCurrentTask { $0?.cancel() } }
-                return Decode(text: "")
-            })
-        }
-        do {
-            _ = try await task.value
-            XCTFail("A cancelled transcription returned text")
-        } catch { XCTAssertTrue(error is CancellationError) }
-        XCTAssertEqual(calls.value, 2)
-    }
-
-    func testSilenceAndShortWindowsAreHeardOnce() throws {
-        func decodes(_ samples: [Float], _ recovery: LocalASRRecovery = LocalASRRecovery()) throws -> Int {
-            var count = 0
-            XCTAssertEqual(try recovery.decode(samples, using: { _ in count += 1; return Decode(text: "") }), "")
-            return count
-        }
-        XCTAssertEqual(try decodes([Float](repeating: 0, count: 24 * 16_000)), 1)
-        XCTAssertEqual(try decodes([Float](repeating: 0.001, count: 24 * 16_000)), 1, "A quiet room")
-        XCTAssertEqual(try decodes(loud(0..<5)), 1, "Too short to halve")
-        XCTAssertEqual(try decodes(loud(0..<24), LocalASRRecovery(hearsBlanksAgain: false)), 1)
-        XCTAssertEqual(try decodes(loud(0..<24)), 3)
-        // Only the half with sound.
-        XCTAssertEqual(try decodes(loud(0..<12) + [Float](repeating: 0, count: 12 * 16_000)), 2)
-    }
-
-    /// Words found the second time go through the same check for invented repeats (AD-271).
-    func testARepeatInsideABlankWindowIsCheckedInItsPlace() throws {
-        for (again, kept) in [(6, 12), (0, 1)] {
-            var decodes = 0
-            let text = try LocalASRRecovery().decode(loud(0..<24), using: { _ in
-                decodes += 1
-                switch decodes {
-                case 1: return Decode(text: "")
-                case 2: return Decode(text: String(repeating: "はい", count: 12))
-                case 3, 4: return Decode(text: String(repeating: "はい", count: again))
-                default: return Decode(text: "おわり")
-                }
-            })
-            XCTAssertEqual(text, TranscriptJoin.join([String(repeating: "はい", count: kept), "おわり"]))
-            XCTAssertEqual(decodes, 5)
-        }
     }
 
     func testAShortPartThatHitsItsCapFailsInsteadOfLosingItsEnd() {

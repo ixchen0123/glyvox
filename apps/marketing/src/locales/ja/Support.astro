@@ -3,10 +3,15 @@ import { downloadPath } from "../../lib/growth";
 import GuideSection from "../../components/GuideSection.astro";
 import Button from "../../components/ui/Button.astro";
 import Disclosure from "../../components/ui/Disclosure.astro";
+import {
+  callRecordingChecked,
+  callRecordingHelp,
+} from "../../data/call-recording";
 import { license, siteLinks } from "../../data/site";
 import { href, localizedPath, type Locale } from "../../i18n";
 
 const locale: Locale = "ja";
+const help = callRecordingHelp(locale);
 ---
 
 <GuideSection id="install" title="Glyvox のインストール">
@@ -142,6 +147,11 @@ const locale: Locale = "ja";
         Glyvox
         をオンにします。入力はサイドバーのマイクボタン、メニューバー、または「設定」▸「マイク」で選べます。
       </p>
+      <p>
+        Glyvox が一度に録音できる音声入力は 1
+        件だけです。前の音声入力の処理中は、ショートカットを押しても次の録音は始まりません。0.38.6
+        以降は、録音ウインドウに「録音していません」と表示し、もう一度話せるようになるとお知らせします。
+      </p>
     </Disclosure>
     <Disclosure summary="fn キーがショートカットとして使えない">
       <p>
@@ -207,6 +217,28 @@ const locale: Locale = "ja";
       <p>
         Mac
         がロックされたときやスリープしたとき、ユーザを切り替えたときも止まります。それまでに話した内容は文字起こしされますが、送信はされません。
+      </p>
+    </Disclosure>
+    <Disclosure
+      id="call-recording"
+      summary="通話の録音に自分の声しか入っていない"
+    >
+      <p>
+        FaceTime の通話や、Mac で受けた iPhone
+        の電話では、「音声を録音」で相手の声が録音されないことがあります。「すべてのアプリ」を選んでも同じです。自分のマイクは録音されます。ほかの録音アプリでは、macOS
+        27.2.1 と 27.3
+        で同じ報告があります。それより前のバージョンでも起こる可能性があります。
+      </p>
+      <p>
+        macOS 26 以降では、1 対 1 の音声通話なら、FaceTime
+        や「電話」の「通話録音」を使えます。一部の地域と言語では利用できません。録音中であることは双方に音声で通知され、録音と文字起こしは「メモ」に保存されます。手順は
+        Apple の<a href={help.faceTime}>FaceTime の説明</a>と
+        <a href={help.phone}>「電話」の説明</a>をご覧ください。
+      </p>
+      <p>
+        同じ報告では、WhatsApp、Zoom、ブラウザの Google Meet
+        など、ほかのアプリの通話は双方の声が録音されています。確認日：
+        <time datetime={callRecordingChecked}>{callRecordingChecked}</time>。
       </p>
     </Disclosure>
     <Disclosure summary="最初の音声入力に 1 分かかる">

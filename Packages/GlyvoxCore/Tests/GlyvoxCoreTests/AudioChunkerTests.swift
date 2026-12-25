@@ -174,8 +174,7 @@ final class AudioChunkerTests: XCTestCase {
             for i in start..<(start + 8_000) { samples[i] = 0 }
         }
         var sizes: [Int] = []
-        // Hearing the blank window again (AD-376) has its own tests; this one is about the cuts.
-        let result = try Qwen3ASRTranscriber.decodeChunks(samples, decode: { chunk in
+        let result = try Qwen3ASRTranscriber.decodeChunks(samples) { chunk in
             sizes.append(chunk.count)
             switch sizes.count {
             case 1: return " 今天先開會 "
@@ -185,7 +184,7 @@ final class AudioChunkerTests: XCTestCase {
                 XCTFail("Unexpected extra decode")
                 return ""
             }
-        }, recovery: LocalASRRecovery(hearsBlanksAgain: false))
+        }
         XCTAssertEqual(result.text, "今天先開會再談 3")
         XCTAssertEqual(sizes.count, 3)
         XCTAssertEqual(sizes.reduce(0, +), samples.count)
