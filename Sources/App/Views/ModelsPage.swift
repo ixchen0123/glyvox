@@ -129,8 +129,9 @@ struct ModelsPage: View {
         }
     }
 
+    /// The app default and the active profile's own model both count as in use.
     private var showsOpenRouter: Bool {
-        cloudProvider == nil || cloudProvider == .openRouter
+        OpenRouterSpeechCatalog.isNeeded(browsing: cloudProvider, inUse: [container.settings.asr.kind, container.speechConfig.kind])
     }
 
     /// The model in use is not one its provider lists. Dictation still sends it as saved (AD-289).

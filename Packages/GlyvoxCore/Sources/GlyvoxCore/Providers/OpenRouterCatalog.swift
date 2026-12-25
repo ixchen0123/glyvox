@@ -129,12 +129,13 @@ public enum OpenRouterCatalog {
             .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
-    /// Public metadata needs no credential access and sends no user text.
-    public static func fetch(model: String, session: URLSession = .shared) async throws -> [OpenRouterEndpoint] {
+    /// Public metadata needs no credential access and sends no user text. Without a session this
+    /// keeps no cookies and no cache.
+    public static func fetch(model: String, session: URLSession? = nil) async throws -> [OpenRouterEndpoint] {
         var request = URLRequest(url: try endpointsURL(model: model))
         request.timeoutInterval = 15
         request.cachePolicy = .reloadIgnoringLocalCacheData
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await (session ?? ProviderTransport.shared).data(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw RefinerError.http(status: (response as? HTTPURLResponse)?.statusCode ?? 0,
                                     body: String(decoding: data, as: UTF8.self))

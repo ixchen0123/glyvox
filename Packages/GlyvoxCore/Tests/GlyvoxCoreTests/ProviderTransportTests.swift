@@ -96,6 +96,16 @@ final class ProviderTransportTests: XCTestCase {
         XCTAssertLessThan(Date().timeIntervalSince(started), 2)
     }
 
+    /// AD-361: opening Cloud in Models connected to OpenRouter for people who never chose it.
+    func testOpenRouterIsAskedForItsListOnlyWhenChosenOrInUse() {
+        for (provider, inUse, expected) in [
+            (nil, [.whisperKit, .soniox], false), (nil, [.openRouter, .whisperKit], true), (nil, [.whisperKit, .openRouter], true),
+            (.openRouter, [.whisperKit], true), (.deepgram, [.openRouter, .openRouter], false),
+        ] as [(ASRProviderKind?, [ASRProviderKind], Bool)] {
+            XCTAssertEqual(OpenRouterSpeechCatalog.isNeeded(browsing: provider, inUse: inUse), expected, "\(String(describing: provider)) \(inUse)")
+        }
+    }
+
     private enum FixtureError: Error, Equatable { case deadline, invalid }
 
     private func markerRequest(_ url: URL) -> URLRequest {

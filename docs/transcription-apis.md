@@ -256,7 +256,9 @@ visual fixtures only during `--render-window`; no credentials or network calls.
 
 A provider is selected from `EndpointPreset.asr`; direct-provider model IDs live
 in `ModelCatalog`, and OpenRouter uses its filtered live catalog with a documented
-fallback. Direct providers use separate `asr.<provider>` Keychain accounts;
+fallback. Models asks for that catalog only when OpenRouter is chosen in the
+provider picker or is the speech provider in use; All lists the built-in models
+otherwise (AD-361). The request carries no key and keeps no cookies. Direct providers use separate `asr.<provider>` Keychain accounts;
 OpenRouter shares `llm.openrouter` across speech and refinement. The UI links to each
 provider's key console and pricing page and explains why each choice exists.
 

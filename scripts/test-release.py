@@ -1196,6 +1196,18 @@ class NoTelemetryTests(unittest.TestCase):
         self.assertNotIn('telemetry', (self.ROOT / 'scripts/release.py').read_text())
 
 
+class ConnectionTests(unittest.TestCase):
+    ROOT = Path(__file__).resolve().parents[1]
+
+    def test_no_connection_keeps_cookies(self):
+        # AD-361: the shared session keeps cookies and a cache on disk between launches.
+        users = [str(path.relative_to(self.ROOT)) for folder in ('Sources', 'Packages', 'apps/ios')
+                 for path in (self.ROOT / folder).rglob('*.swift')
+                 if not re.search(r'/(?:\.build|Tests)/', str(path.relative_to(self.ROOT)))
+                 and re.search(r'URLSession(?:\?)?(?: = )?\.shared\b', path.read_text())]
+        self.assertEqual(users, [], 'Use ProviderTransport, or a session of its own')
+
+
 class PublicLogTests(unittest.TestCase):
     """AD-361: people paste their log into public reports, so its public parts name nobody."""
     ROOT = Path(__file__).resolve().parents[1]
