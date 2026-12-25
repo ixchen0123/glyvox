@@ -55,11 +55,10 @@ extension DictationPipeline {
         return try await finished(token)
     }
 
-    /// Cancels as Escape does. True when words already recognized stay in History.
-    public func cancelFromCommand() throws -> Bool {
+    /// Cancels as Escape does. `keepsText` when words already recognized stay in History.
+    public func cancelFromCommand() throws -> (result: DictationCancelResult, keepsText: Bool) {
         let keepsText = history != nil && dictationAtQuit == .text
-        try cancelFromAutomation()
-        return keepsText
+        return (try cancelFromAutomation(), keepsText)
     }
 
     /// Retries a kept recording as Home does, then waits for its text. A failure

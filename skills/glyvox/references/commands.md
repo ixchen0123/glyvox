@@ -931,11 +931,11 @@ Stop dictating and wait for the text.
 
 - `--detach`: Return without waiting for the text.
 
-Returns `state, text, delivered`
+Returns `state, text, delivered, scriptMayHaveRun`
 
 ### `glyvox dictate cancel`
 
-Stop the dictation in progress without pasting it. Words already recognized stay in History.
+Stop the dictation in progress without pasting it. Words already recognized stay in History. While Return is pending, the pasted text stays and Return is not pressed.
 
 Returns `state, keptInHistory`
 
@@ -957,7 +957,7 @@ Transcribe a kept dictation again and wait for the text. Delivers the text as Re
 
 - `<recording>`: Recording ID. Default: the newest.
 
-Returns `state, text, delivered`
+Returns `state, text, delivered, scriptMayHaveRun`
 
 ### `glyvox dictate recordings discard <recording>… [options]`
 

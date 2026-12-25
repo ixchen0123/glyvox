@@ -53,12 +53,14 @@ extension DictationPipeline {
                 releaseSpeechSessionPin(for: token)
             }
             if recordingRequestID == token { recordingRequest = nil; sayUnsaidNotices() }
+            continuedModelLoads[token] = nil
         }
     }
 
     /// App Intents use the same startup task and only report success once capture begins.
     public func startFromAutomation(_ request: RecordingRequest = RecordingRequest()) async throws {
-        if isRecording { return }
+        // One whose release grace still runs ends by itself, so what is said next would be lost (AD-360).
+        if isRecording, !stopping { return }
         guard !hasPersonLeft() else {
             throw RecordingPrerequisiteError(String(localized: "Dictation can’t start while your Mac is locked, asleep or showing another user. Unlock it, then try again.", bundle: .module), kind: .away)
         }
@@ -71,9 +73,17 @@ extension DictationPipeline {
             throw RecordingPrerequisiteError(lastIssue ?? String(localized: "Recording could not start.", bundle: .module))
         }
         do {
-            try await OperationDeadline.run(seconds: 15) { await starting.value }
+            try await OperationDeadline.run(seconds: 15, sleep: automationStartSleep) { await starting.value }
             try Task.checkCancellation()
         } catch {
+            // Loading a large model the first time takes longer. It goes on, so the next start
+            // finds it ready, but this one never opens the microphone (AD-360).
+            if case RefinerError.timeout = error, loadingModelFor == token, generation == token {
+                continuedModelLoads[token] = starting
+                recordingRequest = nil
+                cancel()
+                throw RecordingPrerequisiteError(String(localized: "The speech model is still loading. Try again in a moment.", bundle: .module), kind: .loading)
+            }
             if recordingRequestID == token, generation == token { cancel() }
             if case RefinerError.timeout = error {
                 throw RecordingPrerequisiteError(String(localized: "Recording startup timed out. Open Glyvox to check the selected model and permissions.", bundle: .module))
@@ -86,18 +96,36 @@ extension DictationPipeline {
         guard isRecording else { throw RecordingPrerequisiteError(lastFailure.flatMap { $0.token == token ? $0.message : nil } ?? String(localized: "Recording did not start.", bundle: .module)) }
     }
 
-    public func stopFromAutomation() throws {
+    @discardableResult
+    public func stopFromAutomation() throws -> DictationStopResult {
         guard isRecording || recordingRequest != nil || !isBusy else {
             throw RecordingPrerequisiteError(String(localized: "Glyvox is already processing a recording.", bundle: .module))
         }
+        guard isRecording || recordingRequest != nil else { return .notRecording }
+        let wasRecording = isRecording
         stopAndProcess()
+        return wasRecording || recordingRequest != nil ? .stopped : .cancelledBeforeRecording
     }
 
-    public func cancelFromAutomation() throws {
+    /// As Escape does: while Return is pending the text is already pasted, so only the send is cancelled.
+    @discardableResult
+    public func cancelFromAutomation() throws -> DictationCancelResult {
+        if isSendPending {
+            cancelPendingSend()
+            return .sendCancelled
+        }
         guard !deliveryCommitted else {
             throw RecordingPrerequisiteError(String(localized: "Text delivery has started and cannot be cancelled safely.", bundle: .module))
         }
+        let hadDictation = state.isBusy || recordingRequest != nil
         cancel()
+        return hadDictation ? .cancelled : .nothingToCancel
+    }
+
+    /// Ends loads that outlived their start, so quitting or a cleanup never waits for one.
+    func cancelContinuedModelLoads() {
+        continuedModelLoads.values.forEach { $0.cancel() }
+        continuedModelLoads = [:]
     }
 
     /// `profile`'s own destination applies over the app's Output setting (AD-104).
@@ -193,6 +221,8 @@ extension DictationPipeline {
                 guard isCurrent(token) else { return }
                 if !ready {
                     set(.preparingModel)
+                    loadingModelFor = token
+                    defer { if loadingModelFor == token { loadingModelFor = nil } }
                     // Join any startup/UI load through the factory's load lease.
                     try await factory.prepare(asr)
                 } else {

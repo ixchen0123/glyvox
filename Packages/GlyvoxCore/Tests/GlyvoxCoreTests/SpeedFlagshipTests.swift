@@ -1046,18 +1046,30 @@ final class SpeedPipelineTests: XCTestCase {
             XCTAssertFalse(fixture.pipeline.holdsRecordingWindow)
         }
 
-        let fixture = try SpeedFixture(speech: "Message for the team")
-        defer { fixture.cleanUp() }
-        fixture.setActiveProfile(output: nil, sendsAutomatically: true)
-        fixture.pipeline.startRecording()
-        try await waitUntil("recording") { fixture.pipeline.isRecording }
-        fixture.pipeline.stopAndProcess()
-        try await waitUntil("send pending") { fixture.pipeline.isSendPending }
-        fixture.pipeline.cancelPendingSend()
-        try await fixture.finished()
-        XCTAssertEqual(fixture.probe.insertedTexts.count, 1, "Esc keeps the paste")
-        XCTAssertEqual(fixture.probe.returns, 0, "Esc sends nothing")
-        XCTAssertEqual(try fixture.history.recent().first?.submitted, false)
+        // Esc, a shortcut and a command do the same (AD-360).
+        let cancels: [@MainActor (DictationPipeline) throws -> Void] = [
+            { $0.cancelPendingSend() },
+            { XCTAssertEqual(try $0.cancelFromAutomation(), .sendCancelled) },
+            {
+                let cancelled = try $0.cancelFromCommand()
+                XCTAssertEqual(cancelled.result, .sendCancelled)
+                XCTAssertTrue(cancelled.keepsText)
+            },
+        ]
+        for cancel in cancels {
+            let fixture = try SpeedFixture(speech: "Message for the team")
+            defer { fixture.cleanUp() }
+            fixture.setActiveProfile(output: nil, sendsAutomatically: true)
+            fixture.pipeline.startRecording()
+            try await waitUntil("recording") { fixture.pipeline.isRecording }
+            fixture.pipeline.stopAndProcess()
+            try await waitUntil("send pending") { fixture.pipeline.isSendPending }
+            try cancel(fixture.pipeline)
+            try await fixture.finished()
+            XCTAssertEqual(fixture.probe.insertedTexts.count, 1, "The paste stays")
+            XCTAssertEqual(fixture.probe.returns, 0, "Nothing is sent")
+            XCTAssertEqual(try fixture.history.recent().first?.submitted, false)
+        }
     }
 
     /// AD-298: speech lost while the microphone was silent is mentioned after the paste, in one

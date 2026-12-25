@@ -176,7 +176,12 @@ written to a temporary sibling and renamed; an existing file is refused unless
   is delivered, `dictate stop` succeeds even when History cannot be read back. `issue`
   says what went wrong with a saved recording.
 - `dictate cancel` pastes nothing. Words already recognized stay in History as not
-  delivered, and `keptInHistory` says so.
+  delivered, and `keptInHistory` says so. Once the text is pasted and only Return is
+  pending, it stops Return as Esc does and `state` is `sendCancelled`.
+- `scriptMayHaveRun` (`dictate stop` and a retry) is true when the script failed after it
+  could have started, so running it again may act twice.
+- `dictate start` waits 15 seconds. A speech model that needs longer goes on loading, and
+  the command answers `busy`: try again in a moment.
 - `jobs wait`, `export` and `transcribe` give each finished file whose text is gone an
   `error` with a `reason` (`expired`, `deleted`, `unreadable`) and exit with 7; `jobs show`
   has the same `error`. `jobs retry` and `jobs resume` return `requeued` and answer

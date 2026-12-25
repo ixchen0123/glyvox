@@ -105,6 +105,12 @@ exits with 8. `--dry-run` prints the same and exits with 0.
   with a recording that was saved.
 - `dictate cancel` returns `keptInHistory`: `true` when words were already recognized.
   They are then in History as not delivered; tell a user who wanted them gone.
+  `state` is `sendCancelled` when the text was already pasted and only Return was stopped:
+  the text is still in the user's app, unsent.
+- `scriptMayHaveRun` is `true` when the user's script failed after it could have started.
+  Never dictate or run it again without asking: it may already have acted.
+- `dictate start` answers `busy` while a large speech model loads. Loading goes on, so
+  try again in a moment.
 
 ## Text input
 

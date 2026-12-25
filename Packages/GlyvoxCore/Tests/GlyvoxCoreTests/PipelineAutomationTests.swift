@@ -177,6 +177,7 @@ final class PipelineAutomationTests: XCTestCase {
             try await finished(fixture)
 
             XCTAssertEqual(fixture.probe.scripts.count, 1)
+            XCTAssertEqual(fixture.pipeline.lastOutcome?.scriptMayHaveRun, true)
             XCTAssertTrue(fixture.probe.insertedTexts.isEmpty)
             XCTAssertFalse(fixture.pipeline.hasRecoverableRecording)
             XCTAssertTrue(fixture.pipeline.lastIssue?.contains("script fixture failed") == true)
@@ -269,7 +270,7 @@ final class PipelineAutomationTests: XCTestCase {
             XCTAssertEqual(gate.callCount, 1)
             XCTAssertEqual(fixture.recorder.startCount, 0)
 
-            try fixture.pipeline.cancelFromAutomation()
+            XCTAssertEqual(try fixture.pipeline.stopFromAutomation(), .cancelledBeforeRecording)
             try await fixture.pipeline.startFromAutomation()
             XCTAssertTrue(fixture.pipeline.isRecording)
             XCTAssertEqual(fixture.recorder.startCount, 1)
@@ -489,6 +490,74 @@ final class PipelineAutomationTests: XCTestCase {
         }
     }
 
+    /// Loading a large model the first time can outlast a start's deadline. The load goes on, the
+    /// start says so and never opens the microphone, and the next one finds the model ready (AD-360).
+    func testAStartThatRunsOutOfTimeLetsItsModelLoad() async throws {
+        func start(_ fixture: Fixture) -> Task<String, Never> {
+            Task { do { try await fixture.pipeline.startFromAutomation(); return "started" } catch { return error.localizedDescription } }
+        }
+        do {
+            let engine = SlowLoadingSpeech(), deadline = AutomationStartupGate()
+            let fixture = try Fixture(engine: engine)
+            defer { engine.gate.release(); deadline.release(); fixture.cleanUp() }
+            fixture.pipeline.automationStartSleep = { _ in await deadline.enter() }
+            let first = start(fixture)
+            try await waitUntil("The model is loading") { engine.gate.callCount == 1 && deadline.callCount == 1 }
+            deadline.release()
+            let message = await first.value
+            XCTAssertEqual(message, "The speech model is still loading. Try again in a moment.")
+            XCTAssertFalse(fixture.pipeline.isBusy)
+            XCTAssertEqual(fixture.pipeline.continuedModelLoads.count, 1)
+
+            engine.gate.release()
+            try await waitUntil("The load goes on by itself") { fixture.pipeline.continuedModelLoads.isEmpty }
+            XCTAssertEqual(fixture.recorder.startCount, 0, "Nobody waits for that start any more")
+            XCTAssertFalse(fixture.pipeline.isBusy)
+
+            fixture.pipeline.automationStartSleep = { try await Task.sleep(for: .seconds($0)) }
+            try await fixture.pipeline.startFromAutomation()
+            XCTAssertTrue(fixture.pipeline.isRecording)
+            let loads = await engine.loads
+            XCTAssertEqual(loads, 1)
+        }
+        do { // Quitting never waits for such a load
+            let engine = SlowLoadingSpeech(), deadline = AutomationStartupGate()
+            let fixture = try Fixture(engine: engine)
+            defer { engine.gate.release(); deadline.release(); fixture.cleanUp() }
+            fixture.pipeline.automationStartSleep = { _ in await deadline.enter() }
+            let first = start(fixture)
+            try await waitUntil("The model is loading") { engine.gate.callCount == 1 && deadline.callCount == 1 }
+            deadline.release()
+            _ = await first.value
+            let load = try XCTUnwrap(fixture.pipeline.continuedModelLoads.values.first)
+            fixture.pipeline.beginQuitting()
+            XCTAssertTrue(load.isCancelled)
+        }
+        do { // The model is ready, and something else takes too long
+            let permission = AutomationStartupGate(), deadline = AutomationStartupGate()
+            let fixture = try Fixture(engine: PinnedSpeech(), permissionGate: permission)
+            defer { permission.release(); deadline.release(); fixture.cleanUp() }
+            fixture.pipeline.automationStartSleep = { _ in await deadline.enter() }
+            let first = start(fixture)
+            try await waitUntil("The start waits after loading") { permission.callCount == 1 && deadline.callCount == 1 }
+            deadline.release()
+            let message = await first.value
+            XCTAssertEqual(message, "Recording startup timed out. Open Glyvox to check the selected model and permissions.")
+            XCTAssertTrue(fixture.pipeline.continuedModelLoads.isEmpty)
+        }
+    }
+
+    /// A script that is gone never ran, so a command may offer it again (AD-360).
+    func testAScriptThatIsGoneNeverRan() async throws {
+        let fixture = try Fixture(executeScript: true)
+        defer { fixture.cleanUp() }
+        try await fixture.pipeline.startFromAutomation()
+        try FileManager.default.removeItem(at: fixture.firstScript)
+        let finished = try await fixture.pipeline.finishFromAutomation()
+        XCTAssertEqual(finished.record?.outputSucceeded, false)
+        XCTAssertFalse(finished.outcome.scriptMayHaveRun)
+    }
+
     func testRepeatedStopsAndMaximumTimerDeliverOnceAndNeverStopAReplacement() async throws {
         do { // RepeatedAutomationStopDeliversOnlyOnce
             let fixture = try Fixture()
@@ -496,13 +565,23 @@ final class PipelineAutomationTests: XCTestCase {
             try await fixture.pipeline.startFromAutomation()
             try await fixture.pipeline.startFromAutomation()
             XCTAssertEqual(fixture.recorder.startCount, 1)
-            for _ in 0..<5 { try fixture.pipeline.stopFromAutomation() }
+            for _ in 0..<5 { XCTAssertEqual(try fixture.pipeline.stopFromAutomation(), .stopped) }
+            // The release grace still records, but that recording is ending (AD-360).
+            do {
+                try await fixture.pipeline.startFromAutomation()
+                XCTFail("A recording that is ending must not pass for a new one")
+            } catch { XCTAssertEqual(error.localizedDescription, "Glyvox is already starting or processing a recording.") }
             try await finished(fixture)
-            try fixture.pipeline.stopFromAutomation()
+            XCTAssertEqual(try fixture.pipeline.stopFromAutomation(), .notRecording, "A shortcut may always stop first")
+            XCTAssertEqual(try fixture.pipeline.cancelFromAutomation(), .nothingToCancel)
 
             XCTAssertEqual(fixture.probe.scripts.count, 1)
             XCTAssertEqual(try fixture.history.count(), 1)
             XCTAssertEqual(fixture.pipeline.lastOutcome?.final, "Final words")
+
+            try await fixture.pipeline.startFromAutomation()
+            XCTAssertEqual(fixture.recorder.startCount, 2, "Afterwards it starts as usual")
+            XCTAssertEqual(try fixture.pipeline.cancelFromAutomation(), .cancelled)
         }
 
         do { // MaximumRecordingTimerStopsAndDeliversOnlyOnce
@@ -1189,14 +1268,18 @@ final class PipelineAutomationTests: XCTestCase {
         defer { refiner.release = true; fixture.cleanUp() }
         fixture.settings.llm = LLMConfig(kind: .openAICompatible, model: "fixture-model", minWordsForLLM: 0)
         try await fixture.pipeline.startFromAutomation()
-        XCTAssertFalse(try fixture.pipeline.cancelFromCommand(), "Only audio, which is discarded")
+        var cancelled = try fixture.pipeline.cancelFromCommand()
+        XCTAssertEqual(cancelled.result, .cancelled)
+        XCTAssertFalse(cancelled.keepsText, "Only audio, which is discarded")
         await fixture.pipeline.finishPendingDelivery()
         XCTAssertEqual(try fixture.history.count(), 0)
 
         try await fixture.pipeline.startFromAutomation()
         try fixture.pipeline.stopFromAutomation()
         try await waitUntil("Refinement starts") { fixture.pipeline.state == .refining && refiner.started }
-        XCTAssertTrue(try fixture.pipeline.cancelFromCommand())
+        cancelled = try fixture.pipeline.cancelFromCommand()
+        XCTAssertEqual(cancelled.result, .cancelled)
+        XCTAssertTrue(cancelled.keepsText)
         await fixture.pipeline.finishPendingDelivery()
         XCTAssertEqual(try fixture.history.recent().first?.finalText, "Final words")
         XCTAssertTrue(fixture.probe.scripts.isEmpty)
@@ -1435,6 +1518,19 @@ private actor PinnedSpeech: Transcriber {
     func unload() async { ready = false; unloads += 1 }
     func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         Transcript(text: "Pinned words", engine: id, latencyMs: 1)
+    }
+}
+
+/// Loads until its gate opens, whatever is cancelled meanwhile, as native loaders do.
+private actor SlowLoadingSpeech: Transcriber {
+    nonisolated let id = "automation-slow-loading-speech"
+    nonisolated let gate = AutomationStartupGate()
+    private(set) var loads = 0
+    private var ready = false
+    func isReady() -> Bool { ready }
+    func prepare() async throws { loads += 1; await gate.enter(); ready = true }
+    func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
+        Transcript(text: "Loaded words", engine: id, latencyMs: 1)
     }
 }
 

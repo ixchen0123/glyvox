@@ -640,6 +640,10 @@ final class ControlLibraryTests: XCTestCase {
         refusal = await error("dictate last")
         XCTAssertEqual(refusal?.code, .notFound)
         XCTAssertEqual(refusal?.next, "glyvox dictate recordings list")
+        // Waiting is all it takes, so this is no setup step (AD-360).
+        let loading = ControlRouter.controlError(RecordingPrerequisiteError("Still loading", kind: .loading))
+        XCTAssertEqual(loading.code, .busy)
+        XCTAssertEqual(loading.next, "glyvox status")
     }
 
     /// A recording that ended by itself is saved. The command that comes to stop it says where,
@@ -726,6 +730,7 @@ final class ControlLibraryTests: XCTestCase {
         let retried = try await run("dictate recordings retry")
         XCTAssertEqual(retried.text, "glide vox")
         XCTAssertEqual(retried.data["delivered"], true)
+        XCTAssertEqual(retried.data["scriptMayHaveRun"], false)
         XCTAssertEqual(try String(contentsOf: notes, encoding: .utf8).contains("glide vox"), true)
         XCTAssertEqual(pipeline.pendingRecordings, [])
     }

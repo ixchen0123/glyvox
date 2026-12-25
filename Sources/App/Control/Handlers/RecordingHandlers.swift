@@ -40,7 +40,8 @@ enum RecordingHandlers {
             throw TranscriptionHandlers.failure(DictationCommandError.notRecording)
         }
         if context.arguments.flag("detach") {
-            if !pipeline.isProcessingDictation { try pipeline.stopFromAutomation() }
+            // Cancelled before any speech: no text is on its way, as without --detach.
+            if !pipeline.isProcessingDictation, try pipeline.stopFromAutomation() == .cancelledBeforeRecording { throw CancellationError() }
             return ControlResult(["state": "processing", "text": .null, "delivered": .null])
         }
         do { return finished(try await pipeline.finishFromAutomation()) } catch { throw TranscriptionHandlers.failure(error) }
@@ -50,7 +51,11 @@ enum RecordingHandlers {
         let pipeline = context.container.pipeline
         guard pipeline.isBusy else { throw TranscriptionHandlers.failure(DictationCommandError.notRecording) }
         do {
-            return ControlResult(["state": "cancelled", "keptInHistory": .bool(try pipeline.cancelFromCommand())])
+            let cancelled = try pipeline.cancelFromCommand()
+            // Something else keeps the app busy, such as a file or a recording in Transcribe.
+            guard cancelled.result != .nothingToCancel else { throw DictationCommandError.notRecording }
+            return ControlResult(["state": cancelled.result == .sendCancelled ? "sendCancelled" : "cancelled",
+                                  "keptInHistory": .bool(cancelled.keepsText)])
         } catch { throw TranscriptionHandlers.failure(error) }
     }
 
@@ -106,7 +111,8 @@ enum RecordingHandlers {
     private static func finished(_ finished: FinishedDictation) -> ControlResult {
         let text = finished.record?.finalText ?? finished.outcome.final
         return ControlResult(["state": "done", "text": .string(text),
-                              "delivered": .optional(finished.record.map { $0.deliveryStatus != .notDelivered })], text: text)
+                              "delivered": .optional(finished.record.map { $0.deliveryStatus != .notDelivered }),
+                              "scriptMayHaveRun": .bool(finished.outcome.scriptMayHaveRun)], text: text)
     }
 
     // MARK: - record

@@ -109,6 +109,7 @@ extension DictationPipeline {
         isMaintainingData = true
         maintenanceReason = reason
         generation = UUID()
+        cancelContinuedModelLoads()
         discardRefinementPreparation()
         stopRequestedAt = nil
         // Also ends a notice whose timer would have done so (AD-316).
@@ -134,6 +135,7 @@ extension DictationPipeline {
         // It reaches History only after its paste, script, wait or review has ended.
         if state == .inserting || onKeepReviewDraft != nil { deliveryAtQuit = processingTask }
         cancel()
+        cancelContinuedModelLoads()
     }
 
     /// What quitting now does to the dictation in progress (AD-327).

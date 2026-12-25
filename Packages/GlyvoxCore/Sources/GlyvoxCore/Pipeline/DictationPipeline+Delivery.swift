@@ -27,6 +27,8 @@ extension DictationPipeline {
         /// Output reached its destination, confirmed or sent unverified.
         var outputSucceeded = false
         var sentUnverified = false
+        /// See `DictationOutcome.scriptMayHaveRun`.
+        var scriptMayHaveRun = false
         /// Cancelled during refinement, or while an earlier unverified paste still
         /// owned the clipboard: nothing was written, the session no longer owns the
         /// pipeline, and the text goes to History as not delivered.
@@ -220,6 +222,7 @@ extension DictationPipeline {
                     try await sendScript(final, output.scriptPath)
                     report.outputSucceeded = true
                 } catch {
+                    if case ScriptDelivery.Failure.unavailable = error {} else { report.scriptMayHaveRun = true }
                     report.fail(String(localized: "Script delivery failed or was interrupted. It may already have acted; it was not retried.", bundle: .module), error)
                 }
             }
@@ -475,7 +478,8 @@ extension DictationPipeline {
             timings.processingMs = Self.elapsed(since: processingStarted)
             let outcome = DictationOutcome(
                 raw: transcript.text, refined: refined, final: final,
-                asrMs: transcript.latencyMs, llmMs: llmMs, llmSkippedReason: skipReason, timings: timings
+                asrMs: transcript.latencyMs, llmMs: llmMs, llmSkippedReason: skipReason, timings: timings,
+                scriptMayHaveRun: report.scriptMayHaveRun
             )
             Self.log.notice("delivery tail historyMs=\(timings.historyMs) processingMs=\(timings.processingMs)")
             // Never an earlier dictation's row when this one could not be saved.
