@@ -47,7 +47,7 @@ final class ModelDownloadStateTests: XCTestCase {
     /// AD-402: a model whose newer files stopped is neither failed nor missing.
     func testStoppedNewerFilesNeverMakeAnInstalledModelLookBroken() {
         let store = ModelDownloadStore(), config = ASRConfig(kind: .parakeet)
-        for failure in [Failure.offline, .checksumMismatch, .unreachable("huggingface.co")] {
+        for failure in [Failure.offline, .checksumMismatch, .unreachable] {
             store.setPreviewFailure(failure, isUpdate: true, for: config)
             XCTAssertNil(ModelDownloadState(store.jobs[config.engineID], saved: nil))
             XCTAssertEqual(store.jobs[config.engineID]?.isSourceUnreachable, false, "No other model is suggested in its place")

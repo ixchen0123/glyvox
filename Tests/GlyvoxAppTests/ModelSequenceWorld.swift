@@ -346,7 +346,7 @@ final class ModelSequenceWorld {
     }
 
     private func open(choosing config: ASRConfig) {
-        let server = server, clock = clock, loads = loads, speech = speech, memory = memory
+        let clock = clock, loads = loads, speech = speech, memory = memory
         let downloader = makeDownloader()
         let store = ModelDownloadStore(download: { try await downloader.download($0, progress: $1) },
                                        downloadBackup: { try await downloader.download($0, fromBackup: true, progress: $1) },
