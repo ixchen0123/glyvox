@@ -234,6 +234,8 @@ enum TranscriptHandlers {
         let text = try context.arguments.required("text").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw ControlError.invalid("A passage needs text.") }
         document.turns[index].editedText = text == document.turns[index].originalText ? nil : text
+        // Resume would refine the recognized words and replace this change (AD-413).
+        if document.unrefinedTurn == document.turns[index].id { document.unrefinedTurn = nil }
         document = try await save(document, context)
         return ControlResult(["passage": .object(self.passage(document.turns[index], in: document, original: false))])
     }

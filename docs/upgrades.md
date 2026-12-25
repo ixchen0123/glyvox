@@ -27,6 +27,12 @@ release that contains AD-318:
   another one. The binding is written back unchanged until the user picks a model.
 - Unknown columns, tables and migrations in the database are ignored and kept.
 
+From the first release that contains AD-413, a transcript also keeps the unknown fields at
+its top level (`TranscriptDocument.newerFields`), not those inside a passage, a word or its
+setup. Earlier versions drop them when they save that transcript. One of them, `unrefinedTurn`,
+marks words that still wait for refinement. Dropping it loses no text: Resume keeps the
+recognized words and does not refine that passage.
+
 ## Changing something that is saved
 
 - **Database**: add a migration, never edit a released one. A migration reads only the
@@ -34,6 +40,8 @@ release that contains AD-318:
   nullable or have a default, so an older version can still insert rows. Add what the new
   version saves to `UpgradePathTests.history`; the test fails while an entry is missing.
 - **JSON**: new fields are optional when decoding. Never reuse a name for another meaning.
+  `TranscriptDocument` is encoded by hand: a new field needs its key and a line in both
+  directions (`testEveryFieldOfATranscriptIsSaved`).
 - **A default**: nothing is saved for a setting the user never changed, so a new default
   changes it for everyone. If people rely on the old one, write it down once at the first
   launch (AD-284, AD-289). `testDefaultsPeopleRelyOnWithoutSavingThemStayTheSame` lists

@@ -194,7 +194,7 @@ enum RawJSON: Codable, Hashable, Sendable {
         return UUID(uuidString: id)
     }
 
-    private struct Key: CodingKey {
+    struct Key: CodingKey {
         let stringValue: String
         init(_ string: String) { stringValue = string }
         init?(stringValue: String) { self.stringValue = stringValue }

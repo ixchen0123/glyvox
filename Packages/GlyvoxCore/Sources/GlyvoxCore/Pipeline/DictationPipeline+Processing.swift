@@ -136,6 +136,11 @@ extension DictationPipeline {
         var isRefined: Bool { llmEngine != nil }
     }
 
+    /// For a text that is shown, not delivered.
+    static func rawTextNotice(_ error: String) -> String {
+        FailureText.sentences(String(localized: "Refinement failed; the raw text is shown.", bundle: .module), error)
+    }
+
     static func finalText(_ refined: String, snapshot: RecordingSnapshot) -> String {
         let normalised = ChineseScriptConverter.written(refined, in: snapshot.asr.effectiveChineseScript,
                                                         keeping: DictionaryPostProcessor.vocabulary(snapshot.dictionary))
@@ -211,7 +216,7 @@ extension DictationPipeline {
             reviewOutcome = DictationOutcome(raw: transcript.text, refined: refinement.refined, final: final,
                 asrMs: transcript.latencyMs, llmMs: refinement.llmMs, llmSkippedReason: refinement.skipReason, timings: timings)
             resolveRecovery(for: token)
-            lastIssue = refinement.llmError.map { FailureText.sentences(String(localized: "Refinement failed; the raw text is shown.", bundle: .module), $0) }
+            lastIssue = refinement.llmError.map(Self.rawTextNotice)
             set(.idle)
             return
         }
@@ -472,6 +477,15 @@ extension DictationPipeline {
         }
     }
 
+    /// Why these words are not refined at all; nil when they are.
+    static func refinementSkipReason(for text: String, snapshot: RecordingSnapshot, hasSelection: Bool = false) -> String? {
+        guard snapshot.profile.usesLLM else { return "\(snapshot.profile.name): no LLM" }
+        let wordCount = approximateWordCount(text)
+        // A selection too long to send still counts: skipping would paste the words over it.
+        guard wordCount >= snapshot.llm.minWordsForLLM || hasSelection else { return "short utterance (\(wordCount) words)" }
+        return snapshot.llm.kind == .none ? "LLM off" : nil
+    }
+
     /// Best-effort refinement. Errors, timeouts and fidelity rejections keep
     /// the raw transcript and are reported in the returned stage.
     func refine(_ transcript: Transcript, context: AppContext, snapshot: RecordingSnapshot, token: UUID,
@@ -479,20 +493,8 @@ extension DictationPipeline {
         let llmConfig = snapshot.llm
         let profile = snapshot.profile
         var stage = RefinementStage(refined: transcript.text)
-        let wordCount = Self.approximateWordCount(transcript.text)
-        guard profile.usesLLM else {
-            stage.skipReason = "\(profile.name): no LLM"
-            return stage
-        }
-        // A selection too long to send still counts: skipping would paste the words over it.
-        guard wordCount >= llmConfig.minWordsForLLM || context.hasSelection else {
-            stage.skipReason = "short utterance (\(wordCount) words)"
-            return stage
-        }
-        guard llmConfig.kind != .none else {
-            stage.skipReason = "LLM off"
-            return stage
-        }
+        stage.skipReason = Self.refinementSkipReason(for: transcript.text, snapshot: snapshot, hasSelection: context.hasSelection)
+        guard stage.skipReason == nil else { return stage }
         set(.refining)
         let context = context.forRefinement
         let request = RefineRequest(

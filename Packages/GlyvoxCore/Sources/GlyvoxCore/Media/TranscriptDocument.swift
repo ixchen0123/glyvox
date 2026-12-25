@@ -28,6 +28,10 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
     public var speakerIntervals: [SpeakerInterval]?
     public var words: [TranscriptWord] = []
     public var turns: [TranscriptTurn] = []
+    /// The turn whose words are saved and whose refinement has not ended (AD-413). Resume refines
+    /// those words and never sends their audio again. A refinement that failed has ended: its words
+    /// stay as recognized. Only Text only transcripts have one, and an earlier version keeps the words.
+    public var unrefinedTurn: Int?
     /// What the model could not finish. nil without any, and in documents saved before 0.36.0.
     public var gaps: [TranscriptGap]?
     /// The ones among `gaps` that the imported file itself lacks (AD-397). No model can fill them.
@@ -40,6 +44,8 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
     public var remoteFileID: String?
     public var remoteJobID: String?
     public var revision = 0
+    /// Fields a newer version saved that this one does not know, written back as they were (AD-413).
+    private(set) var newerFields: [String: RawJSON] = [:]
 
     public init(recordingID: String, title: String, configuration: MediaConfiguration, createdAt: Date = Date()) {
         id = UUID().uuidString
@@ -213,6 +219,75 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
     /// A provider returns its whole text at once, and it is saved together with `transcriptionComplete`,
     /// so only deleting its copy is left (AD-353). A local transcript may still miss its speakers.
     var hasWholeProviderText: Bool { configuration.engine == .soniox && configuration.dictation == nil && transcriptionComplete }
+}
+
+/// By hand only to keep `newerFields`. A new field needs its key and a line in both directions, and is
+/// optional when decoding; `testEveryFieldOfATranscriptIsSaved` fails without them.
+extension TranscriptDocument {
+    enum CodingKeys: String, CodingKey, CaseIterable {
+        case id, createdAt, recordingID, title, configuration, stage, completedSeconds, transcriptionComplete, diarizationComplete,
+             speakerIntervals, words, turns, unrefinedTurn, gaps, missingFromFile, speakerNames, summary, summaryTemplate, issue,
+             remoteFileID, remoteJobID, revision
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        createdAt = try c.decode(Date.self, forKey: .createdAt)
+        recordingID = try c.decodeIfPresent(String.self, forKey: .recordingID)
+        title = try c.decode(String.self, forKey: .title)
+        configuration = try c.decode(MediaConfiguration.self, forKey: .configuration)
+        stage = try c.decode(Stage.self, forKey: .stage)
+        completedSeconds = try c.decode(Double.self, forKey: .completedSeconds)
+        transcriptionComplete = try c.decode(Bool.self, forKey: .transcriptionComplete)
+        diarizationComplete = try c.decode(Bool.self, forKey: .diarizationComplete)
+        speakerIntervals = try c.decodeIfPresent([SpeakerInterval].self, forKey: .speakerIntervals)
+        words = try c.decode([TranscriptWord].self, forKey: .words)
+        turns = try c.decode([TranscriptTurn].self, forKey: .turns)
+        unrefinedTurn = try c.decodeIfPresent(Int.self, forKey: .unrefinedTurn)
+        gaps = try c.decodeIfPresent([TranscriptGap].self, forKey: .gaps)
+        missingFromFile = try c.decodeIfPresent([TranscriptGap].self, forKey: .missingFromFile)
+        speakerNames = try c.decode([String: String].self, forKey: .speakerNames)
+        summary = try c.decodeIfPresent(String.self, forKey: .summary)
+        summaryTemplate = try c.decodeIfPresent(MeetingSummaryTemplate.self, forKey: .summaryTemplate)
+        issue = try c.decodeIfPresent(String.self, forKey: .issue)
+        remoteFileID = try c.decodeIfPresent(String.self, forKey: .remoteFileID)
+        remoteJobID = try c.decodeIfPresent(String.self, forKey: .remoteJobID)
+        revision = try c.decode(Int.self, forKey: .revision)
+        let all = try decoder.container(keyedBy: RawJSON.Key.self)
+        for key in all.allKeys where CodingKeys(rawValue: key.stringValue) == nil {
+            newerFields[key.stringValue] = try all.decode(RawJSON.self, forKey: key)
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(createdAt, forKey: .createdAt)
+        try c.encodeIfPresent(recordingID, forKey: .recordingID)
+        try c.encode(title, forKey: .title)
+        try c.encode(configuration, forKey: .configuration)
+        try c.encode(stage, forKey: .stage)
+        try c.encode(completedSeconds, forKey: .completedSeconds)
+        try c.encode(transcriptionComplete, forKey: .transcriptionComplete)
+        try c.encode(diarizationComplete, forKey: .diarizationComplete)
+        try c.encodeIfPresent(speakerIntervals, forKey: .speakerIntervals)
+        try c.encode(words, forKey: .words)
+        try c.encode(turns, forKey: .turns)
+        try c.encodeIfPresent(unrefinedTurn, forKey: .unrefinedTurn)
+        try c.encodeIfPresent(gaps, forKey: .gaps)
+        try c.encodeIfPresent(missingFromFile, forKey: .missingFromFile)
+        try c.encode(speakerNames, forKey: .speakerNames)
+        try c.encodeIfPresent(summary, forKey: .summary)
+        try c.encodeIfPresent(summaryTemplate, forKey: .summaryTemplate)
+        try c.encodeIfPresent(issue, forKey: .issue)
+        try c.encodeIfPresent(remoteFileID, forKey: .remoteFileID)
+        try c.encodeIfPresent(remoteJobID, forKey: .remoteJobID)
+        try c.encode(revision, forKey: .revision)
+        guard !newerFields.isEmpty else { return }
+        var all = encoder.container(keyedBy: RawJSON.Key.self)
+        for (name, value) in newerFields { try all.encode(value, forKey: RawJSON.Key(name)) }
+    }
 }
 
 public struct MediaConfiguration: Codable, Sendable, Equatable {

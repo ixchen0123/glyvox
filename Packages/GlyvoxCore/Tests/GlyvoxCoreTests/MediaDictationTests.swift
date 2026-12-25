@@ -318,34 +318,167 @@ final class MediaDictationTests: XCTestCase {
         let asset = try history.saveRecording(samples: Array(repeating: 0.1, count: count), source: .imported)
         let selection = pipeline.mediaDictation(refine: false).selection
         let runner = MediaJobRunner(history: history, directory: root, factory: factory)
-        let first = MediaDictationRequest(selection: selection) { samples, onRefining in
+        let hearsSecond = Locked(false)
+        let first = MediaDictationRequest(selection: selection, recognize: { samples in
             if samples.count < 30 * 16_000 {
-                onRefining()
+                hearsSecond.withLock { $0 = true }
                 // Remain suspended until the runner cancels. The test checks the signal, not elapsed time.
                 try await Task.sleep(for: .seconds(15))
                 XCTFail("Cancelled section must not finish")
             }
-            return .init(raw: "First", final: "First.", notice: nil)
-        }
+            return .init(raw: "First", text: "First.")
+        }, refine: { .init(text: $0) })
         runner.transcribeRecording(asset, configuration: .init(), dictation: first)
-        try await waitUntil("the second dictation is refined") { !runner.isBusy || runner.isRefining }
-        XCTAssertTrue(runner.isRefining)
+        try await waitUntil("the second dictation is heard") { !runner.isBusy || hearsSecond.value }
+        XCTAssertTrue(runner.isBusy)
         runner.cancel()
         let partial = try await wait(runner)
         XCTAssertEqual(partial.stage, .paused)
         XCTAssertTrue((590...598).contains(partial.completedSeconds))
         XCTAssertEqual(partial.text, "First.")
         let remaining = count - Int((partial.completedSeconds * 16_000).rounded())
-        let second = MediaDictationRequest(selection: selection) { samples, _ in
+        let second = MediaDictationRequest(selection: selection, recognize: { samples in
             XCTAssertEqual(samples.count, remaining)
-            return .init(raw: "Second", final: "Second.", notice: nil)
-        }
+            return .init(raw: "Second", text: "Second.")
+        }, refine: { .init(text: $0) })
         runner.resume(id: partial.id, dictation: second)
         let completed = try await wait(runner)
         XCTAssertEqual(completed.stage, .completed)
         XCTAssertEqual(completed.completedSeconds, 601)
         XCTAssertEqual(completed.originalText, "First\nSecond")
         XCTAssertEqual(completed.text, "First.\nSecond.")
+    }
+
+    /// What the fake speech model and the fake refinement were asked, and how refinement answers.
+    private struct Desk: Sendable {
+        enum Answer { case waits, works, fails }
+        let heard = Locked<[Int]>([]), refined = Locked<[String]>([])
+        let answer = Locked(Answer.waits)
+        let onHeard = Locked<(@Sendable () throws -> Void)?>(nil)
+    }
+    private struct DeskSpeech: Transcriber {
+        let id = "desk-speech"
+        let desk: Desk
+        func prepare() async throws {}
+        func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
+            desk.heard.withLock { $0.append(samples.count) }
+            try desk.onHeard.value?()
+            return Transcript(text: "Please check glide vox today", engine: id, latencyMs: 1)
+        }
+    }
+    private struct DeskCleanup: Refiner {
+        let id = "desk-cleanup"
+        let desk: Desk
+        func refine(_ request: RefineRequest) async throws -> RefineResult {
+            desk.refined.withLock { $0.append(request.transcript) }
+            while desk.answer.value == .waits { try await Task.sleep(for: .milliseconds(5)) }
+            if desk.answer.value == .fails { throw RefinerError.incompleteOutput }
+            return RefineResult(text: request.transcript + ".", engine: id, latencyMs: 1, promptVersion: "test")
+        }
+    }
+    private func pipeline(_ desk: Desk, _ root: URL, _ settings: AppSettings) -> (DictationPipeline, EngineFactory) {
+        let dictionary = DictionaryStore(directory: root)
+        dictionary.add(.init(term: "Glyvox", aliases: ["glide vox"]))
+        let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in XCTFail(); return nil },
+            transcriberBuilder: { _ in DeskSpeech(desk: desk) }, refinerBuilder: { _ in DeskCleanup(desk: desk) })
+        return (DictationPipeline(settings: settings, dictionary: dictionary, profiles: ProfileStore(directory: root),
+                                  history: nil, factory: factory), factory)
+    }
+
+    /// AD-413: stopped while its words were refined, a section was sent to the speech model again.
+    func testStoppingDuringRefinementKeepsTheWordsAndResumeOnlyRefinesThem() async throws {
+        let (root, settings, history) = try fixture()
+        let desk = Desk()
+        let (pipeline, factory) = pipeline(desk, root, settings)
+        let asset = try history.saveRecording(samples: Array(repeating: 0.125, count: 32 * 16_000), source: .imported)
+        let runner = MediaJobRunner(history: history, directory: root, factory: factory)
+        runner.transcribeRecording(asset, configuration: .init(), dictation: pipeline.mediaDictation(refine: true))
+        try await waitUntil("the words are refined") { !runner.isBusy || !desk.refined.value.isEmpty }
+        XCTAssertTrue(runner.isRefining, runner.issue ?? "")
+
+        // What a crash would leave now.
+        let saved = try XCTUnwrap(try history.document(id: XCTUnwrap(runner.document?.id)))
+        XCTAssertEqual(saved.stage, .transcribing)
+        XCTAssertEqual(saved.unrefinedTurn, 0)
+        XCTAssertEqual(saved.completedSeconds, 32)
+        XCTAssertFalse(saved.transcriptionComplete)
+        XCTAssertEqual(saved.originalText, "Please check glide vox today")
+        XCTAssertEqual(saved.text, "Please check Glyvox today", "Vocabulary applies before refinement ends")
+
+        runner.cancel()
+        let paused = try await wait(runner)
+        XCTAssertEqual(paused.stage, .paused)
+        XCTAssertEqual(paused.unrefinedTurn, 0)
+        XCTAssertEqual(try TranscriptExport.data(paused, format: .txt), Data("Please check Glyvox today".utf8))
+        let json = String(decoding: try TranscriptExport.data(paused, format: .json), as: UTF8.self)
+        XCTAssertFalse(json.contains("unrefinedTurn"), "The exported format does not change")
+
+        desk.answer.withLock { $0 = .works }
+        runner.resume(id: paused.id, dictation: pipeline.mediaDictation(refine: true))
+        let completed = try await wait(runner)
+        XCTAssertEqual(completed.stage, .completed, runner.issue ?? "")
+        XCTAssertNil(completed.unrefinedTurn)
+        XCTAssertNil(completed.issue)
+        XCTAssertEqual(completed.turns.count, 1)
+        XCTAssertEqual(completed.originalText, "Please check glide vox today")
+        XCTAssertEqual(completed.text, "Please check Glyvox today.")
+        XCTAssertEqual(desk.heard.value, [32 * 16_000], "The speech is sent once")
+        XCTAssertEqual(desk.refined.value, Array(repeating: "Please check glide vox today", count: 2))
+    }
+
+    /// AD-413: a refinement that failed has ended. Its words stay, and nothing sends them again.
+    func testRefinementThatFailsOrTakesTooLongLeavesNothingToRefine() async throws {
+        for answer in [Desk.Answer.fails, .waits] {
+            let (root, settings, history) = try fixture()
+            if answer == .waits { settings.llm.timeoutSeconds = 0.05 }
+            let desk = Desk()
+            desk.answer.withLock { $0 = answer }
+            let (pipeline, factory) = pipeline(desk, root, settings)
+            let asset = try history.saveRecording(samples: Array(repeating: 0.125, count: 32 * 16_000), source: .imported)
+            let runner = MediaJobRunner(history: history, directory: root, factory: factory)
+            runner.transcribeRecording(asset, configuration: .init(), dictation: pipeline.mediaDictation(refine: true))
+            let document = try await wait(runner)
+            XCTAssertEqual(document.stage, .completed, "\(answer): \(runner.issue ?? "")")
+            XCTAssertNil(document.unrefinedTurn, "\(answer)")
+            XCTAssertEqual(document.text, "Please check Glyvox today", "\(answer)")
+            XCTAssertEqual(document.issue?.hasPrefix("Refinement failed; the raw text is shown."), true, document.issue ?? "nil")
+            XCTAssertEqual(desk.heard.value.count, 1, "\(answer)")
+        }
+    }
+
+    /// AD-413: words that did not reach the disk are not refined, and a mark without words changes nothing.
+    func testOnlySavedWordsAreRefined() async throws {
+        let (root, settings, history) = try fixture()
+        let desk = Desk()
+        desk.answer.withLock { $0 = .works }
+        desk.onHeard.withLock { $0 = {
+            try history.dbQueue.write { try $0.execute(sql: """
+                CREATE TRIGGER refused BEFORE UPDATE ON mediaDocument BEGIN SELECT RAISE(ABORT, 'refused by the test'); END
+                """) }
+        } }
+        let (pipeline, factory) = pipeline(desk, root, settings)
+        let asset = try history.saveRecording(samples: Array(repeating: 0.125, count: 32 * 16_000), source: .imported)
+        let runner = MediaJobRunner(history: history, directory: root, factory: factory)
+        runner.transcribeRecording(asset, configuration: .init(), dictation: pipeline.mediaDictation(refine: true))
+        try await waitUntilIdle(runner)
+        XCTAssertNotNil(runner.issue)
+        XCTAssertEqual(desk.refined.value, [])
+
+        try await history.dbQueue.write { try $0.execute(sql: "DROP TRIGGER refused") }
+        desk.onHeard.withLock { $0 = nil }
+        var document = try XCTUnwrap(try history.document(id: XCTUnwrap(runner.document?.id)))
+        document.stage = .paused
+        document.completedSeconds = 32
+        document.turns = [.init(id: 0, start: 0, end: 32, originalText: "Hello", overlapping: false)]
+        document.unrefinedTurn = 7
+        document = try history.updateDocument(document)
+        runner.resume(id: document.id, dictation: pipeline.mediaDictation(refine: true))
+        let completed = try await wait(runner)
+        XCTAssertEqual(completed.stage, .completed, runner.issue ?? "")
+        XCTAssertNil(completed.unrefinedTurn)
+        XCTAssertEqual(completed.text, "Hello")
+        XCTAssertEqual(desk.refined.value, [])
+        XCTAssertEqual(desk.heard.value.count, 1)
     }
 
     /// AD-396: every section had five minutes, however much speech it held, and started over on Resume.
@@ -361,14 +494,14 @@ final class MediaDictationTests: XCTestCase {
         let asset = try history.saveRecording(samples: Array(repeating: 0.1, count: count), source: .imported)
         /// Seconds the fake engine takes for a section, and the limits it was given.
         let takes = Locked(900.0), limits = Locked<[Double]>([]), sections = Locked<[Int]>([])
-        let request = MediaDictationRequest(selection: pipeline.mediaDictation(refine: false).selection) { samples, _ in
+        let request = MediaDictationRequest(selection: pipeline.mediaDictation(refine: false).selection, recognize: { samples in
             sections.withLock { $0.append(samples.count) }
             let number = sections.value.count
             while limits.value.count < number { try await Task.sleep(for: .milliseconds(5)) }
             // Too slow: only the deadline ends it.
             if takes.value > limits.value[number - 1] { try await Task.sleep(for: .seconds(3600)) }
-            return .init(raw: "Section \(number)", final: "Section \(number)", notice: nil)
-        }
+            return .init(raw: "Section \(number)", text: "Section \(number)")
+        }, refine: { .init(text: $0) })
         let runner = MediaJobRunner(history: history, directory: root, factory: factory)
         runner.sectionSleep = { limit in
             limits.withLock { $0.append(limit) }

@@ -8,10 +8,11 @@ import Synchronization
 /// One thing a person, a service or the Mac does to Transcribe. The description is the Swift that repeats it.
 enum TranscribeStep: Equatable, CustomStringConvertible {
     enum Pick { case newest, oldest }
-    /// Text only, Whisper's own word times (whose speakers come last), timed segments (whose speakers
+    /// Text only, the same with refinement, Whisper's own word times (whose speakers come last), timed segments (whose speakers
     /// come first), or a provider.
-    enum Mode: CaseIterable { case text, words, wordsAndSpeakers, segments, speakers, cloud
+    enum Mode: CaseIterable { case text, refined, words, wordsAndSpeakers, segments, speakers, cloud
         var identifiesSpeakers: Bool { self == .speakers || self == .wordsAndSpeakers }
+        var isTextOnly: Bool { self == .text || self == .refined }
     }
     enum Answer { case works, fails, nothing }
     /// Low leaves room for the finished file, not for going on.
@@ -183,6 +184,7 @@ struct TranscribeViolation: Error {
         case messagesAreTrue = "A message about the audio is true"
         case continues = "Everything unfinished can be finished later"
         case rightWords = "A transcript holds the words of its own recording, each once"
+        case heardOnce = "Speech whose words are saved is not sent again, and they are refined"
         case keepsWhatWasAsked = "A job leaves in Transcribe what it was asked to keep"
         case providerCopies = "No provider keeps audio that nothing here names"
         case staysFinished = "A transcript with all its words stays finished"
@@ -198,7 +200,7 @@ struct TranscribeRefusal: LocalizedError { var errorDescription: String? { "Refu
 
 /// Every engine, provider and device Transcribe asks. A call waits until the test answers it.
 final class TranscribeDesk: Sendable {
-    enum Kind: String, Sendable { case capture, decoding, text, dictation, speakers, upload, job, summary, removal }
+    enum Kind: String, Sendable { case capture, decoding, text, refining, dictation, speakers, upload, job, summary, removal }
     private struct Call { let id: UUID; let kind: Kind; let continuation: CheckedContinuation<TranscribeStep.Answer, any Error> }
     private struct State {
         var waiting: [Call] = []
@@ -216,6 +218,10 @@ final class TranscribeDesk: Sendable {
     /// Those the list of copies on disk names; nil while it cannot be saved. `CloudCopiesTests` checks the list itself.
     let listed = Mutex<Set<String>>([])
     let listsCopies = Mutex(true)
+    /// How often each sound was sent to the speech model of a text-only transcript.
+    let heard = Mutex<[Int: Int]>([:])
+    /// Sounds whose refinement failed or gave nothing: they keep the recognized words.
+    let unpolished = Mutex<Set<Int>>([])
 
     func ask(_ kind: Kind) async throws -> TranscribeStep.Answer {
         let id = UUID()
@@ -326,6 +332,9 @@ enum TranscribeSound {
         return (number([buffer.floatChannelData![0][0]]), Double(file.length) / file.processingFormat.sampleRate)
     }
     static func marker(_ number: Int) -> String { "sound \(number) says" }
+    static func number(in text: String) -> Int? { text.split(separator: " ").dropFirst().first.flatMap { Int($0) } }
+    /// What refinement adds.
+    static let polish = "."
     static func words(_ number: Int, from start: Double, to end: Double, whole: Bool) -> [TranscriptWord] {
         guard !whole else { return [TranscriptWord(start: start, end: end, text: "\(marker(number)) something worth keeping", timing: .segment)] }
         return stride(from: start, to: end, by: 1).map {
@@ -386,9 +395,23 @@ private struct TranscribeSpeech: Transcriber {
     func prepare() async throws {}
     func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         let number = TranscribeSound.number(samples)
+        if number != TranscribeSound.dictation { desk.heard.withLock { $0[number, default: 0] += 1 } }
         let answer = try await desk.ask(number == TranscribeSound.dictation ? .dictation : .text)
         if answer == .fails { throw TranscribeRefusal() }
         return Transcript(text: answer == .nothing ? "" : TranscribeSound.marker(number) + " something worth keeping", engine: id, latencyMs: 1)
+    }
+}
+
+/// Refines text-only transcripts. A dictation is answered at once: its refinement is not tested here.
+private struct TranscribePolish: Refiner {
+    let id = "transcribe-polish"
+    let desk: TranscribeDesk
+    func refine(_ request: RefineRequest) async throws -> RefineResult {
+        guard let number = TranscribeSound.number(in: request.transcript) else { throw TranscribeRefusal() }
+        let answer: TranscribeStep.Answer = try await number == TranscribeSound.dictation ? .works : desk.ask(.refining)
+        if answer != .works { desk.unpolished.withLock { _ = $0.insert(number) } }
+        if answer == .fails { throw TranscribeRefusal() }
+        return RefineResult(text: answer == .nothing ? "" : request.transcript + TranscribeSound.polish, engine: id, latencyMs: 1, promptVersion: "test")
     }
 }
 
@@ -439,7 +462,8 @@ final class TranscribeLaunch {
         cleanup = DataCleanupCoordinator(directory: directory)
         history = try HistoryStore(directory: directory)
         let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in nil },
-                                    transcriberBuilder: { TranscribeSpeech(id: $0.engineID, desk: desk) }, refinerBuilder: { _ in nil })
+                                    transcriberBuilder: { TranscribeSpeech(id: $0.engineID, desk: desk) },
+                                    refinerBuilder: { _ in TranscribePolish(desk: desk) })
         pipeline = DictationPipeline(settings: settings, dictionary: DictionaryStore(directory: directory),
             profiles: ProfileStore(directory: directory), history: history, factory: factory,
             recordingPreflight: { _, _, _, _, _ in throw CancellationError() }, requestMicrophoneAccess: { false })
@@ -598,6 +622,7 @@ final class TranscribeSequenceWorld {
         case lateDecoder = "late decoder", resumed, edited, summarized, deleted, held = "result held", cloud
         case cleanupCut = "cleanup cut short", quitWhileWorking = "quit while working", crashedWhileWorking = "crashed while working"
         case dayPassed = "day passed", audioMissing = "audio missing"
+        case stoppedRefining = "stopped while refining", refinedLater = "refined after a stop"
         case copyListed = "copy left to the list", copyRemained = "finished, copy not deleted"
         case askedWhileAdding = "quit question while adding a file", askedWhileSummarizing = "quit question while summarizing"
         case jobCancelled = "job cancelled", jobResumed = "job resumed", jobRetried = "job retried", jobRemoved = "job removed"
@@ -641,6 +666,12 @@ final class TranscribeSequenceWorld {
     private var lengths: [String: Double] = [:]
     private var edits: [String: (title: String, turn: Int?, text: String, speaker: String?, name: String)] = [:]
     private var summaries: [String: String] = [:]
+    /// The recognized words of text-only transcripts, as first saved, by transcript and turn.
+    private var firstWords: [String: [Int: String]] = [:]
+    /// Transcripts that waited for refinement at the last check, with how often their sound had been sent.
+    private var unrefined: [String: Int] = [:]
+    private var stoppedRefining: Set<String> = []
+    private var unpolished: Set<Int> = []
     private var knownAssets: Set<String> = []
     private var knownDocuments: Set<String> = []
     private var discardable: Set<String> = []
@@ -664,7 +695,7 @@ final class TranscribeSequenceWorld {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.asr = ASRConfig(kind: .openAI, model: "gpt-transcribe", language: "en")
-        settings.llm = LLMConfig(kind: .none)
+        settings.llm = LLMConfig(kind: .openAI, model: "fixture-model")
         launch = try TranscribeLaunch(directory: folder, settings: settings, clock: TranscribeClock(start: start, now: 0), held: [], disk: .fine)
     }
 
@@ -775,7 +806,7 @@ final class TranscribeSequenceWorld {
             reached.insert(.resumed)
             var without = false
             if case .resumeWithoutSpeakers = step { without = document.configuration.identifySpeakers && document.configuration.engine == .local }
-            launch.media.resume(id: document.id, withoutSpeakers: without, dictation: document.configuration.dictation.map { _ in pipeline.mediaDictation(refine: false) })
+            launch.media.resume(id: document.id, withoutSpeakers: without, dictation: dictation(for: document))
         case .keepAsIs(let pick):
             guard !pipeline.isBusy, let document = try choose(pick, from: resumable().filter { $0.transcriptionComplete && $0.remoteFileID == nil }) else { return skip() }
             try? launch.media.keepTranscript(id: document.id)
@@ -1020,20 +1051,24 @@ final class TranscribeSequenceWorld {
     }
     private func speech(_ mode: TranscribeStep.Mode) -> ASRConfig {
         switch mode {
-        case .text: launch.settings.asr
+        case .text, .refined: launch.settings.asr
         case .words, .wordsAndSpeakers: ASRConfig(kind: .whisperKit)
         case .segments, .speakers: ASRConfig(kind: .senseVoiceMultilingual)
         case .cloud: ASRConfig(kind: .soniox, model: "stt-async-v6")
         }
     }
     private func configuration(_ mode: TranscribeStep.Mode) -> MediaConfiguration {
-        mode == .text ? MediaConfiguration(identifySpeakers: false)
+        mode.isTextOnly ? MediaConfiguration(identifySpeakers: false)
             : try! MediaConfiguration(timing: speech(mode), identifySpeakers: mode.identifiesSpeakers)
     }
-    private func dictation(_ mode: TranscribeStep.Mode) -> MediaDictationRequest? { mode == .text ? pipeline.mediaDictation(refine: false) : nil }
+    private func dictation(_ mode: TranscribeStep.Mode) -> MediaDictationRequest? { mode.isTextOnly ? pipeline.mediaDictation(refine: mode == .refined) : nil }
+    /// As the page asks for it when a transcript goes on.
+    private func dictation(for document: TranscriptDocument) -> MediaDictationRequest? {
+        document.configuration.dictation.map { pipeline.mediaDictation(refine: $0.refinement != nil) }
+    }
     private func options(_ mode: TranscribeStep.Mode, keep: TranscriptionJobOptions.Keep) -> TranscriptionJobOptions {
-        TranscriptionJobOptions(profileID: RefinementProfile.cleanID, speechModel: mode == .text ? nil : ProfileSpeechModel(config: speech(mode)),
-                                refine: false, timestamps: mode != .text, identifySpeakers: mode.identifiesSpeakers, keep: keep)
+        TranscriptionJobOptions(profileID: RefinementProfile.cleanID, speechModel: mode.isTextOnly ? nil : ProfileSpeechModel(config: speech(mode)),
+                                refine: mode == .refined, timestamps: !mode.isTextOnly, identifySpeakers: mode.identifiesSpeakers, keep: keep)
     }
 
     // MARK: - Trouble
@@ -1206,6 +1241,7 @@ final class TranscribeSequenceWorld {
         }
 
         try check(documents, working: working)
+        try checkHeardOnce(documents, working: working)
         try checkQueue(assets: assets, documents: documents)
         try checkMessages(kept: kept, assets: assets)
 
@@ -1295,6 +1331,43 @@ final class TranscribeSequenceWorld {
         if launch.cleanup.pendingScope != nil, !launch.cleanup.isRunning, launch.cleanup.error == nil, ended.isEmpty {
             throw fail(.failuresExplained, "A cleanup stopped without a reason")
         }
+    }
+
+    /// AD-413: the words are saved before they are refined. Whatever stops that, the same transcript
+    /// never sends its speech again, and its words stay as they were recognized.
+    private func checkHeardOnce(_ documents: [TranscriptDocument], working: Set<String>) throws {
+        unpolished.formUnion(launch.desk.unpolished.withLock { $0 })
+        var waiting: [String: Int] = [:]
+        for document in documents where document.configuration.dictation != nil {
+            let number = documentNumbers[document.id] ?? 0
+            for turn in document.turns {
+                let first = firstWords[document.id]?[turn.id] ?? turn.originalText
+                guard first == turn.originalText else { throw fail(.heardOnce, "“\(first)” became “\(turn.originalText)”") }
+                firstWords[document.id, default: [:]][turn.id] = first
+            }
+            if let missing = firstWords[document.id]?.keys.first(where: { id in !document.turns.contains { $0.id == id } }) {
+                throw fail(.heardOnce, "Passage \(missing) of sound \(number) is gone")
+            }
+            // Another transcript of the same sound may send it.
+            let isOnly = documentNumbers.values.count(where: { $0 == number }) == 1
+            let sent = (ended + [launch]).reduce(0) { $0 + $1.desk.heard.withLock { $0[number] ?? 0 } }
+            if isOnly, let before = unrefined[document.id], sent > before {
+                throw fail(.heardOnce, "Sound \(number) was sent \(sent) times, \(sent - before) of them after its words were saved")
+            }
+            if let turn = document.unrefinedTurn {
+                guard document.turns.contains(where: { $0.id == turn }) else { throw fail(.heardOnce, "Nothing is there to refine for sound \(number)") }
+                guard document.stage != .completed else { throw fail(.heardOnce, "Sound \(number) is finished and still waits for refinement") }
+                waiting[document.id] = sent
+                if !working.contains(document.id) { stoppedRefining.insert(document.id); reached.insert(.stoppedRefining) }
+            }
+            guard document.stage == .completed, document.configuration.dictation?.refinement != nil,
+                  edits[document.id] == nil, !unpolished.contains(number) else { continue }
+            guard document.turns.allSatisfy({ $0.text == $0.originalText + TranscribeSound.polish }) else {
+                throw fail(.heardOnce, "Sound \(number) was not refined: “\(document.text)”")
+            }
+            if stoppedRefining.contains(document.id), !document.turns.isEmpty { reached.insert(.refinedLater) }
+        }
+        unrefined = waiting
     }
 
     private func checkWords(_ document: TranscriptDocument, number: Int) throws {
@@ -1435,7 +1508,7 @@ final class TranscribeSequenceWorld {
         let language = launch.settings.asr.language
         for document in try resumable() {
             if let selection = document.configuration.dictation { launch.settings.asr.language = selection.language }
-            launch.media.resume(id: document.id, dictation: document.configuration.dictation.map { _ in pipeline.mediaDictation(refine: false) })
+            launch.media.resume(id: document.id, dictation: dictation(for: document))
             try await run(.wait(0))
             guard try history.document(id: document.id)?.stage == .completed else {
                 throw fail(.continues, "The transcript of sound \(documentNumbers[document.id] ?? 0) cannot be finished")

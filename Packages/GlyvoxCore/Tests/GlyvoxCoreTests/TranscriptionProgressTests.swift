@@ -172,13 +172,13 @@ final class TranscriptionProgressTests: XCTestCase {
         saved.stage = .paused; saved.completedSeconds = 30
         saved = try history.updateDocument(saved)
         let reports = Locked<[@Sendable (Double) -> Void]>([])
-        let request = MediaDictationRequest(selection: selection()) { samples, _ in
+        let request = MediaDictationRequest(selection: selection(), recognize: { samples in
             XCTAssertEqual(samples.count, 30 * 16_000, "Only the unfinished part")
             if let report = DecodeProgress.report { reports.withLock { $0.append(report) } }
             await gate.pass()
             try Task.checkCancellation()
-            return .init(raw: "rest", final: "rest", notice: nil)
-        }
+            return .init(raw: "rest", text: "rest")
+        }, refine: { .init(text: $0) })
         runner.resume(id: saved.id, dictation: request)
         try await until("the first run") { reports.value.count == 1 }
         XCTAssertEqual(runner.progress, 0.5)
@@ -215,16 +215,17 @@ final class TranscriptionProgressTests: XCTestCase {
         let (root, _, history) = try fixture()
         let clock = Locked(0.0), gate = Gate()
         let runner = runner(history, root, clock: clock)
-        let request = MediaDictationRequest(selection: selection(refinement: "openAI/model")) { _, onRefining in
+        let request = MediaDictationRequest(selection: selection(refinement: "openAI/model"), recognize: { _ in
             DecodeProgress.report?(0)
             clock.value = 20
             DecodeProgress.report?(0.5)
             await gate.pass()
             DecodeProgress.report?(1)
-            onRefining()
-            await gate.pass()
-            return .init(raw: "a", final: "a", notice: nil)
-        }
+            return .init(raw: "a", text: "a", refinement: .init(run: {
+                await gate.pass()
+                return .init(text: "a")
+            }))
+        }, refine: { .init(text: $0) })
         runner.transcribeRecording(try recording(history, seconds: 10), configuration: .init(), dictation: request)
         try await until("half") { runner.progress == 0.5 }
         XCTAssertNil(runner.secondsRemaining, "Nobody knows how long refinement takes")
