@@ -460,6 +460,197 @@ final class MeetingSpeakerSummaryTests: XCTestCase {
         XCTAssertNil(try history.document(id: document.id)?.summary)
     }
 
+    // MARK: Asking again (AD-414)
+
+    /// A transcript of four sections whose first letters tell them apart, and what was asked of the model.
+    @MainActor private final class LongSummary {
+        let history: HistoryStore, root: URL
+        var document: TranscriptDocument
+        let media: MediaJobRunner
+        let requests = Locked<[RefineRequest]>([])
+        /// Answers a section by its number, 0 to 3.
+        let answer = Locked<@Sendable (Int) async throws -> String>({ "- \($0)" })
+        let loads = Locked(0)
+        var asked: [Int] { requests.value.map { Self.number($0) } }
+
+        nonisolated static func number(_ request: RefineRequest) -> Int {
+            let letters = Array("ABCD")
+            return letters.firstIndex { request.transcript.filter { $0.isUppercase }.contains($0) } ?? -1
+        }
+
+        init(root: URL, document: TranscriptDocument, history: HistoryStore) throws {
+            self.root = root; self.history = history
+            var document = document
+            let limit = MeetingSummaryPrompt.sectionCharacterLimit
+            document.words = []
+            document.turns = "ABCD".enumerated().map { index, letter in
+                .init(id: index, start: Double(index), end: Double(index) + 1, originalText: String(letter) + String(repeating: "x", count: limit - 1000),
+                      overlapping: false)
+            }
+            document.configuration.identifySpeakers = false
+            self.document = try history.updateDocument(document)
+            let requests = requests, answer = answer, loads = loads
+            media = MediaJobRunner(history: history, directory: root, factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in nil }),
+                                   credentialReader: { _ in nil }, refinerProvider: { _ in
+                loads.withLock { $0 += 1 }
+                return SlowRefiner(requests: requests) { try await answer.value(LongSummary.number($0)) }
+            })
+            media.summarySleep = MeetingSpeakerSummaryTests.never
+        }
+
+        /// The sections one attempt asks for.
+        func summarize(_ template: MeetingSummaryTemplate = .brief, _ configuration: LLMConfig = LLMConfig(kind: .openAI, model: "one")) async -> [Int] {
+            let before = requests.value.count
+            media.summarize(id: document.id, configuration: configuration, template: template)
+            await media.finished()
+            return Array(asked.dropFirst(before))
+        }
+        func fails(at section: Int, with reply: String? = nil) {
+            answer.withLock { $0 = { if $0 != section { return "- \($0)" }; if let reply { return reply }; throw RefinerError.timeout } }
+        }
+        func works() { answer.withLock { $0 = { "- \($0)" } } }
+        var summary: String? { get throws { try history.document(id: document.id)?.summary } }
+        static let whole = "Part 1\n- 0\n\nPart 2\n- 1\n\nPart 3\n- 2\n\nPart 4\n- 3"
+    }
+    @MainActor private func longSummary() throws -> LongSummary {
+        let root = try directory(), history = try HistoryStore(directory: root)
+        return try LongSummary(root: root, document: completedDocument(history), history: history)
+    }
+
+    @MainActor func testAskingAgainOnlySendsTheSectionsThatAreMissing() async throws {
+        // Whatever ended it: a timeout, an empty answer or one that failed its check.
+        for reply in [nil, "  \n", "<think>Who said Friday?\n\n- Alex"] as [String?] {
+            let long = try longSummary()
+            long.fails(at: 2, with: reply)
+            var asked = await long.summarize()
+            XCTAssertEqual(asked, [0, 1, 2])
+            XCTAssertNil(try long.summary)
+            XCTAssertNotNil(long.media.issue)
+            // Again in the same place: nothing before it is sent, and what was refused is not kept.
+            asked = await long.summarize()
+            XCTAssertEqual(asked, [2])
+            long.works()
+            // Waiting longer is the same summary.
+            var patient = LLMConfig(kind: .openAI, model: "one"); patient.timeoutSeconds = 200
+            asked = await long.summarize(.brief, patient)
+            XCTAssertEqual(asked, [2, 3])
+            XCTAssertNil(long.media.issue)
+            XCTAssertEqual(try long.summary, LongSummary.whole)
+            // A finished summary leaves nothing behind.
+            asked = await long.summarize()
+            XCTAssertEqual(asked, [0, 1, 2, 3])
+        }
+    }
+
+    @MainActor func testCancellingKeepsTheFinishedSections() async throws {
+        let long = try longSummary(), waiting = Locked(false)
+        long.answer.withLock { $0 = { if $0 == 1 { waiting.withLock { $0 = true }; try await Self.never(0) }; return "- \($0)" } }
+        long.media.summarize(id: long.document.id, configuration: LLMConfig(kind: .openAI, model: "one"), template: .brief)
+        try await waitUntil("the second section is asked for") { !long.media.isBusy || waiting.value }
+        long.media.cancel()
+        await long.media.finished()
+        guard case .cancelled = long.media.outcome else { return XCTFail("\(String(describing: long.media.outcome))") }
+        long.works()
+        let asked = await long.summarize()
+        XCTAssertEqual(asked, [1, 2, 3])
+        XCTAssertEqual(try long.summary, LongSummary.whole)
+    }
+
+    /// When only saving failed, asking again saves and needs no model.
+    @MainActor func testASummaryThatCouldNotBeSavedIsNotWrittenAgain() async throws {
+        let long = try longSummary()
+        try await long.history.dbQueue.write { try $0.execute(sql: """
+            CREATE TRIGGER refused BEFORE UPDATE ON mediaDocument BEGIN SELECT RAISE(ABORT, 'refused by the test'); END
+            """) }
+        var asked = await long.summarize()
+        XCTAssertEqual(asked, [0, 1, 2, 3])
+        XCTAssertNotNil(long.media.issue)
+        try await long.history.dbQueue.write { try $0.execute(sql: "DROP TRIGGER refused") }
+        asked = await long.summarize()
+        XCTAssertEqual(asked, [])
+        XCTAssertEqual(long.loads.value, 1)
+        XCTAssertEqual(try long.summary, LongSummary.whole)
+    }
+
+    @MainActor func testAnyDifferenceStartsTheSummaryOver() async throws {
+        let one = LLMConfig(kind: .openAI, model: "one")
+        var harder = one; harder.thinkingEffort = one.thinkingEffort == .high ? .low : .high
+        let others: [(String, MeetingSummaryTemplate, LLMConfig)] = [
+            ("template", .minutes, one), ("model", .brief, LLMConfig(kind: .openAI, model: "two")),
+            ("provider", .brief, LLMConfig(kind: .gemini, model: "one")), ("thinking effort", .brief, harder),
+        ]
+        for (what, template, configuration) in others {
+            let long = try longSummary()
+            long.fails(at: 2)
+            _ = await long.summarize()
+            var asked = await long.summarize(template, configuration)
+            XCTAssertEqual(asked, [0, 1, 2], what)
+            // The first one was given up with it.
+            asked = await long.summarize()
+            XCTAssertEqual(asked, [0, 1, 2], what)
+        }
+        // A word, or a name in front of it, in a section that was finished.
+        for change in ["text", "gap"] {
+            let long = try longSummary()
+            long.fails(at: 2)
+            _ = await long.summarize()
+            var edited = try XCTUnwrap(try long.history.document(id: long.document.id))
+            if change == "text" { edited.turns[0].editedText = edited.turns[0].originalText + "y" }
+            else { edited.gaps = [.init(start: 3.5, end: 4)] }
+            long.document = try long.history.updateDocument(edited)
+            let asked = await long.summarize()
+            XCTAssertEqual(asked, [0, 1, 2], change)
+        }
+        // A title is not part of a request.
+        let long = try longSummary()
+        long.fails(at: 2)
+        _ = await long.summarize()
+        var renamed = try XCTUnwrap(try long.history.document(id: long.document.id))
+        renamed.title = "Renamed"
+        long.document = try long.history.updateDocument(renamed)
+        let asked = await long.summarize()
+        XCTAssertEqual(asked, [2])
+    }
+
+    /// One transcript's sections at a time, and none of a transcript that is gone.
+    @MainActor func testFinishedSectionsAreBoundedAndGoWithTheirTranscript() async throws {
+        let long = try longSummary(), first = long.document
+        long.fails(at: 2)
+        _ = await long.summarize()
+        XCTAssertEqual(long.history.unfinishedSummary.withLock { $0?.parts }, ["- 0", "- 1"])
+        let other = try LongSummary(root: long.root, document: completedDocument(long.history), history: long.history)
+        other.fails(at: 0)
+        _ = await other.summarize()
+        XCTAssertEqual(long.history.unfinishedSummary.withLock { $0?.key.documentID }, first.id, "Nothing finished replaces nothing")
+        other.fails(at: 1)
+        _ = await other.summarize()
+        XCTAssertEqual(long.history.unfinishedSummary.withLock { $0?.key.documentID }, other.document.id)
+        try long.history.deleteDocument(id: first.id)
+        XCTAssertNotNil(long.history.unfinishedSummary.withLock { $0 })
+
+        let removals: [(String, @MainActor (LongSummary) async throws -> Void)] = [
+            ("deleting it", { try $0.history.deleteDocument(id: $0.document.id) }),
+            ("deleting it with its recording", { try $0.history.deleteDocumentAndRecording(id: $0.document.id) }),
+            ("removing history and audio", { try $0.history.deleteAll() }),
+            ("removing history", { try $0.history.deleteHistoryKeepingAudio() }),
+            ("any cleanup", { try await $0.media.prepareCleanup() }),
+            ("closing for Reset", { try $0.history.close() }),
+        ]
+        for (what, remove) in removals {
+            let long = try longSummary()
+            long.fails(at: 2)
+            _ = await long.summarize()
+            let kept = try XCTUnwrap(long.history.unfinishedSummary.withLock { $0 })
+            try await remove(long)
+            XCTAssertNil(long.history.unfinishedSummary.withLock { $0 }, what)
+            if what.hasPrefix("deleting") {
+                // A summary that ends after its transcript was deleted leaves nothing either.
+                try long.history.keep(kept)
+                XCTAssertNil(long.history.unfinishedSummary.withLock { $0 }, what)
+            }
+        }
+    }
+
     /// One long line, as an edited text-only transcript has, and short ones.
     private func longDocument(_ sentence: String, characters: Int) -> TranscriptDocument {
         var document = TranscriptDocument(recordingID: "fixture", title: "Long", configuration: .init())
@@ -508,14 +699,22 @@ final class MeetingSpeakerSummaryTests: XCTestCase {
         document = try history.updateDocument(document)
         let whole = MeetingSummaryPrompt.requests(for: document, template: .brief, contextSize: 4_096).map(\.transcript)
 
-        let answered = Locked<[String]>([]), requests = Locked<[RefineRequest]>([])
+        let answered = Locked<[String]>([]), requests = Locked<[RefineRequest]>([]), fails = Locked(false)
         let media = runner(history, root: root, refiner: SlowRefiner(requests: requests) { request in
             guard request.transcript.count <= 1_000 else { throw full }
+            if fails.value, answered.value.count == 3 { throw RefinerError.timeout }
             answered.withLock { $0.append(request.transcript) }
             return "- Friday"
         })
         media.summarySleep = Self.never
         media.summaryContextSize = { _ in 4_096 }
+        fails.withLock { $0 = true }
+        media.summarize(id: document.id, configuration: LLMConfig(kind: .appleIntelligence), template: .brief)
+        try await finish(media)
+        XCTAssertNotNil(media.issue)
+        XCTAssertEqual(answered.value.count, 3)
+        // Halves already written are not asked for again (AD-414).
+        fails.withLock { $0 = false }
         media.summarize(id: document.id, configuration: LLMConfig(kind: .appleIntelligence), template: .brief)
         try await finish(media)
         XCTAssertNil(media.issue)

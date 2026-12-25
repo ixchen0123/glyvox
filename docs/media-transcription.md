@@ -494,6 +494,13 @@ through `ChineseScriptConverter.written` before the parts are joined, so heading
 language are never converted. Vocabulary's spellings and the names given to speakers keep their
 characters when they are written in that script.
 
+A summary that fails, is cancelled or cannot be saved keeps its finished sections (AD-414), and
+asking for the same summary again sends only the rest. `UnfinishedSummary` holds them in memory, for one
+transcript at a time, and never on disk. They count only for the same transcript text, template,
+provider, model, thinking effort and prompt; a longer time limit changes nothing. A section whose
+answer failed a check is never kept. A saved summary, deleting the transcript, any cleanup, Reset and
+quitting remove them.
+
 The document records `summaryTemplate`, shown beside the Summary heading; older
 summaries have none. Transcribe labels this operation Summarizing and offers
 Cancel. Cancellation, failure or an empty response leaves the transcript and any

@@ -245,44 +245,61 @@ public final class MediaJobRunner {
             defer { end() }
             do {
                 guard let saved = try history.document(id: id), saved.stage == .completed else { throw MediaError.unavailable }
-                let limit = Self.summaryRequestTimeout(for: configuration)
-                let refiner = try await preparedRefiner(for: configuration, limit: limit)
                 document = saved
-                var pending = MeetingSummaryPrompt.requests(for: saved, template: template, contextSize: summaryContextSize(configuration))
-                guard !pending.isEmpty else { throw TranscriberError.emptyAudio }
-                let script = saved.summaryScript(current: currentScript)
-                let kept = terms + saved.givenSpeakerNames.values
-                var parts: [String] = []
-                while let request = pending.first {
+                let requests = MeetingSummaryPrompt.requests(for: saved, template: template, contextSize: summaryContextSize(configuration))
+                guard !requests.isEmpty else { throw TranscriberError.emptyAudio }
+                let key = UnfinishedSummary.Key(documentID: id, template: template, configuration: configuration, requests: requests)
+                var work = history.unfinishedSummary(for: key) ?? UnfinishedSummary(key: key, pending: requests)
+                do {
+                    try await writeSections(&work, configuration: configuration)
                     try Task.checkCancellation()
-                    let reply: String
-                    do {
-                        reply = try await OperationDeadline.run(seconds: limit, sleep: summarySleep) { try await refiner.refine(request).text }
-                    } catch where AppleIntelligenceRefiner.isContextSizeExceeded(error) {
-                        // The length in tokens is an estimate, and so is the room the answer needs.
-                        guard let halves = MeetingSummaryPrompt.halves(of: request) else { throw MediaError.summaryTooLong }
-                        pending.replaceSubrange(0..<1, with: halves)
-                        continue
-                    }
-                    pending.removeFirst()
-                    // The same reasoning check as dictation (AD-225); a rejected section
-                    // keeps the transcript and any earlier summary.
-                    let checked = RefinementFidelity.check(output: reply, transcript: request.transcript, recentDictations: [],
-                                                           allowsLanguageChange: true, purpose: .summary)
-                    guard checked.violation == nil else { throw MediaError.summaryIncludesReasoning }
-                    let text = checked.text.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !text.isEmpty else { throw MediaError.emptySummary }
-                    parts.append(script.map { ChineseScriptConverter.written(text, in: $0, keeping: kept) } ?? text)
-                    // Dividing a section adds one, and the bar never goes back for it.
-                    progress = max(progress ?? 0, Double(parts.count) / Double(parts.count + pending.count))
+                    let script = saved.summaryScript(current: currentScript)
+                    let kept = terms + saved.givenSpeakerNames.values
+                    let parts = work.parts.map { part in script.map { ChineseScriptConverter.written(part, in: $0, keeping: kept) } ?? part }
+                    try await persist { $0.summary = MeetingSummaryPrompt.combine(parts, for: saved); $0.summaryTemplate = template; $0.issue = nil }
+                } catch {
+                    // Asking again goes on with the sections that are missing (AD-414).
+                    try? history.keep(work)
+                    throw error
                 }
-                try Task.checkCancellation()
-                try await persist { $0.summary = MeetingSummaryPrompt.combine(parts, for: saved); $0.summaryTemplate = template; $0.issue = nil }
+                history.forgetUnfinishedSummary(of: id)
             } catch {
                 let failure = Self.summaryFailure(error)
                 outcome = failure is CancellationError || Task.isCancelled ? .cancelled : .failed(failure)
                 issue = failure is CancellationError ? String(localized: "Summary cancelled. The transcript is unchanged.", bundle: .module) : FailureText.sentences(String(localized: "Summary failed. The transcript is unchanged.", bundle: .module), FailureText.reason(failure))
             }
+        }
+    }
+
+    /// Asks for the sections still missing, in order. `work` holds only answers that passed every check.
+    private func writeSections(_ work: inout UnfinishedSummary, configuration: LLMConfig) async throws {
+        // Only saving was left.
+        guard !work.pending.isEmpty else { return }
+        if !work.parts.isEmpty { progress = work.progress }
+        let limit = Self.summaryRequestTimeout(for: configuration)
+        let refiner = try await preparedRefiner(for: configuration, limit: limit)
+        while let request = work.pending.first {
+            try Task.checkCancellation()
+            let reply: String
+            do {
+                reply = try await OperationDeadline.run(seconds: limit, sleep: summarySleep) { try await refiner.refine(request).text }
+            } catch where AppleIntelligenceRefiner.isContextSizeExceeded(error) {
+                // The length in tokens is an estimate, and so is the room the answer needs.
+                guard let halves = MeetingSummaryPrompt.halves(of: request) else { throw MediaError.summaryTooLong }
+                work.pending.replaceSubrange(0..<1, with: halves)
+                continue
+            }
+            // The same reasoning check as dictation (AD-225); a rejected section
+            // keeps the transcript and any earlier summary.
+            let checked = RefinementFidelity.check(output: reply, transcript: request.transcript, recentDictations: [],
+                                                   allowsLanguageChange: true, purpose: .summary)
+            guard checked.violation == nil else { throw MediaError.summaryIncludesReasoning }
+            let text = checked.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { throw MediaError.emptySummary }
+            work.pending.removeFirst()
+            work.parts.append(text)
+            // Dividing a section adds one, and the bar never goes back for it.
+            progress = max(progress ?? 0, work.progress)
         }
     }
 
@@ -742,6 +759,7 @@ public final class MediaJobRunner {
     /// end when the database is damaged: it deletes the file itself (AD-331).
     public func prepareCleanup(resuming: Bool = false, removesDatabase: Bool = false) async throws {
         guard !isBusy else { throw MediaError.busy }
+        history.forgetUnfinishedSummary()
         cleanupKeyReferences = []
         if !resuming { remoteCopyMayRemain = false }
         begin(keepsAwake: false); isPreparingCleanup = true
