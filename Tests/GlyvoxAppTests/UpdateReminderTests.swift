@@ -25,7 +25,7 @@ final class UpdateReminderTests: XCTestCase {
     }
 
     func testMenuTitlesFitInEveryLanguage() throws {
-        for key in ["Update to %@…"] {
+        for key in ["Update to %@…", "%@ Installs on Quit…"] {
             let titles = try translations(of: key)
             XCTAssertEqual(titles.count, 5, key)
             for (language, title) in titles {
@@ -33,6 +33,7 @@ final class UpdateReminderTests: XCTestCase {
             }
         }
         XCTAssertEqual(MenuTitle.update(.init(version: "0.38.10")), "Update to 0.38.10…")
+        XCTAssertEqual(MenuTitle.update(.init(version: "0.38.10", isDownloaded: true)), "0.38.10 Installs on Quit…")
     }
 
     func testTheIconShowsAProblemBeforeAnUpdate() {
@@ -43,6 +44,10 @@ final class UpdateReminderTests: XCTestCase {
             XCTAssertEqual(icon.accessibilityDescription, "Glyvox, update available")
             XCTAssertTrue(icon.isTemplate)
             XCTAssertEqual(icon.size, MenuBarIcon.attention(label: "").size, "The icon keeps its width when the reason changes")
+        }
+        withContainer { container in
+            container.updates.preview(.init(version: "0.38.3", isDownloaded: true))
+            XCTAssertEqual(container.menuBarImage.accessibilityDescription, "Glyvox", "A downloaded update needs nobody")
         }
         let problem = AppContainer.menuBarImage(symbol: "mic", attention: .microphonePermission, offersUpdate: true)
         XCTAssertEqual(problem.accessibilityDescription, "Glyvox, needs attention. \(DictationAttention.microphonePermission.title)")

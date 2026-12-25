@@ -357,6 +357,35 @@
         }
       }
     },
+    "%@ Installs on Quit…" : {
+      "comment" : "Menu title; the argument is a version number",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se instala al salir…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を終了時に適用…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出后更新到 %@…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束後更新到 %@⋯"
+          }
+        }
+      }
+    },
     "%@ isn’t available right now" : {
       "localizations" : {
         "es" : {
@@ -3376,6 +3405,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請在「系統設定」的「登入項目」中允許 Glyvox"
+          }
+        }
+      }
+    },
+    "Already downloaded. Choose this to install it now and reopen Glyvox." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya está descargada. Elige esto para instalarla ahora y volver a abrir Glyvox."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロード済みです。選ぶと、今すぐインストールして Glyvox を開き直します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已经下载好。选择这里可以现在安装并重新打开 Glyvox。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已經下載好。選這裡可以現在安裝並重新打開 Glyvox。"
           }
         }
       }

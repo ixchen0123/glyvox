@@ -143,8 +143,21 @@ final class Verification: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
         service.setAutomaticDownloads(true)
         goesOn = try check(.updatesInBackground, finds: "0.38.6")
-        try require(goesOn, "The reminder kept an automatic download from starting")
+        try require(goesOn && service.reminder == nil, "The reminder kept an automatic download from starting")
+        let installsNow = service.updater(dummy, willInstallUpdateOnQuit: try item("0.38.6"), immediateInstallationBlock: {})
+        try require(!installsNow && service.reminder == .init(version: "0.38.6", isDownloaded: true) && !service.marksMenuBarIcon,
+                    "A downloaded update was not announced")
+        _ = try check(.updatesInBackground, finds: nil)
+        try require(service.reminder?.isDownloaded == true, "An update that installs on quit left the menu")
         service.setAutomaticDownloads(false)
+
+        // Sparkle leaves an update nobody asked for to the menu.
+        let opensWindow = service.standardUserDriverShouldHandleShowingScheduledUpdate(try item("0.38.7"), andInImmediateFocus: true)
+        try require(service.supportsGentleScheduledUpdateReminders && !opensWindow, "Sparkle would open its window")
+        service.updateShown(version: "0.38.7", isDownloaded: false, userInitiated: false)
+        try require(service.reminder == .init(version: "0.38.7") && service.marksMenuBarIcon, "A waiting update was not offered")
+        service.updateShown(version: "0.38.7", isDownloaded: true, userInitiated: true)
+        try require(service.reminder?.isDownloaded == true && !service.marksMenuBarIcon, "The open window's state was not taken over")
     }
 
     /// A check that Glyvox was too busy for, or that found no network, is made up for once.

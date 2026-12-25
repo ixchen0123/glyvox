@@ -12,6 +12,10 @@ app in use, and Sparkle would count the check as running until someone closed it
 **Update to X…** and the idle menu-bar icon gets a small dot. Choosing it, or **Check for
 Updates…**, looks again, so the newest version installs, and removes the dot until a later
 version appears. Skipping the version, or a check that finds none, removes the menu item.
+With automatic downloads on, the item reads **X Installs on Quit…** once Sparkle has the
+update ready, without a dot. The few windows Sparkle would open by itself, such as after
+a downloaded update has waited a week, are left to the menu too
+(`SPUStandardUserDriverDelegate`).
 Never add a system notification or bring a window forward for an update.
 
 Checks are skipped while Glyvox dictates, records, transcribes, summarizes, installs a

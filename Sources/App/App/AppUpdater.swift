@@ -53,6 +53,8 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
 
     struct Reminder: Equatable {
         var version: String
+        /// Sparkle has it ready and installs it when Glyvox quits.
+        var isDownloaded = false
     }
 
     @ObservationIgnored private var controller: SPUStandardUpdaterController!
@@ -75,7 +77,7 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
         self.surroundings = surroundings
         self.isDictating = isDictating
         super.init()
-        controller = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: self, userDriverDelegate: nil)
+        controller = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: self, userDriverDelegate: self)
         let updater = controller.updater
         updater.publisher(for: \.canCheckForUpdates)
             .sink { [weak self] in self?.sparkleCanCheck = $0 }.store(in: &observations)
@@ -87,7 +89,8 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
     }
 
     /// The icon carries a mark until someone has opened the update; a later version brings it back.
-    var marksMenuBarIcon: Bool { reminder.map { $0.version != seenVersion } ?? false }
+    /// A downloaded one needs nobody.
+    var marksMenuBarIcon: Bool { reminder.map { !$0.isDownloaded && $0.version != seenVersion } ?? false }
 
     var canCheckForUpdates: Bool { isStarted && sparkleCanCheck && !isDictating() }
 
@@ -173,9 +176,9 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
         }
     }
 
-    /// Also when the only newer version was skipped.
+    /// Also when the only newer version was skipped. One that is ready still installs.
     func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: any Error) {
-        reminder = nil
+        if reminder?.isDownloaded != true { reminder = nil }
         finishLookup(.none)
     }
 
@@ -189,6 +192,19 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
 
     func updater(_ updater: SPUUpdater, userDidMake choice: SPUUserUpdateChoice, forUpdate item: SUAppcastItem, state: SPUUserUpdateState) {
         choiceMade(choice)
+    }
+
+    /// Leaves the installation to quitting, as Sparkle does by itself, and says so in the menu.
+    func updater(_ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem,
+                 immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool {
+        reminder = Reminder(version: item.displayVersionString, isDownloaded: true)
+        return false
+    }
+
+    /// Sparkle shows an update, or leaves that to the menu when nobody asked for it.
+    func updateShown(version: String, isDownloaded: Bool, userInitiated: Bool) {
+        reminder = Reminder(version: version, isDownloaded: isDownloaded)
+        if userInitiated { seenVersion = version }
     }
 
     /// Reminding later keeps the menu item, without the mark on the icon.
@@ -310,5 +326,17 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
     func updater(_ updater: SPUUpdater, didAbortWithError error: Error) {
         pendingRelaunch?.cancel()
         pendingRelaunch = nil
+    }
+}
+
+/// Sparkle opens its window by itself for an update that has waited a week to be installed, and for one
+/// it may not download alone. The menu offers those too, and opens that window when chosen.
+extension AppUpdater: @MainActor SPUStandardUserDriverDelegate {
+    var supportsGentleScheduledUpdateReminders: Bool { true }
+
+    func standardUserDriverShouldHandleShowingScheduledUpdate(_ update: SUAppcastItem, andInImmediateFocus immediateFocus: Bool) -> Bool { false }
+
+    func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
+        updateShown(version: update.displayVersionString, isDownloaded: state.stage == .installing, userInitiated: state.userInitiated)
     }
 }

@@ -40,6 +40,7 @@ struct MenuView: View {
         if let update = container.updates.reminder {
             Button(MenuTitle.update(update)) { container.updates.checkForUpdates() }
                 .disabled(!container.updates.canCheckForUpdates)
+                .help(update.isDownloaded ? String(localized: "Already downloaded. Choose this to install it now and reopen Glyvox.") : "")
         }
         if attention != nil || container.updates.reminder != nil { Divider() }
         Button(MenuTitle.fit(dictationTitle)) { container.pipeline.toggle() }
@@ -341,7 +342,9 @@ enum MenuTitle {
 
     /// The newer version at the top of the menu (AD-362).
     static func update(_ reminder: AppUpdater.Reminder) -> String {
-        fit(String(localized: "Update to \(reminder.version)…", comment: "Menu title; the argument is a version number"))
+        fit(reminder.isDownloaded
+            ? String(localized: "\(reminder.version) Installs on Quit…", comment: "Menu title; the argument is a version number")
+            : String(localized: "Update to \(reminder.version)…", comment: "Menu title; the argument is a version number"))
     }
 
     /// The Profile submenu title. An automatic profile names the app it follows;
