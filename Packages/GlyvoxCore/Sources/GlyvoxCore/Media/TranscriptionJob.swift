@@ -46,7 +46,7 @@ public struct TranscriptionItemError: Codable, Sendable, Equatable {
         media = error as? MediaError
         switch error {
         case TranscriptionQueueError.profileDeleted, MediaError.unavailable: code = .notFound
-        case TranscriptionQueueError.timingUnavailable, MediaError.unsupportedModel, MediaError.invalidAudio,
+        case TranscriptionQueueError.timingUnavailable, MediaError.unsupportedModel, MediaError.invalidAudio, MediaError.incomplete,
              MediaError.multipleTracks, MediaError.tooLong, MediaError.noSpeakerActivity, is SpeechLanguageError: code = .unsupported
         case is RecordingPrerequisiteError, MediaError.missingSpeakerModel, TranscriberError.modelNotDownloaded: code = .setupRequired
         default: code = .failed

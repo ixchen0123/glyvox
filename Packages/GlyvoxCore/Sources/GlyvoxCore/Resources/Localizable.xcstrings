@@ -10846,6 +10846,34 @@
         }
       }
     },
+    "Part of this file is missing. Get a new copy and try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta una parte de este archivo. Consigue una copia nueva y vuelve a intentarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルは一部が欠けています。ファイルをもう一度入手してから、やり直してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件不完整。请重新获取一份，然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此檔案不完整。請重新取得一份，然後再試一次。"
+          }
+        }
+      }
+    },
     "Paste couldn't be confirmed." : {
       "localizations" : {
         "es" : {
