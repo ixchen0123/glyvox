@@ -14,7 +14,8 @@ public enum TextDeliveryStatus: String, Sendable, Codable, CaseIterable {
     case delivered
     /// One paste reached a validated editor that draws its own text and exposes
     /// none to read back (`TextInserter.drawsOwnText`: Warp, Zed, GPU terminals), or a
-    /// terminal whose program shows it differently (`TextInserter.mayNotShowPaste`).
+    /// terminal whose program shows it differently (`TextInserter.mayNotShowPaste`) or whose
+    /// field empties itself (`TextInserter.neverShowsPaste`).
     /// Not a failure: there is simply nothing that could confirm it.
     case sentUnverified
     /// Nothing was sent, or a paste that could have been confirmed was not.
@@ -73,7 +74,7 @@ public struct InsertionResult: Sendable, Equatable {
     public var noticeRequiresAttention = true
     /// Why the text was copied instead of pasted, for History; the HUD shows only `notice`.
     public var detail: String?
-    /// False only for a paste into a validated editor that draws its own text.
+    /// False only for a paste into a validated editor or terminal that may never show it.
     public var isVerified = true
     /// Why the text was not delivered, for the local counters; nil when it was.
     public var failure: InsertionFailure?

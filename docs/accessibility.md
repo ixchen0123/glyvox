@@ -176,7 +176,16 @@ listed once in `TextInserter.selfDrawingEditorBundlePrefixes`, report their past
 as sent unverified; any other caretless app keeps the transcript on the clipboard
 with a recovery notice. Terminal and iTerm2 publish a caret and go through every
 check, but the program inside them may fold, wrap or redraw a paste, so one that
-cannot be read back is sent unverified too (`caretTerminalBundlePrefixes`). Before delivery, wait
+cannot be read back is sent unverified too (`caretTerminalBundlePrefixes`). The
+terminal inside VS Code, Cursor and other apps built on xterm.js focuses a hidden
+text area that empties itself on every paste, while the editor beside it can be
+read back. Capture therefore asks the field, never the app, for its web classes
+(`AXDOMClassList`), once and within the same limits. Only the exact class
+`xterm-helper-textarea` counts, and a failed read leaves an ordinary field. Such a
+paste is sent unverified at once, the clipboard keeps its two-second receiver
+window, and a requested Return waits for that window. JetBrains terminals, web
+terminals in Firefox and hterm offer no such sign and keep the recovery notice.
+Before delivery, wait
 for the original destination even if the app is already frontmost. Individual
 AX calls retain their 300 ms timeout.
 

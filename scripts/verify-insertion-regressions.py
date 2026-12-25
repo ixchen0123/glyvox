@@ -38,6 +38,11 @@ REQUIRED_TESTS = (
     # Terminal and iTerm2 may show a paste differently; every other check stays (AD-369).
     'TextDeliveryRegressionTests/testTerminalWhoseProgramShowsThePasteDifferentlyIsSentUnverified()',
     'TextDeliveryRegressionTests/testTerminalKeepsEveryOtherInsertionCheck()',
+    # The terminal inside VS Code and similar apps never shows a paste; their editors do (AD-372).
+    'TextDeliveryRegressionTests/testOnlyTheXtermFieldOfAnAppIsSentUnverified()',
+    'TextDeliveryRegressionTests/testXtermFieldKeepsEveryOtherInsertionCheck()',
+    'TextDeliveryRegressionTests/testXtermFieldIsReadWithTheFieldThatReceivesThePaste()',
+    'TextDeliveryRegressionTests/testXtermPasteEndsAtOnceButKeepsTheReceiverWindow()',
     'TextDeliveryRegressionTests/testCaretlessNonEditorThroughPipelineKeepsRecoveryNoticeAndUndeliveredHistory()',
     'TextDeliveryRegressionTests/testCaretlessPasteAfterRefinementFailureSaysRawTextPasted()',
     'TextDeliveryRegressionTests/testQuitWaitsOutUnverifiedPasteBeforeRestoringClipboard()',

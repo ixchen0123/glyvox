@@ -1410,6 +1410,173 @@ final class TextDeliveryRegressionTests: XCTestCase {
         }
     }
 
+    /// AD-372: the terminal in VS Code, Cursor and other apps built on xterm.js empties its field on
+    /// every paste, so each one was reported as failed. Only the exact class of that field counts;
+    /// an editor in the same app that cannot be read back is still a failed paste.
+    func testOnlyTheXtermFieldOfAnAppIsSentUnverified() async throws {
+        let answers: [(name: String, isTerminal: Bool, answer: (AXError, CFTypeRef?))] = [
+            ("terminal", true, (.success, ["xterm-helper-textarea"] as CFArray)),
+            ("terminal with another class", true, (.success, ["focus", "xterm-helper-textarea"] as CFArray)),
+            ("editor", false, (.success, ["native-edit-context"] as CFArray)),
+            ("no class", false, (.success, [] as CFArray)),
+            ("longer name", false, (.success, ["xterm-helper-textarea-2"] as CFArray)),
+            ("shorter name", false, (.success, ["xterm-helper"] as CFArray)),
+            ("other case", false, (.success, ["XTERM-helper-textarea"] as CFArray)),
+            ("one string", false, (.success, "xterm-helper-textarea" as CFString)),
+            ("mixed list", false, (.success, ["xterm-helper-textarea", 1] as NSArray)),
+            ("nothing returned", false, (.success, nil)),
+            ("not supported", false, (.attributeUnsupported, nil)),
+            ("timed out", false, (.cannotComplete, ["xterm-helper-textarea"] as CFArray)),
+        ]
+        for bundleID in ["com.microsoft.VSCode", "com.google.Chrome"] {
+            for item in answers {
+                let label = "\(bundleID), \(item.name)"
+                let editor = Editor()
+                defer { editor.close() }
+                editor.bundleID = bundleID
+                editor.showXterm()
+                editor.domClasses = { _ in item.answer }
+                let inserter = editor.inserter()
+                let captured = await inserter.captureTarget()
+                let target = try XCTUnwrap(captured, label)
+                XCTAssertNotNil(target.selection, label)
+                XCTAssertEqual(target.isXtermInput, item.isTerminal, label)
+                XCTAssertEqual(editor.classReads, 1, "\(label): read once, after focus settled")
+                var delivered = 0
+                let result = await inserter.insert(Editor.dictation, target: target) { delivered += 1 }
+                XCTAssertEqual(editor.posts, 1, "\(label): never retry the paste")
+                XCTAssertEqual(editor.classReads, 1, "\(label): the captured answer decides")
+                XCTAssertEqual(result.delivery, item.isTerminal ? .sentUnverified : .notDelivered, label)
+                XCTAssertEqual(result.notice, item.isTerminal ? nil : TextInserter.unconfirmedNotice, label)
+                XCTAssertEqual(delivered, item.isTerminal ? 1 : 0, label)
+                await inserter.finishClipboardRestoration()
+                XCTAssertEqual(editor.clipboard.string(forType: .string),
+                               item.isTerminal ? Editor.previousClipboard : Editor.dictation, label)
+            }
+        }
+    }
+
+    /// Nothing before the paste is relaxed for that field, and an edit there still says that
+    /// nothing confirmed it: ⌘V goes to the prompt and never replaces the selected text.
+    func testXtermFieldKeepsEveryOtherInsertionCheck() async throws {
+        let changes: [(name: String, change: (Editor) -> Void)] = [
+            ("the editor of the same app", { $0.currentField = $0.otherField }),
+            ("moved caret", { $0.range = CFRange(location: 1, length: 0) }),
+            ("another app's field", { $0.systemField = $0.foreignField }),
+            ("locked", { $0.away = true }),
+            ("access turned off", { $0.trusted = false }),
+            ("not allowed", { $0.allowed = false; $0.refusesRequests = true }),
+        ]
+        for item in changes {
+            let editor = Editor()
+            defer { editor.close() }
+            editor.bundleID = "com.microsoft.VSCode"
+            editor.showXterm()
+            let inserter = editor.inserter()
+            let captured = await inserter.captureTarget()
+            let target = try XCTUnwrap(captured, item.name)
+            XCTAssertTrue(target.isXtermInput, item.name)
+            item.change(editor)
+            let result = await inserter.insert(Editor.dictation, target: target)
+            XCTAssertEqual(editor.posts, 0, item.name)
+            XCTAssertEqual(result.delivery, .notDelivered, item.name)
+            XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation, item.name)
+        }
+
+        let editor = Editor()
+        defer { editor.close() }
+        editor.bundleID = "com.microsoft.VSCode"
+        editor.showXterm()
+        let inserter = editor.inserter()
+        let captured = await inserter.captureTarget()
+        var target = try XCTUnwrap(captured)
+        target.isEdit = true
+        let result = await inserter.insert(Editor.dictation, target: target)
+        XCTAssertEqual(editor.posts, 1)
+        XCTAssertEqual(result.delivery, .notDelivered)
+        XCTAssertEqual(result.notice, TextInserter.unconfirmedNotice)
+        XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation)
+    }
+
+    /// The answer belongs to the captured field: a terminal clicked after recording began is found
+    /// with its own, and apps whose list already answers are not asked at all.
+    func testXtermFieldIsReadWithTheFieldThatReceivesThePaste() async throws {
+        let editor = Editor()
+        defer { editor.close() }
+        editor.bundleID = "com.microsoft.VSCode"
+        editor.showXterm()
+        editor.focusAvailable = false
+        let inserter = editor.inserter()
+        let captured = await inserter.captureTarget()
+        let early = try XCTUnwrap(captured)
+        XCTAssertTrue(early.isCaretless)
+        XCTAssertFalse(early.isXtermInput)
+        XCTAssertEqual(editor.classReads, 0, "Without a field there is nothing to ask")
+        editor.focusAvailable = true
+        let refreshed = await inserter.refreshedTarget(early)
+        XCTAssertEqual(refreshed?.isXtermInput, true)
+        let result = await inserter.insert(Editor.dictation, target: refreshed)
+        XCTAssertEqual(result.delivery, .sentUnverified)
+        XCTAssertEqual(editor.posts, 1)
+
+        for bundleID in TextInserter.caretTerminalBundlePrefixes + [Editor.selfDrawingBundleID] {
+            let listed = Editor()
+            defer { listed.close() }
+            listed.bundleID = bundleID
+            _ = await listed.inserter().captureTarget()
+            XCTAssertEqual(listed.classReads, 0, bundleID)
+        }
+    }
+
+    /// Nothing can confirm this paste, so delivery ends without the read-back wait. The terminal may
+    /// still have to read the clipboard: that keeps its two seconds, and Return waits them out too.
+    func testXtermPasteEndsAtOnceButKeepsTheReceiverWindow() async throws {
+        for cancels in [false, true] {
+            let editor = Editor()
+            defer { editor.close() }
+            editor.bundleID = "com.microsoft.VSCode"
+            editor.showXterm()
+            let inserter = editor.inserter()
+            inserter.confirmationTimeout = .seconds(60)
+            inserter.unverifiedRestoreDelay = 60
+            let window = Locked<CheckedContinuation<Void, Never>?>(nil)
+            inserter.clock.sleep = { _ in await withCheckedContinuation { next in window.withLock { $0 = next } } }
+            let target = await inserter.captureTarget()
+            let started = ContinuousClock.now
+            let result = await inserter.insert(Editor.dictation, target: target)
+            XCTAssertLessThan(ContinuousClock.now - started, .seconds(30), "Delivery never waits for a read-back")
+            XCTAssertEqual(result.delivery, .sentUnverified)
+            XCTAssertEqual(editor.valueReads, 0, "No text of the field is needed")
+            XCTAssertTrue(inserter.hasPendingClipboardRestoration)
+            XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation)
+
+            let withdrawn = Locked(false), asked = Locked(0)
+            let send = Task {
+                await inserter.pressReturn(target: target, isWithdrawn: {
+                    asked.withLock { $0 += 1 }
+                    return withdrawn.value
+                })
+            }
+            // Without the wait Return follows the third question, so a fourth proves it.
+            try await waitUntil("Return waits for the terminal") { asked.value >= 4 && window.value != nil }
+            XCTAssertEqual(editor.returns, 0, "Return must not overtake the words")
+            if cancels {
+                withdrawn.value = true
+                let pressed = await send.value
+                XCTAssertFalse(pressed)
+                XCTAssertTrue(inserter.hasPendingClipboardRestoration, "Esc ends the wait at once")
+            }
+            window.withLock { next in next?.resume(); next = nil }
+            if !cancels {
+                let pressed = await send.value
+                XCTAssertTrue(pressed)
+            }
+            await inserter.finishClipboardRestoration()
+            XCTAssertEqual(editor.returns, cancels ? 0 : 1)
+            XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.previousClipboard)
+        }
+    }
+
     /// Quit restores a confirmed paste's clipboard at once, but waits out the
     /// remaining unverified delay so a busy caretless receiver can still read it.
     func testQuitWaitsOutUnverifiedPasteBeforeRestoringClipboard() async throws {
@@ -2273,6 +2440,9 @@ private final class Editor {
     var rangeReads: Int { readRanges.count }
     var unreadableValue = false
     var unreadableTextRange = false
+    /// What each field answers for its web classes; one without an answer does not support them.
+    var domClasses: (AXUIElement) -> (AXError, CFTypeRef?) = { _ in (.attributeUnsupported, nil) }
+    var classReads = 0
     var value = "cat"
     var replacement: String?
     var pasteDelay: Duration?
@@ -2297,6 +2467,14 @@ private final class Editor {
     }
 
     func close() { clipboard.releaseGlobally() }
+
+    /// An xterm.js terminal: a hidden, empty text area that hands a paste to the program inside.
+    func showXterm() {
+        value = ""
+        range = CFRange(location: 0, length: 0)
+        dropPaste = true
+        domClasses = { [field] in CFEqual($0, field) ? (.success, ["xterm-helper-textarea"] as CFArray) : (.success, [] as CFArray) }
+    }
 
     func inserter() -> TextInserter {
         let app = TextInserter.Environment.Application(processID: 101, bundleID: bundleID)
@@ -2338,6 +2516,9 @@ private final class Editor {
                 guard self.alternateRangeOnly, var range = self.range,
                       let value = AXValueCreate(.cfRange, &range) else { return (.attributeUnsupported, nil) }
                 return (.success, [value] as CFArray)
+            case "AXDOMClassList":
+                self.classReads += 1
+                return self.domClasses(element)
             case kAXNumberOfCharactersAttribute as String:
                 self.countReads += 1
                 if self.unreadableCount { return (.attributeUnsupported, nil) }
