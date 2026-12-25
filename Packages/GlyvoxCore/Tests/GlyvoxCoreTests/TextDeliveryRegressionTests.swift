@@ -1732,6 +1732,70 @@ final class TextDeliveryRegressionTests: XCTestCase {
         XCTAssertEqual(result.delivery, .sentUnverified)
     }
 
+    /// The last check before the paste is never repeated, so a busy app that fails a request or two
+    /// must still be asked again there (AD-373). Only a clear "not supported" ends the questions.
+    func testFocusedFieldIsAskedAgainOnlyWithoutAClearAnswer() async throws {
+        for (status, failures) in [(.cannotComplete, 1), (.cannotComplete, 2), (.noValue, 1), (.noValue, 2)] as [(AXError, Int)] {
+            let label = "error \(status.rawValue), \(failures) in a row"
+            let editor = Editor()
+            defer { editor.close() }
+            let inserter = editor.inserter()
+            let captured = await inserter.captureTarget()
+            let target = try XCTUnwrap(captured, label)
+            XCTAssertFalse(target.isCaretless, label)
+            var left = failures
+            // The first value read is the baseline; only the last check comes after it.
+            editor.selectionFailure = {
+                guard editor.valueReads == 1, left > 0 else { return nil }
+                left -= 1
+                return status
+            }
+            let result = await inserter.insert(Editor.dictation, target: target)
+            XCTAssertEqual(left, 0, "\(label): the failures reached the last check")
+            XCTAssertEqual(editor.posts, 1, label)
+            XCTAssertEqual(result.delivery, .delivered, label)
+            await inserter.finishClipboardRestoration()
+        }
+
+        // Three checks and the search for a web body each find the focus, then ask its element themselves.
+        for (name, isSameElement, reads) in [("one element", true, 8), ("two elements", false, 12)] {
+            let editor = Editor()
+            defer { editor.close() }
+            editor.showWebBody("Hello")
+            if !isSameElement { editor.systemField = editor.otherField }
+            let inserter = editor.inserter()
+            let captured = await inserter.captureTarget()
+            let target = try XCTUnwrap(captured, name)
+            XCTAssertTrue(target.isCaretless, name)
+            editor.selectionReads = 0
+            var readsBeforePaste = 0
+            editor.onPost = { readsBeforePaste = editor.selectionReads }
+            _ = await inserter.insert(Editor.dictation, target: target)
+            XCTAssertEqual(editor.posts, 1, name)
+            XCTAssertEqual(readsBeforePaste, reads, name)
+            await inserter.finishClipboardRestoration()
+        }
+    }
+
+    /// Recognizing Google's input uses the focus that ended the capture instead of reading it again.
+    func testCaretlessWebInputIsRecognizedFromTheLastFocusReading() async throws {
+        let editor = Editor()
+        defer { editor.close() }
+        editor.bundleID = "com.google.Chrome"
+        editor.showGoogleInput(hasCaret: false)
+        var afterCapture = 0, whenAsked = 0
+        editor.onWindowRead = { afterCapture = editor.focusReads }
+        editor.domClasses = { _ in
+            whenAsked = editor.focusReads
+            return (.success, [] as CFArray)
+        }
+        let captured = await editor.inserter().captureTarget()
+        let input = try XCTUnwrap(captured?.googleInput)
+        XCTAssertTrue(CFEqual(input.field, editor.field))
+        XCTAssertGreaterThan(afterCapture, 0)
+        XCTAssertEqual(whenAsked, afterCapture)
+    }
+
     /// Return adds a line to a document and leaves a cell, so nothing sends there: not Shift, not
     /// "Send in terminals that can't confirm", not a profile, and not a cell that confirmed the text.
     func testReturnIsNeverPressedInGooglesInput() async throws {
@@ -2754,6 +2818,9 @@ private final class Editor {
     var canEnableWebAccessibility = false
     var webEnabled = false
     var focusReads = 0
+    var selectionReads = 0
+    /// An error the next request for the selected range gets instead of its answer.
+    var selectionFailure: (() -> AXError?)?
     var activations = 0
     var activationDelay: Duration?
     var secure = false
@@ -2793,6 +2860,7 @@ private final class Editor {
     var pasted: [String] = []
     var onSystemFocusRead: (() -> Void)?
     var onFocusRead: (() -> Void)?
+    var onWindowRead: (() -> Void)?
     var onPost: (() -> Void)?
     var onReturn: (() -> Void)?
 
@@ -2858,7 +2926,10 @@ private final class Editor {
             self.onSystemFocusRead?()
             return self.focusAvailable && !self.refusesRequests ? (self.systemField ?? self.currentField) : nil
         },
-        focusedWindow: { _ in self.focusedWindow }, processID: { element in
+        focusedWindow: { _ in
+            self.onWindowRead?()
+            return self.focusedWindow
+        }, processID: { element in
             if CFEqual(element, self.foreignField) { return 999 }
             return CFEqual(element, self.window) ? 101 : self.systemOwnerPID
         }, readAttribute: { element, attribute in
@@ -2870,6 +2941,8 @@ private final class Editor {
                 if self.secure { return (.success, kAXSecureTextFieldSubrole as CFString) }
                 return (.attributeUnsupported, nil)
             case kAXSelectedTextRangeAttribute as String:
+                self.selectionReads += 1
+                if let error = self.selectionFailure?() { return (error, nil) }
                 guard !self.alternateRangeOnly, var range = self.range else { return (.attributeUnsupported, nil) }
                 return (.success, AXValueCreate(.cfRange, &range))
             case kAXSelectedTextRangesAttribute as String:

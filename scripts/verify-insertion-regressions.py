@@ -47,6 +47,8 @@ REQUIRED_TESTS = (
     'TextDeliveryRegressionTests/testOnlyGooglesHiddenInputIsSentUnverified()',
     'TextDeliveryRegressionTests/testGoogleInputWithoutAnIDIsKnownByTheElementBesideIt()',
     'TextDeliveryRegressionTests/testGoogleInputKeepsEveryOtherInsertionCheck()',
+    'TextDeliveryRegressionTests/testFocusedFieldIsAskedAgainOnlyWithoutAClearAnswer()',
+    'TextDeliveryRegressionTests/testCaretlessWebInputIsRecognizedFromTheLastFocusReading()',
     'TextDeliveryRegressionTests/testReturnIsNeverPressedInGooglesInput()',
     'TextDeliveryRegressionTests/testNoRequestSendsWhereReturnIsNotAllowed()',
     # The body of a message in Mail has no caret; a page that ignores the paste looks the same (AD-373).
