@@ -248,7 +248,7 @@ enum ProfileHandlers {
     static func checkSaved(_ context: ControlContext) throws(ControlError) {
         guard context.container.profiles.persistenceError == nil else {
             throw ControlError(.internal, "The change is in use but could not be saved to disk. Check free space and folder access.",
-                               next: "glyvox doctor")
+                               next: "glyvox doctor --retry")
         }
     }
 

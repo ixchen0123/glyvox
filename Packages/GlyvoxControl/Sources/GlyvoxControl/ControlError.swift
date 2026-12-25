@@ -68,6 +68,10 @@ public struct ControlError: Error, Codable, Equatable, Sendable {
         if let next { self.details["next"] = .string(next) }
     }
 
+    /// The key in `details` that says the app had the request before the connection ended.
+    /// Sending it again could do the work twice.
+    public static let mayHaveRun = "mayHaveRun"
+
     /// The command or Settings page that resolves the error.
     public var next: String? { details["next"]?.stringValue }
 

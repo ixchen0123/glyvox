@@ -163,7 +163,7 @@ Show a job and each of its files.
 
 - `<job>`: Job ID, or its first characters. Required.
 
-Returns `job: id, state, createdAt, profile, items[]`
+Returns `job: id, state, createdAt, profile, items[]: id, name, state, transcript, error (code, message, reason)`
 
 ### `glyvox jobs wait <job> [options]`
 
@@ -192,7 +192,7 @@ Continue a cancelled job. A paused one goes on by itself.
 
 - `<job>`: Job ID, or its first characters. Required.
 
-Returns `job`
+Returns `job, requeued`
 
 ### `glyvox jobs retry <job> [options]`
 
@@ -201,7 +201,7 @@ Queue a job's failed and cancelled files again.
 - `<job>`: Job ID, or its first characters. Required.
 - `--without-speakers`: Finish files whose speaker identification failed, without speakers.
 
-Returns `job`
+Returns `job, requeued`
 
 ### `glyvox jobs export <job> [options]`
 
@@ -221,7 +221,7 @@ Forget a job and any results only it holds. Transcripts stay. Needs `--yes`; `--
 
 - `<job>`: Job ID, or its first characters. Required.
 
-Returns `removed[]: id, itemCount`
+Returns `removed[]: id, itemCount, results, retryFiles, kept`
 
 ## Profiles and prompts
 
@@ -935,9 +935,9 @@ Returns `state, text, delivered`
 
 ### `glyvox dictate cancel`
 
-Discard the dictation in progress.
+Stop the dictation in progress without pasting it. Words already recognized stay in History.
 
-Returns `state`
+Returns `state, keptInHistory`
 
 ### `glyvox dictate last`
 
@@ -983,13 +983,13 @@ Stop and save the recording.
 
 - `--transcribe`: Queue it for transcription and return the job.
 
-Returns `transcript: id, title, durationSeconds; job`
+Returns `transcript: id, title, durationSeconds; issue; job`
 
 ### `glyvox record status`
 
 Show the recording in progress.
 
-Returns `state, title, startedAt, elapsedSeconds, sources[]`
+Returns `state, title, startedAt, elapsedSeconds, sources[], lastRecording: id, title, durationSeconds, reason`
 
 ### `glyvox record sources`
 
@@ -1009,7 +1009,7 @@ Save an interrupted recording in Transcribe.
 
 - `<draft>`: Draft ID from record drafts. Default: the only one.
 
-Returns `transcript: id, title, durationSeconds`
+Returns `transcript: id, title, durationSeconds; issue`
 
 ## Settings
 

@@ -1136,6 +1136,72 @@ final class PipelineAutomationTests: XCTestCase {
         }
     }
 
+    /// The text is delivered once the pipeline says so. An error after that makes a caller
+    /// dictate and paste it again (AD-359).
+    func testCommandStopNeverFailsAfterDelivery() async throws {
+        do { // The saved row cannot be read back
+            let fixture = try Fixture()
+            defer { fixture.cleanUp() }
+            try await fixture.history.dbQueue.write {
+                try $0.execute(sql: "CREATE TRIGGER damaged AFTER INSERT ON dictation BEGIN UPDATE dictation SET createdAt = 'no date' WHERE id = NEW.id; END")
+            }
+            try await fixture.pipeline.startFromAutomation()
+            let finished = try await fixture.pipeline.finishFromAutomation()
+            XCTAssertEqual(finished.outcome.final, "Final words")
+            XCTAssertNil(finished.record)
+            XCTAssertThrowsError(try fixture.history.dictation(id: 1), "The row is there and cannot be read")
+            XCTAssertEqual(fixture.probe.scripts.map(\.text), ["Final words"])
+        }
+        do { // The recording ended by itself first, as at its limit: the command waits for the same text
+            let refiner = GatedRefiner()
+            let fixture = try Fixture(refiner: refiner)
+            defer { refiner.release = true; fixture.cleanUp() }
+            fixture.settings.llm = LLMConfig(kind: .openAICompatible, model: "fixture-model", minWordsForLLM: 0)
+            XCTAssertFalse(fixture.pipeline.isProcessingDictation)
+            try await fixture.pipeline.startFromAutomation()
+            XCTAssertFalse(fixture.pipeline.isProcessingDictation, "It still records")
+            try fixture.pipeline.stopFromAutomation()
+            try await waitUntil("Refinement starts") { refiner.started }
+            XCTAssertTrue(fixture.pipeline.isProcessingDictation)
+            let waiting = Task { try await fixture.pipeline.finishFromAutomation() }
+            await Task.yield()
+            refiner.release = true
+            let finished = try await waiting.value
+            XCTAssertEqual(finished.outcome.final, "Final words")
+            XCTAssertEqual(fixture.probe.scripts.map(\.text), ["Final words"], "Delivered once")
+            XCTAssertFalse(fixture.pipeline.isProcessingDictation)
+        }
+        do { // Another kind of work is not a dictation to wait for
+            let fixture = try Fixture()
+            defer { fixture.cleanUp() }
+            fixture.pipeline.isCapturingMeeting = true
+            defer { fixture.pipeline.isCapturingMeeting = false }
+            XCTAssertTrue(fixture.pipeline.isBusy)
+            do { _ = try await fixture.pipeline.finishFromAutomation(); XCTFail("Nothing is recording") }
+            catch { XCTAssertEqual(error as? DictationCommandError, .notRecording) }
+        }
+    }
+
+    /// Words already recognized stay in History, so a cancel says whether there were any (AD-359).
+    func testCommandCancelSaysWhetherWordsStay() async throws {
+        let refiner = GatedRefiner()
+        let fixture = try Fixture(refiner: refiner)
+        defer { refiner.release = true; fixture.cleanUp() }
+        fixture.settings.llm = LLMConfig(kind: .openAICompatible, model: "fixture-model", minWordsForLLM: 0)
+        try await fixture.pipeline.startFromAutomation()
+        XCTAssertFalse(try fixture.pipeline.cancelFromCommand(), "Only audio, which is discarded")
+        await fixture.pipeline.finishPendingDelivery()
+        XCTAssertEqual(try fixture.history.count(), 0)
+
+        try await fixture.pipeline.startFromAutomation()
+        try fixture.pipeline.stopFromAutomation()
+        try await waitUntil("Refinement starts") { fixture.pipeline.state == .refining && refiner.started }
+        XCTAssertTrue(try fixture.pipeline.cancelFromCommand())
+        await fixture.pipeline.finishPendingDelivery()
+        XCTAssertEqual(try fixture.history.recent().first?.finalText, "Final words")
+        XCTAssertTrue(fixture.probe.scripts.isEmpty)
+    }
+
     func testSavedAudioReturnsTextOnlyAndStopsForADictation() async throws {
         let engine = InterruptibleSpeech()
         let fixture = try Fixture(engine: engine)

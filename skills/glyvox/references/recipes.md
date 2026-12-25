@@ -61,12 +61,15 @@ continues by itself.
 
 ## Process new files automatically
 
-Run a script on a schedule the user chose. A file that already has output is
-skipped, so nothing is transcribed twice:
+Run a script on a schedule the user chose. It skips a file that already has output,
+and does nothing while Glyvox still has work: a run that was cut off leaves its job in
+the app, and starting again would transcribe the same file a second time.
 
 ```sh
 #!/bin/sh
 in="$HOME/Recordings"; out="$HOME/Transcripts"; mkdir -p "$out"
+jobs=$(glyvox jobs list --state queued,running,paused --json) || exit
+[ "$(printf '%s' "$jobs" | jq '.data.jobs | length')" = 0 ] || exit 0
 for file in "$in"/*.m4a; do
   [ -e "$file" ] || continue
   name=$(basename "$file" .m4a)
@@ -74,6 +77,11 @@ for file in "$in"/*.m4a; do
   glyvox transcribe "$file" --profile "Voice memos" --format txt --output-dir "$out" --keep none
 done
 ```
+
+One file that fails does not stop the others. Each job's ID is on stderr (`Job …`).
+When a run was cut off, collect the finished job before the next one with
+`glyvox jobs export JOB --format txt --output-dir ~/Transcripts`: its text stays for 24
+hours, and a file without output is transcribed again.
 
 ## Use Glyvox as one step in a pipeline
 

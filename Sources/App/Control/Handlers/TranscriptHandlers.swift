@@ -236,14 +236,21 @@ enum TranscriptHandlers {
         }
         // Everything is found and checked before anything goes.
         var entries: [MeetingLibraryEntry] = []
+        var missing: [String] = []
         for query in queries {
-            let entry = try await find(query, version: version, context, keepsUnreadable: false).entry
+            let entry: MeetingLibraryEntry
+            do { entry = try await find(query, version: version, context, keepsUnreadable: false).entry } catch
+                let error as ControlError where error.code == .notFound && version == nil {
+                missing.append(query)
+                continue
+            }
             if !entries.contains(where: { $0.id == entry.id }) { entries.append(entry) }
         }
+        guard missing.isEmpty else { throw DeletionProgress.missing("transcript", missing, next: "glyvox transcripts list") }
         for entry in entries { try checkIdle(entry, context) }
         guard context.isDryRun || (!container.pipeline.isBusy && !container.pipeline.isSavingHistory) else { throw CommandFailure.busyDictating }
-        var removed: [JSONValue] = []
-        for entry in entries {
+        var deletion = DeletionProgress(context, options: audioOnly ? "--audio-only" : version.map { "--version \($0)" } ?? "")
+        for (index, entry) in entries.enumerated() {
             let asset = version == nil ? entry.asset : nil
             if audioOnly, asset == nil { continue }
             let documents = audioOnly ? [] : entry.documents.filter { version == nil || $0.id == version }
@@ -252,15 +259,22 @@ enum TranscriptHandlers {
             let unreadable = audioOnly ? [] : entry.unreadableDocumentIDs.filter { $0 == version || (version == nil && isLast) }
             var remoteCopyMayRemain = false
             if !context.isDryRun {
-                for document in documents {
-                    // A provider still holding the audio is told first; a failure keeps the transcript.
-                    try await media.cleanRemote(documentID: document.id)
-                    try await context.offMain { try history.deleteDocument(id: document.id) }
+                var versionsRemoved = 0
+                try await deletion.step(["id": .string(version ?? entry.recordID), "title": .string(entry.title)],
+                                        remaining: entries[index...].map(\.recordID),
+                                        partly: { ["versionsRemoved": .int(versionsRemoved)] }) {
+                    for document in documents {
+                        // A provider still holding the audio is told first; a failure keeps the transcript.
+                        try await media.cleanRemote(documentID: document.id)
+                        try await context.offMain { try history.deleteDocument(id: document.id) }
+                        versionsRemoved += 1
+                    }
+                    for id in unreadable {
+                        if try await !media.deleteUnreadable(documentID: id) { remoteCopyMayRemain = true }
+                        versionsRemoved += 1
+                    }
+                    if let asset { try await context.offMain { try history.deleteRecording(id: asset.id) } }
                 }
-                for id in unreadable {
-                    if try await !media.deleteUnreadable(documentID: id) { remoteCopyMayRemain = true }
-                }
-                if let asset { try await context.offMain { try history.deleteRecording(id: asset.id) } }
             }
             let deleted = documents.count + unreadable.count
             var item: [String: JSONValue] = [
@@ -269,10 +283,9 @@ enum TranscriptHandlers {
                          "audio": .bool(entry.audioAvailable && asset == nil)],
             ]
             if remoteCopyMayRemain { item["providerCopyMayRemain"] = true }
-            removed.append(.object(item))
+            deletion.add(.object(item))
         }
-        if !context.isDryRun, !removed.isEmpty { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
-        return ControlResult(["removed": .array(removed)])
+        return deletion.finish()
     }
 
     private static func save(_ document: TranscriptDocument, _ context: ControlContext) async throws -> TranscriptDocument {

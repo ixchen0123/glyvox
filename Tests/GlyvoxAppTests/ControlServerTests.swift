@@ -83,6 +83,26 @@ final class ControlServerTests: ControlTestCase {
         XCTAssertThrowsError(try connect())
     }
 
+    /// One connection too many hears why, and that nothing ran, instead of a lost connection (AD-359).
+    func testTooManyConnectionsAreToldToWait() throws {
+        let sessions = ControlSessions()
+        let ends = try (0..<ControlProtocol.maximumConnections).map { _ in try ControlConnection.pair() }
+        for end in ends { sessions.serve(end.1) { _, _, _ in .result(ControlResult()) } }
+        defer { sessions.close(ControlError(.appUnavailable, "Done.")) }
+        XCTAssertEqual(sessions.count, ControlProtocol.maximumConnections)
+        func refusal() throws -> ControlError? {
+            let (near, far) = try ControlConnection.pair()
+            sessions.serve(far) { _, _, _ in XCTFail("Not served"); return .result(ControlResult()) }
+            do { _ = try ControlClient(connection: near).perform(command: "status", args: [:], version: "test") { _ in }; return nil } catch { return error }
+        }
+        let full = try refusal()
+        XCTAssertEqual(full?.code, .busy)
+        XCTAssertNil(full?.details["mayHaveRun"])
+        // Turned off or quitting is another matter than being full.
+        sessions.close(ControlError(.appUnavailable, "Done."))
+        XCTAssertEqual(try refusal()?.code, .appUnavailable)
+    }
+
     func testStartingRemovesWhatAnEarlierCopyStaged() throws {
         let paths = ControlPaths(dataDirectory: container.dataDirectory)
         try paths.prepare()

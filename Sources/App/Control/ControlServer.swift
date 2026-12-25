@@ -77,16 +77,25 @@ final class ControlSessions: Sendable {
     private let state = Mutex(State())
     var count: Int { state.withLock { $0.sessions.count } }
 
+    private static let closed = ControlError(.appUnavailable, "Glyvox is not taking commands now.", next: "glyvox status")
+    private static let full = ControlError(
+        .busy, "Glyvox is already running \(ControlProtocol.maximumConnections) commands. Wait for one to finish, then try again.")
+
     func open() { state.withLock { $0.open = true } }
 
     func serve(_ connection: ControlConnection, perform: @escaping ControlSession.Perform) {
         let session = ControlSession(connection: connection, perform: perform)
-        let accepted = state.withLock { state -> Bool in
-            guard state.open, state.sessions.count < ControlProtocol.maximumConnections else { return false }
+        let refusal = state.withLock { state -> ControlError? in
+            guard state.open else { return Self.closed }
+            guard state.sessions.count < ControlProtocol.maximumConnections else { return Self.full }
             state.sessions[ObjectIdentifier(session)] = session
-            return true
+            return nil
         }
-        guard accepted else { return connection.finish() }
+        if let refusal {
+            // No request was read, so the answer has no ID, and the tool knows that nothing ran.
+            try? connection.send(ControlLine.encode(ControlReplyLine(id: "", reply: .failure(refusal))))
+            return connection.finish()
+        }
         // Reading blocks, so each connection has a thread of its own rather than one
         // of the shared pool that async work runs on.
         let thread = Thread { [self] in
@@ -149,7 +158,11 @@ final class ControlSession: Sendable {
 
     func close(_ error: ControlError) {
         stop(.disconnected)
-        if let id = take() { try? send(ControlReplyLine(id: id, reply: .failure(error))) }
+        if let id = take() {
+            var error = error
+            error.details[ControlError.mayHaveRun] = true
+            try? send(ControlReplyLine(id: id, reply: .failure(error)))
+        }
         connection.finish()
     }
 

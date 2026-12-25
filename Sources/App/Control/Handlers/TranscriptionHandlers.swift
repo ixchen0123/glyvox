@@ -110,15 +110,23 @@ enum TranscriptionHandlers {
     }
 
     /// Files for everything that finished. A result that cannot be written in one
-    /// of the formats is an error: nothing is quietly left out.
+    /// of the formats is an error, and one that is gone is named: nothing is quietly left out.
     private static func results(of job: TranscriptionJob, output: TranscriptOutput.Options,
                                 context: ControlContext) async throws -> ControlResult {
         let queue = try context.queue
         var artifacts: [ControlArtifact] = []
         var used: Set<String> = []
+        var isMissing = false
         for item in job.items where item.state == .done {
-            // A transcript deleted in the app since then leaves its place in the list.
-            guard let document = try? queue.document(jobID: job.id, itemID: item.id) else { continue }
+            let document: TranscriptDocument
+            do { document = try queue.document(jobID: job.id, itemID: item.id) } catch {
+                let problem = missing(error)
+                context.report(ControlEvent(event: "notice", message: "\(item.name): \(problem.message)",
+                                            data: ["job": .string(job.id), "item": .string(item.id), "code": .string(problem.code.rawValue),
+                                                   "reason": .string(problem.reason)]))
+                isMissing = true
+                continue
+            }
             // Recognized without a word, or left unrefined because refinement failed.
             if let notice = isEmpty(document) ? noWords : item.notice {
                 context.report(ControlEvent(event: "notice", message: "\(item.name): \(notice)", data: ["job": .string(job.id), "item": .string(item.id)]))
@@ -130,7 +138,7 @@ enum TranscriptionHandlers {
             context.report(ControlEvent(event: "notice", message: "\(item.name): \(error.message)",
                                         data: ["job": .string(job.id), "item": .string(item.id), "code": .string(error.code)]))
         }
-        let incomplete = job.items.contains { $0.state != .done }
+        let incomplete = isMissing || job.items.contains { $0.state != .done }
         return ControlResult(["job": describe(job, in: context, withText: true)], artifacts: artifacts, partial: incomplete)
     }
 
@@ -178,7 +186,7 @@ enum TranscriptionHandlers {
     }
 
     private static func resume(_ context: ControlContext) async throws -> ControlResult {
-        try change(context) { try $0.resume(jobID: $1) }
+        try requeue(context, from: [.cancelled]) { try $0.resume(jobID: $1) }
     }
 
     private static func retry(_ context: ControlContext) async throws -> ControlResult {
@@ -190,10 +198,24 @@ enum TranscriptionHandlers {
     }
 
     private static func retry(_ context: ControlContext, withoutSpeakers: Bool) throws -> ControlResult {
-        try change(context) { queue, id in
-            try queue.retry(jobID: id, withoutSpeakers: withoutSpeakers)
-            try queue.resume(jobID: id)
+        try requeue(context, from: [.failed, .cancelled]) { queue, id in
+            let retried = try queue.retry(jobID: id, withoutSpeakers: withoutSpeakers)
+            return try retried + queue.resume(jobID: id)
         }
+    }
+
+    /// Says how many files run again. None, although some should have, is an error.
+    private static func requeue(_ context: ControlContext, from states: Set<TranscriptionItem.State>,
+                                _ work: (TranscriptionQueue, String) throws -> Int) throws -> ControlResult {
+        let wanted = try job(context).items.count { states.contains($0.state) }
+        var requeued = 0
+        var result = try change(context) { requeued = try work($0, $1) }
+        guard requeued > 0 || wanted == 0 else {
+            throw ControlError(.notFound, "The audio of these files is no longer in Glyvox, so they cannot run again. Transcribe the original files as a new job.",
+                               next: "glyvox jobs list", details: result.data)
+        }
+        result.data["requeued"] = .int(requeued)
+        return result
     }
 
     private static func change(_ context: ControlContext,
@@ -217,9 +239,15 @@ enum TranscriptionHandlers {
     private static func remove(_ context: ControlContext) async throws -> ControlResult {
         let queue = try context.queue
         let job = try job(context)
-        guard job.isFinished else { throw failure(TranscriptionQueueError.unfinished) }
+        do { try queue.checkRemovable(jobID: job.id) } catch { throw failure(error) }
+        // Counted first: what only the job holds goes with it.
+        let transcripts = job.items.count { $0.state == .done && !$0.holdsResult && (try? queue.document(jobID: job.id, itemID: $0.id)) != nil }
+        let removed: JSONValue = [
+            "id": .string(job.id), "itemCount": .int(job.items.count), "results": .int(job.items.count(where: \.holdsResult)),
+            "retryFiles": .int(job.items.count { $0.input != nil }), "kept": ["transcripts": .int(transcripts)],
+        ]
         if !context.isDryRun { do { try queue.remove(jobID: job.id) } catch { throw failure(error) } }
-        return ControlResult(["removed": [["id": .string(job.id), "itemCount": .int(job.items.count)]]])
+        return ControlResult(["removed": [removed]])
     }
 
     /// The job with this ID, or the only one whose ID starts with it.
@@ -255,8 +283,18 @@ enum TranscriptionHandlers {
     private static func describe(_ item: TranscriptionItem, of job: TranscriptionJob, in container: AppContainer, withText: Bool) -> JSONValue {
         var value: [String: JSONValue] = ["id": .string(item.id), "name": .string(item.name), "state": .string(item.state.rawValue)]
         if let error = item.error.map(problem) { value["error"] = ["code": .string(error.code), "message": .string(error.message)] }
+        if item.state == .failed || item.state == .cancelled, !item.hasSource {
+            var error = value["error"]?.objectValue ?? ["code": .string(ControlErrorCode.notFound.rawValue),
+                                                        "message": "The audio is no longer in Glyvox. Transcribe the original file again."]
+            error["reason"] = "inputExpired"
+            value["error"] = .object(error)
+        }
         if let notice = item.notice { value["notice"] = .string(notice) }
-        guard item.state == .done, let document = try? container.mediaQueue?.document(jobID: job.id, itemID: item.id) else {
+        guard item.state == .done, let queue = container.mediaQueue else { return .object(value) }
+        let document: TranscriptDocument
+        do { document = try queue.document(jobID: job.id, itemID: item.id) } catch {
+            let problem = missing(error)
+            value["error"] = ["code": .string(problem.code.rawValue), "message": .string(problem.message), "reason": .string(problem.reason)]
             return .object(value)
         }
         if !item.holdsResult { value["transcript"] = .string(document.recordingID ?? document.id) }
@@ -271,6 +309,15 @@ enum TranscriptionHandlers {
     private static let noWords = "No speech was recognized."
     private static func isEmpty(_ document: TranscriptDocument) -> Bool {
         document.turns.allSatisfy { ($0.editedText ?? $0.originalText).allSatisfy(\.isWhitespace) }
+    }
+
+    /// Why a finished file gives no text. The file stays `done`: transcribing it did not fail.
+    private static func missing(_ error: any Error) -> (code: ControlErrorCode, message: String, reason: String) {
+        switch error as? MissingTranscriptionResult {
+        case .expired: (.notFound, "The result was not to be kept and is no longer in Glyvox.", "expired")
+        case .deleted: (.notFound, "The transcript was deleted from Glyvox.", "deleted")
+        case .unreadable, nil: (.internal, "The transcript is still saved, but it could not be read.", "unreadable")
+        }
     }
 
     /// A failed file's reason in the command line's own words where it has them.

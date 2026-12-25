@@ -318,15 +318,51 @@ final class TranscriptionQueueTests: XCTestCase {
 
         XCTAssertEqual(try queue.document(jobID: none.id, itemID: none.items[0].id).text, "Words")
         try queue.discardResults(jobID: none.id, itemIDs: [none.items[0].id])
-        XCTAssertThrowsError(try queue.document(jobID: none.id, itemID: none.items[0].id))
+        func reason(_ job: TranscriptionJob, _ index: Int) -> MissingTranscriptionResult? {
+            do { _ = try queue.document(jobID: job.id, itemID: job.items[index].id); return nil } catch { return error as? MissingTranscriptionResult }
+        }
+        XCTAssertEqual(reason(none, 0), .expired)
         XCTAssertNoThrow(try queue.document(jobID: none.id, itemID: none.items[1].id))
+        let held = f.root.appendingPathComponent("TranscriptionResults/\(none.items[1].id).json")
+        let bytes = try Data(contentsOf: held)
+        try Data("damaged".utf8).write(to: held)
+        XCTAssertEqual(reason(none, 1), .unreadable)
+        try bytes.write(to: held)
         f.clock.withLock { $0 += TranscriptionQueue.retention + 1 }
         queue.purgeExpired()
-        XCTAssertThrowsError(try queue.document(jobID: none.id, itemID: none.items[1].id), "Held results last a day")
+        XCTAssertEqual(reason(none, 1), .expired, "Held results last a day")
+        // The list still says done; only the reason tells a deleted transcript from an expired one (AD-359).
+        let title = try XCTUnwrap(f.history.documents().first?.id)
+        let saved = try XCTUnwrap(f.history.document(id: title))
+        try f.history.deleteDocument(id: title)
+        XCTAssertEqual(reason(text, 0), .deleted)
+        XCTAssertEqual(queue.job(text.id)?.items[0].state, .done)
+        XCTAssertEqual(saved.title, "Text")
         f.clock.withLock { $0 += 31 * 24 * 3600 }
         queue.purgeExpired()
         XCTAssertTrue(queue.jobs.isEmpty)
-        XCTAssertEqual(try f.history.documents().count, 1)
+        XCTAssertEqual(try f.history.documents().count, 0, "Only the test deleted it")
+    }
+
+    /// A day later the staged audio is gone, so asking again starts nothing and must say so (AD-359).
+    func testRequeueingCountsWhatCanRun() async throws {
+        let f = try fixture()
+        f.gate.open = false
+        let queue = queue(f)
+        queue.start()
+        let job = try queue.submit([stage(queue, "A.wav"), stage(queue, "B.wav")], options: options)
+        XCTAssertThrowsError(try queue.checkRemovable(jobID: job.id)) { XCTAssertEqual($0 as? TranscriptionQueueError, .unfinished) }
+        XCTAssertEqual(try queue.resume(jobID: job.id), 0, "Nothing was cancelled")
+        try queue.cancel(jobID: job.id)
+        XCTAssertEqual(try queue.retry(jobID: job.id), 0, "Nothing failed")
+        XCTAssertEqual(try queue.resume(jobID: job.id), 2)
+        try queue.cancel(jobID: job.id)
+        XCTAssertNoThrow(try queue.checkRemovable(jobID: job.id))
+        f.clock.withLock { $0 += TranscriptionQueue.retention + 1 }
+        queue.purgeExpired()
+        XCTAssertEqual(queue.job(job.id)?.items.map(\.hasSource), [false, false])
+        XCTAssertEqual(try queue.resume(jobID: job.id), 0)
+        XCTAssertEqual(queue.job(job.id)?.items.map(\.state), [.cancelled, .cancelled])
     }
 
     /// While the list cannot be saved, a finished file's recording is still in Transcribe. Once the

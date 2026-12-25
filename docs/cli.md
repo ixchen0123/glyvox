@@ -56,7 +56,8 @@ command, fails a test.
   `{"error":{"code","message","details"}}`. Unknown fields are ignored; another
   major version returns `version_mismatch` with both versions.
 - Requests are bounded (1 MiB; text input 200,000 characters), as are concurrent
-  connections. A malformed request closes only its own connection. Payloads,
+  connections (16). One too many is told `busy`, with an empty `id`, before its
+  request is read. A malformed request closes only its own connection. Payloads,
   keys and transcripts are never logged; the log has command names, codes and
   durations.
 
@@ -122,13 +123,23 @@ written to a temporary sibling and renamed; an existing file is refused unless
 - CLI text is English. Dates are ISO 8601 UTC, durations seconds.
 - Exit codes: 0 success; 1 failure; 2 usage; 3 command-line control is off;
   4 not found; 5 setup needed (model, key, permission); 6 busy; 7 some items
-  failed; 8 confirmation required; 9 the app could not be reached; 130
+  failed or have no result any more; 8 confirmation required; 9 the app could not be reached; 130
   interrupted.
 - Error codes are stable strings (`cli_disabled`, `recording_disabled`,
   `not_found`, `ambiguous`, `invalid_argument`, `setup_required`, `busy`,
   `confirmation_required`, `confirm_in_app`, `unsupported`, `version_mismatch`,
   `app_unavailable`, `cancelled`, `user_away`, `internal`). `details.next` names a command or
-  Settings page that resolves it, when one exists.
+  Settings page that resolves it, when one exists. It never names a command that opens
+  the microphone, and never carries `--yes`.
+- `details.mayHaveRun` is true when the request was sent and the answer never came
+  (AD-359). Without it nothing ran, so repeating the command is safe. Every error keeps
+  the `details` the app sent, Control-C included.
+- An error of `transcribe`, `transcripts transcribe` or `jobs wait` has `details.job.id`
+  once the job exists, whatever ended the command, and `next` collects or continues it.
+- An output folder is checked before the job starts: permissions and kind only, nothing
+  is created. A write that still fails reports `details.written`, `details.unwritten`
+  (`path`, `code`, `message`) and `details.job`, and `next` is `jobs export`. It never adds
+  `--overwrite` when a file that was already there is in the way.
 - A sandboxed shell, such as Codex's default one, may not connect to the app's
   socket or start the app. The command then returns `app_unavailable` at once and
   says to run it outside the sandbox; it never starts a second copy.
@@ -159,6 +170,22 @@ written to a temporary sibling and renamed; an existing file is refused unless
   the retry when the audio was kept. `record drafts` and `record recover` save an
   interrupted Transcribe recording. One that holds no audio is removed instead and
   answers `not_found`.
+- `dictate stop` waits for a dictation that is starting or already being processed, and
+  `record stop` for a recording being saved. Without one, `next` names where the text or
+  recording is, and `record stop` and `record status` give `lastRecording`. Once the text
+  is delivered, `dictate stop` succeeds even when History cannot be read back. `issue`
+  says what went wrong with a saved recording.
+- `dictate cancel` pastes nothing. Words already recognized stay in History as not
+  delivered, and `keptInHistory` says so.
+- `jobs wait`, `export` and `transcribe` give each finished file whose text is gone an
+  `error` with a `reason` (`expired`, `deleted`, `unreadable`) and exit with 7; `jobs show`
+  has the same `error`. `jobs retry` and `jobs resume` return `requeued` and answer
+  `not_found` only when files failed or were cancelled and none can start again.
+  `jobs remove` lists `results`, `retryFiles` and `kept.transcripts`, and is refused as
+  `busy`, preview included, while the job is unfinished.
+- `transcripts delete` and `history delete` look for every ID first and delete nothing
+  when one is missing (`details.missing`). They stop at the first failure and report
+  `removed`, `failed` and `remaining`.
 - `jobs cancel` keeps the last checkpoint and `jobs resume` continues from it, so
   there is no separate pause. `jobs retry --without-speakers` finishes a file
   whose speaker identification failed.
@@ -244,8 +271,8 @@ setup, quitting and relaunching, and buttons that only open another window.
   their existing exclusion: the queue waits for them, and they can pause it.
   Cleanup is never refused because files are queued: the queue stops at a
   checkpoint first, then gives up what the chosen scope removes.
-- `transcribe` waits by default and prints the job ID to stderr first. Losing the
-  connection does not cancel the job; Control-C does. `--detach` returns the ID;
+- `transcribe` waits by default and prints the job ID to stderr first, also with
+  `--progress none`. Losing the connection does not cancel the job; Control-C does. `--detach` returns the ID;
   `jobs wait <id> --output-dir …` collects the results later.
 - `--keep` decides what stays in the app afterwards: `all` (default, transcript
   and audio, as in the app), `text`, or `none`. With `none`, results stay with

@@ -14,7 +14,7 @@ public enum DictationCommandError: Error, Equatable {
 
 public struct FinishedDictation: Sendable, Equatable {
     public let outcome: DictationOutcome
-    /// Nil when History is off or could not save.
+    /// Nil when History is off, or could not save or read it.
     public let record: DictationRecord?
 }
 
@@ -33,12 +33,33 @@ extension DictationPipeline {
     /// The current session must stay visible whatever the recording window setting.
     public var requiresRecordingWindow: Bool { activeRequest.showsWindow && state.isBusy }
 
-    /// Stops the current recording, then waits for its delivery and History save.
+    /// Between the shortcut or command and the first audio.
+    public var isStartingDictation: Bool { recordingRequest != nil }
+
+    /// A new dictation whose recording has ended and whose text is not done yet. Imports,
+    /// Transcribe recordings, retries and History's review keep the app busy too, but are not one.
+    public var isProcessingDictation: Bool {
+        !isRecording && recordingRequest == nil && retryingRecovery == nil && reviewGeneration != generation
+            && (state.isBusy || isFinishingDelivery)
+    }
+
+    /// Stops the current recording, then waits for its delivery and History save. One that
+    /// has already ended, at its limit or by the shortcut, is waited for (AD-359).
     public func finishFromAutomation() async throws -> FinishedDictation {
-        guard isRecording || recordingRequest != nil else { throw DictationCommandError.notRecording }
+        guard isRecording || recordingRequest != nil else {
+            guard isProcessingDictation else { throw DictationCommandError.notRecording }
+            return try await finished(generation)
+        }
         let token = generation
         try stopFromAutomation()
         return try await finished(token)
+    }
+
+    /// Cancels as Escape does. True when words already recognized stay in History.
+    public func cancelFromCommand() throws -> Bool {
+        let keepsText = history != nil && dictationAtQuit == .text
+        try cancelFromAutomation()
+        return keepsText
     }
 
     /// Retries a kept recording as Home does, then waits for its text. A failure
@@ -66,7 +87,8 @@ extension DictationPipeline {
             throw DictationCommandError.noSpeech(kept: false)
         }
         let id = lastOutcomeRecordID
-        return FinishedDictation(outcome: outcome, record: try id.flatMap { try history?.dictation(id: $0) })
+        // The text is delivered. Failing here would make a caller dictate and paste it again.
+        return FinishedDictation(outcome: outcome, record: id.flatMap { try? history?.dictation(id: $0) })
     }
 
     /// Transcribes saved audio with `options`' profile, model and language. It

@@ -120,6 +120,11 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertEqual(refusal?.code, .unsupported)
         refusal = await error("jobs remove", ["job": prefix])
         XCTAssertEqual(refusal?.code, .confirmationRequired)
+        // The preview says what goes with the job: here nothing only it holds.
+        let removal = refusal?.details["preview"]?["removed"]?[0]
+        XCTAssertEqual(removal?["results"], 0)
+        XCTAssertEqual(removal?["retryFiles"], 0)
+        XCTAssertEqual(removal?["kept"]?["transcripts"], 2)
         XCTAssertEqual(container.mediaQueue?.jobs.count, 1)
         _ = try await run("jobs remove", ["job": prefix, "yes": true])
         refusal = await error("jobs show", ["job": .string(id)])
@@ -151,6 +156,11 @@ final class ControlLibraryTests: XCTestCase {
         let total = try await run("transcripts list").data["total"]
         XCTAssertEqual(total, 0)
         XCTAssertEqual(container.profiles.activeProfile.id, active)
+        // The only copy of this text would go with the job.
+        let removal = try await run("jobs remove", ["job": id, "dry-run": true]).data["removed"]?[0]
+        XCTAssertEqual(removal?["results"], 1)
+        XCTAssertEqual(removal?["kept"]?["transcripts"], 0)
+        XCTAssertEqual(container.mediaQueue?.jobs.count, 1)
 
         var refusal = await error("transcribe", ["path": [try staged("b.wav")], "profile": "missing"])
         XCTAssertEqual(refusal?.code, .notFound)
@@ -187,11 +197,126 @@ final class ControlLibraryTests: XCTestCase {
         var state = try await run("jobs cancel", ["job": id]).data["job"]?.objectValue?["state"]
         XCTAssertEqual(state, "cancelled")
         XCTAssertFalse(ModelHandlers.isQueued(model, container), "A finished job needs no model")
-        state = try await run("jobs retry", ["job": id]).data["job"]?.objectValue?["state"]
+        let removal = try await run("jobs remove", ["job": id, "dry-run": true]).data["removed"]?[0]
+        XCTAssertEqual(removal?["retryFiles"], 1, "Its audio waits for a retry")
+        let retried = try await run("jobs retry", ["job": id]).data
+        state = retried["job"]?.objectValue?["state"]
         XCTAssertNotEqual(state, "cancelled")
+        XCTAssertEqual(retried["requeued"], 1)
+        let nothing = try await run("jobs resume", ["job": id]).data
+        XCTAssertEqual(nothing["requeued"], 0, "Nothing was cancelled, which is not a failure")
         container.pipeline.isCapturingMeeting = false
         let finished = try await run("jobs wait", ["job": id])
         XCTAssertEqual(finished.data["job"]?.objectValue?["state"], "done")
+    }
+
+    /// A finished job whose text is gone: named file by file, never an empty success (AD-359).
+    func testMissingResultsAreNamed() async throws {
+        let queue = try XCTUnwrap(container.mediaQueue)
+        let result = try await run("transcribe", ["path": [try staged("a.wav"), try staged("b.wav")], "keep": "none"])
+        let id = try XCTUnwrap(result.data["job"]?["id"])
+        let job = try XCTUnwrap(queue.jobs.first)
+        try queue.discardResults(jobID: job.id, itemIDs: [job.items[0].id])
+        let reasons = Mutex<[JSONValue?]>([])
+        let export = try await run("jobs export", ["job": id]) { event in
+            if event.event == "notice" { reasons.withLock { $0.append(event.data?["reason"]) } }
+        }
+        XCTAssertTrue(export.partial)
+        XCTAssertEqual(export.artifacts.map(\.name), ["b.txt"])
+        XCTAssertEqual(reasons.withLock { $0 }, ["expired"])
+        let item = export.data["job"]?["items"]?[0]
+        XCTAssertEqual(item?["state"], "done", "The transcription itself did not fail")
+        XCTAssertEqual(item?["error"]?["code"], "not_found")
+        XCTAssertEqual(item?["error"]?["reason"], "expired")
+        let shown = try await run("jobs show", ["job": id])
+        XCTAssertFalse(shown.partial)
+        XCTAssertEqual(shown.data["job"]?["items"]?[0]?["error"]?["reason"], "expired")
+
+        // A transcript deleted since then has its own reason.
+        let kept = try await run("transcribe", ["path": [try staged("c.wav")]])
+        let transcript = try XCTUnwrap(kept.data["job"]?["items"]?[0]?["transcript"])
+        _ = try await run("transcripts delete", ["transcript": [transcript], "yes": true])
+        let gone = try await run("jobs export", ["job": try XCTUnwrap(kept.data["job"]?["id"])])
+        XCTAssertTrue(gone.partial)
+        XCTAssertEqual(gone.artifacts.count, 0)
+        XCTAssertEqual(gone.data["job"]?["items"]?[0]?["error"]?["reason"], "deleted")
+    }
+
+    // MARK: Deletions
+
+    /// The first failure ends the command. Its error says what is gone, so the caller neither
+    /// repeats an ID that no longer exists nor believes that everything is still there (AD-359).
+    func testAStoppedDeletionSaysWhatIsGone() async throws {
+        await container.mediaQueue?.suspendWork()
+        fixture.tearDown()
+        fixture = IsolatedContainer(remoteCleanup: { document in
+            if document.remoteFileID == "refused" { throw URLError(.notConnectedToInternet) }
+        }, transcriber: { [heard = heard!] _ in Speech(heard: heard) })
+        container.settings.commandLineEnabled = true
+        let updates = Mutex(0)
+        let observer = NotificationCenter.default.addObserver(forName: .historyEntriesChanged, object: nil, queue: nil) { _ in
+            updates.withLock { $0 += 1 }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        var assets: [RecordingAsset] = []
+        for title in ["One", "Two", "Three"] {
+            let asset = try history.saveRecording(samples: Self.samples, source: .imported)
+            _ = try history.createDocument(asset: asset, title: title, configuration: MediaConfiguration())
+            assets.append(asset)
+        }
+        var held = try history.createDocument(asset: assets[1], title: "Two", configuration: MediaConfiguration(), createdAt: Date() - 60)
+        held.remoteFileID = "refused"
+        _ = try history.updateDocument(held)
+        updates.withLock { $0 = 0 }
+        let ids = assets.map(\.id)
+        var stopped = await error("transcripts delete", ["transcript": .strings(ids), "yes": true])
+        XCTAssertNotEqual(stopped?.code, .notFound)
+        XCTAssertEqual(stopped?.details["removed"]?.arrayValue?.compactMap { $0["id"]?.stringValue }, [ids[0]])
+        XCTAssertEqual(stopped?.details["failed"]?["id"], .string(ids[1]))
+        XCTAssertEqual(stopped?.details["failed"]?["title"], "Two")
+        XCTAssertEqual(stopped?.details["remaining"], .strings([ids[1], ids[2]]))
+        XCTAssertEqual(stopped?.next, "glyvox transcripts delete \(ids[1]) \(ids[2])")
+        XCTAssertGreaterThan(updates.withLock { $0 }, 0, "The page shows what is gone")
+        XCTAssertNil(try history.transcript(id: ids[0]))
+        XCTAssertNotNil(try history.transcript(id: ids[2]), "Nothing after the failure is touched")
+        let left = try XCTUnwrap(try history.transcript(id: ids[1]))
+        XCTAssertEqual(stopped?.details["failed"]?["versionsRemoved"]?.intValue, 2 - left.documents.count)
+        XCTAssertTrue(left.audioAvailable)
+
+        // History: the first entry has no audio, and the folder refuses to give up the second one's.
+        var records: [String] = []
+        for (text, samples) in [("one", nil), ("two", Self.samples), ("three", nil)] as [(String, [Float]?)] {
+            let record = DictationRecord(createdAt: Date(), mode: "Clean", family: "other", rawTranscript: text, refinedText: text, finalText: text,
+                                         asrEngine: "fixture", audioSeconds: 1, asrMs: 1, llmMs: 1, inserted: true)
+            records.append(String(try XCTUnwrap(try history.save(record, samples: samples).id)))
+        }
+        let folder = container.dataDirectory.appendingPathComponent("Recordings").path
+        XCTAssertEqual(chmod(folder, 0o500), 0)
+        defer { chmod(folder, 0o700) }
+        updates.withLock { $0 = 0 }
+        stopped = await error("history delete", ["id": .strings(records), "yes": true])
+        XCTAssertEqual(stopped?.details["removed"]?.arrayValue?.compactMap { $0["id"]?.stringValue }, [records[0]])
+        XCTAssertEqual(stopped?.details["failed"]?["id"], .string(records[1]))
+        XCTAssertEqual(stopped?.details["remaining"], .strings([records[1], records[2]]))
+        XCTAssertEqual(stopped?.next, "glyvox history delete \(records[1]) \(records[2])")
+        XCTAssertGreaterThan(updates.withLock { $0 }, 0)
+        XCTAssertEqual(try history.dictations(DictationFilter()).total, 2)
+        stopped = await error("history delete", ["id": [.string(records[1])], "audio-only": true, "yes": true])
+        XCTAssertEqual(stopped?.details["removed"], [])
+        XCTAssertEqual(stopped?.next, "glyvox history delete \(records[1]) --audio-only", "Never with --yes")
+    }
+
+    func testAMistypedIDDeletesNothing() async throws {
+        let asset = try history.saveRecording(samples: Self.samples, source: .imported)
+        var refusal = await error("transcripts delete", ["transcript": [.string(asset.id), "nope", "neither"], "yes": true])
+        XCTAssertEqual(refusal?.code, .notFound)
+        XCTAssertEqual(refusal?.details["missing"], ["nope", "neither"])
+        XCTAssertEqual(refusal?.message.contains("Nothing was deleted"), true)
+        XCTAssertNotNil(try history.recording(id: asset.id))
+        refusal = await error("history delete", ["id": ["998", "999"], "yes": true])
+        XCTAssertEqual(refusal?.code, .notFound)
+        XCTAssertEqual(refusal?.details["missing"], ["998", "999"])
     }
 
     // MARK: History
@@ -506,10 +631,74 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertEqual(status["state"], "idle")
         refusal = await error("record stop")
         XCTAssertEqual(refusal?.code, .notFound)
-        refusal = await error("dictate stop")
-        XCTAssertEqual(refusal?.code, .notFound)
+        // Where the text may already be, never a command that opens the microphone (AD-359).
+        for command in ["dictate stop", "dictate cancel"] {
+            refusal = await error(command)
+            XCTAssertEqual(refusal?.code, .notFound)
+            XCTAssertEqual(refusal?.next, "glyvox dictate last")
+        }
         refusal = await error("dictate last")
         XCTAssertEqual(refusal?.code, .notFound)
+        XCTAssertEqual(refusal?.next, "glyvox dictate recordings list")
+    }
+
+    /// A recording that ended by itself is saved. The command that comes to stop it says where,
+    /// instead of leaving the caller to record again (AD-359).
+    func testStoppingARecordingThatEndedFindsIt() async throws {
+        let meeting = try XCTUnwrap(container.meeting)
+        meeting.mayCaptureApps = { true }
+        container.settings.commandLineRecordingEnabled = true
+        let fail = Mutex<(@Sendable (String) -> Void)?>(nil)
+        let mayEnd = Mutex(true)
+        meeting.captureFactory = { directory, microphone, _, onFailure in
+            fail.withLock { $0 = onFailure }
+            return try CommandCapture(directory: directory, microphone: microphone) { mayEnd.withLock { $0 } }
+        }
+        var status = try await run("record status").data
+        XCTAssertEqual(status["lastRecording"], .null)
+
+        _ = try await run("record start", ["title": "Standup", "microphone": false])
+        fail.withLock { $0 }?("The input went away.")
+        let deadline = ContinuousClock.now + .seconds(20)
+        while meeting.isBusy, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        let ended = try XCTUnwrap(meeting.saved)
+        let refusal = await error("record stop")
+        XCTAssertEqual(refusal?.code, .notFound)
+        XCTAssertEqual(refusal?.details["lastRecording"]?["id"], .string(ended.id))
+        XCTAssertEqual(refusal?.details["lastRecording"]?["title"], "Standup")
+        XCTAssertEqual(refusal?.details["lastRecording"]?["reason"]?.stringValue?.contains("The input went away."), true)
+        XCTAssertEqual(refusal?.next, "glyvox transcripts show \(ended.id)")
+        status = try await run("record status").data
+        XCTAssertEqual(status["lastRecording"]?["id"], .string(ended.id))
+
+        // The save that is already under way is the answer, with what went wrong.
+        _ = try await run("record start", ["title": "Review", "microphone": false])
+        status = try await run("record status").data
+        XCTAssertEqual(status["lastRecording"], .null, "Only the one in progress")
+        mayEnd.withLock { $0 = false }
+        fail.withLock { $0 }?("The input went away.")
+        while meeting.state == .recording, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(meeting.state, .finishing)
+        // The save ends only once the command had time to arrive.
+        let opening = Task {
+            try await Task.sleep(for: .milliseconds(500))
+            mayEnd.withLock { $0 = true }
+        }
+        let stopped = try await run("record stop").data
+        try await opening.value
+        XCTAssertEqual(stopped["transcript"]?["title"], "Review")
+        XCTAssertEqual(stopped["issue"]?.stringValue?.contains("The input went away."), true)
+
+        // An ordinary stop has nothing to add.
+        _ = try await run("record start", ["microphone": false])
+        let plain = try await run("record stop").data
+        XCTAssertNotNil(plain["transcript"]?["id"])
+        XCTAssertNil(plain["issue"])
+
+        // One deleted since then is not offered.
+        _ = try await run("transcripts delete", ["transcript": [try XCTUnwrap(plain["transcript"]?["id"])], "yes": true])
+        status = try await run("record status").data
+        XCTAssertEqual(status["lastRecording"], .null)
     }
 
     func testKeptDictationsAreRetriedOrDiscarded() async throws {
@@ -529,6 +718,9 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertEqual(pipeline.pendingRecordings.count, 2)
         _ = try await run("dictate recordings discard", ["recording": [oldest], "yes": true])
         XCTAssertEqual(pipeline.pendingRecordings.map(\.issue), ["Second failure"])
+        // The last dictation in History would be an older one.
+        refusal = await error("dictate stop")
+        XCTAssertEqual(refusal?.next, "glyvox dictate recordings list")
         refusal = await error("dictate recordings retry", ["recording": oldest])
         XCTAssertEqual(refusal?.code, .notFound)
         let retried = try await run("dictate recordings retry")
@@ -571,5 +763,27 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertEqual(requested["requested"], true)
         XCTAssertEqual(container.navigation.requestedCleanup, .audio)
         XCTAssertEqual(try history.recordings().entries.count, 1, "Only a person deletes")
+    }
+}
+
+/// Two seconds of sound and no real device.
+private actor CommandCapture: MeetingCapturing {
+    nonisolated let id: String
+    private let writer: MeetingAudioWriter
+    private let mayEnd: @Sendable () -> Bool
+
+    init(directory: URL, microphone: Bool, mayEnd: @escaping @Sendable () -> Bool) throws {
+        self.mayEnd = mayEnd
+        writer = try MeetingAudioWriter(directory: directory, microphone: microphone)
+        id = writer.id
+    }
+
+    func start(applicationID: Int32?, microphoneID: String?, includeMicrophone: Bool, microphoneChannel: Int?) async throws {
+        try writer.append([Float](repeating: 0.2, count: 32_000), track: .system, at: 0)
+    }
+
+    func stop(reason: String?) async throws -> MeetingDraft {
+        while !mayEnd() { try await Task.sleep(for: .milliseconds(5)) }
+        return try writer.finish(reason: reason)
     }
 }

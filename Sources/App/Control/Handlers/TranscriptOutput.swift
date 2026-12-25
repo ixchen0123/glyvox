@@ -111,7 +111,7 @@ enum CommandFailure {
             }
         case let error as DictationCommandError:
             switch error {
-            case .notRecording: ControlError(.notFound, "No dictation is in progress.", next: "glyvox dictate start")
+            case .notRecording: ControlError(.notFound, "No dictation is in progress. An earlier one may have finished by itself.", next: "glyvox dictate last")
             case .noSpeech(kept: false): ControlError(.notFound, "No speech was heard, so there is no text.")
             case .noSpeech(kept: true):
                 ControlError(.notFound, "No speech was recognized, so there is no text. The recording is kept.",

@@ -92,35 +92,46 @@ enum HistoryHandlers {
         // Every ID is checked before anything goes.
         var records: [DictationRecord] = []
         var bare: [RecordingAsset] = []
+        var missing: [String] = []
         for id in context.arguments.strings("id") {
-            switch try await entry(id, in: history, context) {
-            case .dictation(let record): if !records.contains(where: { $0.id == record.id }) { records.append(record) }
-            case .recording(let asset): if !bare.contains(where: { $0.id == asset.id }) { bare.append(asset) }
-            }
+            do {
+                switch try await entry(id, in: history, context) {
+                case .dictation(let record): if !records.contains(where: { $0.id == record.id }) { records.append(record) }
+                case .recording(let asset): if !bare.contains(where: { $0.id == asset.id }) { bare.append(asset) }
+                }
+            } catch let error as ControlError where error.code == .notFound { missing.append(id) }
         }
+        guard missing.isEmpty else { throw DeletionProgress.missing("dictation", missing, next: "glyvox history list") }
         guard context.isDryRun || (!pipeline.isBusy && !pipeline.isSavingHistory) else { throw CommandFailure.busyDictating }
-        var removed: [JSONValue] = []
-        for record in records {
+        var deletion = DeletionProgress(context, options: audioOnly ? "--audio-only" : "")
+        let bareIDs = bare.map(\.id)
+        for (index, record) in records.enumerated() {
             guard let id = record.id else { continue }
             let recording = record.recordingID
             let hasAudio = recording != nil || record.audioFilename != nil
             if audioOnly, recording == nil { continue }
             if !context.isDryRun {
-                try await context.offMain {
-                    // Deleting the entry takes its audio along.
-                    if audioOnly, let recording { try history.deleteRecording(id: recording) } else { try history.delete(id: id) }
+                try await deletion.step(["id": .string(String(id))],
+                                        remaining: records[index...].compactMap { $0.id.map { String($0) } } + bareIDs) {
+                    try await context.offMain {
+                        // Deleting the entry takes its audio along.
+                        if audioOnly, let recording { try history.deleteRecording(id: recording) } else { try history.delete(id: id) }
+                    }
                 }
                 if !audioOnly { pipeline.didDeleteDictation(id) }
             }
-            removed.append(["id": .string(String(id)), "createdAt": .date(record.createdAt), "audio": .bool(hasAudio),
+            deletion.add(["id": .string(String(id)), "createdAt": .date(record.createdAt), "audio": .bool(hasAudio),
                             "kept": ["text": .bool(audioOnly)]])
         }
-        for asset in bare {
-            if !context.isDryRun { try await context.offMain { try history.deleteRecording(id: asset.id) } }
-            removed.append(["id": .string(asset.id), "createdAt": .date(asset.createdAt), "audio": true, "kept": ["text": false]])
+        for (index, asset) in bare.enumerated() {
+            if !context.isDryRun {
+                try await deletion.step(["id": .string(asset.id)], remaining: Array(bareIDs[index...])) {
+                    try await context.offMain { try history.deleteRecording(id: asset.id) }
+                }
+            }
+            deletion.add(["id": .string(asset.id), "createdAt": .date(asset.createdAt), "audio": true, "kept": ["text": false]])
         }
-        if !context.isDryRun, !removed.isEmpty { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
-        return ControlResult(["removed": .array(removed)])
+        return deletion.finish()
     }
 
     private static func audio(_ context: ControlContext) async throws -> ControlResult {
