@@ -23,6 +23,9 @@ public struct InsertionTarget {
     fileprivate(set) var wasFoundAtDelivery = false
     /// An edit belongs only where its selection was read.
     var isEdit = false
+    /// The field is an xterm.js terminal's hidden input, which empties itself on every paste
+    /// (`TextInserter.isXtermInput`). Read once with the field, never decided again later.
+    fileprivate(set) var isXtermInput = false
 
     fileprivate enum ReviewEvidence: Equatable {
         case selection(hash: Int)
@@ -180,6 +183,28 @@ public final class TextInserter {
     /// words then arrived without ever being readable, which is no failure (AD-369).
     public static let caretTerminalBundlePrefixes = ["com.apple.Terminal", "com.googlecode.iterm2"]
 
+    /// The class xterm.js gives the hidden text area that holds its keyboard focus. VS Code,
+    /// Cursor and most web-based terminals use xterm.js, beside editors that can be read back, so
+    /// the field tells them apart and the app never does (AD-372). Its label is translated.
+    static let xtermInputClass = "xterm-helper-textarea"
+
+    /// One bounded read of the captured field. Only that exact class counts: an app that does not
+    /// publish classes, a failed read or any other answer leaves an ordinary field.
+    private func isXtermInput(_ field: AXUIElement) -> Bool {
+        let (status, ref) = environment.readAttribute(field, "AXDOMClassList" as CFString)
+        guard status == .success, let classes = ref as? [String] else { return false }
+        return classes.contains(Self.xtermInputClass)
+    }
+
+    /// Whether no read-back could ever confirm the paste, so waiting for one only holds up the
+    /// next dictation: an editor that draws its own text without a caret, or an xterm.js terminal,
+    /// which hands the text to the program inside and empties its field. An edit there still
+    /// reports the missing confirmation, as in Terminal.
+    private static func neverShowsPaste(_ target: InsertionTarget) -> Bool {
+        if target.isCaretless { return drawsOwnText(bundleID: target.bundleID) }
+        return target.isXtermInput && !target.isEdit
+    }
+
     /// Whether a paste into a validated field and caret counts as sent, not failed, when the
     /// field never shows it. Nothing before the paste is relaxed, and without a caret only
     /// `drawsOwnText` counts. An edit in a terminal still says so: ⌘V goes to the prompt there
@@ -187,7 +212,12 @@ public final class TextInserter {
     private static func mayNotShowPaste(_ target: InsertionTarget) -> Bool {
         guard !target.isCaretless, let bundleID = target.bundleID else { return false }
         if drawsOwnText(bundleID: bundleID) { return true }
-        return !target.isEdit && caretTerminalBundlePrefixes.contains { bundleID.hasPrefix($0) }
+        return !target.isEdit && isCaretTerminal(bundleID)
+    }
+
+    private static func isCaretTerminal(_ bundleID: String?) -> Bool {
+        guard let bundleID else { return false }
+        return caretTerminalBundlePrefixes.contains { bundleID.hasPrefix($0) }
     }
 
     /// A posted event has no acknowledgement. Wait only for read-only evidence
@@ -295,7 +325,8 @@ public final class TextInserter {
         }
         guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
         Self.log.notice("insert: destination matched by \(target.selection == nil ? "app window" : "field and caret", privacy: .public)")
-        let readBack = pasteReadBack(text, target: target)
+        let unverifiable = Self.neverShowsPaste(target)
+        let readBack = unverifiable ? nil : pasteReadBack(text, target: target)
         // Reading the baseline may involve another process. Recheck the field
         // and caret after that read, immediately before posting the only paste.
         guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
@@ -306,7 +337,7 @@ public final class TextInserter {
         return await insertViaPaste(text, pasteboard: environment.pasteboard,
                                     postPaste: environment.postPaste, confirmation: readBack?.confirmed,
                                     diagnose: readBack?.diagnose,
-                                    unverifiable: target.isCaretless && Self.drawsOwnText(bundleID: target.bundleID),
+                                    unverifiable: unverifiable,
                                     unconfirmedIsUnverified: Self.mayNotShowPaste(target),
                                     onDelivered: onDelivered)
     }
@@ -470,6 +501,13 @@ public final class TextInserter {
     public func pressReturn(target: InsertionTarget?, isWithdrawn: () -> Bool = { false },
                             willPress: () -> Void = {}) async -> Bool {
         guard let target, !Task.isCancelled, environment.isTrusted(), !isRefused(target) else { return false }
+        if target.isXtermInput {
+            // Its paste is reported before the terminal has read the clipboard, and VS Code reads it
+            // asynchronously: a Return sent now could arrive first and submit without the words.
+            _ = await Self.waitForMatch(timeout: .seconds(max(0, unverifiedRestoreDelay))) {
+                isWithdrawn() || self.pendingRestoration?.waitsForReceiver != true
+            }
+        }
         _ = await Self.waitForMatch(timeout: .seconds(1)) {
             isWithdrawn() || self.environment.modifierFlags() & Hotkey.relevantModifierMask == 0
         }
@@ -557,6 +595,11 @@ public final class TextInserter {
                        Self.selectionMatches(range, selection(field)) {
                         target.reviewEvidence = reviewEvidence(field, range: range, deadline: deadline)
                     }
+                    // Once as well, and not for an app whose own list already answers.
+                    if let field = target.element, target.selection != nil, clock.now < deadline,
+                       !Self.drawsOwnText(bundleID: target.bundleID), !Self.isCaretTerminal(target.bundleID) {
+                        target.isXtermInput = isXtermInput(field)
+                    }
                     logCapture(target, webAccessibility: webAccessibility)
                     return target
                 }
@@ -622,7 +665,7 @@ public final class TextInserter {
     /// the kind of app rather than the app.
     private func logCapture(_ target: InsertionTarget, webAccessibility: Bool?) {
         guard target.selection == nil else {
-            Self.log.notice("capture: field and caret")
+            Self.log.notice("capture: field and caret xterm=\(target.isXtermInput, privacy: .public)")
             return
         }
         let focus = focusedElement(pid: target.processID)
@@ -853,9 +896,9 @@ public final class TextInserter {
         return String(scalars)
     }
 
-    /// `unverifiable` marks a validated editor that draws its own text and
-    /// exposes no caret (`drawsOwnText`): once its one paste is posted, nothing
-    /// could confirm it, so it is sent unverified rather than reported as failed.
+    /// `unverifiable` marks a validated destination that never shows a paste
+    /// (`neverShowsPaste`): once its one paste is posted, nothing could confirm
+    /// it, so it is sent unverified at once rather than reported as failed.
     /// `unconfirmedIsUnverified` marks one that does publish a caret (Ghostty 1.3,
     /// Terminal, iTerm2; `mayNotShowPaste`): its field and caret are validated and
     /// read back, but the pasted text may never appear there, so a missing
@@ -931,7 +974,7 @@ public final class TextInserter {
             // Nothing readable can confirm this paste, and it is never repeated.
             // The transcript stays in History, so the user's clipboard returns
             // as after a confirmed paste, a little later and only if unchanged.
-            Self.log.notice("insert: paste sent to caretless destination; unverifiable")
+            Self.log.notice("insert: paste sent to a destination that never shows it; unverifiable")
             onDelivered?()
             scheduleRestoration(of: pasteboard, items: saved, ownedChange: ourChange,
                                 at: started.advanced(by: .seconds(max(0, unverifiedRestoreDelay))),

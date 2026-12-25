@@ -113,7 +113,7 @@ then delivery (cursor, clipboard, file or script), and finally history.
   that cannot confirm keeps the transcript on the clipboard with a recovery
   notice, except the self-drawing editors listed in
   `TextInserter.selfDrawingEditorBundlePrefixes` and the terminals in
-  `caretTerminalBundlePrefixes`, which are recorded as sent unverified. `TextDeliveryRegressionTests` covers these paths; keep it passing.
+  `caretTerminalBundlePrefixes` and xterm.js terminal fields (`isXtermInput`), which are recorded as sent unverified. `TextDeliveryRegressionTests` covers these paths; keep it passing.
 - **Profiles, not modes.** Refinement behaviors are `RefinementProfile`s in
   `ProfileStore`. Built-ins keep stable IDs and stay resettable. Setup stays
   preset-driven: users never have to write a prompt to get a good result.
