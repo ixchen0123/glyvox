@@ -65,11 +65,6 @@ enum DebugLaunch {
     /// Standard error, since scripts drop what a render prints.
     static func say(_ message: String) { FileHandle.standardError.write(Data("glyvox: \(message)\n".utf8)) }
 
-    static func stop(_ reason: String) -> Never {
-        say(reason)
-        exit(64)
-    }
-
     private static func needsFolder(_ tool: String) -> String {
         "\(tool) needs --e2e-local <disposable folder>. Without it, Glyvox would open your own History and settings."
     }

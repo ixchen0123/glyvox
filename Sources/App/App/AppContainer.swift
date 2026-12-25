@@ -36,7 +36,10 @@ final class AppContainer {
     static let shared: AppContainer = {
         #if DEBUG
         // Nothing before this opens the person's preferences or data (AD-401).
-        return DebugLaunch.open(refuse: { DebugLaunch.stop($0) }, make: {
+        return DebugLaunch.open(refuse: { reason in
+            DebugLaunch.say(reason)
+            exit(64)
+        }, make: {
             if LocalE2E.isActive { return LocalE2E.makeContainer() }
             return DebugLaunch.isPreviewHost() ? PreviewData.container : AppContainer()
         })
