@@ -53,6 +53,12 @@ extension RefinementFidelity {
 }
 
 extension RefineRequest {
+    /// Clean's instructions, then what it said before 0.3.0. A saved profile keeps the text it was
+    /// saved with, so an unedited Clean may still have the older one.
+    private static let cleanInstructions = RefinementProfile.defaults.filter { $0.id == RefinementProfile.cleanID }.map(\.instructions) + [
+        "Keep the speaker's wording and length. Do not condense or rephrase beyond what the cleanup rules require.",
+    ]
+
     /// Nothing the person wrote asks for anything but cleanup, so most of the speech must come back.
     /// Concise, Summary and every edited instruction, rule or language note may ask for less.
     var keepsLength: Bool {
@@ -60,7 +66,7 @@ extension RefineRequest {
             text.trimmingCharacters(in: .whitespacesAndNewlines) == other.trimmingCharacters(in: .whitespacesAndNewlines)
         }
         return same(profile.task, "") && !context.hasSelection
-            && RefinementProfile.cleanInstructions.contains { same(profile.instructions, $0) }
+            && Self.cleanInstructions.contains { same(profile.instructions, $0) }
             && (same(baseRules, "") || same(baseRules, PromptBuilder.defaultBaseRules))
             && PromptBuilder.languageNotes(for: speechLanguages, overrides: languageNoteOverrides)
                 == PromptBuilder.languageNotes(for: speechLanguages)

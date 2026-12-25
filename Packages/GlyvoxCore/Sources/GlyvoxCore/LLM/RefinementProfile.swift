@@ -90,19 +90,12 @@ public struct RefinementProfile: Codable, Sendable, Identifiable, Equatable, Has
     public static let summaryID = UUID(uuidString: "6B1F0C1E-0000-4000-8000-000000000003")!
     public static let verbatimID = UUID(uuidString: "6B1F0C1E-0000-4000-8000-000000000004")!
 
-    /// Clean's instructions, then what it said before 0.3.0. A saved profile keeps the text it was
-    /// saved with, so an unedited Clean may still have the older one.
-    static let cleanInstructions = [
-        "Keep the speaker's wording and length while correcting recognition errors and applying cleanup. Do not condense or otherwise rephrase.",
-        "Keep the speaker's wording and length. Do not condense or rephrase beyond what the cleanup rules require.",
-    ]
-
     public static let defaults: [RefinementProfile] = [
         RefinementProfile(
             id: cleanID,
             name: "Clean",
             symbol: "sparkles",
-            instructions: cleanInstructions[0],
+            instructions: "Keep the speaker's wording and length while correcting recognition errors and applying cleanup. Do not condense or otherwise rephrase.",
             isBuiltIn: true
         ),
         RefinementProfile(

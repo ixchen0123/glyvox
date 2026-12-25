@@ -311,6 +311,23 @@ final class RefinementFidelityTests: XCTestCase {
         }
     }
 
+    /// An answer may also keep a filler, or the unit beside its digits: a word the speaker said is no
+    /// other language.
+    func testAnAnswerMayKeepAFillerOrAUnit() {
+        let kept: [(transcript: String, output: String)] = [
+            ("然後 git push", "然後 git push"), ("那個 docker compose up", "那個 docker compose up"), ("えーと git push", "えーと git push"),
+            ("那個 pull request 然後 merge", "那個 pull request，然後 merge"),
+            ("然後 open a new pull request and merge it into main", "然後 open a new pull request and merge it into main."),
+            ("그러니까 git push", "그러니까 git push"), ("طيب يعني آه git push", "طيب يعني آه git push"),
+            ("前年比二十パーセント増", "前年比20パーセント増"), ("MacBook Pro 五萬元", "MacBook Pro 5萬元"), ("MacBook Pro 오십만 원", "MacBook Pro 50만 원"),
+            ("двадцать пятого сентября", "25 сентября"), ("خمسة وعشرون ديسمبر سنة ألفين وستة وعشرين", "25 ديسمبر سنة 2026"),
+            ("दस बजकर तीस मिनट", "10 बजकर 30 मिनट"), ("ห้าสิบเปอร์เซ็นต์", "50 เปอร์เซ็นต์"), ("สิบนาฬิกาสามสิบนาที", "10 นาฬิกา 30 นาที"),
+        ]
+        for (transcript, output) in kept {
+            XCTAssertNil(RefinementFidelity.check(output: output, for: clean(transcript)).violation, "\(transcript) → \(output)")
+        }
+    }
+
     /// Words that would still tell the language are gone, so the numbers have to be the same ones.
     func testANumberSaidAloneKeepsItsValue() {
         let rejected: [(transcript: String, output: String)] = [

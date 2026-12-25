@@ -125,11 +125,12 @@ public enum RefinementFidelity {
     }
 
     static func languageChanged(from spoken: String, to output: String) -> Bool {
+        guard languageChanged(from: spoken, heard: spoken, to: output) else { return false }
+        // Leaving out spoken forms can only clear an answer, never reject one: 然後 git push may keep its 然後.
         let transcript = withoutSpokenForms(spoken, for: output)
-        if languageChanged(from: spoken, heard: transcript, to: output) { return true }
-        // Only the numbers and signs left out make this the same language, so nothing else speaks for the
+        // When only the numbers and signs left out make this the same language, nothing else speaks for the
         // answer: 百分之五十 must not come back as 80%.
-        return transcript != spoken && !hasSameNumbers(spoken, output) && languageChanged(from: spoken, heard: spoken, to: output)
+        return transcript == spoken || !hasSameNumbers(spoken, output) || languageChanged(from: spoken, heard: transcript, to: output)
     }
 
     /// `transcript` is `spoken` without its spoken forms.
