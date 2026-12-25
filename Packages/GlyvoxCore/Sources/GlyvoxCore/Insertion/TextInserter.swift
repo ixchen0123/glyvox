@@ -6,6 +6,7 @@ import ApplicationServices
 import Carbon.HIToolbox
 import Foundation
 import os
+import UniformTypeIdentifiers
 
 /// Local insertion identity, never serialized or sent to a provider.
 /// With `element` and `selection`, delivery requires that field and caret.
@@ -158,7 +159,9 @@ public final class TextInserter {
     /// How long the pasted text stays on the clipboard before the previous contents return.
     /// Counted from the paste; delivery returns before it ends so the next dictation can start.
     public var restoreDelay: TimeInterval = 1.0
-    private typealias ClipboardItems = [[NSPasteboard.PasteboardType: Data]]
+    private typealias ClipboardContent = (type: NSPasteboard.PasteboardType, data: Data)
+    /// Each item's types in the order its app listed them.
+    private typealias ClipboardItems = [[ClipboardContent]]
     /// One confirmed paste's restoration, owned by the inserter rather than the
     /// dictation: it survives cancellation and a newer paste can take it over.
     private struct PendingRestoration {
@@ -1306,20 +1309,28 @@ public final class TextInserter {
 
     private func snapshot(_ pb: NSPasteboard) -> ClipboardItems {
         (pb.pasteboardItems ?? []).map { item in
-            var dict: [NSPasteboard.PasteboardType: Data] = [:]
-            for type in item.types {
-                if let data = item.data(forType: type) { dict[type] = data }
+            item.types.compactMap { type -> ClipboardContent? in
+                if let data = item.data(forType: type) { return (type, data) }
+                return Self.isMarker(type) ? (type, Data()) : nil
             }
-            return dict
         }
+    }
+
+    /// Apps mark a copy, for example as one that clipboard managers should not keep, with a type
+    /// of their own that may have no content (AD-416). It comes back with empty content: a type
+    /// that is only declared makes every reader wait for the app that declared it. A format macOS
+    /// knows, such as HTML or an image, whose content did not arrive is left out, since an app
+    /// could choose the empty one over the text beside it.
+    private static func isMarker(_ type: NSPasteboard.PasteboardType) -> Bool {
+        UTType(type.rawValue)?.isDynamic ?? true
     }
 
     private func restore(_ pb: NSPasteboard, items: ClipboardItems) {
         pb.clearContents()
         guard !items.isEmpty else { return }
-        let restored: [NSPasteboardItem] = items.map { dict in
+        let restored: [NSPasteboardItem] = items.map { contents in
             let item = NSPasteboardItem()
-            for (type, data) in dict { item.setData(data, forType: type) }
+            for (type, data) in contents { item.setData(data, forType: type) }
             return item
         }
         pb.writeObjects(restored)
