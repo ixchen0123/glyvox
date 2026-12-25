@@ -4,8 +4,13 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order.
 export const changelog: ChangelogText = {
   "0-38-4": {
-    title: "La configuración te dice cuándo puedes probar el dictado",
+    title: "Menos avisos erróneos de «Dictado copiado» en las terminales",
     changes: [
+      {
+        title: "Menos avisos erróneos de «Dictado copiado» en las terminales",
+        description:
+          "En la terminal integrada de VS Code y Cursor, Glyvox no puede ver el texto que pega, así que mostraba «Dictado copiado» aunque tus palabras hubieran llegado. En Terminal e iTerm2 podía pasar lo mismo si un programa mostraba el texto de otra forma, por ejemplo resumiendo un pegado largo en una línea. Ahora, si no puede confirmar un dictado en alguna de estas cuatro terminales, Glyvox no muestra ningún mensaje y el Historial indica «Pegado, sin confirmar». Lo que habías copiado antes vuelve al portapapeles, igual que con Warp y Ghostty. En los editores de VS Code y Cursor no cambia nada: Glyvox sigue comprobando que el texto ha llegado. Si tienes activado «Enviar en terminales que no pueden confirmar», enviar con Shift pulsa ahora Return también en estas terminales. Si el texto no está en la terminal, cópialo desde el Historial.",
+      },
       {
         title: "La configuración te dice cuándo puedes probar el dictado",
         description:
@@ -20,12 +25,6 @@ export const changelog: ChangelogText = {
         title: "La configuración indica dónde encontrar Glyvox después",
         description:
           "El último paso indica ahora que Glyvox sigue en la barra de menús cuando cierras la ventana. «Abrir al iniciar sesión», tanto en la configuración guiada como en Ajustes, explica qué pasa si está desactivado: después de cada reinicio, tienes que abrir Glyvox para que el atajo funcione. Tu elección no cambia.",
-      },
-      {
-        title:
-          "En Terminal e iTerm2, un pegado sin confirmar ya no cuenta como fallo",
-        description:
-          "Un programa que se ejecuta en Terminal o iTerm2 puede mostrar el texto pegado de otra forma, por ejemplo resumiendo un pegado largo en una línea. Glyvox no encontraba entonces tus palabras y mostraba «Dictado copiado», aunque hubieran llegado. Ahora, si no puede confirmar un dictado ahí, no muestra ningún mensaje y el Historial indica «Pegado, sin confirmar». Lo que habías copiado antes vuelve al portapapeles, igual que con Warp y Ghostty. Si tienes activado «Enviar en terminales que no pueden confirmar», enviar con Shift pulsa ahora Return también en ese caso. Si el texto no está en la terminal, cópialo desde el Historial.",
       },
     ],
   },

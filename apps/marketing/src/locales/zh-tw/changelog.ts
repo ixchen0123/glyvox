@@ -6,8 +6,13 @@ import type { ChangelogText } from "../../data/changelog";
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
   "0-38-4": {
-    title: "設定導覽會告訴你什麼時候可以試聽寫",
+    title: "在終端機裡，更少誤報「聽寫內容已拷貝」",
     changes: [
+      {
+        title: "在終端機裡，更少誤報「聽寫內容已拷貝」",
+        description:
+          "在 VS Code 和 Cursor 的內建終端機裡，Glyvox 看不到自己貼上的文字，所以就算文字已經送達，仍會顯示「聽寫內容已拷貝」。在「終端機」和 iTerm2 裡，如果執行的程式用別的方式顯示文字，例如把長內容收合成一行，也可能這樣。現在這四種終端機無法確認時，不會顯示訊息，「記錄」會標為「已貼上，未確認」，剪貼簿也會換回你原本拷貝的內容，和 Warp、Ghostty 一樣。VS Code 和 Cursor 的編輯器沒有改變，Glyvox 仍會確認文字已經送達。如果你開了「在無法確認的終端機中也送出」，在這些終端機按 Shift 送出，現在也會按下 Return。如果終端機裡沒有出現文字，可以從「記錄」拷貝。",
+      },
       {
         title: "設定導覽會告訴你什麼時候可以試聽寫",
         description:
@@ -22,11 +27,6 @@ export const changelog: ChangelogText = {
         title: "設定完成後，知道去哪裡找 Glyvox",
         description:
           "最後一步現在會說明，關掉視窗後 Glyvox 會留在選單列。設定導覽和「設定」裡的「在登入時打開」，也會說明沒開啟的話會怎樣：每次重新開機後，要先打開 Glyvox，快速鍵才有反應。你原本的選擇不會改變。",
-      },
-      {
-        title: "在「終端機」和 iTerm2，無法確認的貼上不再算失敗",
-        description:
-          "在「終端機」或 iTerm2 裡執行的程式，可能用別的方式顯示貼上的文字，例如把長內容收合成一行。以前 Glyvox 會因此找不到你說的話，就算文字已經送達，仍顯示「聽寫內容已拷貝」。現在無法確認時不會顯示訊息，「記錄」會標為「已貼上，未確認」，剪貼簿也會換回你原本拷貝的內容，和 Warp、Ghostty 一樣。如果你開了「在無法確認的終端機中也送出」，這時按 Shift 送出也會按下 Return。如果終端機裡沒有出現文字，可以從「記錄」拷貝。",
       },
     ],
   },

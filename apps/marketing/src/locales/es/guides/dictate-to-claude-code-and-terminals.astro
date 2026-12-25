@@ -175,6 +175,15 @@ const voiceRows = [
         Historial lo marca como «Pegado, sin confirmar» sin mostrar un error.
       </li>
       <li>
+        La terminal integrada de VS Code y Cursor no conserva el texto pegado,
+        así que Glyvox no puede leerlo. Desde la 0.38.4, Glyvox reconoce esa
+        terminal por su campo de entrada, pega una vez y el Historial lo marca
+        como «Pegado, sin confirmar» sin mostrar un error. En los editores de
+        esas apps se sigue leyendo el pegado. En la terminal de un IDE de
+        JetBrains todavía puede aparecer «Dictado copiado» aunque el texto haya
+        llegado; míralo antes de volver a pegar.
+      </li>
+      <li>
         Warp, Ghostty, kitty, Alacritty, WezTerm y el editor Zed dibujan su
         propio texto y no exponen nada que se pueda leer. Glyvox comprueba que
         la misma app y la misma ventana siguen delante, pega una vez y nunca lo

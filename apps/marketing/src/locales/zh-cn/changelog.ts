@@ -4,8 +4,13 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
   "0-38-4": {
-    title: "设置向导会告诉你什么时候可以试听写",
+    title: "在终端中，更少误报“听写内容已复制”",
     changes: [
+      {
+        title: "在终端中，更少误报“听写内容已复制”",
+        description:
+          "在 VS Code 和 Cursor 的内置终端中，Glyvox 看不到自己粘贴的文字，所以即使文字已经送达，仍会显示“听写内容已复制”。在“终端”和 iTerm2 中，如果运行的程序用别的方式显示文字，例如把长内容折叠成一行，也可能这样。现在这四种终端无法确认时，不会显示消息，“历史记录”会标为“已粘贴，未确认”，剪贴板也会恢复成你原来复制的内容，和 Warp、Ghostty 一样。VS Code 和 Cursor 的编辑器没有改变，Glyvox 仍会确认文字已经送达。如果你开启了“在无法确认的终端中也发送”，在这些终端按 Shift 发送，现在也会按下 Return。如果终端中没有出现文字，可以从“历史记录”复制。",
+      },
       {
         title: "设置向导会告诉你什么时候可以试听写",
         description:
@@ -20,11 +25,6 @@ export const changelog: ChangelogText = {
         title: "设置完成后，知道去哪里找 Glyvox",
         description:
           "最后一步现在会说明，关闭窗口后 Glyvox 会留在菜单栏。设置向导和“设置”中的“登录时打开”，也会说明关闭时会怎样：每次重新开机后，要先打开 Glyvox，快捷键才有反应。你原来的选择不会改变。",
-      },
-      {
-        title: "在“终端”和 iTerm2 中，无法确认的粘贴不再算失败",
-        description:
-          "在“终端”或 iTerm2 中运行的程序，可能用别的方式显示粘贴的文字，例如把长内容折叠成一行。以前 Glyvox 会因此找不到你说的话，即使文字已经送达，仍显示“听写内容已复制”。现在无法确认时不会显示消息，“历史记录”会标为“已粘贴，未确认”，剪贴板也会恢复成你原来复制的内容，和 Warp、Ghostty 一样。如果你开启了“在无法确认的终端中也发送”，这时按 Shift 发送也会按下 Return。如果终端中没有出现文字，可以从“历史记录”复制。",
       },
     ],
   },

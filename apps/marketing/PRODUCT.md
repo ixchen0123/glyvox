@@ -122,7 +122,9 @@ price, plan, trial or license key.
   comparison with other apps.
 - Coding agents and terminals: By default Glyvox pastes once and leaves Return to the user. Opt-in sends follow docs/automation.md. Optional review, turned on per profile, stops a cursor dictation before pasting only when it finds something worth checking and offers the cleaned or original wording in place. Reviewed text never auto-sends.
   Terminal and iTerm2 are confirmed by read-back; from 0.38.4 a paste that cannot
-  be read back there is marked like the next group's. Warp, Zed, Ghostty, kitty,
+  be read back there is marked like the next group's, and so is every paste into
+  the terminal inside VS Code and Cursor, while their editors are still read back.
+  JetBrains terminals may still show "Dictation copied". Warp, Zed, Ghostty, kitty,
   Alacritty and WezTerm draw their own text: from 0.11.0 History marks the
   paste "Pasted, unconfirmed" without an error (0.10.2 reported it as
   unconfirmed and kept the text on the clipboard). Claude Code / Codex

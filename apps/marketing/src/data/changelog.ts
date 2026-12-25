@@ -50,8 +50,14 @@ export const changelog: ChangelogEntry[] = [
     id: "0-38-4",
     version: "0.38.4",
     date: "2026-12-25",
-    title: "Setup tells you when you can try dictating",
+    title: "Fewer false “Dictation copied” messages in terminals",
     changes: [
+      {
+        title: "Fewer false “Dictation copied” messages in terminals",
+        description:
+          "In the terminal inside VS Code and Cursor, Glyvox can’t see the text it pastes, so it said “Dictation copied” even when your words had arrived. The same could happen in Terminal and iTerm2 when a program showed the text differently, for example by folding a long paste into one line. When Glyvox can’t confirm a dictation in any of these four, it now shows no message, and History says “Pasted, unconfirmed”. What you had copied before returns to the clipboard, as it does with Warp and Ghostty. Nothing changes in the VS Code and Cursor editors, where Glyvox still checks that your words arrived. If Send in terminals that can’t confirm is on, Shift to send now presses Return in these terminals too. If the text isn’t in the terminal, copy it from History.",
+        kind: "improved",
+      },
       {
         title: "Setup tells you when you can try dictating",
         description:
@@ -68,13 +74,6 @@ export const changelog: ChangelogEntry[] = [
         title: "Setup says where to find Glyvox afterwards",
         description:
           "The last step now says that Glyvox stays in the menu bar after you close the window. Open at login, in setup and in Settings, now explains what happens when it’s off: after each restart, you open Glyvox before your shortcut works. Your choice stays as it was.",
-        kind: "improved",
-      },
-      {
-        title:
-          "Terminal and iTerm2 no longer call an unconfirmed paste a failure",
-        description:
-          "A program running in Terminal or iTerm2 can show pasted text differently, for example by folding a long paste into one line. Glyvox then couldn’t find your words and showed “Dictation copied”, even if they had arrived. When it can’t confirm a dictation there, it now shows no message, and History says “Pasted, unconfirmed”. What you had copied before returns to the clipboard, as it does with Warp and Ghostty. If Send in terminals that can’t confirm is on, Shift to send now presses Return even then. If the text isn’t in the terminal, copy it from History.",
         kind: "improved",
       },
     ],

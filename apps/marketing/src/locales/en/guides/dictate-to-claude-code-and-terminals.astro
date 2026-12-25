@@ -171,6 +171,15 @@ const voiceRows = [
         History marks it “Pasted, unconfirmed” without an error.
       </li>
       <li>
+        The terminal inside VS Code and Cursor keeps no pasted text that Glyvox
+        could read back. From 0.38.4, Glyvox recognizes that terminal by its
+        input field, pastes once, and History marks the dictation “Pasted,
+        unconfirmed” without an error. The editors in those apps are still read
+        back. In the terminal of a JetBrains IDE, you may still see “Dictation
+        copied” even though the text arrived, so look there before you paste
+        again.
+      </li>
+      <li>
         Warp, Ghostty, kitty, Alacritty, WezTerm and the Zed editor draw their
         own text and expose none to read back. Glyvox checks that the same app
         and window are still in front, pastes once and never repeats it.
