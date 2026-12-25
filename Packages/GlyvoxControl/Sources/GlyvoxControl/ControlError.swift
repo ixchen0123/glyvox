@@ -59,6 +59,9 @@ public struct ControlError: Error, Codable, Equatable, Sendable {
     public var code: ControlErrorCode
     public var message: String
     public var details: [String: JSONValue]
+    /// The same command fails again until somebody changes something, so `next` never names it.
+    /// Stays in this tool: it is not part of the JSON.
+    var isLasting = false
 
     public init(_ code: ControlErrorCode, _ message: String, next: String? = nil,
                 details: [String: JSONValue] = [:]) {

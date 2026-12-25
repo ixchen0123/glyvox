@@ -145,7 +145,10 @@ file takes a new name first and is then replaced (AD-408).
 - An output folder is checked before the job starts: permissions and kind only, nothing
   is created. A write that still fails reports `details.written`, `details.unwritten`
   (`path`, `code`, `message`) and `details.job`, and `next` is `jobs export`. It never adds
-  `--overwrite` when a file that was already there is in the way.
+  `--overwrite` when a file that was already there is in the way. The message says when the
+  disk is full, read-only or no longer connected, or when permission is missing, and what
+  helps; the code stays `internal`. `next` then leaves out `--output-dir`, so it prints the
+  results instead of failing in the same folder again.
 - A sandboxed shell, such as Codex's default one, may not connect to the app's
   socket or start the app. The command then returns `app_unavailable` at once and
   says to run it outside the sandbox; it never starts a second copy.

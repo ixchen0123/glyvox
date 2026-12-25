@@ -106,11 +106,13 @@ public final class CommandRunner: Sendable {
     }
 
     /// `jobs wait` or `jobs export` for this job, with the output options this command was given.
-    private func collecting(_ job: String, with verb: String, for command: ParsedCommand, overwrite: Bool) -> String {
+    /// Without `toFolder`, that command prints the results.
+    private func collecting(_ job: String, with verb: String, for command: ParsedCommand, toFolder: Bool = true, overwrite: Bool) -> String {
         var words = ["glyvox jobs", verb, Self.quoted(job)]
         let formats = command.strings("format")
         if !formats.isEmpty { words.append("--format \(formats.joined(separator: ","))") }
         if command.flag("timestamps") { words.append("--timestamps") }
+        guard toFolder else { return words.joined(separator: " ") }
         if let folder = command.values["output-dir"]?.stringValue { words.append("--output-dir \(Self.quoted(folder))") }
         if overwrite { words.append("--overwrite") }
         return words.joined(separator: " ")
@@ -364,12 +366,15 @@ public final class CommandRunner: Sendable {
         if let job {
             // Only a file that was already there is refused as an invalid argument.
             let isInTheWay = failures.contains { $0.error.code == .invalidArgument }
+            let isLasting = !isInTheWay && failure.isLasting
             failure.message = "The transcription is finished, so do not run it again. " + (isInTheWay
                 ? "A file or folder with the name of a result already exists. Write the results to another folder, or add --overwrite if that file may be replaced."
                 : failure.message)
+            if isLasting { failure.message += " Then run jobs export with --output-dir. Without it, the results are only printed." }
             failure.details["job"] = ["id": .string(job)]
             // The files written just now may be replaced; one from before is the caller's to judge.
-            failure.details["next"] = .string(collecting(job, with: "export", for: command,
+            // A folder that takes no files is left out, since writing there would only fail again.
+            failure.details["next"] = .string(collecting(job, with: "export", for: command, toFolder: !isLasting,
                                                          overwrite: command.flag("overwrite") || !isInTheWay && !written.isEmpty))
         }
         throw failure
