@@ -215,6 +215,12 @@ enum MenuVerification {
         precondition(titles(downloaded).first == downloadedTitle && MenuTitle.fits(downloadedTitle), "Unexpected first item: \(titles(downloaded))")
         precondition(downloaded.items.first?.toolTip?.isEmpty == false, "The tooltip says that the update is ready")
         record("update-downloaded", downloaded)
+        app.updates.preview(.init(version: "0.38.10"), isWaitingToRelaunch: true)
+        let waiting = makeMenu()
+        let waitingTitle = L("Updates When This Finishes")
+        precondition(Array(titles(waiting).prefix(2)) == [L("Start Dictation"), waitingTitle] && waiting.items[1].isEnabled == false
+            && MenuTitle.fits(waitingTitle), "The waiting update belongs below the work: \(titles(waiting))")
+        record("update-waiting", waiting)
         app.updates.preview()
 
         // AD-295: a recording that ended by itself stays in the recording group until Transcribe is open.

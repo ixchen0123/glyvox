@@ -25,7 +25,7 @@ final class UpdateReminderTests: XCTestCase {
     }
 
     func testMenuTitlesFitInEveryLanguage() throws {
-        for key in ["Update to %@…", "%@ Installs on Quit…"] {
+        for key in ["Update to %@…", "%@ Installs on Quit…", "Updates When This Finishes"] {
             let titles = try translations(of: key)
             XCTAssertEqual(titles.count, 5, key)
             for (language, title) in titles {

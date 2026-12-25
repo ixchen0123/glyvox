@@ -8,6 +8,7 @@ struct MenuView: View {
     var body: some View {
         if container.pipeline.isMaintainingData {
             Text(String(localized: "Data Cleanup"))
+            waitingUpdate
             Button(String(localized: "Open Glyvox…")) { container.showMainWindow(openWindow) }
             Divider()
             Button(String(localized: "Quit Glyvox")) { NSApplication.shared.terminate(nil) }
@@ -15,6 +16,7 @@ struct MenuView: View {
                 .disabled(container.cleanup.isRunning)
         } else if container.meeting?.isBusy == true {
             Text(container.meeting?.state == .finishing ? String(localized: "Saving Recording…") : String(localized: "Recording Audio"))
+            waitingUpdate
             Button(String(localized: "Stop and Save Recording")) { Task { await container.meeting?.stop() } }
                 .disabled(container.meeting?.state != .recording)
             Button(String(localized: "Show Recording…")) { show(.meetings) }
@@ -22,6 +24,7 @@ struct MenuView: View {
             Button(String(localized: "Quit Glyvox")) { NSApplication.shared.terminate(nil) }.keyboardShortcut("q")
         } else if container.media?.isBusy == true {
             Text(MenuTitle.fit(container.media?.activity ?? String(localized: "Preparing Media…")))
+            waitingUpdate
             Button(String(localized: "Pause Media Job")) { container.media?.cancel() }
             Button(String(localized: "History…")) { show(.history) }
             Divider()
@@ -37,16 +40,17 @@ struct MenuView: View {
             Button(MenuTitle.fit(attention.title)) { container.resolve(attention, show: show) }
                 .help(container.readiness.detail(of: attention))
         }
-        if let update = container.updates.reminder {
+        if let update {
             Button(MenuTitle.update(update)) { container.updates.checkForUpdates() }
                 .disabled(!container.updates.canCheckForUpdates)
                 .help(update.isDownloaded ? String(localized: "Already downloaded. Choose this to install it now and reopen Glyvox.") : "")
         }
-        if attention != nil || container.updates.reminder != nil { Divider() }
+        if attention != nil || update != nil { Divider() }
         Button(MenuTitle.fit(dictationTitle)) { container.pipeline.toggle() }
             .badge(container.pipeline.state.isBusy ? nil : Text(container.settings.hotkey.localizedDisplayString))
             .help(shortcutHelp)
             .disabled(container.pipeline.isBusy && !container.pipeline.isRecording)
+        waitingUpdate
         if container.pipeline.state.isBusy {
             Button(String(localized: "Cancel Dictation")) { container.pipeline.cancel() }
         }
@@ -136,6 +140,15 @@ struct MenuView: View {
     /// Why dictation cannot start; nil while a dictation runs or setup is fine (AD-276).
     private var attention: DictationAttention? {
         container.pipeline.state.isBusy ? nil : container.attention.shown
+    }
+
+    /// A newer version to install; nothing to choose once the restart waits.
+    private var update: AppUpdater.Reminder? {
+        container.updates.isWaitingToRelaunch ? nil : container.updates.reminder
+    }
+
+    @ViewBuilder private var waitingUpdate: some View {
+        if container.updates.isWaitingToRelaunch { Text(MenuTitle.waitingUpdate) }
     }
 
     private func show(_ page: Page) {
@@ -346,6 +359,9 @@ enum MenuTitle {
             ? String(localized: "\(reminder.version) Installs on Quit…", comment: "Menu title; the argument is a version number")
             : String(localized: "Update to \(reminder.version)…", comment: "Menu title; the argument is a version number"))
     }
+
+    /// Below the work an update waits for.
+    static var waitingUpdate: String { String(localized: "Updates When This Finishes", comment: "Menu line below the dictation, recording or transcription an update waits for") }
 
     /// The Profile submenu title. An automatic profile names the app it follows;
     /// a long title shortens the app name first, then the profile name, so both

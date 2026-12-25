@@ -54,7 +54,14 @@ final class Verification: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
     func verifyPolicy() async throws {
         var busy = false
-        let service = AppUpdater { busy }
+        var explanations: [String] = [], events: [String] = []
+        var surroundings = AppUpdater.Surroundings()
+        surroundings.work = { "A fixture runs." }
+        surroundings.explainWaiting = { message in
+            explanations.append(message)
+            return { events.append("closed") }
+        }
+        let service = AppUpdater(surroundings: surroundings) { busy }
         try require(!service.isStarted && !service.canCheckForUpdates, "Updater started before app launch")
         service.start()
         try require(service.isStarted && service.startupError == nil, "Sparkle did not start")
@@ -79,16 +86,21 @@ final class Verification: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         }
         let item = SUAppcastItem.empty()
         var resumed = 0
-        try require(service.updater(dummy, shouldPostponeRelaunchForUpdate: item, untilInvokingBlock: { resumed += 1 }), "Busy restart was not deferred")
+        try require(service.updater(dummy, shouldPostponeRelaunchForUpdate: item, untilInvokingBlock: { resumed += 1; events.append("installed") }), "Busy restart was not deferred")
         try await Task.sleep(for: .milliseconds(350))
         try require(resumed == 0, "Restart interrupted dictation")
+        try require(service.isWaitingToRelaunch && explanations.count == 1 && explanations[0].hasPrefix("A fixture runs. ") && events.isEmpty,
+                    "Nothing says what the restart waits for")
         busy = false
         try await Task.sleep(for: .milliseconds(350))
         try require(resumed == 1, "Restart did not resume exactly once")
+        try require(!service.isWaitingToRelaunch && events == ["closed", "installed"], "The explanation outlived the wait: \(events)")
         try require(!service.updater(dummy, shouldPostponeRelaunchForUpdate: item, untilInvokingBlock: { resumed += 1 }), "Idle restart was deferred")
         busy = true
         _ = service.updater(dummy, shouldPostponeRelaunchForUpdate: item, untilInvokingBlock: { resumed += 1 })
+        try await Task.sleep(for: .milliseconds(50))
         service.updater(dummy, didAbortWithError: NSError(domain: "test", code: 1))
+        try require(!service.isWaitingToRelaunch && events == ["closed", "installed", "closed"], "A canceled update still explains itself")
         busy = false
         try await Task.sleep(for: .milliseconds(350))
         try require(resumed == 1, "Canceled update still restarted")

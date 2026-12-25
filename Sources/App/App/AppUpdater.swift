@@ -31,6 +31,8 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
             monitor.start(queue: .main)
             return { monitor.cancel() }
         }
+        /// Explains above Sparkle's window why the restart waits, until the returned closure is called.
+        var explainWaiting: @MainActor (_ message: String) -> @MainActor () -> Void = { AppUpdater.explainWaiting($0) }
     }
 
     /// When the feed last answered. Sparkle's own date also moves when a check was refused or failed.
@@ -51,6 +53,9 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
     /// The version whose mark on the menu-bar icon has done its work.
     private var seenVersion: String?
 
+    /// The person chose to install, and Glyvox restarts once its work is done.
+    private(set) var isWaitingToRelaunch = false
+
     struct Reminder: Equatable {
         var version: String
         /// Sparkle has it ready and installs it when Glyvox quits.
@@ -60,6 +65,7 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
     @ObservationIgnored private var controller: SPUStandardUpdaterController!
     @ObservationIgnored private var observations = Set<AnyCancellable>()
     @ObservationIgnored private var pendingRelaunch: Task<Void, Never>?
+    @ObservationIgnored private var closeExplanation: (@MainActor () -> Void)?
     @ObservationIgnored private var lookup: CheckedContinuation<Lookup, Never>?
     /// The version the check in progress found, whose window may still be open.
     @ObservationIgnored private var versionInSession: String?
@@ -132,7 +138,8 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
 
     #if DEBUG
     /// Shows what a started updater shows, without checking anything.
-    func preview(_ reminder: Reminder? = nil) {
+    func preview(_ reminder: Reminder? = nil, isWaitingToRelaunch: Bool = false) {
+        self.isWaitingToRelaunch = isWaitingToRelaunch
         isStarted = true
         sparkleCanCheck = true
         self.reminder = reminder
@@ -313,26 +320,57 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
         }
     }
 
-    /// A download can finish after a new dictation starts. Defer the restart
-    /// until its text has been inserted; AppDelegate still performs model cleanup.
+    /// Defers the restart until the dictation, recording or transcription is done and says so, since
+    /// Sparkle's own window only stops moving. AppDelegate still performs model cleanup.
     func updater(_ updater: SPUUpdater, shouldPostponeRelaunchForUpdate item: SUAppcastItem,
                  untilInvokingBlock installHandler: @escaping () -> Void) -> Bool {
         guard isDictating() else { return false }
-        pendingRelaunch?.cancel()
+        stopWaiting()
+        isWaitingToRelaunch = true
         pendingRelaunch = Task { [weak self] in
+            self?.explainWaiting()
             while let self, self.isDictating(), !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(250))
             }
-            guard !Task.isCancelled, self != nil else { return }
+            guard !Task.isCancelled, let self else { return }
+            self.stopWaiting()
             installHandler()
         }
         return true
     }
 
-    func updater(_ updater: SPUUpdater, didAbortWithError error: Error) {
+    private func explainWaiting() {
+        guard !Task.isCancelled, isDictating() else { return }
+        let work = surroundings.work() ?? ""
+        closeExplanation = surroundings.explainWaiting(
+            String(localized: "\(work) When that ends, Glyvox installs the update and opens again.",
+                   comment: "The argument is a full sentence, such as “Glyvox is recording audio.”"))
+    }
+
+    private func stopWaiting() {
         pendingRelaunch?.cancel()
         pendingRelaunch = nil
+        isWaitingToRelaunch = false
+        closeExplanation?()
+        closeExplanation = nil
     }
+
+    /// A sheet rather than a modal alert, which would hold up quitting. Without a window of Sparkle's
+    /// the menu alone says that the update waits.
+    private static func explainWaiting(_ message: String) -> @MainActor () -> Void {
+        let sparkle = Bundle(for: SPUUpdater.self)
+        guard let window = NSApp.windows.first(where: { window in
+            window.isVisible && window.attachedSheet == nil && window.windowController.map { Bundle(for: type(of: $0)) == sparkle } == true
+        }) else { return {} }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Glyvox will update when this finishes")
+        alert.informativeText = message
+        alert.window.preventsApplicationTerminationWhenModal = false
+        alert.beginSheetModal(for: window)
+        return { if let parent = alert.window.sheetParent { parent.endSheet(alert.window) } }
+    }
+
+    func updater(_ updater: SPUUpdater, didAbortWithError error: Error) { stopWaiting() }
 }
 
 /// Sparkle opens its window by itself for an update that has waited a week to be installed, and for one

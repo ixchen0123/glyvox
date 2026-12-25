@@ -20,7 +20,10 @@ a downloaded update has waited a week, are left to the menu too
 Never add a system notification or bring a window forward for an update.
 
 Checks are skipped while Glyvox dictates, records, transcribes, summarizes, installs a
-model or manages its data; requested restarts wait for that to finish. Sparkle counts a
+model or manages its data; requested restarts wait for that to finish. Meanwhile a sheet
+on Sparkle's window names the work, and the menu says **Updates When This Finishes**. Files in
+the transcription queue do not hold up a restart: they stop where they are and go on
+afterwards. Sparkle counts a
 refused or failed check as done and waits a day, so `AppUpdater` makes up for it once:
 after ten seconds idle and online, only with automatic checks on. When that fails too, the
 next daily check has to do. **Last checked** and `glyvox updates status` give the time the

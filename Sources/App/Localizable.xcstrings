@@ -1514,6 +1514,35 @@
         }
       }
     },
+    "%@ When that ends, Glyvox installs the update and opens again." : {
+      "comment" : "The argument is a full sentence, such as “Glyvox is recording audio.”",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Cuando termine, Glyvox instalará la actualización y se abrirá de nuevo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@終わると、Glyvox がアップデートをインストールして開き直します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@结束后，Glyvox 会安装更新并重新打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@結束後，Glyvox 會安裝更新並重新打開。"
+          }
+        }
+      }
+    },
     "%@ words" : {
       "localizations" : {
         "es" : {
@@ -5786,6 +5815,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glyvox 會在結束前停止並儲存錄音。若儲存失敗，已錄製的音訊仍可在「轉錄」中復原。"
+          }
+        }
+      }
+    },
+    "Glyvox will update when this finishes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox se actualizará al terminar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了後に Glyvox をアップデートします"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成后会更新 Glyvox"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成後會更新 Glyvox"
           }
         }
       }
@@ -17880,6 +17937,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更新到 %@⋯"
+          }
+        }
+      }
+    },
+    "Updates When This Finishes" : {
+      "comment" : "Menu line below the dictation, recording or transcription an update waits for",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se actualizará al terminar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了後にアップデートします"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成后更新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成後更新"
           }
         }
       }
