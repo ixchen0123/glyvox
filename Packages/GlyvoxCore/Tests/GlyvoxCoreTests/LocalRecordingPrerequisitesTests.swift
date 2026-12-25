@@ -105,7 +105,7 @@ final class LocalRecordingPrerequisitesTests: XCTestCase {
     /// AD-407: an app rule or a profile shortcut can choose Apple Speech in a language that nobody
     /// loaded in Models, and there was no other moment to install it.
     func testAMissingAppleSpeechLanguageIsInstalledBeforeTheMicrophoneOpens() async throws {
-        do { // InstallsThenRecords
+        for usesAppRule in [false, true] { // InstallsThenRecords
             let (system, installed) = (StalledSystem(), Locked(false))
             defer { system.release("") }
             let fixture = try StartupFixture(boundApple: {
@@ -113,8 +113,9 @@ final class LocalRecordingPrerequisitesTests: XCTestCase {
                     _ = await system.answer()
                     installed.value = true
                 })
-            })
+            }, usesAppRule: usesAppRule)
             defer { fixture.cleanUp() }
+            XCTAssertEqual(fixture.request.profileID == nil, usesAppRule)
             let start = Task { try await fixture.pipeline.startFromAutomation(fixture.request) }
             try await waitUntil("The installation started") { system.isWaiting }
             XCTAssertEqual(fixture.pipeline.state, .preparingModel)
@@ -327,9 +328,10 @@ private final class StartupFixture {
     var request = RecordingRequest()
 
     /// `apple` builds the engine for its locale and makes Apple Speech the model. `boundApple` leaves
-    /// the app default alone and binds Apple Speech to the profile of `request`.
+    /// the app default alone and binds Apple Speech to a profile, which `request` names or, with
+    /// `usesAppRule`, a rule for the frontmost app chooses.
     init(ready: Bool = false, apple: ((String) -> AppleSpeechTranscriber)? = nil,
-         boundApple: ((String) -> AppleSpeechTranscriber)? = nil) throws {
+         boundApple: ((String) -> AppleSpeechTranscriber)? = nil, usesAppRule: Bool = false) throws {
         defaults = TestScratch.defaults(suite)
         directory = TestScratch.directory.appendingPathComponent(suite)
         settings = AppSettings(defaults: defaults)
@@ -341,8 +343,14 @@ private final class StartupFixture {
         let system = apple?(settings.asr.effectiveAppleLocale) ?? boundApple?(bound.effectiveAppleLocale)
         let profiles = ProfileStore(directory: directory)
         if boundApple != nil {
-            request.profileID = profiles.add(RefinementProfile(name: "Apple", usesLLM: false, instructions: "",
-                                                               speechModel: ProfileSpeechModel(config: bound))).id
+            let profile = profiles.add(RefinementProfile(name: "Apple", usesLLM: false, instructions: "",
+                                                         speechModel: ProfileSpeechModel(config: bound)))
+            if usesAppRule {
+                profiles.setChoosesProfileByApp(true)
+                profiles.addAppRule(.app(bundleID: "test.rule-app"), profileID: profile.id)
+            } else {
+                request.profileID = profile.id
+            }
         }
         speech = StartupSpeech(id: settings.asr.engineID, ready: ready)
         factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in
@@ -359,6 +367,7 @@ private final class StartupFixture {
                 return true
             })
         pipeline.insertionEnabled = false
+        pipeline.frontmostBundleID = { "test.rule-app" }
     }
 
     func cleanUp() {
