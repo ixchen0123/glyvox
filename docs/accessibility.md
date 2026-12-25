@@ -186,6 +186,16 @@ paste is sent unverified at once, the clipboard keeps its two-second receiver
 window, and a requested Return waits for that window. JetBrains terminals, web
 terminals in Firefox and hterm offer no such sign and keep the recovery notice.
 
+Google Docs and Sheets draw their own text and keep the focus in a hidden input that
+never shows a paste. A field that answered the class question is therefore asked once
+for its element ID (`AXDOMIdentifier`), also when it exposes no caret. Only the exact
+IDs `docs-texteventtarget-descendant`, and `waffle-rich-text-editor` while that input
+is empty, count as such an input: the paste is sent unverified, with the same receiver
+window. A cell that is being edited shows its text and is read back like any field.
+Without a caret the input must still hold the focus just before the paste. Return is
+never pressed in either input, whatever asked for it, because it would add a line or
+leave the cell, and an edit of selected text there still says that nothing confirmed it.
+
 The body of a message in Mail is one editable web area (`AXWebArea`), to which WebKit
 gives no caret and no value, only text markers. When a caretless target's focus has
 that role, in any app, Glyvox reads the body's length and then its text through

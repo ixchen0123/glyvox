@@ -43,6 +43,11 @@ REQUIRED_TESTS = (
     'TextDeliveryRegressionTests/testXtermFieldKeepsEveryOtherInsertionCheck()',
     'TextDeliveryRegressionTests/testXtermFieldIsReadWithTheFieldThatReceivesThePaste()',
     'TextDeliveryRegressionTests/testXtermPasteEndsAtOnceButKeepsTheReceiverWindow()',
+    # Google Docs and Sheets keep the focus in an input that never shows a paste or takes Return (AD-373).
+    'TextDeliveryRegressionTests/testOnlyGooglesHiddenInputIsSentUnverified()',
+    'TextDeliveryRegressionTests/testGoogleInputKeepsEveryOtherInsertionCheck()',
+    'TextDeliveryRegressionTests/testReturnIsNeverPressedInGooglesInput()',
+    'TextDeliveryRegressionTests/testNoRequestSendsWhereReturnIsNotAllowed()',
     # The body of a message in Mail has no caret; a page that ignores the paste looks the same (AD-373).
     'TextDeliveryRegressionTests/testWebBodyIsConfirmedOnlyWhenItGainsTheText()',
     'TextDeliveryRegressionTests/testWebBodyMustStayFocusedToConfirm()',

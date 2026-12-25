@@ -1577,6 +1577,161 @@ final class TextDeliveryRegressionTests: XCTestCase {
         }
     }
 
+    /// AD-373: Google Docs and Sheets draw their text themselves and keep the focus in a hidden input
+    /// that never shows a paste. Only the exact ID of that input counts, in any browser, with or
+    /// without a caret; a cell that is being edited shows its text and is read back like any field.
+    func testOnlyGooglesHiddenInputIsSentUnverified() async throws {
+        let document = "docs-texteventtarget-descendant", sheet = "waffle-rich-text-editor"
+        typealias Answer = (AXError, CFTypeRef?)
+        let empty: Answer = (.success, [] as CFArray)
+        let cases: [(name: String, id: Answer, classes: Answer, value: String, hasCaret: Bool, isHidden: Bool, reads: Int)] = [
+            ("document", (.success, document as CFString), empty, "", true, true, 1),
+            ("document without a caret", (.success, document as CFString), empty, "", false, true, 1),
+            ("document without a class list", (.success, document as CFString), (.noValue, nil), "", true, true, 1),
+            ("selected cell", (.success, sheet as CFString), empty, "", true, true, 1),
+            ("selected cell without a caret", (.success, sheet as CFString), empty, "", false, true, 1),
+            ("cell being edited", (.success, sheet as CFString), empty, "=SUM(", true, false, 1),
+            ("longer ID", (.success, (document + "-2") as CFString), empty, "", true, false, 1),
+            ("shorter ID", (.success, "docs-texteventtarget" as CFString), empty, "", true, false, 1),
+            ("other case", (.success, document.uppercased() as CFString), empty, "", true, false, 1),
+            ("ID in a list", (.success, [document] as CFArray), empty, "", true, false, 1),
+            ("empty ID", (.success, "" as CFString), empty, "", false, false, 1),
+            ("timed out", (.cannotComplete, document as CFString), empty, "", true, false, 1),
+            ("not a web field", (.success, document as CFString), (.attributeUnsupported, nil), "", true, false, 0),
+        ]
+        for (index, item) in cases.enumerated() {
+            let bundleID = index.isMultiple(of: 2) ? "com.google.Chrome" : "com.apple.Safari"
+            let label = "\(bundleID), \(item.name)"
+            let editor = Editor()
+            defer { editor.close() }
+            editor.bundleID = bundleID
+            editor.showGoogleInput(id: item.id, value: item.value, hasCaret: item.hasCaret)
+            editor.domClasses = { _ in item.classes }
+            let inserter = editor.inserter()
+            let captured = await inserter.captureTarget()
+            let target = try XCTUnwrap(captured, label)
+            XCTAssertEqual(target.isCaretless, !item.hasCaret, label)
+            XCTAssertEqual(target.googleInput?.hidesText == true, item.isHidden, label)
+            XCTAssertEqual(editor.idReads, item.reads, "\(label): only a web field is asked, once")
+            var delivered = 0
+            let result = await inserter.insert(Editor.dictation, target: target) { delivered += 1 }
+            XCTAssertEqual(editor.posts, 1, "\(label): never retry the paste")
+            XCTAssertEqual(editor.idReads, item.reads, "\(label): the captured answer decides")
+            XCTAssertEqual(result.delivery, item.isHidden ? .sentUnverified : .notDelivered, label)
+            XCTAssertEqual(result.notice, item.isHidden ? nil : TextInserter.unconfirmedNotice, label)
+            XCTAssertEqual(delivered, item.isHidden ? 1 : 0, label)
+            await inserter.finishClipboardRestoration()
+            XCTAssertEqual(editor.clipboard.string(forType: .string),
+                           item.isHidden ? Editor.previousClipboard : Editor.dictation, label)
+        }
+    }
+
+    /// Nothing before the paste is relaxed for that input. Without a caret only the window can be
+    /// matched, so the input must still have the focus, and an edit still says that nothing
+    /// confirmed it.
+    func testGoogleInputKeepsEveryOtherInsertionCheck() async throws {
+        for (name, hasCaret, posts, change) in [
+            ("another field", true, 0, { $0.currentField = $0.otherField }),
+            ("another field without a caret", false, 1, { $0.currentField = $0.otherField }),
+            ("another window without a caret", false, 0, { $0.focusedWindow = $0.otherWindow }),
+            ("locked", true, 0, { $0.away = true }),
+        ] as [(String, Bool, Int, (Editor) -> Void)] {
+            let editor = Editor()
+            defer { editor.close() }
+            editor.bundleID = "com.google.Chrome"
+            editor.showGoogleInput(hasCaret: hasCaret)
+            let inserter = editor.inserter()
+            let captured = await inserter.captureTarget()
+            let target = try XCTUnwrap(captured, name)
+            XCTAssertNotNil(target.googleInput, name)
+            change(editor)
+            let result = await inserter.insert(Editor.dictation, target: target)
+            XCTAssertEqual(editor.posts, posts, name)
+            XCTAssertEqual(result.delivery, .notDelivered, name)
+            XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation, name)
+        }
+
+        for hasCaret in [true, false] {
+            let editor = Editor()
+            defer { editor.close() }
+            editor.bundleID = "com.google.Chrome"
+            editor.showGoogleInput(hasCaret: hasCaret)
+            let inserter = editor.inserter()
+            let captured = await inserter.captureTarget()
+            var target = try XCTUnwrap(captured)
+            target.isEdit = true
+            let result = await inserter.insert(Editor.dictation, target: target)
+            XCTAssertEqual(editor.posts, 1, "caret: \(hasCaret)")
+            XCTAssertEqual(result.delivery, .notDelivered, "caret: \(hasCaret)")
+            XCTAssertEqual(result.notice, TextInserter.unconfirmedNotice, "caret: \(hasCaret)")
+        }
+
+        // Clicked only after recording began: found with its own answer just before delivery.
+        let editor = Editor()
+        defer { editor.close() }
+        editor.bundleID = "com.google.Chrome"
+        editor.showGoogleInput(hasCaret: false)
+        editor.focusAvailable = false
+        let inserter = editor.inserter()
+        let early = await inserter.captureTarget()
+        XCTAssertNotNil(early)
+        XCTAssertNil(early?.googleInput)
+        editor.focusAvailable = true
+        let refreshed = await inserter.refreshedTarget(early)
+        XCTAssertNotNil(refreshed?.googleInput)
+        let result = await inserter.insert(Editor.dictation, target: refreshed)
+        XCTAssertEqual(result.delivery, .sentUnverified)
+    }
+
+    /// Return adds a line to a document and leaves a cell, so nothing sends there: not Shift, not
+    /// "Send in terminals that can't confirm", not a profile, and not a cell that confirmed the text.
+    func testReturnIsNeverPressedInGooglesInput() async throws {
+        for (value, hasCaret) in [("", true), ("", false), ("cell", true)] {
+            let label = "\(value), caret: \(hasCaret)"
+            let editor = Editor()
+            defer { editor.close() }
+            editor.bundleID = "com.google.Chrome"
+            editor.showGoogleInput(id: (.success, "waffle-rich-text-editor" as CFString), value: value, hasCaret: hasCaret)
+            editor.dropPaste = value.isEmpty
+            let inserter = editor.inserter()
+            let target = await inserter.captureTarget()
+            let result = await inserter.insert(Editor.dictation, target: target)
+            XCTAssertEqual(result.delivery, value.isEmpty ? .sentUnverified : .delivered, label)
+            XCTAssertFalse(result.allowsReturn, label)
+            let pressed = await inserter.pressReturn(target: target)
+            XCTAssertFalse(pressed, label)
+            XCTAssertEqual(editor.returns, 0, label)
+        }
+    }
+
+    func testNoRequestSendsWhereReturnIsNotAllowed() async throws {
+        var options = SpeedOptions(ownRuleApps: ["example.docs"])
+        options.sendsWhenUnconfirmed = true
+        for request in [SendRequest.shift, .auto] {
+            for delivered in [TextDeliveryStatus.delivered, .sentUnverified] {
+                let decision = DictationPipeline.sendDecision(request: request, delivered: delivered, bundleID: "example.docs",
+                                                              flags: [], options: options, allowsReturn: false)
+                guard case .blocked = decision else { XCTFail("\(request), \(delivered): \(decision)"); continue }
+            }
+        }
+        let fixture = try DeliveryPipelineFixture(texts: [Editor.dictation])
+        defer { fixture.close() }
+        let editor = fixture.editor, pipeline = fixture.pipeline
+        editor.showGoogleInput()
+        pipeline.modifierFlags = { 0 }
+        pipeline.settings.sendsWhenUnconfirmed = true
+        pipeline.startRecording()
+        try await waitUntil("recording starts") { pipeline.isRecording }
+        pipeline.sendLocked = true
+        pipeline.stopAndProcess()
+        try await waitUntil("the dictation ends") { pipeline.lastOutcome != nil && !pipeline.isBusy && !pipeline.isFinishingDelivery }
+        XCTAssertEqual(editor.posts, 1)
+        XCTAssertEqual(editor.returns, 0)
+        let record = try XCTUnwrap(fixture.history.recent(limit: 1).first)
+        XCTAssertEqual(record.deliveryStatus, .sentUnverified)
+        XCTAssertEqual(record.submitted, false)
+    }
+
     /// AD-373: the body of a message in Mail is a web area without a caret or a value, so every paste
     /// there looked unconfirmed. A web page without a focused field looks exactly the same and
     /// ignores the paste: only text that was gained counts, never text that is merely there.
@@ -2559,6 +2714,8 @@ private final class Editor {
     /// What each field answers for its web classes; one without an answer does not support them.
     var domClasses: (AXUIElement) -> (AXError, CFTypeRef?) = { _ in (.attributeUnsupported, nil) }
     var classReads = 0
+    var domIdentifier: (AXError, CFTypeRef?) = (.attributeUnsupported, nil)
+    var idReads = 0
     /// The text of a web area, readable only through text markers.
     var body: String?
     var unreadableBody = false
@@ -2594,6 +2751,16 @@ private final class Editor {
         range = CFRange(location: 0, length: 0)
         dropPaste = true
         domClasses = { [field] in CFEqual($0, field) ? (.success, ["xterm-helper-textarea"] as CFArray) : (.success, [] as CFArray) }
+    }
+
+    /// The hidden input of a Google document; the page draws the text and the input never shows it.
+    func showGoogleInput(id: (AXError, CFTypeRef?) = (.success, "docs-texteventtarget-descendant" as CFString),
+                         value: String = "", hasCaret: Bool = true) {
+        self.value = value
+        range = hasCaret ? CFRange(location: 0, length: 0) : nil
+        dropPaste = true
+        domClasses = { _ in (.success, [] as CFArray) }
+        domIdentifier = id
     }
 
     /// The body of a message in Mail, or a web page without a focused field.
@@ -2645,6 +2812,9 @@ private final class Editor {
             case "AXDOMClassList":
                 self.classReads += 1
                 return self.domClasses(element)
+            case "AXDOMIdentifier":
+                self.idReads += 1
+                return CFEqual(element, self.field) ? self.domIdentifier : (.success, "" as CFString)
             case kAXNumberOfCharactersAttribute as String:
                 self.countReads += 1
                 if self.unreadableCount { return (.attributeUnsupported, nil) }
