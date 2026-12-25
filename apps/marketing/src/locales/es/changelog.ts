@@ -12,9 +12,9 @@ export const changelog: ChangelogText = {
           "«Enviar automáticamente» está pensado para apps de IA, pero también pulsaba Return en cualquier app que Glyvox no reconociera como navegador, correo o chat, así que un mensaje podía salir antes de que lo leyeras. Ahora solo envía en las apps de IA que Glyvox conoce, los editores de código y las terminales. Para usarlo en otra app, como ChatGPT instalado como app web, añade una regla para esa app en «Perfil según la app» y elige el mismo perfil. En los navegadores y en las apps de correo y chat conocidas nunca se envía automáticamente, ni siquiera con una regla. En las demás apps, y en terminales que no pueden confirmar el pegado, como Warp, Glyvox pega el texto y te avisa una vez de que no se ha enviado.",
       },
       {
-        title: "«Cancelar dictado» puede detener Return",
+        title: "Puedes detener el envío hasta que se pulse Return",
         description:
-          "Después de pegar puede haber una breve pausa antes de que Glyvox pulse Return, y en ella Esc detiene el envío. Ahora «Cancelar dictado», en Atajos de Apple, y glyvox dictate cancel hacen lo mismo, y el texto pegado se queda. «Detener dictado» y «Cancelar dictado» devuelven además lo que han hecho. «Iniciar dictado» ya no indica que ha funcionado mientras termina la grabación anterior, y avisa si el modelo de voz aún se está cargando.",
+          "Después de pegar, ahora puedes detener el envío hasta el momento en que Glyvox pulsa Return: con Esc, con «Cancelar dictado» en Atajos de Apple o con glyvox dictate cancel. El texto pegado se queda. Antes solo servía Esc, y no en el último momento. Una vez pulsado Return, ya no se puede deshacer. «Detener dictado» y «Cancelar dictado» devuelven además lo que han hecho. «Iniciar dictado» ya no indica que ha funcionado mientras termina la grabación anterior, y avisa si el modelo de voz aún se está cargando.",
       },
       {
         title: "El atajo de edición ya no comparte el nombre de la app",
@@ -44,7 +44,7 @@ export const changelog: ChangelogText = {
       {
         title: "Los comandos glyvox dicen lo que ya está hecho",
         description:
-          "Cuando un comando se interrumpe o se queda a medias, el error indica ahora lo que ya está hecho, por ejemplo qué transcripción sigue en Glyvox. Así puedes recoger el resultado, tú o tu agente de IA, sin transcribir otra vez. Los comandos tampoco tocan una transcripción que tienes abierta en Glyvox con cambios sin guardar. Algunos resultados y códigos de salida han cambiado: por ejemplo, si el resultado que quieres recoger ya no está, el código es 7 y no 0. Si escribes tus propios scripts, consulta docs/cli.md en GitHub. Si un agente de IA usa Glyvox, elige «Actualizar skill» en Ajustes.",
+          "Cuando un comando se interrumpe o se queda a medias, el error indica ahora lo que ya está hecho, por ejemplo qué transcripción sigue en Glyvox. Así puedes recoger el resultado, tú o tu agente de IA, sin transcribir otra vez. Los comandos tampoco tocan una transcripción que tienes abierta en Glyvox con cambios sin guardar. Algunos resultados y códigos de salida han cambiado: por ejemplo, si el resultado que quieres recoger ya no está, el código es 7 y no 0. Si escribes tus propios scripts, docs/cli.md en GitHub enumera los códigos de salida que han cambiado. Si un agente de IA usa Glyvox, elige «Actualizar skill» en Ajustes.",
       },
     ],
   },

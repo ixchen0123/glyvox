@@ -59,9 +59,9 @@ export const changelog: ChangelogEntry[] = [
         kind: "fixed",
       },
       {
-        title: "Cancel Dictation can stop Return",
+        title: "You can stop Return until it is pressed",
         description:
-          "There can be a short pause after the paste, before Glyvox presses Return, and Esc stops it there. Cancel Dictation in Apple Shortcuts and glyvox dictate cancel now do the same, and the pasted text stays. Stop Dictation and Cancel Dictation also return what they did. Start Dictation no longer reports success while an earlier recording is still ending, and it says when the speech model is still loading.",
+          "After pasting, you can now keep Glyvox from sending right up to the moment it presses Return: with Esc, Cancel Dictation in Apple Shortcuts or glyvox dictate cancel. The pasted text stays. Before, only Esc worked, and not at the last moment. Once Return is pressed, it can’t be taken back. Stop Dictation and Cancel Dictation also return what they did. Start Dictation no longer reports success while an earlier recording is still ending, and it says when the speech model is still loading.",
         kind: "fixed",
       },
       {
@@ -97,7 +97,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "glyvox commands say what is already done",
         description:
-          "When a command is interrupted or stops partway, its error now says what is already done, such as which transcription is still in Glyvox. You or your AI agent can collect the result instead of transcribing again. Commands also leave a transcript alone while it is open in Glyvox with changes you haven’t saved. Some results and exit codes changed: for example, collecting a result that is no longer there now ends with 7, not 0. If you write your own scripts, see docs/cli.md on GitHub. If an AI agent uses Glyvox, choose Update Skill in Settings.",
+          "When a command is interrupted or stops partway, its error now says what is already done, such as which transcription is still in Glyvox. You or your AI agent can collect the result instead of transcribing again. Commands also leave a transcript alone while it is open in Glyvox with changes you haven’t saved. Some results and exit codes changed: for example, collecting a result that is no longer there now ends with 7, not 0. If you write your own scripts, docs/cli.md on GitHub lists the exit codes that changed. If an AI agent uses Glyvox, choose Update Skill in Settings.",
         kind: "fixed",
       },
     ],
