@@ -258,13 +258,24 @@ final class MeetingControllerTests: XCTestCase {
         XCTAssertFalse(controller.mayMissCaller)
         XCTAssertNil(controller.saved?.captureIssue, "An open app does not mean there was a call")
 
-        // One that already ran was in the setup sheet. The next recording is told again when another opens.
+        // One that already ran was in the setup sheet, which names both, so another one is not told either.
         try await change(["com.apple.FaceTime"])
         XCTAssertEqual(opened, 1, "Nothing is recorded")
         try await record(with: controller)
         XCTAssertTrue(controller.mayMissCaller)
         XCTAssertEqual(opened, 1)
         try await change(["com.apple.FaceTime", "com.apple.mobilephone"])
+        XCTAssertEqual(opened, 1)
+        try await change([])
+        try await change(["com.apple.FaceTime"])
+        XCTAssertEqual(opened, 1)
+        XCTAssertTrue(controller.mayMissCaller)
+        await controller.stop()
+
+        // Each recording that began without them is told anew.
+        try await change([])
+        try await record(with: controller)
+        try await change(["com.apple.mobilephone"])
         XCTAssertEqual(opened, 2)
         await controller.stop()
 

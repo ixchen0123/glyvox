@@ -26,7 +26,7 @@ final class MeetingController {
     /// This recording may miss the other person in a FaceTime or Phone call (AD-379). Stays until it stops.
     private(set) var mayMissCaller = false
     @ObservationIgnored var readCallApps: @MainActor () -> Set<String> = CallRecordingNotice.runningApps
-    /// Told once per recording of All Apps, when one of them opens after it began.
+    /// Told once per recording of All Apps, when one of them opens after it began and neither ran before.
     @ObservationIgnored var onCallAppOpened: (() -> Void)?
     private enum CallAppNotice { case none, waiting, told }
     @ObservationIgnored private var callAppNotice = CallAppNotice.none
@@ -134,8 +134,10 @@ final class MeetingController {
     func start(applicationID: Int32?, bundleID: String? = nil, microphoneID: String?, microphone: Bool, microphoneChannel: Int? = nil, sourceName: String = String(localized: "All Apps"), title: String = "") {
         guard !isBusy, canStart() else { return }
         refreshCallApps()
-        recordsAllApps = applicationID == nil; callAppNotice = .none
+        recordsAllApps = applicationID == nil
         mayMissCaller = CallRecordingNotice.isNeeded(applicationID: applicationID, bundleID: bundleID, running: runningCallApps)
+        // The setup sheet or the command's notice named both apps already, so another one adds nothing.
+        callAppNotice = mayMissCaller ? .told : .none
         self.title = title.trimmingCharacters(in: .whitespacesAndNewlines); startedAt = nil
         state = .starting; onBusyChanged?(true); saved = nil; issue = nil; elapsed = 0
         microphoneReceived = false; systemReceived = false; microphoneLevel = 0; systemLevel = 0

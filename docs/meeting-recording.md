@@ -98,6 +98,7 @@ The header actions share the 28-point control height.
 - The setup sheet says so while FaceTime or Phone is chosen, or runs with All Apps, and
   Start Recording stays available. With All Apps, one that opens after the recording began is
   told once in the recording window, never spoken, because the microphone could record it.
+  Not when FaceTime or Phone already ran at the start: the sheet or the command named both.
   The recording card repeats the first sentence until the stop, and `glyvox record start`
   returns the text as `notice`. Both apps are known by bundle ID (`CallApp`). Call Recording,
   the way to get both sides, is named from macOS 26, where Apple added it.
