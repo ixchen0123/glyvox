@@ -167,6 +167,24 @@ final class MediaDocumentTests: XCTestCase {
         XCTAssertTrue(orphan.documents.isEmpty)
         XCTAssertEqual(try payload(alone.id), Data("{broken".utf8), "Reading changes nothing")
 
+    /// AD-358: imported audio that cannot be reached was not removed, so the cleanup is not done.
+    @MainActor
+    func testCleanupFailsWhileImportedAudioCannotBeReached() async throws {
+        let history = try HistoryStore(directory: directory()), root = try directory()
+        let scratch = root.appendingPathComponent("MediaStaging", isDirectory: true)
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        try Data([1]).write(to: scratch.appendingPathComponent("import.wav"))
+        let runner = MediaJobRunner(history: history, directory: root, factory: EngineFactory(status: EngineStatus()))
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root.path) }
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: root.path)
+        do { try await runner.prepareCleanup(); XCTFail("The audio is still there") } catch {}
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root.path)
+        try await runner.prepareCleanup()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: scratch.path))
+        // Nothing to remove is no error.
+        try await runner.prepareCleanup()
+    }
+
         try history.deleteAll()
         XCTAssertEqual(try history.transcripts().total, 0, "Removing history removes them too")
     }

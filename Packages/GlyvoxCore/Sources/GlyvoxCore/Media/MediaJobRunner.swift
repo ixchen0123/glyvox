@@ -630,6 +630,6 @@ public final class MediaJobRunner {
         }
         document = nil
         let scratch = directory.appendingPathComponent("MediaStaging")
-        if FileManager.default.fileExists(atPath: scratch.path) { try FileManager.default.removeItem(at: scratch) }
+        if !UnreadableFile.isMissing(scratch) { try FileManager.default.removeItem(at: scratch) }
     }
 }

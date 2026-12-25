@@ -455,6 +455,58 @@ final class TranscriptionQueueTests: XCTestCase {
         XCTAssertEqual(last.jobs.map(\.id), [added.id])
     }
 
+    /// AD-358: a folder that cannot be entered is not an empty list. Its jobs go on once it can be read.
+    func testAListThatCannotBeReachedIsReadAgainBeforeNewWork() async throws {
+        let f = try fixture()
+        f.gate.open = false
+        let file = f.root.appendingPathComponent("transcription-queue.json")
+        func permit(_ mode: Int, _ url: URL) throws {
+            try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: url.path)
+        }
+        defer { try? permit(0o700, f.root) }
+        let first = queue(f)
+        first.start()
+        let waiting = try first.submit([stage(first, "Waiting.wav")], options: options)
+        let saved = try Data(contentsOf: file)
+        let input = try stage(first, "New.wav")
+        f.clock.withLock { $0 += TranscriptionQueue.retention + 60 }
+
+        try permit(0, f.root)
+        let second = queue(f)
+        second.start()
+        XCTAssertNotNil(second.issue)
+        XCTAssertTrue(second.jobs.isEmpty)
+        XCTAssertThrowsError(try second.submit([input], options: options))
+        XCTAssertThrowsError(try second.removeContent(history: true, audio: false), "The list is still there")
+        try permit(0o700, f.root)
+        second.purgeExpired()
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: first.inputsDirectory.path).count, 2, "Unread jobs may wait for these")
+        XCTAssertEqual(try Data(contentsOf: file), saved)
+
+        // Work that could not be saved leaves nothing to save at quit either.
+        try permit(0, file)
+        try permit(0o500, f.root)
+        XCTAssertThrowsError(try second.submit([input], options: options))
+        try permit(0o700, f.root)
+        await second.suspendWork()
+        second.resumeWork()
+        XCTAssertEqual(try unreadableNames(f), [])
+        try permit(0o600, file)
+        XCTAssertEqual(try Data(contentsOf: file), saved)
+
+        let added = try second.submit([input], options: options)
+        XCTAssertNil(second.issue)
+        XCTAssertEqual(second.jobs.map(\.id), [waiting.id, added.id])
+        let last = queue(f)
+        last.start()
+        XCTAssertEqual(last.jobs.map(\.id), [waiting.id, added.id])
+        XCTAssertEqual(states(last, waiting.id), [.queued])
+        XCTAssertEqual(try unreadableNames(f), [])
+    }
+    private func unreadableNames(_ f: Fixture) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: f.root.path).filter { $0.contains("unreadable") }
+    }
+
     /// AD-319: one job from another version neither hides the others nor is lost.
     func testAJobFromAnotherVersionStaysInTheList() throws {
         let f = try fixture()

@@ -612,6 +612,15 @@ final class UpgradePathTests: XCTestCase {
         try setPermissions(0o644, file)
         XCTAssertEqual(try Data(contentsOf: file), old)
 
+        // Nor when the folder cannot be entered, which is not the same as no counts (AD-358).
+        try setPermissions(0o000, folder)
+        store = SpeedMetricsStore(directory: folder)
+        await store.noteAcceptedPress()
+        do { try await store.clear(); XCTFail("The counts are still there") } catch {}
+        try setPermissions(0o700, folder)
+        await store.noteAcceptedPress()
+        XCTAssertEqual(try Data(contentsOf: file), old)
+
         let damaged = Data("damaged".utf8)
         try damaged.write(to: file)
         store = SpeedMetricsStore(directory: folder)

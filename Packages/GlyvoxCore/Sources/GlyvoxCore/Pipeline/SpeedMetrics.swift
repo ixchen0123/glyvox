@@ -112,7 +112,7 @@ public actor SpeedMetricsStore {
     public func snapshot() -> SpeedMetricsSnapshot {
         if let cached { return cached }
         var value = SpeedMetricsSnapshot()
-        if let url, FileManager.default.fileExists(atPath: url.path) {
+        if let url, !UnreadableFile.isMissing(url) {
             let data = try? Data(contentsOf: url)
             if let saved = data.flatMap({ try? Self.decoder.decode(SpeedMetricsSnapshot.self, from: $0) }) { value = saved }
             else { unreadableOriginal = data == nil || UnreadableFile.setAside(url) == nil }
@@ -153,7 +153,7 @@ public actor SpeedMetricsStore {
     /// without writing until the next count.
     public func clear() throws {
         if let url {
-            if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+            if !UnreadableFile.isMissing(url) { try FileManager.default.removeItem(at: url) }
             try UnreadableFile.removeCopies(of: url)
         }
         cached = SpeedMetricsSnapshot()

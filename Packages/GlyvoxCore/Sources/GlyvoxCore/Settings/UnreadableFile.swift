@@ -33,7 +33,7 @@ enum UnreadableFile {
     /// Deletes the copies set aside for `url`, when the data they hold is deleted.
     static func removeCopies(of url: URL) throws {
         let folder = url.deletingLastPathComponent()
-        guard FileManager.default.fileExists(atPath: folder.path) else { return }
+        guard !isMissing(folder) else { return }
         // A folder that cannot be listed may hold copies, so it is not the same as none (AD-346).
         for copy in copies(of: url, among: try FileManager.default.contentsOfDirectory(atPath: folder.path)) {
             try FileManager.default.removeItem(at: copy)

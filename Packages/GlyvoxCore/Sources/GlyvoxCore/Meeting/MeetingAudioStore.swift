@@ -163,7 +163,7 @@ public enum MeetingAudioStore {
     public static func drafts(in directory: URL) throws -> [MeetingDraft] { try scanDrafts(in: directory).drafts }
     public static func scanDrafts(in directory: URL) throws -> (drafts: [MeetingDraft], unreadable: Int) {
         let root = directory.appendingPathComponent("MeetingStaging")
-        guard FileManager.default.fileExists(atPath: root.path) else { return ([], 0) }
+        guard !UnreadableFile.isMissing(root) else { return ([], 0) }
         try ensureDirectory(root)
         var drafts: [MeetingDraft] = []; var unreadable = 0
         for folder in try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) where UUID(uuidString: folder.lastPathComponent) != nil {
@@ -339,7 +339,7 @@ public enum MeetingAudioStore {
     }
     public static func removeDrafts(in directory: URL) throws {
         let root = directory.appendingPathComponent("MeetingStaging")
-        if FileManager.default.fileExists(atPath: root.path) { try ensureDirectory(root); try FileManager.default.removeItem(at: root) }
+        if !UnreadableFile.isMissing(root) { try ensureDirectory(root); try FileManager.default.removeItem(at: root) }
     }
 }
 

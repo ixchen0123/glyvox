@@ -75,7 +75,7 @@ extension HistoryStore {
     /// cannot be read either.
     public static func mayNameRemoteCopies(in directory: URL) -> Bool {
         let file = directory.appendingPathComponent("history.sqlite")
-        guard FileManager.default.fileExists(atPath: file.path) else { return false }
+        guard !UnreadableFile.isMissing(file) else { return false }
         guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else { return true }
         return remoteKeys.contains { data.range(of: Data("\"\($0.name)\"".utf8)) != nil }
     }

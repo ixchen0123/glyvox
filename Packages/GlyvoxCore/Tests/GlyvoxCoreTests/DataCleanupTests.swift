@@ -61,6 +61,40 @@ final class DataCleanupTests: XCTestCase {
         }
     }
 
+    /// AD-358: what cannot be reached is not gone, so it neither lets new work begin nor counts as removed.
+    func testAFolderThatCannotBeEnteredIsNotAnEmptyOne() async throws {
+        let parent = try root()
+        let directory = parent.appendingPathComponent("Data", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        func permit(_ mode: Int) throws {
+            try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: directory.path)
+        }
+        defer { try? permit(0o700); try? FileManager.default.removeItem(at: parent) }
+        let interrupted = DataCleanupCoordinator(directory: directory)
+        await interrupted.execute(.history, prepare: {}, steps: [.init("data", title: "Data") { throw CleanupError.busy }])
+        XCTAssertEqual(interrupted.pendingScope, .history)
+        try Data("nothing remote".utf8).write(to: directory.appendingPathComponent("history.sqlite"))
+        XCTAssertFalse(HistoryStore.mayNameRemoteCopies(in: directory))
+
+        try permit(0)
+        let blocked = DataCleanupCoordinator(directory: directory)
+        XCTAssertTrue(blocked.blocksWork)
+        XCTAssertNotNil(blocked.error)
+        blocked.stop()
+        XCTAssertTrue(blocked.blocksWork, "The record is still there")
+        XCTAssertNil(blocked.stopped)
+        XCTAssertTrue(HistoryStore.mayNameRemoteCopies(in: directory))
+        XCTAssertThrowsError(try UnreadableFile.removeCopies(of: directory.appendingPathComponent("Inner/list.json")))
+        try permit(0o700)
+        XCTAssertEqual(DataCleanupCoordinator(directory: directory).pendingScope, .history)
+
+        // What really is not there is no error.
+        let absent = parent.appendingPathComponent("Absent")
+        XCTAssertFalse(DataCleanupCoordinator(directory: absent).blocksWork)
+        XCTAssertFalse(HistoryStore.mayNameRemoteCopies(in: absent))
+        XCTAssertNoThrow(try UnreadableFile.removeCopies(of: absent.appendingPathComponent("list.json")))
+    }
+
     /// Reset contents keeps journal, lock and symlink targets; leases exclude a second writer per directory; preference reset blocks legacy reimport.
     func testResetKeepsJournalLockAndLeasesWhilePreferencesResetOnlyTheirDomain() throws {
         // ResetContentsPreservesJournalLockAndExternalSymlinkTarget

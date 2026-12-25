@@ -61,7 +61,7 @@ public final class TranscriptionQueue {
     /// Saved jobs this version cannot read. They never run here and are saved again unchanged.
     @ObservationIgnored private var unknownJobs: [RawJSON] = []
     /// The saved list is still in place but was not read, so nothing may replace it and the
-    /// files its jobs wait for must stay.
+    /// files its jobs wait for must stay. `jobs` is empty until it is read again or set aside.
     @ObservationIgnored private var hasUnreadList = false
     /// The saved list is behind, because the last attempt to save it failed.
     @ObservationIgnored private var isUnsaved = false
@@ -133,7 +133,8 @@ public final class TranscriptionQueue {
         await pump?.value
         // The last chance before quitting: a file that finished while the list could not be
         // saved would otherwise be transcribed again.
-        if isUnsaved { persist() }
+        // Beside a list that was not read there is no job to save.
+        if isUnsaved, !hasUnreadList { persist() }
     }
     public func resumeWork() {
         suspensions = max(0, suspensions - 1)
@@ -208,6 +209,8 @@ public final class TranscriptionQueue {
     public func submit(_ inputs: [Input], options: TranscriptionJobOptions) throws -> TranscriptionJob {
         guard started, !isMaintainingData else { throw TranscriptionQueueError.unavailable }
         guard !inputs.isEmpty else { throw TranscriptionQueueError.invalidInput }
+        // What stood in the way of reading the saved list may be over: its jobs go on beside this one.
+        if hasUnreadList { load(); scheduleExpiry(); kick() }
         var options = options
         let items = try inputs.map { input in
             switch input {
@@ -551,16 +554,19 @@ public final class TranscriptionQueue {
     private var retiredUnreadableFile: URL { file.deletingPathExtension().appendingPathExtension("unreadable.json") }
 
     private func load() {
-        guard !loaded else { return }
+        guard !loaded || hasUnreadList else { return }
         loaded = true
-        guard FileManager.default.fileExists(atPath: file.path) else { return }
+        guard !UnreadableFile.isMissing(file) else {
+            if hasUnreadList { hasUnreadList = false; isUnsaved = false; issue = nil }
+            return
+        }
         do {
             hasUnreadList = true
             let data = try Data(contentsOf: file)
             do {
                 let saved = try JSONDecoder().decode(Saved.self, from: data)
                 jobs = saved.jobs; unknownJobs = saved.unknown
-                hasUnreadList = false
+                hasUnreadList = false; isUnsaved = false
             } catch {
                 // Kept for inspection beside any earlier one; transcripts are in History.
                 hasUnreadList = UnreadableFile.setAside(file) == nil
@@ -687,7 +693,7 @@ public final class TranscriptionQueue {
         if item.holdsResult { try remove(resultURL(item.id)) }
     }
     private func remove(_ url: URL) throws {
-        if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+        if !UnreadableFile.isMissing(url) { try FileManager.default.removeItem(at: url) }
     }
     private func resultURL(_ itemID: String) -> URL { resultsDirectory.appendingPathComponent(itemID + ".json") }
     private static func identifier() -> String { UUID().uuidString.lowercased() }

@@ -250,6 +250,20 @@ final class PreferenceResetTests: XCTestCase {
         }
     }
 
+    /// AD-358: a folder that cannot be entered may still hold the settings.
+    func testAFileThatCannotBeReachedIsNotCleared() throws {
+        let folder = TestScratch.directory.appendingPathComponent("glyvox-reset-blocked-\(UUID().uuidString)")
+        let domain = folder.appendingPathComponent("fixture").path
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { chmod(folder.path, 0o700); try? FileManager.default.removeItem(at: folder) }
+        XCTAssertEqual(PreferenceReset.namesInFile(of: domain), [])
+        try PropertyListSerialization.data(fromPropertyList: ["settings.asr": "private"], format: .binary, options: 0)
+            .write(to: URL(fileURLWithPath: domain + ".plist"))
+        XCTAssertEqual(PreferenceReset.namesInFile(of: domain), ["settings.asr"])
+        XCTAssertEqual(chmod(folder.path, 0), 0)
+        XCTAssertEqual(PreferenceReset.namesInFile(of: domain), ["unreadable file"])
+    }
+
     /// Files written while the folder is emptied go too, and what stays is not called gone.
     func testTheFolderIsLookedAtAgain() throws {
         // (files that come back after a deletion, whether the folder is empty in the end)
