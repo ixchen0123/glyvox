@@ -1171,6 +1171,34 @@ final class PipelineAutomationTests: XCTestCase {
         }
     }
 
+    /// AD-391: OpenRouter is asked about a speech model after a delivery, refined or not, and a
+    /// model that is gone after its day is named with the recording kept.
+    func testOpenRouterIsAskedAboutASpeechModelAfterADeliveryAndAMissingOneIsNamed() async throws {
+        let model = "fish-audio/transcribe-1"
+        for scriptFails in [false, true] {
+            let fixture = try Fixture(scriptFails: scriptFails)
+            defer { fixture.cleanUp() }
+            fixture.settings.asr = ASRConfig(kind: .openRouter, model: model)
+            let asked = Locked<[String]>([])
+            fixture.settings.openRouterDates.fetch = { model in asked.withLock { $0.append(model) }; return nil }
+            try await recordOnce(fixture)
+            await fixture.settings.openRouterDates.request?.value
+            XCTAssertEqual(asked.value, scriptFails ? [] : [model])
+        }
+
+        let fixture = try Fixture(engine: MissingModelSpeech())
+        defer { fixture.cleanUp() }
+        fixture.settings.asr = ASRConfig(kind: .openRouter, model: model)
+        let dates = fixture.settings.openRouterDates, lastDay = Date.now.addingTimeInterval(-2 * 86_400)
+        dates.fetch = { _ in lastDay }
+        dates.delivered(transcribedBy: fixture.settings.asr) { true }
+        await dates.request?.value
+        try await recordOnce(fixture)
+        let kept = try XCTUnwrap(fixture.pipeline.latestPendingDictation)
+        XCTAssertTrue(kept.issue.contains("Captured audio is kept for retry"), kept.issue)
+        XCTAssertTrue(kept.issue.contains("\(model) may have been retired. Choose another model."), kept.issue)
+    }
+
     /// AD-264: cancelling a slow refinement threw away words that were already recognized.
     func testCancellingRefinementKeepsTheWordsInHistoryAsNotDelivered() async throws {
         let refiner = GatedRefiner()
@@ -1577,6 +1605,14 @@ private final class AutomationTestRecorder: AudioRecording, @unchecked Sendable 
     }
     func stop() -> [Float] { stopCount += 1; isRecording = false; return [Float](repeating: amplitude, count: sampleCount) }
     func cancel() { isRecording = false }
+}
+
+private struct MissingModelSpeech: Transcriber {
+    let id = "automation-missing-model"
+    func prepare() async throws {}
+    func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
+        throw TranscriberError.http(status: 404, body: "Model not found")
+    }
 }
 
 private struct RefusingRefiner: Refiner {

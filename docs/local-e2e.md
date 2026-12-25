@@ -217,7 +217,8 @@ and answers nothing.
 With `GLYVOX_RENDER_MEDIA=1` it leaves changes to a transcript on `meetings` and `media-editor`,
 one of which was also made elsewhere.
 `GLYVOX_RENDER_OPENROUTER_DATE=<yyyy-MM-dd>` with `GLYVOX_RENDER_LLM=openRouter` and
-`GLYVOX_RENDER_MODEL=<id>` shows OpenRouter's date for that model on `home` and `refinement`.
+`GLYVOX_RENDER_MODEL=<id>` shows OpenRouter's date for that model on `home` and `refinement`;
+with `GLYVOX_RENDER_ASR=openRouter` and `GLYVOX_RENDER_ASR_MODEL=<id>`, for a speech model on `home` and `models`.
 It asks and saves nothing; a day that is over shows nothing, as in the app.
 
 `GLYVOX_RENDER_SETTINGS_SPACER=<points>` with `settings-search` lengthens the

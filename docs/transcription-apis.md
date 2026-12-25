@@ -72,6 +72,18 @@ takes over, and History's engine names the one that answered. A saved model Glyv
 not list may also answer under another name. Any other switch still fails. Requests set `disfluencies` to false, 3.5 Pro's own default, because 3.7 keeps
 filler words unless told otherwise.
 
+OpenRouter also states days of its own (`expiration_date`), for speech as for refinement
+models (AD-391). They never enter the table above: `OpenRouterDates` holds them, with the rules
+in `docs/refinement-providers.md`. A day OpenRouter states replaces the maker's for that model,
+so no model shows two dates. Models and setup read the speech catalogue anyway, which carries the
+dates, so its models need no question of their own that day. Home, the Models row and its details,
+and `glyvox doctor` (`speech-retirement`) say that OpenRouter may remove the model; the app default
+and every profile's own model count, which covers app rules. There is no raw text to fall back on:
+once the day is over and the model is missing, the failure reads "… may have been retired. Choose
+another model." and the recording is kept for a retry with the model chosen then. On December 25,
+2026 one of its 45 speech models had a day, `fish-audio/transcribe-1`: December 31, 2026. The iPhone
+app asks nothing and shows only the table's dates.
+
 ## Model selection and evidence
 
 The comparison table shows every supported file-transcription choice for the selected

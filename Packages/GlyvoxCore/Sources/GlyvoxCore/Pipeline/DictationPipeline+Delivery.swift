@@ -481,6 +481,7 @@ extension DictationPipeline {
         let skipReason = refinement.skipReason
         // Rejected or failed refinement has no engine.
         let refinedBy = refinement.llmEngine != nil && report.outputSucceeded ? snapshot.llm : nil
+        let transcribedBy = report.outputSucceeded ? snapshot.asr : nil
         deliveryTail = Task { @MainActor [timings, unsavedNotice, noticeRequiresAttention] in
             var timings = timings
             await previousTail?.value
@@ -508,12 +509,10 @@ extension DictationPipeline {
             if ownsState { self.lastOutcomeGeneration = token }
             self.lastOutcome = outcome
             self.onOutcome?(outcome)
-            if let refinedBy {
-                // Starts at most one small request of its own, which nothing here waits for.
-                self.settings.openRouterDates.delivered(refinedBy: refinedBy) { [weak self] in
-                    guard let self else { return false }
-                    return !self.isQuitting && !self.isMaintainingData && !self.settings.isOnboardingPractice
-                }
+            // Asks at most one small question for each OpenRouter model, which nothing here waits for.
+            self.settings.openRouterDates.delivered(transcribedBy: transcribedBy, refinedBy: refinedBy) { [weak self] in
+                guard let self else { return false }
+                return !self.isQuitting && !self.isMaintainingData && !self.settings.isOnboardingPractice
             }
             if self.deliveryTailID == tailID {
                 self.deliveryTail = nil

@@ -24,6 +24,13 @@ public enum OpenRouterSpeechCatalog {
                 let id: String
                 let name: String?
                 let architecture: Architecture?
+                let lastDay: Day?
+                enum CodingKeys: String, CodingKey { case id, name, architecture, lastDay = "expiration_date" }
+            }
+            /// A date in another form is left out and never costs the list.
+            struct Day: Decodable {
+                let text: String?
+                init(from decoder: any Decoder) throws { text = try? decoder.singleValueContainer().decode(String.self) }
             }
             let data: [Model]
         }
@@ -36,7 +43,13 @@ public enum OpenRouterSpeechCatalog {
             guard model.architecture?.inputModalities?.contains("audio") == true,
                   model.architecture?.outputModalities?.contains("transcription") == true,
                   !model.id.isEmpty, seen.insert(model.id).inserted else { return nil }
-            return curated[model.id] ?? placeholder(id: model.id, title: model.name)
+            var info = curated[model.id] ?? placeholder(id: model.id, title: model.name)
+            if let day = model.lastDay {
+                if let text = day.text, let lastDay = try? OpenRouterDates.day(text) { info.openRouterLastDay = .some(lastDay) }
+            } else {
+                info.openRouterLastDay = .some(nil)
+            }
+            return info
         }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 

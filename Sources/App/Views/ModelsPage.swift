@@ -413,6 +413,7 @@ struct ModelsPage: View {
                 openRouterCatalogError = String(localized: "OpenRouter returned no speech models. Showing curated choices.")
             } else {
                 openRouterModels = fetched
+                container.settings.openRouterDates.learned(from: fetched)
             }
         } catch {
             guard !Task.isCancelled else { return }

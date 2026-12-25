@@ -155,7 +155,7 @@ says the provider does not offer the model.
 
 OpenRouter states its own day for a model (`expiration_date`, the date after which the model
 may be removed). It is not the maker's retirement, so `OpenRouterDates` keeps it apart from
-the table above. After OpenRouter has refined a dictation and the text has been delivered,
+the table above. After OpenRouter has transcribed or refined a dictation and the text has been delivered,
 Glyvox reads `GET /api/v1/model/<author>/<model>` without a key: at most once a day for each
 model, and not again for an hour after a failure. Opening Glyvox, practice, quitting and
 cleanup ask nothing, and nothing waits for the answer. Home, Models and `glyvox doctor` say

@@ -1,7 +1,8 @@
 import XCTest
 @testable import GlyvoxCore
 
-/// AD-342: the day after which OpenRouter may remove a refinement model. Every answer here is made up.
+/// AD-342, AD-391: the day after which OpenRouter may remove a refinement or speech model. Every
+/// answer here is made up.
 @MainActor
 final class OpenRouterDatesTests: XCTestCase {
     private struct Refused: Error {}
@@ -40,6 +41,15 @@ final class OpenRouterDatesTests: XCTestCase {
         var config = LLMConfig()
         config.select(kind)
         config.model = model ?? self.model
+        return config
+    }
+
+    private let speechModel = "fish-audio/transcribe-1"
+
+    private func speech(_ model: String? = nil, kind: ASRProviderKind = .openRouter) -> ASRConfig {
+        var config = ASRConfig()
+        config.select(kind)
+        config.selectModel(model ?? speechModel)
         return config
     }
 
@@ -141,6 +151,122 @@ final class OpenRouterDatesTests: XCTestCase {
         await cancelled.value
         XCTAssertNil(dates.notice(for: config(), at: now))
         XCTAssertNil(TestScratch.defaults(suite).data(forKey: OpenRouterDates.key))
+    }
+
+    func testADictationAsksAboutItsSpeechModelAndItsRefinementModelOnceEach() async {
+        let dates = dates()
+        func deliver(_ asr: ASRConfig?, _ llm: LLMConfig?) async {
+            dates.delivered(transcribedBy: asr, refinedBy: llm) { true }
+            await dates.request?.value
+        }
+        for kind in ASRProviderKind.allCases where kind != .openRouter { await deliver(speech(kind: kind), nil) }
+        for text in ["", "whisper", "my notes/are private"] { await deliver(ASRConfig(kind: .openRouter, model: text), nil) }
+        XCTAssertEqual(list.asked.value, [])
+
+        // The first question failing does not cost the second its answer.
+        let fetch = list.fetch, failing = speechModel
+        dates.fetch = { model in
+            let day = try await fetch(model)
+            if model == failing { throw Refused() }
+            return day
+        }
+        list.answer.value = .success(lastDay)
+        await deliver(speech(), config())
+        XCTAssertEqual(list.asked.value, [speechModel, model])
+        XCTAssertNil(dates.notice(for: speech(), at: now))
+        XCTAssertEqual(dates.notice(for: config(), at: now)?.lastDay, lastDay)
+
+        dates.fetch = fetch
+        now = start.addingTimeInterval(3_600)
+        await deliver(speech(), config())
+        await deliver(speech(), config())
+        XCTAssertEqual(list.asked.value, [speechModel, model, speechModel], "Each model has its own day")
+        XCTAssertEqual(dates.notice(for: speech(), at: now)?.lastDay, lastDay)
+        XCTAssertNil(dates.notice(for: speech(kind: .openAI), at: now), "The date belongs to OpenRouter")
+        XCTAssertEqual(self.dates().notice(for: speech(), at: now)?.lastDay, lastDay, "Kept over a relaunch")
+    }
+
+    /// Models reads OpenRouter's speech catalogue anyway, so its dates cost no question of their own.
+    func testTheSpeechCatalogueAnswersForTheDayAndIsNotSaved() async {
+        let dates = dates()
+        var dated = OpenRouterSpeechCatalog.placeholder(id: speechModel), undated = OpenRouterSpeechCatalog.placeholder(id: "vendor/undated")
+        let unread = OpenRouterSpeechCatalog.placeholder(id: "vendor/unread")
+        dated.openRouterLastDay = .some(lastDay)
+        undated.openRouterLastDay = .some(nil)
+        dates.learned(from: [dated, undated, unread])
+        XCTAssertEqual(dates.notice(for: speech(), at: now)?.lastDay, lastDay)
+        XCTAssertEqual(dates.notice(for: speech(), at: now)?.askedAt, start)
+        for id in [speechModel, "vendor/undated", "vendor/unread"] {
+            dates.delivered(transcribedBy: speech(id)) { true }
+            await dates.request?.value
+        }
+        XCTAssertEqual(list.asked.value, ["vendor/unread"])
+        XCTAssertEqual(Array(dates.answers.keys), ["vendor/unread"], "Models nobody uses are not saved")
+
+        // The newest answer counts, also one that withdraws the date.
+        now = start.addingTimeInterval(86_400)
+        dates.delivered(transcribedBy: speech()) { true }
+        await dates.request?.value
+        XCTAssertEqual(list.asked.value, ["vendor/unread", speechModel])
+        XCTAssertNil(dates.notice(for: speech(), at: now))
+    }
+
+    /// The app default while a profile uses it, then every profile's own model, which covers app rules.
+    func testSpeechNoticesNameEveryUseAndReplaceTheMakersDate() async throws {
+        let folder = TestScratch.directory.appendingPathComponent(suite)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let settings = AppSettings(defaults: TestScratch.defaults(suite)), profiles = ProfileStore(directory: folder)
+        let whisper = "openai/whisper-1"
+        func uses() -> [String: SpeechModelRetirementNotice.Use] {
+            Dictionary(uniqueKeysWithValues: settings.openRouterSpeechNotices(profiles: profiles, at: now).map { ($0.id, $0.use) })
+        }
+        func makers() -> [String] { SpeechModelRetirementNotice.current(profiles: profiles, settings: settings).map(\.retirement.model) }
+        list.answer.value = .success(lastDay)
+        settings.openRouterDates.fetch = list.fetch
+        settings.openRouterDates.now = { [unowned self] in now }
+        settings.asr = speech()
+        XCTAssertTrue(uses().isEmpty)
+        settings.openRouterDates.delivered(transcribedBy: settings.asr) { true }
+        await settings.openRouterDates.request?.value
+        XCTAssertEqual(uses(), ["default/\(speechModel)": .appDefault])
+
+        var names: [String] = []
+        for id in [RefinementProfile.cleanID, RefinementProfile.verbatimID] {
+            var profile = try XCTUnwrap(profiles.profiles.first { $0.id == id })
+            profile.speechModel = ProfileSpeechModel(config: speech())
+            profiles.update(profile)
+        }
+        names = profiles.profiles.filter { $0.speechModel != nil }.map(\.displayName)
+        XCTAssertEqual(names.count, 2)
+        settings.asr = speech(whisper)
+        XCTAssertEqual(uses(), ["profiles/\(speechModel)": .profiles(names)])
+        XCTAssertEqual(makers(), [whisper], "OpenRouter has said nothing of its own yet")
+
+        settings.openRouterDates.delivered(transcribedBy: settings.asr) { true }
+        await settings.openRouterDates.request?.value
+        XCTAssertEqual(uses(), ["default/\(whisper)": .appDefault, "profiles/\(speechModel)": .profiles(names)])
+        XCTAssertEqual(makers(), [], "One model never shows two dates")
+        now = lastDay.addingTimeInterval(86_400)
+        XCTAssertTrue(uses().isEmpty)
+        XCTAssertEqual(makers(), [])
+    }
+
+    func testAMissingSpeechModelIsNamedOnlyOnceItsDayIsOver() async {
+        list.answer.value = .success(lastDay)
+        let dates = dates()
+        dates.delivered(transcribedBy: speech()) { true }
+        await dates.request?.value
+        func explained(_ error: any Error, _ config: ASRConfig) -> String { dates.explained(error, by: config).localizedDescription }
+        let missing = TranscriberError.http(status: 404, body: "Model not found"), busy = TranscriberError.http(status: 503, body: "")
+        now = lastDay.addingTimeInterval(86_399)
+        XCTAssertEqual(explained(missing, speech()), missing.localizedDescription, "The account may not use it")
+        now = lastDay.addingTimeInterval(86_400)
+        XCTAssertEqual(explained(missing, speech()), TranscriberError.modelRetired(speechModel).localizedDescription)
+        XCTAssertEqual(explained(busy, speech()), busy.localizedDescription)
+        XCTAssertEqual(explained(TranscriberError.timedOut, speech()), TranscriberError.timedOut.localizedDescription)
+        XCTAssertEqual(explained(missing, speech("vendor/other")), missing.localizedDescription)
+        XCTAssertEqual(explained(missing, speech(kind: .openAI)), missing.localizedDescription)
     }
 
     func testADateIsAnnouncedOnlyUntilItsDayIsOver() async {

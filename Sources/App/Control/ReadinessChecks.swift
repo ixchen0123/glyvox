@@ -207,7 +207,9 @@ struct ReadinessChecks {
     }
 
     /// Retiring models still work, so `doctor` warns about them and `ready` ignores them (AD-269, AD-342).
-    func retirements(at now: Date = .now) -> [Check] { speechRetirements + refinementRetirement(at: now) + openRouterDate(at: now) }
+    func retirements(at now: Date = .now) -> [Check] {
+        speechRetirements + openRouterSpeechDates(at: now) + refinementRetirement(at: now) + openRouterDate(at: now)
+    }
 
     private func refinementRetirement(at now: Date) -> [Check] {
         guard let retirement = RefinementModelRetirement.inUse(profiles: container.profiles, settings: container.settings) else { return [] }
@@ -232,13 +234,26 @@ struct ReadinessChecks {
                       next: RefinementRun.listModels(container.settings.llm))]
     }
 
+    private func openRouterSpeechDates(at now: Date) -> [Check] {
+        container.settings.openRouterSpeechNotices(profiles: container.profiles, at: now).map { found in
+            let date = found.notice.lastDay.formatted(.iso8601.year().month().day())
+            return Check(id: "speech-retirement", state: .warning,
+                         message: "OpenRouter may remove \(found.notice.title), used by \(Self.users(found.use)), after \(date).",
+                         next: "glyvox models list --location cloud")
+        }
+    }
+
+    private static func users(_ use: SpeechModelRetirementNotice.Use) -> String {
+        switch use {
+        case .appDefault: "the app default"
+        case .profiles(let names): names.map { "“\($0)”" }.joined(separator: ", ")
+        }
+    }
+
     private var speechRetirements: [Check] {
         SpeechModelRetirementNotice.current(profiles: container.profiles, settings: container.settings).map { notice in
             let retirement = notice.retirement
-            let users = switch notice.use {
-            case .appDefault: "the app default"
-            case .profiles(let names): names.map { "“\($0)”" }.joined(separator: ", ")
-            }
+            let users = Self.users(notice.use)
             let date = retirement.date.formatted(.iso8601.year().month().day())
             if let replacement = retirement.replacement {
                 return Check(id: "speech-retirement", state: .ok,

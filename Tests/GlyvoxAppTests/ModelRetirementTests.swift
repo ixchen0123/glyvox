@@ -172,6 +172,40 @@ final class ModelRetirementTests: ControlTestCase {
         XCTAssertTrue(answered.message.contains("Gemini 3.5 Flash Lite from 2026-12-01"), answered.message)
     }
 
+    /// AD-391: Home, Models and `doctor` give OpenRouter's own date for a speech model in one voice.
+    func testOpenRoutersSpeechDateReadsTheSameEverywhereAndIsNotASetupProblem() async throws {
+        let settings = container.settings, dates = settings.openRouterDates
+        let lastDay = SpeechModelRetirement.day(2099, 1, 14), model = "openai/whisper-1"
+        settings.asr.select(.openRouter)
+        settings.asr.selectModel(model)
+        func checks(at now: Date) -> [ReadinessChecks.Check] {
+            ReadinessChecks(container: container).retirements(at: now).filter { $0.id == "speech-retirement" }
+        }
+        let maker = try retirement(.openRouter, model)
+        XCTAssertEqual(ModelRetirementTag(settings.asr, dates: dates)?.label, ModelRetirementTag.label(maker))
+        let issues = container.readiness.issueCount
+
+        dates.fetch = { _ in lastDay }
+        dates.delivered(transcribedBy: settings.asr) { true }
+        await dates.request?.value
+        XCTAssertEqual(container.readiness.issueCount, issues)
+        let found = checks(at: lastDay)
+        XCTAssertEqual(found.map(\.message), ["OpenRouter may remove Whisper 1, used by the app default, after 2099-01-14."],
+                       "The maker's date is not repeated beside it")
+        XCTAssertEqual(found.first?.state, .warning)
+        XCTAssertEqual(found.first?.next, "glyvox models list --location cloud")
+        XCTAssertTrue(checks(at: lastDay.addingTimeInterval(86_400)).isEmpty)
+
+        let notice = try XCTUnwrap(settings.openRouterSpeechNotices(profiles: container.profiles, at: lastDay).first)
+        XCTAssertEqual(notice.message, "OpenRouter may remove Whisper 1 after \(notice.notice.dateText()). Choose another model.")
+        let bound = OpenRouterDates.SpeechNotice(model: model, notice: notice.notice, use: .profiles(["Email"]))
+        XCTAssertEqual(bound.message, "OpenRouter may remove Whisper 1, used by “Email”, after \(notice.notice.dateText()). Choose another model.")
+        let tag = try XCTUnwrap(ModelRetirementTag(settings.asr, dates: dates))
+        XCTAssertEqual(tag.label, "Expected retirement: \(notice.notice.dateText(.abbreviated))")
+        XCTAssertFalse(tag.detail.contains("hasn’t announced"), tag.detail)
+        XCTAssertTrue(tag.detail.hasSuffix("The provider may change it."), tag.detail)
+    }
+
     /// OpenRouter's own date never reads as the maker retiring the model, and `doctor` only
     /// repeats what an earlier dictation learned.
     func testOpenRoutersDateNamesOpenRouterAndIsNotASetupProblem() async throws {

@@ -710,7 +710,7 @@ struct CloudModelRow: View {
         let live = ModelSpeechPreview.showsLiveText(rowConfig)
             ? (ModelSpeechPreview.liveTextBecomesTranscript(rowConfig) ? LiveTextBadge.Cloud.becomesTranscript : .billedTwice) : nil
         let languages = languageInfo
-        let retirement = SpeechModelRetirement.of(preset.kind, model: model.id)
+        let retirement = ModelRetirementTag(rowConfig, dates: container.settings.openRouterDates)
         ModelComparisonColumns {
             HStack(spacing: 4) {
                 HStack(spacing: ModelRowLayout.identitySpacing) {
@@ -722,7 +722,7 @@ struct CloudModelRow: View {
                         Text(verbatim: model.title.keepingHyphenatedWords).appFont(.body, weight: .medium)
                         Text(preset.name).supportingText()
                         ModelLanguageTag(info: languages)
-                        if let retirement { ModelRetirementTag(retirement: retirement) }
+                        if let retirement { retirement }
                         if let live { LiveTextBadge(cloud: live) }
                     }
                     .fixedSize(horizontal: false, vertical: true)
@@ -730,14 +730,14 @@ struct CloudModelRow: View {
                 // The info button and pin are controls of their own (AD-145).
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(String(localized: "\(model.title), hosted by \(preset.name), \(languages.label), \(model.quality), speed: \(model.speed), \(model.price)")
-                                    + (retirement.map { ", " + ModelRetirementTag.label($0) } ?? "")
+                                    + (retirement.map { ", " + $0.label } ?? "")
                                     + (live == nil ? "" : ", " + String(localized: "Live text")))
                 .accessibilityValue(selected ? "Selected" : "Not selected")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { choose() }
                 .help(FailureText.sentences(model.qualityDetail, model.speedDetail))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                ModelInfoButton(info: { ModelInfo(preset: preset, model: model, languages: languages) },
+                ModelInfoButton(info: { ModelInfo(preset: preset, model: model, languages: languages, dates: container.settings.openRouterDates) },
                                 title: model.title, rowHovered: hovering)
                 ModelPinButton(id: pinID, title: model.title, rowHovered: hovering)
             }

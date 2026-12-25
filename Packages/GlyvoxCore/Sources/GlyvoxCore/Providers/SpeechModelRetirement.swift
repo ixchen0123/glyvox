@@ -74,7 +74,11 @@ public struct SpeechModelRetirement: ModelRetirement, Equatable {
     /// Whether a failed request says this model is gone. Only from the date on:
     /// earlier, a missing model usually means the key has no access to it.
     func explains(status: Int, body: String, at now: Date) -> Bool {
-        guard hasPassed(at: now) else { return false }
+        hasPassed(at: now) && Self.isMissing(model, status: status, body: body)
+    }
+
+    /// Whether a refusal reads as the provider not having the model.
+    static func isMissing(_ model: String, status: Int, body: String) -> Bool {
         switch status {
         case 404, 410: return true
         // OpenAI answers `model_not_found`, Mistral `invalid_model`, neither always with the name.
@@ -111,18 +115,28 @@ public struct SpeechModelRetirementNotice: Sendable, Equatable, Identifiable {
         var notices: [Self] = []
         /// The model requests really use, also when a binding was saved without its name.
         func retiring(_ config: ASRConfig) -> SpeechModelRetirement? {
-            SpeechModelRetirement.of(config.kind, model: config.speechModelID)
+            // A day OpenRouter states itself replaces the maker's (AD-391).
+            settings.openRouterDates.statesDay(for: config.kind, model: config.speechModelID) ? nil
+                : SpeechModelRetirement.of(config.kind, model: config.speechModelID)
         }
         if profiles.profiles.contains(where: { $0.speechModel == nil }), let retirement = retiring(settings.asr) {
             notices.append(Self(retirement: retirement, use: .appDefault))
         }
-        let bound = profiles.profiles.compactMap { profile in
-            profile.speechModel.flatMap { retiring($0.applying(to: settings.asr)) }.map { (name: profile.displayName, retirement: $0) }
+        let bound = Self.bound(profiles: profiles, settings: settings).compactMap { name, config in
+            retiring(config).map { (name: name, retirement: $0) }
         }
         for retirement in SpeechModelRetirement.all {
             let names = bound.filter { $0.retirement == retirement }.map(\.name)
             if !names.isEmpty { notices.append(Self(retirement: retirement, use: .profiles(names))) }
         }
         return notices
+    }
+
+    /// Every profile with a speech model of its own, by the name people see.
+    @MainActor
+    static func bound(profiles: ProfileStore, settings: AppSettings) -> [(name: String, config: ASRConfig)] {
+        profiles.profiles.compactMap { profile in
+            profile.speechModel.map { (profile.displayName, $0.applying(to: settings.asr)) }
+        }
     }
 }

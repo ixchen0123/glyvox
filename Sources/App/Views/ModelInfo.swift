@@ -63,7 +63,10 @@ extension ModelInfo {
     }
 
     /// A model a cloud provider hosts.
-    @MainActor init(preset: EndpointPreset.Speech, model: SpeechModelInfo, languages: ModelLanguageInfo) {
+    @MainActor init(preset: EndpointPreset.Speech, model: SpeechModelInfo, languages: ModelLanguageInfo, dates: OpenRouterDates? = nil) {
+        var config = ASRConfig()
+        config.select(preset.kind)
+        config.selectModel(model.id)
         var facts = [Fact(label: String(localized: "Provider"), value: preset.name)]
         // "18 languages" is already the Languages fact.
         if model.quality != languages.label { facts.append(Fact(label: String(localized: "Strength"), value: model.quality)) }
@@ -79,9 +82,7 @@ extension ModelInfo {
         self.init(id: languages.id, title: model.title,
                   subtitle: String(localized: "Hosted by \(preset.name)"),
                   facts: facts,
-                  retirement: SpeechModelRetirement.of(preset.kind, model: model.id).map {
-                      ModelRetirementTag.label($0) + "\n" + ModelRetirementTag.detail($0)
-                  },
+                  retirement: ModelRetirementTag(config, dates: dates).map { $0.label + "\n" + $0.detail },
                   notes: Self.lines(notes), languages: languages,
                   documentationURL: model.documentationURL)
     }
