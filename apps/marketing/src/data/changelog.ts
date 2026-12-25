@@ -47,6 +47,42 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-38-10",
+    version: "0.38.10",
+    date: "2026-12-25",
+    title: "Longer summaries, and a note when an audio file is incomplete",
+    changes: [
+      {
+        title: "Longer transcripts can be summarized",
+        description:
+          "Summaries had the same short time limit as dictation, so a long transcript could fail, above all with a model on your Mac. Each part now has more time, and parts are small enough for Apple Intelligence. If a summary still fails, Glyvox says why and what to do next. A Chinese summary also uses the same script as its transcript. You can’t dictate while a summary is being written, but you can cancel it in Transcribe.",
+        kind: "fixed",
+      },
+      {
+        title: "Glyvox tells you when an audio file is incomplete",
+        description:
+          "An MP3, WAV or FLAC file that was cut off, for example by an interrupted download, was transcribed as if nothing were missing. The transcript now shows which part is missing. When several MP3 files were joined into one, Glyvox transcribes all of them instead of only the first. Both depend on the length written in the file, which some MP3 files don’t have.",
+        kind: "fixed",
+      },
+      {
+        title: "Correct Traditional Chinese stays as it is",
+        description:
+          "With Chinese script set to Traditional, a character that was already right could be changed: the surname 范 could become 範. Glyvox now leaves a sentence alone when it is already in Traditional Chinese. A sentence written only with characters that both scripts share can still be changed; adding the name to Vocabulary prevents that.",
+        kind: "fixed",
+      },
+      {
+        title: "Saving audio no longer holds up dictation",
+        description:
+          "While you saved a long recording to a slow disk, new dictations had to wait before they appeared in History. They no longer do. You can also stop saving, and Glyvox asks before you quit while a file is still being saved.",
+        kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-38-9",
     version: "0.38.9",
     date: "2026-12-25",

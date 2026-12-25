@@ -3,6 +3,31 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-38-10": {
+    title: "较长的转录文本也能生成摘要，音频文件不完整时会告诉你",
+    changes: [
+      {
+        title: "较长的转录文本也能生成摘要",
+        description:
+          "以前摘要的时间上限和听写一样短，所以较长的转录文本可能会失败，使用 Mac 上的模型时更容易发生。现在每一段都有更多时间，也会切成 Apple Intelligence 放得下的长度。如果还是失败，Glyvox 会说明原因和下一步。中文摘要也会和转录文本使用同一种字形。生成摘要时不能听写，但可以到“转录”取消摘要。",
+      },
+      {
+        title: "音频文件不完整时，Glyvox 会告诉你",
+        description:
+          "以前 MP3、WAV 或 FLAC 文件如果少了后面一段，例如下载到一半就中断，Glyvox 会当成完整的文件转录。现在转录文本会标出少了哪一段。几个 MP3 接成一个文件时，也会全部转录，不再只转第一个。这两项都要靠文件里记录的长度，有些 MP3 没有这项信息。",
+      },
+      {
+        title: "已经正确的繁体字不再被改掉",
+        description:
+          "“中文简繁体”选择繁体时，原本就正确的字以前可能被改错，例如姓氏“范”变成“範”。现在整句已经是繁体时，Glyvox 就不会更改。如果整句都是繁体和简体共用的字，还是可能改错，把名字加进“词汇”就能避免。",
+      },
+      {
+        title: "保存音频时，不再耽误听写",
+        description:
+          "以前把很长的录音保存到较慢的磁盘时，新的听写要等它保存完才会出现在“历史记录”。现在不用等了。你也可以中途停止保存；文件还没保存完就要退出 Glyvox 时，会先询问你。",
+      },
+    ],
+  },
   "0-38-9": {
     title: "字幕也会应用“词汇”，更常发现被改错的数字",
     changes: [

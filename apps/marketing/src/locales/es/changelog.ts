@@ -3,6 +3,32 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-38-10": {
+    title:
+      "Resúmenes de transcripciones más largas y avisos de audio incompleto",
+    changes: [
+      {
+        title: "Ya se pueden resumir transcripciones más largas",
+        description:
+          "Los resúmenes tenían el mismo límite de tiempo breve que el dictado, así que una transcripción larga podía fallar, sobre todo con un modelo en tu Mac. Ahora cada parte tiene más tiempo y su tamaño se ajusta a Apple Intelligence. Si el resumen falla de todos modos, Glyvox explica por qué y qué hacer. Los resúmenes en chino usan además la misma escritura que su transcripción. Mientras se crea un resumen no puedes dictar, pero puedes cancelarlo en Transcribir.",
+      },
+      {
+        title: "Glyvox te avisa cuando un archivo de audio está incompleto",
+        description:
+          "Un archivo MP3, WAV o FLAC cortado, por ejemplo por una descarga interrumpida, se transcribía como si no faltara nada. Ahora la transcripción muestra qué parte falta. Si varios MP3 se unieron en un solo archivo, Glyvox los transcribe todos y no solo el primero. Ambas cosas dependen de la duración indicada en el archivo, que algunos MP3 no incluyen.",
+      },
+      {
+        title: "El chino tradicional correcto ya no se modifica",
+        description:
+          "Con «Escritura china» en tradicional, un carácter que ya era correcto podía cambiar: el apellido 范 podía convertirse en 範. Ahora Glyvox no toca una frase que ya está en chino tradicional. Una frase escrita solo con caracteres comunes a ambas escrituras todavía puede cambiar; para evitarlo, añade el nombre a Vocabulario.",
+      },
+      {
+        title: "Guardar audio ya no retrasa el dictado",
+        description:
+          "Mientras guardabas una grabación larga en un disco lento, los dictados nuevos tardaban en aparecer en Historial. Ya no tienen que esperar. También puedes detener el guardado, y Glyvox te pregunta antes de salir si un archivo aún se está guardando.",
+      },
+    ],
+  },
   "0-38-9": {
     title: "Vocabulario en los subtítulos y más cambios de números detectados",
     changes: [
