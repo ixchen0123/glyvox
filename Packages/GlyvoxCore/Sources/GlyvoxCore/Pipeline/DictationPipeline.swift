@@ -79,6 +79,10 @@ public struct DictationTimings: Sendable, Equatable {
     public var historyMs = 0
     public var processingMs = 0
     public var stopToDeliveryMs: Int?
+    /// Release to ⌘V posted, before the destination shows the text; nil when nothing was pasted.
+    public var stopToPasteMs: Int?
+    /// Looking again for a field just before delivery; near zero with a caret, nil when nothing looked.
+    public var targetRefreshMs: Int?
     /// Shortcut acceptance to the first captured audio buffer; nil for
     /// file, review and retry processing.
     public var pressToCaptureMs: Int?

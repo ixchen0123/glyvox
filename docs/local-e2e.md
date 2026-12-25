@@ -289,6 +289,8 @@ history; it is not proof of cursor insertion. Both replay and ordinary file
 transcription report `timings` for setup, model preparation, CLI warmup, prompt prefix,
 remaining preparation wait, refinement request, postprocessing, delivery,
 history and total processing. `stopToDeliveryMs` is null when output is disabled.
+It includes the wait until the destination shows the text; `stopToPasteMs` ends when ⌘V is
+posted, and `targetRefreshMs` is the look for a field just before it. Both are null without a paste.
 `pressToCaptureMs` runs from recording start (shortcut acceptance after any Trigger
 Delay, or an automation start) to the first captured buffer; the replay stands in
 the file's first chunk for that buffer, and file transcription reports null.

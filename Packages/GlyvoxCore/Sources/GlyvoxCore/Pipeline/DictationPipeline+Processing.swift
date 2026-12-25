@@ -157,7 +157,7 @@ extension DictationPipeline {
             // Silent, empty or cancelled sessions end without a notice; never leave
             // their recording's own notice behind.
             clearRecordingNotice(for: token)
-            Self.log.notice("processing timing totalMs=\(Self.elapsed(since: processingStarted)) preparationWaitMs=\(timings.preparationWaitMs) refinementRequestMs=\(timings.refinementRequestMs) postProcessingMs=\(timings.postProcessingMs) deliveryMs=\(timings.deliveryMs) historyMs=\(timings.historyMs) stopToDeliveryMs=\(timings.stopToDeliveryMs ?? -1) pressToCaptureMs=\(timings.pressToCaptureMs ?? -1)")
+            Self.log.notice("processing timing totalMs=\(Self.elapsed(since: processingStarted)) preparationWaitMs=\(timings.preparationWaitMs) refinementRequestMs=\(timings.refinementRequestMs) postProcessingMs=\(timings.postProcessingMs) deliveryMs=\(timings.deliveryMs) historyMs=\(timings.historyMs) stopToDeliveryMs=\(timings.stopToDeliveryMs ?? -1) stopToPasteMs=\(timings.stopToPasteMs ?? -1) targetRefreshMs=\(timings.targetRefreshMs ?? -1) pressToCaptureMs=\(timings.pressToCaptureMs ?? -1)")
         }
         // Silent recordings contain no speech. Recognizers hallucinate on them
         // (AD-143: Whisper wrote subtitle lines onto a quiet room); never let

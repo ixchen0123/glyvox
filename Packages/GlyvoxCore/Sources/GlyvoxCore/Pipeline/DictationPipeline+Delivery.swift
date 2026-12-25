@@ -129,6 +129,8 @@ extension DictationPipeline {
         report.sendRequest = speed.request
         var reportedDelivery = false
         var stopToDeliveryMs: Int?
+        var stopToPasteMs: Int?
+        let notePaste: () -> Void = { if let stopRequested { stopToPasteMs = Self.elapsed(since: stopRequested) } }
         let reportDelivery: () -> Void = { [weak self] in
             guard let self, self.isCurrent(token), !reportedDelivery else { return }
             reportedDelivery = true
@@ -160,7 +162,9 @@ extension DictationPipeline {
             var target = target
             target?.isEdit = isEdit
             if output.target == .cursor, delivery == .normal, !isEdit, !speed.reviewed, insertText == nil, isCurrent(token), !Task.isCancelled {
+                let refreshStarted = ProcessInfo.processInfo.systemUptime
                 target = await inserter.refreshedTarget(target)
+                timings.targetRefreshMs = Self.elapsed(since: refreshStarted)
             }
             switch output.target {
             case .cursor:
@@ -172,11 +176,11 @@ extension DictationPipeline {
                 } else if let insertText {
                     result = await insertText(final, output.insertionMethod, target)
                 } else if speed.reviewed {
-                    result = await inserter.insertReviewed(final, target: target, onDelivered: reportDelivery)
+                    result = await inserter.insertReviewed(final, target: target, onDelivered: reportDelivery, onPosted: notePaste)
                 } else {
                     result = await inserter.insert(final, method: output.insertionMethod, target: target,
                                                    allowsUnconfirmedPaste: delivery != .retry,
-                                                   onDelivered: reportDelivery)
+                                                   onDelivered: reportDelivery, onPosted: notePaste)
                 }
                 report.sentUnverified = result.delivery == .sentUnverified
                 report.reviewDraft = speed.reviewed && !result.wasSent
@@ -237,6 +241,7 @@ extension DictationPipeline {
         }
         if report.outputSucceeded { reportDelivery() }
         if let stopToDeliveryMs { timings.stopToDeliveryMs = stopToDeliveryMs }
+        timings.stopToPasteMs = stopToPasteMs
         timings.deliveryMs = Self.elapsed(since: deliveryStarted)
         return report
     }

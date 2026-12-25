@@ -334,9 +334,10 @@ public final class TextInserter {
     /// `allowsUnconfirmedPaste` false (an explicit retry of a kept recording)
     /// copies instead of pasting into a caretless target: its window may now
     /// show something else, and nothing could confirm where the text went.
+    /// `onPosted` runs as soon as ⌘V is posted, long before a slow destination confirms it.
     public func insert(_ text: String, method: InsertionMethod = .auto, target: InsertionTarget? = nil,
                        allowsUnconfirmedPaste: Bool = true,
-                       onDelivered: (() -> Void)? = nil) async -> InsertionResult {
+                       onDelivered: (() -> Void)? = nil, onPosted: (() -> Void)? = nil) async -> InsertionResult {
         guard !Task.isCancelled, !text.isEmpty else { return InsertionResult(method: .clipboardOnly, notice: nil) }
 
         // A previous unverified paste's receiver may still read the clipboard.
@@ -425,7 +426,7 @@ public final class TextInserter {
                                           diagnose: readBack?.diagnose,
                                           unverifiable: unverifiable,
                                           unconfirmedIsUnverified: Self.mayNotShowPaste(target),
-                                          onDelivered: onDelivered)
+                                          onDelivered: onDelivered, onPosted: onPosted)
         result.allowsReturn = body == nil && !isGoogleInput
         return result
     }
@@ -454,7 +455,8 @@ public final class TextInserter {
 
     /// Review can outlive the destination. Never activate an app, recapture
     /// a field, or use the clipboard as a recovery destination after review.
-    func insertReviewed(_ text: String, target: InsertionTarget?, onDelivered: (() -> Void)? = nil) async -> InsertionResult {
+    func insertReviewed(_ text: String, target: InsertionTarget?, onDelivered: (() -> Void)? = nil,
+                        onPosted: (() -> Void)? = nil) async -> InsertionResult {
         // No baseline read is needed here. Validate after the receiver wait
         // and again immediately before posting, inside insertViaPaste.
         if let target, environment.isTrusted(), isRefused(target) {
@@ -466,7 +468,7 @@ public final class TextInserter {
         guard let target, !text.isEmpty,
               let confirmation = reviewedConfirmation(text, target: target) else { return Self.keptDraft }
         return await insertViaPaste(text, pasteboard: environment.pasteboard, postPaste: environment.postPaste,
-                                    confirmation: confirmation, reviewedTarget: target, onDelivered: onDelivered)
+                                    confirmation: confirmation, reviewedTarget: target, onDelivered: onDelivered, onPosted: onPosted)
     }
 
     /// The user chose Paste, so this says why nothing arrived. Keeping the draft has its own receipt.
@@ -1102,7 +1104,7 @@ public final class TextInserter {
                         diagnose: (() -> InsertionFailure)? = nil,
                         unverifiable: Bool = false, unconfirmedIsUnverified: Bool = false,
                         reviewedTarget: InsertionTarget? = nil,
-                        onDelivered: (() -> Void)? = nil) async -> InsertionResult {
+                        onDelivered: (() -> Void)? = nil, onPosted: (() -> Void)? = nil) async -> InsertionResult {
         // A previous unverified paste's receiver may read the clipboard late;
         // replacing it now could paste this newer text there instead.
         await waitForUnverifiedReceiver(of: pasteboard)
@@ -1154,6 +1156,7 @@ public final class TextInserter {
             return InsertionResult(method: .clipboardOnly, notice: Self.copiedNotice,
                                    detail: String(localized: "Couldn't paste.", bundle: .module), failure: .pasteNotPosted)
         }
+        onPosted?()
         // The receiving app handles the posted event asynchronously. Once it is
         // posted, cancellation must not restore the old clipboard before that
         // app reads it. This unstructured task owns confirmation independently

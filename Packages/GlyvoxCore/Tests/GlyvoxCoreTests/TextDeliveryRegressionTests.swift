@@ -2316,6 +2316,37 @@ final class TextDeliveryRegressionTests: XCTestCase {
         try await verifyPipelineDelivery(unreadable: true)
     }
 
+    /// The wait a person notices ends with ⌘V. A slow destination confirms the text later, and only
+    /// a destination without a caret is looked for again.
+    func testTimingsTellThePasteFromItsConfirmationAndFromTheSearchForAField() async throws {
+        let slow = try DeliveryPipelineFixture(texts: ["Slow editor"])
+        defer { slow.close() }
+        slow.editor.pasteDelay = .milliseconds(400)
+        try await slow.process(RecordingRequest())
+        var timings = try XCTUnwrap(slow.pipeline.lastOutcome).timings
+        let pasted = try XCTUnwrap(timings.stopToPasteMs)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(timings.stopToDeliveryMs) - pasted, 300, "The confirmation is not part of it")
+        XCTAssertGreaterThanOrEqual(pasted, 300, "The release grace is")
+        XCTAssertNotNil(timings.targetRefreshMs)
+
+        let caretless = try DeliveryPipelineFixture(texts: ["No field"])
+        defer { caretless.close() }
+        caretless.editor.focusAvailable = false
+        try await caretless.process(RecordingRequest())
+        timings = try XCTUnwrap(caretless.pipeline.lastOutcome).timings
+        XCTAssertEqual(caretless.editor.posts, 1)
+        let search = try XCTUnwrap(timings.targetRefreshMs)
+        XCTAssertGreaterThanOrEqual(search, 200, "It waits for a field that may still appear")
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(timings.stopToPasteMs), search)
+        XCTAssertNil(timings.stopToDeliveryMs, "The paste could not be confirmed")
+
+        let refused = try DeliveryPipelineFixture(texts: ["Not posted"])
+        defer { refused.close() }
+        refused.editor.rejectPost = true
+        try await refused.process(RecordingRequest())
+        XCTAssertNil(try XCTUnwrap(refused.pipeline.lastOutcome).timings.stopToPasteMs, "Nothing was pasted")
+    }
+
     func testHoldShortcutImmediatelyAfterConfirmedDeliveryStartsRecording() async throws {
         try await verifyNextDictationAfterDelivery(toggle: false)
     }
