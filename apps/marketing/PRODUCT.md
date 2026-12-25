@@ -205,6 +205,9 @@ Apple, Google or terminal page it comes from (`src/data/mac-dictation.ts`) and u
 vendor's own setting names in each language, with the macOS version and check date on the
 page. A cause no official page states stays out. Recheck the links before changing the
 date, Warp's open issue included.
+Support's answer about call recordings says what other apps' reports show, since Glyvox
+has not tested a call itself, and links Apple's steps from `src/data/call-recording.ts`.
+Recheck both pages in every language and the reports in AD-379 before changing its date.
 Cloud refinement can receive enabled app context as well as transcript and
 instructions; some speech providers receive language and vocabulary hints.
 The agent guide and Support's command-line answers follow `docs/cli.md`: command-line

@@ -3,10 +3,15 @@ import { downloadPath } from "../../lib/growth";
 import GuideSection from "../../components/GuideSection.astro";
 import Button from "../../components/ui/Button.astro";
 import Disclosure from "../../components/ui/Disclosure.astro";
+import {
+  callRecordingChecked,
+  callRecordingHelp,
+} from "../../data/call-recording";
 import { license, siteLinks } from "../../data/site";
 import { href, localizedPath, type Locale } from "../../i18n";
 
 const locale: Locale = "zh-tw";
+const help = callRecordingHelp(locale);
 ---
 
 <GuideSection id="install" title="安裝 Glyvox">
@@ -182,6 +187,25 @@ const locale: Locale = "zh-tw";
       <p>
         Mac 鎖定、進入睡眠或切換使用者時，聽寫也會停止。Glyvox
         仍會把你說過的話轉成文字，但不會替你送出。
+      </p>
+    </Disclosure>
+    <Disclosure id="call-recording" summary="通話錄音裡只有我的聲音">
+      <p>
+        在 FaceTime 通話，或在 Mac 上接聽的 iPhone
+        電話中，「錄製音訊」可能錄不到對方的聲音，選「所有
+        App」也一樣。你的麥克風仍然錄得到。其他錄音 App 在 macOS 27.2.1 和 27.3
+        有這樣的回報，更早的版本也可能錄不到。
+      </p>
+      <p>
+        在 macOS 26 以上，一對一的語音通話可以改用 FaceTime
+        或「電話」裡的「通話錄音」，部分地區和語言不提供。雙方都會聽到正在錄音的通知，錄音和逐字稿會存到「備忘錄」。步驟請看
+        Apple 的 <a href={help.faceTime}>FaceTime 說明</a>和
+        <a href={help.phone}>「電話」說明</a>。
+      </p>
+      <p>
+        在同樣的回報裡，其他 App 的通話，例如 WhatsApp、Zoom 和瀏覽器裡的 Google
+        Meet，雙方都錄得到。查詢日期：
+        <time datetime={callRecordingChecked}>{callRecordingChecked}</time>。
       </p>
     </Disclosure>
     <Disclosure summary="第一次聽寫要等一分鐘">

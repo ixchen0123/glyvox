@@ -159,7 +159,7 @@ export const zhTw: PageCopy = {
       title: "Mac 會議錄音轉逐字稿，在本機處理",
       description:
         "在 Mac 上錄下會議的 App 音訊與麥克風，或匯入錄音檔、影片，在本機轉成逐字稿，可選擇標出講者。另說明所需權限、限制與匯出格式。",
-      summary: "錄下通話或匯入檔案，標出講者，再匯出字幕。",
+      summary: "錄下會議或匯入檔案，標出講者，再匯出字幕。",
     },
     "mac-dictation-not-working": {
       title: "Mac 聽寫沒反應、無法使用怎麼辦？",

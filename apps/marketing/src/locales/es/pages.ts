@@ -174,7 +174,7 @@ export const es: PageCopy = {
       description:
         "Graba el audio de una reunión y tu micrófono, o importa un archivo de audio o vídeo, y pásalo a texto en tu Mac, con etiquetas de hablante opcionales.",
       summary:
-        "Graba una llamada o importa un archivo, etiqueta a los hablantes y exporta subtítulos.",
+        "Graba una reunión o importa un archivo, etiqueta a los hablantes y exporta subtítulos.",
     },
     "mac-dictation-not-working": {
       title: "El dictado del Mac no funciona: qué revisar",

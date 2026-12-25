@@ -318,6 +318,7 @@
         "install",
         "permissions",
         "dictation",
+        "call-recording",
         "models",
         "command-line",
         "updates",
