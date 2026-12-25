@@ -50,7 +50,8 @@ final class RefinementModelList {
     }
 
     #if DEBUG
-    /// A failure for simulator screenshots (`DebugFailure`).
+    /// A failure or a list for simulator screenshots (`DebugFailure`).
     func debugShow(issue: String) { self.issue = issue }
+    func debugShow(models: [String]) { self.models = models }
     #endif
 }

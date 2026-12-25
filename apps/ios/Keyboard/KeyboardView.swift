@@ -114,6 +114,7 @@ struct KeyboardView: View {
                         .font(.subheadline.weight(.medium))
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
+                        .padding(.horizontal, 4)
                         .frame(width: 44)
                         .frame(maxHeight: .infinity)
                 }
@@ -199,6 +200,7 @@ struct KeyboardView: View {
                 .font(.subheadline.weight(.medium))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
+                .padding(.horizontal, 4)
                 .frame(width: 44, height: 44)
         }
         .buttonStyle(KeyStyle(sunk: showsNumbers, dimmed: !model.canShowNumbers, reach: gap / 2))
