@@ -115,7 +115,12 @@ print(key.publicKey.rawRepresentation.base64EncodedString())
 sparkle:edSignature="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="/>
 </item></channel></rss>''')
         # This probe never downloads the archive. Its feed signature is real.
-        run(sparkle / "bin/sign_update", *signing_arguments, feed)
+        newer_feed = work / "appcast-newer.xml"
+        newer_feed.write_text(feed.read_text().replace("Version 2", "Version 3").replace(
+            "<sparkle:version>2<", "<sparkle:version>3<").replace("0.1.1", "0.1.2"))
+        for file in (feed, newer_feed):
+            run(sparkle / "bin/sign_update", *signing_arguments, file)
+        first_feed = feed.read_bytes()
         info = {"CFBundleIdentifier": bundle_id, "CFBundleExecutable": "UpdaterTest",
                 "CFBundleName": "UpdaterTest", "CFBundlePackageType": "APPL",
                 "CFBundleVersion": "1", "CFBundleShortVersionString": "0.1.0",
@@ -138,9 +143,9 @@ sparkle:edSignature="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
             else:
                 raise RuntimeError("Release gate accepted an ad-hoc app")
         try:
-            for mode in ("policy", "valid-feed", "tampered-feed"):
+            for mode in ("policy", "valid-feed", "newer-feed", "tampered-feed"):
                 if mode == "tampered-feed":
-                    feed.write_bytes(feed.read_bytes().replace(b"Version 2", b"Version 3"))
+                    feed.write_bytes(first_feed.replace(b"Version 2", b"Version 3"))
                 run(macos / "UpdaterTest", mode, timeout=25)
 
             # Build an actual certificate-signed update and exercise Sparkle's

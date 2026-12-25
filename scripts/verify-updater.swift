@@ -15,6 +15,8 @@ final class Verification: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             do {
                 if CommandLine.arguments.last == "policy" {
                     try await verifyPolicy()
+                } else if CommandLine.arguments.last == "newer-feed" {
+                    try await verifyNewerFeed()
                 } else if CommandLine.arguments.last == "installed" {
                     try require(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String == "2", "Relaunch used the old version")
                     let service = AppUpdater { false }
@@ -50,6 +52,45 @@ final class Verification: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
     func require(_ condition: @autoclosure () -> Bool, _ message: String) throws {
         if !condition() { throw failed(message) }
+    }
+
+    /// Sparkle itself, with a feed that moves on while the first version waits in the menu.
+    func verifyNewerFeed() async throws {
+        var updater: SPUUpdater?
+        var surroundings = AppUpdater.Surroundings()
+        surroundings.isChecking = { updater = $0; return $0.sessionInProgress }
+        let service = AppUpdater(surroundings: surroundings) { false }
+        service.start()
+        /// Sparkle ignores a check that begins during another one, or while it looks for its installer.
+        func untilIdle() async throws {
+            let end = ContinuousClock.now + .seconds(8)
+            while updater?.sessionInProgress == true {
+                try require(ContinuousClock.now < end, "Sparkle never ended the check")
+                try await Task.sleep(for: .milliseconds(20))
+            }
+        }
+        /// A check as Sparkle's daily timer starts it.
+        func checkInBackground(finds version: String) async throws {
+            try await untilIdle()
+            let answeredBefore = service.lastCheckedAt
+            updater?.checkForUpdatesInBackground()
+            let end = ContinuousClock.now + .seconds(8)
+            while service.reminder?.version != version || service.lastCheckedAt == answeredBefore {
+                try require(ContinuousClock.now < end, "The menu offers \(service.reminder?.version ?? "nothing") instead of \(version)")
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            try await untilIdle()
+            try require(!NSApp.windows.contains(where: \.isVisible), "A check in the background opened a window")
+            try require(service.canCheckForUpdates, "The person cannot check after a check in the background")
+        }
+
+        guard case .found("0.1.1") = await service.lookForUpdate() else { throw failed("The first version was not found") }
+        try require(updater != nil, "The fixture never saw Sparkle's updater")
+        try await checkInBackground(finds: "0.1.1")
+        let folder = Bundle.main.bundleURL.deletingLastPathComponent()
+        try Data(contentsOf: folder.appendingPathComponent("appcast-newer.xml")).write(to: folder.appendingPathComponent("appcast.xml"))
+        try await checkInBackground(finds: "0.1.2")
+        guard case .found("0.1.2") = await service.lookForUpdate() else { throw failed("The later version was not found") }
     }
 
     func verifyPolicy() async throws {
