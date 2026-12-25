@@ -162,6 +162,8 @@ public struct SpeechChoice: Equatable, Sendable {
 public final class AppSettings {
     public let hadExistingSetup: Bool
     public let onboarding: OnboardingProgress
+    /// Days OpenRouter states for its models: answers it gave, not choices.
+    public let openRouterDates: OpenRouterDates
     public private(set) var isOnboardingPractice = false
     public var asr: ASRConfig {
         didSet {
@@ -373,6 +375,7 @@ public final class AppSettings {
         let existingSetup = defaults.dictionaryRepresentation().keys.contains { $0.hasPrefix("settings.") }
         hadExistingSetup = existingSetup
         onboarding = OnboardingProgress(defaults: defaults, existingSetup: existingSetup)
+        openRouterDates = OpenRouterDates(defaults: defaults)
         let systemSpeech = ASRConfig.systemDefault(preferredLanguages: preferredLanguages)
         asr = Self.loadSpeech(from: defaults) ?? systemSpeech
         // Someone still in their first guided setup has not used refinement yet.

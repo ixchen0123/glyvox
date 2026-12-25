@@ -384,6 +384,7 @@ final class AppContainer {
         registerHotkeys()
         startAppearanceUpdates()
         observeWindows()
+        if !isolatedData { settings.openRouterDates.fetch = OpenRouterDates.publicList }
         pipeline.onLLMUsed = { [weak self] instance, config in self?.models.noteLLMUsed(instance, config: config) }
         pipeline.prepareRefinement = { [weak self] config in
             guard let self else { throw CancellationError() }
@@ -564,6 +565,7 @@ final class AppContainer {
         refinementTrial?.cancel()
         audioCleanupTask?.cancel()
         typedCharactersTask?.cancel()
+        settings.openRouterDates.cancel()
         controlServer.stop()
     }
 

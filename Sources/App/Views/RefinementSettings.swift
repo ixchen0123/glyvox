@@ -440,6 +440,7 @@ struct RefinementModelRow: View {
     private var modelDetail: String? {
         if !status.isEmpty { return status }
         if let retirement = RefinementModelRetirement.of(llm.kind, model: llm.model) { return retirement.detail(at: .now) }
+        if let notice = container.settings.openRouterDates.notice(for: llm, at: .now) { return notice.detail }
         if isUnlisted { return String(localized: "Not in the provider’s list. If refinement fails, choose another model.") }
         return llm.needsModel ? String(localized: "Choose a model to use refinement") : nil
     }

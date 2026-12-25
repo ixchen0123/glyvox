@@ -308,7 +308,8 @@ transcript has unsaved changes: the app now keeps those changes when its editor 
   `speech-retirement` warning. The model still works, so `ok` and `ready` do not
   change. When the provider replaces the model by itself, the same check has state `ok`.
   `refinement-retirement` says the same of the refinement model, while the chosen
-  profile or an app rule refines.
+  profile or an app rule refines. For OpenRouter it repeats the date OpenRouter gave
+  after an earlier dictation; `doctor` itself asks nothing.
 - `doctor` also warns, as `agent-skill`, about a skill in Claude Code or Codex that an
   earlier version of Glyvox installed; `next` updates that one only. `ok` does not change.
 - `status` reports anything that could not be saved and `doctor --retry` tries
