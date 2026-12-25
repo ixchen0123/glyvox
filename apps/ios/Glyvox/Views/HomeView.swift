@@ -44,6 +44,9 @@ struct HomeView: View {
             // Said once the microphone is closed, never into the recording.
             if let notice { AccessibilityNotification.Announcement(notice).post() }
         }
+        .onChange(of: controller.interruption) { _, interruption in
+            if let interruption { AccessibilityNotification.Announcement(interruption.notice).post() }
+        }
     }
 
     private static let keptCard = "kept-recording"

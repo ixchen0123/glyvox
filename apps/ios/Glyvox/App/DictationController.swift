@@ -25,6 +25,9 @@ final class DictationController {
     private(set) var origin: Origin?
     /// A short confirmation or problem for the Home screen.
     private(set) var notice: String?
+    /// What took the microphone from the latest recording or from the keyboard session; nil once
+    /// something new starts. It is told where a reached limit is (AD-265).
+    private(set) var interruption: PhoneFailure.Interruption?
     private(set) var lastResult: MobileDictationResult?
     /// Counts the attempts that left a recording waiting, so Home can show and say it each time.
     private(set) var keptFailures = 0
@@ -75,8 +78,8 @@ final class DictationController {
         dictation.onAutomaticStop = { [weak self] in
             Task { await self?.stop() }
         }
-        recorder.interruptionHandler = { [weak self] _ in
-            Task { @MainActor in self?.interrupted() }
+        recorder.interruptionHandler = { [weak self] cause in
+            Task { @MainActor in self?.interrupted(by: cause) }
         }
         listener.observe(.start) { [weak self] in self?.keyboardAskedToStart() }
         listener.observe(.stop) { [weak self] in Task { await self?.stop() } }
@@ -107,6 +110,7 @@ final class DictationController {
 
     func start(origin: Origin) {
         notice = nil
+        interruption = nil
         guard !otherCaptureActive() else {
             notice = String(localized: "Finish the Transcribe recording first.")
             publish(message: notice)
@@ -151,6 +155,7 @@ final class DictationController {
         attempt = current
         self.origin = origin
         notice = nil
+        interruption = nil
         await backgroundTime.hold(current, expired: { [weak self] in self?.ranOutOfTime(current) }) {
             publishSoon(extendingSession: true)
             let result = await dictation.retry()
@@ -206,9 +211,10 @@ final class DictationController {
 
     private func showFailure(keptNow: Bool) {
         if keptNow { keptFailures += 1 }
-        // The kept recording's card says itself why the recording stopped.
-        notice = keptNow ? dictation.lastError : Self.lines(dictation.lastError, dictation.limitStopNotice)
-        publish(message: keptNow ? notice : Self.keyboardMessage(dictation.lastError, stopped: dictation.limitStop))
+        // The kept recording's card says itself that the recording reached its limit.
+        let stopped = keptNow ? nil : dictation.limitStop
+        notice = Self.lines(dictation.lastError, stopped?.notice, interruption?.notice)
+        publish(message: Self.keyboardMessage(dictation.lastError, stopped: stopped, interruption: interruption))
     }
 
     /// Discards the recording in progress, or stops a retry whose recording then stays.
@@ -217,14 +223,23 @@ final class DictationController {
         attempt = UUID()
         dictation.cancel()
         origin = nil
+        interruption = nil
         publish()
     }
 
-    private func interrupted() {
+    private func interrupted(by cause: AudioRecorderError) {
         guard dictation.phase == .recording else {
-            if isSessionActive { endSession() }
+            guard isSessionActive else { return }
+            let ended = PhoneFailure.Interruption.session(cause)
+            interruption = ended
+            // The latest dictation may still have its own notice there.
+            notice = Self.lines(notice, ended.notice)
+            endSession(message: ended.shortNotice)
             return
         }
+        let stopped = PhoneFailure.Interruption.recording(cause)
+        interruption = stopped
+        notice = stopped.notice
         // A call or Siri took the input; process what was captured.
         Task { await stop() }
         sessionEndsAt = nil
@@ -236,6 +251,7 @@ final class DictationController {
     /// Opens the input in standby so the Glyvox keyboard can record from any app.
     func startSession() {
         notice = nil
+        interruption = nil
         guard !otherCaptureActive() else {
             notice = String(localized: "Finish the Transcribe recording first.")
             return
@@ -263,7 +279,7 @@ final class DictationController {
         Self.log.notice("keyboard session started minutes=\(self.mobile.sessionMinutes)")
     }
 
-    func endSession() {
+    func endSession(message: String? = nil) {
         sessionTask?.cancel()
         sessionTask = nil
         sessionEndsAt = nil
@@ -274,7 +290,7 @@ final class DictationController {
             backgroundTime.begin(current) { [weak self] in self?.ranOutOfTime(current) }
         }
         recorder.endStandby()
-        publish()
+        publish(message: message)
         Self.log.notice("keyboard session ended")
     }
 
@@ -315,7 +331,7 @@ final class DictationController {
 
     /// Hands the text over and returns what the keyboard should keep saying about it.
     private func deliver(_ result: MobileDictationResult, origin: Origin) async -> String? {
-        let stopped = dictation.limitStopNotice
+        let stopped = Self.lines(dictation.limitStopNotice, interruption?.notice)
         let refinementNotice = result.refinementError.map { _ in Self.refinementNotice(rejected: result.refinementRejected) }
         switch origin {
         case .app:
@@ -332,7 +348,8 @@ final class DictationController {
         case .keyboard(let request):
             // Home says it too, for a user who comes back to Glyvox.
             notice = stopped
-            let message = Self.keyboardMessage(refinementNotice, stopped: dictation.limitStop)
+            // Read again after the wait: a call may take the microphone meanwhile.
+            var message: String? { Self.keyboardMessage(refinementNotice, stopped: dictation.limitStop, interruption: interruption) }
             guard let store else {
                 copy(result.final)
                 dictation.record(result, delivery: .copied)
@@ -351,7 +368,7 @@ final class DictationController {
             } else {
                 copy(result.final)
                 dictation.record(result, delivery: .copied)
-                let copied = Self.keyboardMessage(String(localized: "Dictation copied"), stopped: dictation.limitStop)
+                let copied = Self.keyboardMessage(String(localized: "Dictation copied"), stopped: dictation.limitStop, interruption: interruption)
                 publish(message: copied)
                 return copied
             }
@@ -365,8 +382,8 @@ final class DictationController {
 
     /// What the keyboard says once a recording is over. What became of the words comes first: the
     /// keyboard shows four lines at most, and the end is what a large text size cuts off.
-    static func keyboardMessage(_ outcome: String?, stopped: RecordingLimitStop?) -> String? {
-        lines(outcome, stopped?.shortNotice)
+    static func keyboardMessage(_ outcome: String?, stopped: RecordingLimitStop?, interruption: PhoneFailure.Interruption? = nil) -> String? {
+        lines(outcome, stopped?.shortNotice, interruption?.shortNotice)
     }
 
     /// Each notice on its own line; nil when there is none.
@@ -410,7 +427,7 @@ final class DictationController {
         let state = KeyboardBridge.State(phase: phase, endsAt: sessionEndsAt,
                                          recordingStartedAt: dictation.recordingStartedAt,
                                          // While the text is made, only its own recording has something to say.
-                                         message: phase == .processing ? dictation.limitStopNotice : message, updatedAt: Date(),
+                                         message: phase == .processing ? Self.lines(dictation.limitStopNotice, interruption?.notice) : message, updatedAt: Date(),
                                          keepsRecording: dictation.kept == nil ? nil : true,
                                          recordingLimit: dictation.recordingLimit)
         store?.state = state

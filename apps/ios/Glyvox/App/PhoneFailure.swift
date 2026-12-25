@@ -74,6 +74,26 @@ enum PhoneFailure {
         }
     }
 
+    /// What a call, Siri or a failing microphone ended, on Home and, in less room, on the keyboard.
+    /// Neither says what became of the words: that is another sentence, before this one.
+    struct Interruption: Equatable {
+        let notice: String
+        let shortNotice: String
+
+        static func recording(_ cause: AudioRecorderError) -> Interruption {
+            Interruption(notice: recordingStopped(cause, then: String(localized: "Anything you said after that wasn’t recorded.")),
+                         shortNotice: recordingStopped(cause))
+        }
+
+        static func session(_ cause: AudioRecorderError) -> Interruption {
+            let why = switch cause {
+            case .inputChanged: String(localized: "The keyboard session ended because a call, Siri or another app took the microphone.")
+            default: String(localized: "The keyboard session ended because the microphone stopped working.")
+            }
+            return Interruption(notice: why, shortNotice: why)
+        }
+    }
+
     private static func unwritten(_ cause: any Error, then outcome: String) -> String {
         let what = FailureText.sentences(String(localized: "Recording stopped because the audio could not be written."), outcome)
         // Glyvox's own errors would say again that the recording stopped.
