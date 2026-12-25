@@ -62,6 +62,7 @@ export const en: Messages = {
     copied: "Link copied. Open it on your Mac.",
     source: "View on GitHub",
     requirements: "macOS 15+ on Apple silicon · Notarized by Apple",
+    next: "Next, open Glyvox.dmg and drag Glyvox to Applications.",
     ways: {
       title: [
         "One thought, three ways to write it",
@@ -209,16 +210,21 @@ export const en: Messages = {
       help: "How to install it",
       action: "Download for Mac",
       setup: "What setup asks for",
-      facts: [
-        [
+      facts: {
+        model: [
           "A speech model",
           "Setup downloads one, about 528 MB. The size can vary by language. After that, dictation works offline.",
         ],
-        [
+        permissions: [
           "Two permissions",
-          "Microphone, to hear you. Text insertion, to paste at your cursor.",
+          "Microphone, to hear you. Accessibility, to notice your shortcut and paste at your cursor. From macOS 27.3 it is called System & App Protection Override: macOS shows a strong warning and asks for your Mac login password.",
         ],
-      ],
+        refinement: [
+          "Cleaned-up text (optional)",
+          "Refinement removes filler words. It is off until you turn it on, in the last step or later. It is free on a Mac that supports Apple Intelligence, with macOS 26 or later. Otherwise it uses Claude Code or Codex if you have one installed, your own AI service or a local model.",
+        ],
+      },
+      permissionsHelp: "How to turn them on",
       window:
         "The Settings window in Glyvox: cards for the microphone and the appearance beside the sidebar.",
       build: "Build it yourself",

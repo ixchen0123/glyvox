@@ -65,6 +65,7 @@ export const zhCn: Messages = {
     copied: "链接已复制，请在 Mac 上打开",
     source: "在 GitHub 查看源码",
     requirements: "macOS 15 及以上、Apple 芯片 · 已通过 Apple 公证",
+    next: "下载完成后，打开 Glyvox.dmg，把 Glyvox 拖进“应用程序”。",
     ways: {
       title: ["一句话，<wbr>三种写法", "{就}一句话{啊}，{呃，}三种写法"],
       lead: [
@@ -191,16 +192,21 @@ export const zhCn: Messages = {
       help: "如何安装",
       action: "下载 Mac 版",
       setup: "首次设置会遇到",
-      facts: [
-        [
+      facts: {
+        model: [
           "一个语音模型",
           '设置时会下载，约 528 MB，不同语言可能不同。之后<span class="keep">不用联网也能听写。</span>',
         ],
-        [
+        permissions: [
           "两项权限",
-          "“麦克风”用来听你说话，“插入文字”用来把文字粘贴到光标处。",
+          "“麦克风”用来听你说话，“辅助功能”用来检测快捷键，并把文字粘贴到光标处。后者从 macOS 27.3 起叫“系统与 App 保护覆盖”，macOS 会显示严重警告，并要求输入 Mac 的登录密码。",
         ],
-      ],
+        refinement: [
+          "整理文字（可选）",
+          "“润色”会去掉口头语。默认关闭，可以在最后一步或以后开启。在 macOS 26 及以上、支持 Apple Intelligence 的 Mac 上可以免费使用；其他情况需要你自己的 AI 服务、已安装的 Claude Code 或 Codex，或本地模型。",
+        ],
+      },
+      permissionsHelp: "如何开启权限",
       window: "Glyvox 的“设置”窗口：边栏旁是麦克风和外观的卡片。",
       build: "自己编译",
       buildNote:

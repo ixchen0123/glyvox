@@ -28,7 +28,7 @@ interface Props {
 }
 const { locale } = Astro.props;
 const app = appLabels[locale];
-const { home: copy, guideLinks } = messages[locale];
+const { gap, home: copy, guideLinks } = messages[locale];
 const { ways, words, where, agent, record, download } = copy;
 
 const languageName: Record<string, string> = {
@@ -101,7 +101,15 @@ const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
           <MacDownload locale={locale} />
           <a href={siteLinks.source}>{copy.source}</a>
         </div>
-        <p class="fine">{copy.requirements}</p>
+        <!-- Both lines keep one place, so the next step moves nothing. -->
+        <div class="hero-note" data-after-download aria-live="polite">
+          <p class="fine">{copy.requirements}</p>
+          <p class="fine">
+            {copy.next}
+            {gap}
+            <a href={href("/support/#install", locale)}>{download.help}</a>
+          </p>
+        </div>
       </div>
     </section>
 
@@ -406,10 +414,20 @@ const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
           </p>
           <h3>{download.setup}</h3>
           <dl>
-            {download.facts.map(([term, text]) => (
+            {Object.entries(download.facts).map(([id, [term, text]]) => (
               <div>
                 <dt>{term}</dt>
-                <dd set:html={text} />
+                <dd>
+                  <Fragment set:html={text} />
+                  {id === "permissions" && (
+                    <>
+                      {gap}
+                      <a href={href("/support/#permissions", locale)}>
+                        {download.permissionsHelp}
+                      </a>
+                    </>
+                  )}
+                </dd>
               </div>
             ))}
           </dl>

@@ -10,6 +10,8 @@ import { messages } from "../i18n/messages";
  * in one line, and Get Glyvox offers that beside the direct download. A touch
  * screen with a share sheet opens it; everything else copies. Only the copy key
  * is counted (`data-growth`), as the privacy page says: a share key is not.
+ * On a Mac, pressing the hero's download shows the next step below it, in the
+ * requirements' place (`data-after-download`); Get Glyvox already says it.
  */
 interface Props {
   locale: Locale;
@@ -55,6 +57,8 @@ const url = new URL(href("/#get-glyvox", locale), "https://glyvox.com").href;
 
 <script>
   const narrow = matchMedia("(max-width: 700px)");
+  // An iPad calls itself a Mac too, but has a touch screen.
+  const onMac = /^Mac/.test(navigator.platform) && !navigator.maxTouchPoints;
   for (const group of document.querySelectorAll<HTMLElement>(".mac-download")) {
     const download = group.querySelector("a")!;
     const copy = group.querySelector("button")!;
@@ -75,6 +79,13 @@ const url = new URL(href("/#get-glyvox", locale), "https://glyvox.com").href;
       copy.hidden = reason.hidden = !narrow.matches;
       manual.hidden = true;
     };
+    if (onMac && !group.classList.contains("mac-download-foot")) {
+      download.addEventListener("click", () => {
+        document
+          .querySelector("[data-after-download]")
+          ?.classList.add("is-next");
+      });
+    }
     sync();
     narrow.addEventListener("change", sync);
     manual.addEventListener("click", () => manual.select());
