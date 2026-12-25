@@ -470,8 +470,9 @@ enum SpokenNumerals {
                 // 삼만 오천 is one amount.
                 if let last = result.last, let large = Int(last.digits), let small = Int(digits), small > 0,
                    let limit = ["만": 10_000, "억": 100_000_000][ns.substring(with: last.range).suffix(1)], small < limit,
-                   ns.substring(with: NSRange(location: NSMaxRange(last.range), length: position - NSMaxRange(last.range))) == " " {
-                    result[result.count - 1] = Word(range: NSUnionRange(last.range, range), digits: String(large + small))
+                   ns.substring(with: NSRange(location: NSMaxRange(last.range), length: position - NSMaxRange(last.range))) == " ",
+                   case let (whole, isTooLarge) = large.addingReportingOverflow(small), !isTooLarge {
+                    result[result.count - 1] = Word(range: NSUnionRange(last.range, range), digits: String(whole))
                 } else {
                     result.append(Word(range: range, digits: digits + (isAlone ? "개" : "")))
                 }

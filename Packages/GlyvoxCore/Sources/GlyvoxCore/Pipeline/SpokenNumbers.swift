@@ -448,8 +448,10 @@ enum SpokenNumbers {
 
     /// 四分之三 is 75%. 三分之一 is no 33%.
     private static func percent(_ top: String, of bottom: String) -> Set<String> {
-        guard let a = Int(top), let b = Int(bottom), b > 1, a < b, a * 100 % b == 0 else { return [] }
-        return ["p:\(a * 100 / b)"]
+        guard let a = Int(top), let b = Int(bottom), b > 1, a < b else { return [] }
+        // Two IDs in a link can be too long to multiply.
+        let (hundredfold, isTooLarge) = a.multipliedReportingOverflow(by: 100)
+        return isTooLarge || hundredfold % b != 0 ? [] : ["p:\(hundredfold / b)"]
     }
 
     private static func monthAndDay(_ a: Int, _ b: Int, dayFirst: Bool?) -> String? {

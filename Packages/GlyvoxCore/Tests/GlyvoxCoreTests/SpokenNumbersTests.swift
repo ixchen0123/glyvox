@@ -325,6 +325,16 @@ final class SpokenNumbersTests: XCTestCase {
         ])
     }
 
+    /// The two IDs of a link look like a fraction, and these amounts are just past what an Int holds.
+    func testNumbersTooLongToCalculateWith() {
+        for text in ["https://example.com/123456789012345678/234567890123456789", "234567890123456789分之123456789012345678",
+                     "922337203685477만 구천 원", "92233720368억 구천만 원"] {
+            let numbers = SpokenNumbers.match(raw: text, final: text)
+            XCTAssertFalse(numbers.final.isEmpty, text)
+            XCTAssertTrue(numbers.missing.isEmpty && numbers.added.isEmpty, text)
+        }
+    }
+
     /// Reading the other text once for every decimal took six seconds here.
     func testALongRunOfUnitsIsReadQuickly() {
         let start = ContinuousClock.now
