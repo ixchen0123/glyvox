@@ -477,7 +477,9 @@ final class MeetingSpeakerSummaryTests: XCTestCase {
             for template in MeetingSummaryTemplate.allCases {
                 let plain = MeetingSummaryPrompt.requests(for: document, template: template)
                 let requests = MeetingSummaryPrompt.requests(for: document, template: template, contextSize: 4_096)
-                XCTAssertGreaterThan(requests.count, plain.count, sentence)
+                // English is short enough in tokens that smaller sections can still be as many.
+                XCTAssertGreaterThanOrEqual(requests.count, plain.count, sentence)
+                XCTAssertLessThan(requests.map(\.transcript.count).max() ?? 0, plain.map(\.transcript.count).max() ?? 0, sentence)
                 XCTAssertEqual(requests.map(\.transcript).joined(), plain.map(\.transcript).joined(), "Nothing is left out")
                 for request in requests {
                     let thirds = MeetingSummaryPrompt.tokenThirds(PromptBuilder.systemPrompt(for: request) + PromptBuilder.userMessage(for: request))
