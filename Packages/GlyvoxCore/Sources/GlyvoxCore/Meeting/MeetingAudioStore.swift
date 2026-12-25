@@ -10,6 +10,8 @@ public struct MeetingDraft: Codable, Identifiable, Sendable {
     public var interruptions: [String] = []
     /// Set when one app was chosen instead of All Apps, so its silence means something is missing (AD-300).
     public var choseApplication: Bool?
+    /// Set when that app was FaceTime or Phone, so its silence is the other person's (AD-379).
+    public var choseCallApp: Bool?
     /// False for a recording of the microphone alone, which misses no app audio (AD-317).
     public var appAudio: Bool?
     /// What a source did not deliver, known once the recording has stopped. Long enough to matter.
@@ -130,8 +132,9 @@ public final class MeetingAudioWriter {
             try MeetingAudioStore.save(draft, in: folder)
         }
     }
-    func noteChosenApplication() throws {
+    func noteChosenApplication(isCallApp: Bool = false) throws {
         draft.choseApplication = true
+        draft.choseCallApp = isCallApp ? true : nil
         try MeetingAudioStore.save(draft, in: folder)
     }
     /// `stoppedAt` is when the recording was stopped, on the clock of `append`. Without it, sources
@@ -163,6 +166,7 @@ public final class MeetingAudioWriter {
 
 public enum MeetingAudioStore {
     static var noAppAudio: String { String(localized: "No app audio was received.", bundle: .module) }
+    static var noCallAudio: String { String(localized: "No call audio was received, so the other person may be missing from this recording.", bundle: .module) }
     static var noMicrophoneAudio: String { String(localized: "No microphone audio was received.", bundle: .module) }
     static func ensureDirectory(_ url: URL) throws {
         let fm = FileManager.default
@@ -273,7 +277,7 @@ public enum MeetingAudioStore {
         if missesApp && missesMicrophone {
             notes.append(String(localized: "No app or microphone audio was received.", bundle: .module))
         } else if missesApp {
-            notes.append(noAppAudio)
+            notes.append(draft.choseCallApp == true ? noCallAudio : noAppAudio)
         } else if missesMicrophone {
             notes.append(noMicrophoneAudio)
         }

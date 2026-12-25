@@ -975,7 +975,7 @@ Start a recording in Transcribe. Needs Allow starting recordings.
 - `--[no-]microphone`: Record the microphone. Default: on.
 - `--app <string>`: Also record this app's sound: an ID from record sources.
 
-Returns `state, startedAt`
+Returns `state, startedAt, notice`
 
 ### `glyvox record stop [options]`
 

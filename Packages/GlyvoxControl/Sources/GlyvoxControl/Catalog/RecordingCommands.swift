@@ -24,7 +24,7 @@ extension CommandCatalog {
                     options: [ParameterSpec("title", .string, "Title of the recording."),
                               ParameterSpec("microphone", .toggle, "Record the microphone.", defaultText: "on"),
                               ParameterSpec("app", .string, "Also record this app's sound: an ID from record sources.")],
-                    result: "state, startedAt", flags: .usesMicrophone),
+                    result: "state, startedAt, notice", flags: .usesMicrophone),
         CommandSpec("record stop", "Stop and save the recording.",
                     options: [ParameterSpec("transcribe", .flag, "Queue it for transcription and return the job.")],
                     result: "transcript: id, title, durationSeconds; issue; job, or transcribeError: code, message, next", flags: .streams),

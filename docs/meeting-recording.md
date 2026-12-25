@@ -90,6 +90,19 @@ The header actions share the 28-point control height.
 - App audio that is nothing but zeros is noted like app audio that never arrived,
   with no level threshold. With All Apps it is noted only when the microphone heard
   nothing either: a conversation in the room has no app audio to miss.
+- The other person may be missing from ScreenCaptureKit audio in FaceTime calls and in
+  iPhone calls answered on the Mac, All Apps included (AD-379). Other projects report it on
+  macOS 27.2.1 and 27.3; a report from June 2026 predates macOS 27 without naming its
+  version, and it was not tested here. WhatsApp, Zoom and Google Meet calls were recorded
+  normally in the same reports.
+- The setup sheet says so while FaceTime or Phone is chosen, or runs with All Apps, and
+  Start Recording stays available. With All Apps, one that opens after the recording began is
+  told once in the recording window, never spoken, because the microphone could record it.
+  The recording card repeats the first sentence until the stop, and `glyvox record start`
+  returns the text as `notice`. Both apps are known by bundle ID (`CallApp`). Call Recording,
+  the way to get both sides, is named from macOS 26, where Apple added it.
+- When only zeros arrive from FaceTime or Phone, the details say that the other person may be
+  missing. The draft remembers that choice, so a recovered recording says the same.
 - A microphone that delivered nothing but zeros is noted the same way, unless Include
   Microphone was off. When both are missing, one sentence says so. A system error that
   ends a recording is told as a sentence, with the system's own text last.

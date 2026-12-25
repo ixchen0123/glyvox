@@ -5,6 +5,7 @@ import Observation
 @MainActor @Observable
 final class MeetingSourceSelection {
     var selectedID: Int32?
+    private(set) var selectedBundleID: String?
     private(set) var selectedName = String(localized: "All Apps")
     private(set) var sources: [MeetingAudioSource] = []
     private(set) var loading = false
@@ -16,7 +17,13 @@ final class MeetingSourceSelection {
 
     func select(_ source: MeetingAudioSource?) {
         selectedID = source?.id
+        selectedBundleID = source?.bundleID
         selectedName = source?.name ?? String(localized: "All Apps")
+    }
+    /// FaceTime or Phone that quits while chosen is unavailable at once, not only when the list is read again.
+    func update(runningCallApps: Set<String>) {
+        guard loaded, let id = selectedBundleID, CallApp.matches(id), !runningCallApps.contains(id) else { return }
+        sources.removeAll { $0.id == selectedID }
     }
     func load() async {
         let token = UUID(); generation = token

@@ -339,6 +339,15 @@ final class AppContainer {
                 self.indicator?.present(notice)
             }
         }
+        // Fixtures and tests never depend on which apps this Mac has open.
+        if isolatedData { meeting.readCallApps = { [] } }
+        meeting.onCallAppOpened = { [weak self, weak meeting] in
+            self?.screenPresence?.whenPresent {
+                // The recording may have ended before anyone came back.
+                guard let self, meeting?.state == .recording, !self.pipeline.state.isBusy else { return }
+                self.indicator?.present(CallRecordingNotice.text(), isSpoken: false)
+            }
+        }
         self.media = media
         mediaQueue = queue
         self.meeting = meeting

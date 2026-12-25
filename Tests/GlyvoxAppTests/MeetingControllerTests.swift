@@ -10,6 +10,7 @@ final class MeetingControllerTests: XCTestCase {
     private var history: HistoryStore!
     private var failCapture: (@Sendable (String) -> Void)?
     private var told: [String] = []
+    private var callApps: Set<String> = []
 
     override func setUp() async throws {
         root = TestScratch.directory.appendingPathComponent("glyvox-meeting-\(UUID().uuidString)")
@@ -32,6 +33,7 @@ final class MeetingControllerTests: XCTestCase {
                                         silent: silent, level: level, microphoneSeconds: microphoneSeconds, appSeconds: appSeconds, stopFailure: stopFailure)
         }
         controller.onUnexpectedStop = { [weak self] in self?.told.append($0) }
+        controller.readCallApps = { [weak self] in self?.callApps ?? [] }
         return controller
     }
 
@@ -229,6 +231,93 @@ final class MeetingControllerTests: XCTestCase {
         XCTAssertEqual(told.count, 2)
         XCTAssertNil(app.unseenStop)
         XCTAssertEqual(app.saved?.captureIssue, "No app audio was received after 0:02 in the recording.")
+    }
+
+    /// AD-379: with All Apps, FaceTime or Phone that opens after the start is told once. The card keeps it until the stop.
+    func testCallAppOpenedDuringARecordingIsToldOnce() async throws {
+        let workspace = NotificationCenter()
+        let controller = controller(workspace: workspace)
+        var opened = 0
+        controller.onCallAppOpened = { opened += 1 }
+        func change(_ apps: Set<String>) async throws {
+            callApps = apps
+            workspace.post(name: apps.isEmpty ? NSWorkspace.didTerminateApplicationNotification : NSWorkspace.didLaunchApplicationNotification, object: nil)
+            try await waitUntil { controller.runningCallApps == apps }
+        }
+        try await record(with: controller)
+        XCTAssertFalse(controller.mayMissCaller, "Neither app runs")
+        try await change(["com.apple.FaceTime"])
+        XCTAssertTrue(controller.mayMissCaller)
+        XCTAssertEqual(opened, 1)
+        try await change([])
+        XCTAssertTrue(controller.mayMissCaller, "The call was part of this recording")
+        try await change(["com.apple.mobilephone"])
+        try await change(["com.apple.mobilephone", "com.apple.FaceTime"])
+        XCTAssertEqual(opened, 1)
+        await controller.stop()
+        XCTAssertFalse(controller.mayMissCaller)
+        XCTAssertNil(controller.saved?.captureIssue, "An open app does not mean there was a call")
+
+        // One that already ran was in the setup sheet. The next recording is told again when another opens.
+        try await change(["com.apple.FaceTime"])
+        XCTAssertEqual(opened, 1, "Nothing is recorded")
+        try await record(with: controller)
+        XCTAssertTrue(controller.mayMissCaller)
+        XCTAssertEqual(opened, 1)
+        try await change(["com.apple.FaceTime", "com.apple.mobilephone"])
+        XCTAssertEqual(opened, 2)
+        await controller.stop()
+
+        // A single app is recorded alone: FaceTime matters when it is the one, and never for another.
+        for (bundleID, matters) in [("com.apple.FaceTime", true), ("us.zoom.xos", false)] {
+            try await change([])
+            controller.start(applicationID: 7, bundleID: bundleID, microphoneID: nil, microphone: false)
+            try await controller.started()
+            XCTAssertEqual(controller.mayMissCaller, matters, bundleID)
+            try await change(["com.apple.mobilephone"])
+            XCTAssertEqual(controller.mayMissCaller, matters, bundleID)
+            XCTAssertEqual(opened, 2)
+            await controller.stop()
+        }
+
+        // A start that fails has nothing to warn about.
+        let failing = self.controller(failure: MeetingError.noDisplay)
+        failing.start(applicationID: nil, microphoneID: nil, microphone: false)
+        do { try await failing.started(); XCTFail("The start should fail") } catch {}
+        XCTAssertFalse(failing.mayMissCaller)
+    }
+
+    /// What the setup sheet shows for each choice, and the sentence that needs macOS 26.
+    func testSetupWarnsAboutCallsOnlyWhereTheyCanBeMissed() async {
+        let faceTime = MeetingAudioSource(id: 1, name: "Anruf", bundleID: "com.apple.FaceTime")
+        let zoom = MeetingAudioSource(id: 2, name: "FaceTime", bundleID: "us.zoom.xos")
+        func warns(_ source: MeetingAudioSource?, running: Set<String>) -> Bool {
+            CallRecordingNotice.isNeeded(applicationID: source?.id, bundleID: source?.bundleID, running: running)
+        }
+        XCTAssertFalse(warns(nil, running: []))
+        XCTAssertTrue(warns(nil, running: ["com.apple.mobilephone"]))
+        XCTAssertTrue(warns(faceTime, running: ["com.apple.FaceTime"]))
+        XCTAssertFalse(warns(zoom, running: ["com.apple.FaceTime"]), "Known by identifier, never by name")
+
+        // The chosen app quits while the sheet is open: only the notice that it is gone stays.
+        let selection = MeetingSourceSelection()
+        selection.provider = { [faceTime, zoom] }
+        await selection.load()
+        selection.select(faceTime)
+        selection.update(runningCallApps: ["com.apple.FaceTime", "com.apple.mobilephone"])
+        XCTAssertFalse(selection.unavailable)
+        selection.update(runningCallApps: ["com.apple.mobilephone"])
+        XCTAssertTrue(selection.unavailable)
+        selection.select(zoom)
+        selection.update(runningCallApps: [])
+        XCTAssertFalse(selection.unavailable)
+
+        let limit = "The other person may not be recorded in FaceTime and Phone calls."
+        let both = limit + " To get both sides, use Call Recording in the call (not available in every region)."
+        XCTAssertEqual(CallRecordingNotice.text(hasCallRecording: false), limit)
+        XCTAssertEqual(CallRecordingNotice.text(hasCallRecording: true), both)
+        XCTAssertEqual(CallRecordingNotice.command(hasCallRecording: false), limit)
+        XCTAssertEqual(CallRecordingNotice.command(hasCallRecording: true), both)
     }
 
     /// The user's own stop is told too when nothing was kept, or the save failed.

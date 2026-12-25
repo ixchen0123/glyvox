@@ -17408,6 +17408,34 @@
         }
       }
     },
+    "The other person may not be recorded in FaceTime and Phone calls." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que no se grabe a la otra persona en las llamadas de FaceTime y Teléfono."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FaceTime と「電話」の通話では、相手の声が録音されないことがあります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FaceTime 通话和“电话”通话可能录不到对方的声音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FaceTime 和「電話」通話可能錄不到對方的聲音。"
+          }
+        }
+      }
+    },
     "The file you are adding is not in Glyvox yet. If you quit now, add it again later. The original file does not change." : {
       "localizations" : {
         "es" : {
@@ -37391,6 +37419,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "標題"
+          }
+        }
+      }
+    },
+    "To get both sides, use Call Recording in the call (not available in every region)." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para grabar a ambos, usa “Grabación de llamada” durante la llamada (no disponible en todas las regiones)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "両方を録音するには、通話中に「通話録音」を使ってください（一部の地域では利用できません）。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要录下双方，请用通话中的“通话录音”（部分地区不提供）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要錄下雙方，請用通話中的「通話錄音」（部分地區不提供）。"
           }
         }
       }
