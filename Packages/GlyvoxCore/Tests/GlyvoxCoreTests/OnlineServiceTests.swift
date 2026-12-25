@@ -59,7 +59,7 @@ final class OnlineServiceTests: XCTestCase {
         let built = await factory.refiner(for: server)
         let refiner = try XCTUnwrap(built)
         do {
-            _ = try await refiner.refine(RefineRequest(transcript: "hello", profile: RefinementProfile.defaults[0], context: .empty, family: .other, dictionary: []))
+            _ = try await refiner.refine(RefineRequest(transcript: "hello", profile: RefinementProfile.defaults[0], context: .empty, family: .email, dictionary: []))
             XCTFail("refined")
         } catch {
             XCTAssertEqual(error.localizedDescription,

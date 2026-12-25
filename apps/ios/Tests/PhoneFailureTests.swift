@@ -81,10 +81,11 @@ final class PhoneFailureTests: XCTestCase {
     }
 
     func testModelListNamesTheFieldsBesideIt() {
-        XCTAssertEqual(PhoneFailure.modelList(RefinerError.http(status: 403, body: "")),
+        let config = LLMConfig(kind: .openAI)
+        XCTAssertEqual(PhoneFailure.modelList(RefinerError.http(status: 403, body: ""), from: config),
                        "The provider rejected this API key. Check it, then load the models again.")
-        XCTAssertEqual(PhoneFailure.modelList(RefinerError.http(status: 404, body: "")),
+        XCTAssertEqual(PhoneFailure.modelList(RefinerError.http(status: 404, body: ""), from: config),
                        "The provider couldn’t list its models (HTTP 404). You can type a model name instead.")
-        XCTAssertTrue(PhoneFailure.modelList(URLError(.timedOut)).hasPrefix("The models could not be loaded. You can type a model name instead. The connection timed out."))
+        XCTAssertTrue(PhoneFailure.modelList(URLError(.timedOut), from: config).hasPrefix("The models could not be loaded. You can type a model name instead. The connection timed out."))
     }
 }
