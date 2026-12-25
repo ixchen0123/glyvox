@@ -4845,6 +4845,100 @@
         }
       }
     },
+    "Apple Speech took too long. Try again or choose another model in Models." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Speech took too long. Try again or choose another model in Glyvox Settings → Speech model."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Speech took too long. Try again or choose another model in Models."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Speech tardó demasiado. Vuelve a intentarlo o elige otro modelo en Ajustes de Glyvox → Modelo de voz."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Speech tardó demasiado. Vuelve a intentarlo o elige otro modelo en Modelos."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Speech の処理に時間がかかりすぎました。もう一度試すか、Glyvox の「設定」→「音声モデル」で別のモデルを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Speech の処理に時間がかかりすぎました。もう一度試すか、「モデル」で別のモデルを選択してください。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Speech 用时过长。请再试一次，或在 Glyvox 的“设置”→“语音模型”中选择其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Speech 用时过长。请再试一次，或在“模型”中选择其他模型。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Speech 花費時間過長。請再試一次，或在 Glyvox 的「設定」→「語音模型」中選擇其他模型。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Speech 花費時間過長。請再試一次，或在「模型」中選擇其他模型。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Apple speech recognition needs macOS 26 or newer." : {
       "localizations" : {
         "es" : {

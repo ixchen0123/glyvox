@@ -41,6 +41,40 @@ final class EngineFactoryLeaseTests: XCTestCase {
         }
     }
 
+    /// AD-407: a system that never answers gives the engines back at its limit, so the same recording
+    /// can be tried again and other models work.
+    func testAppleSpeechThatNeverAnswersReleasesTheLease() async throws {
+        let apple = ASRConfig(kind: .apple, appleLocale: "en-US")
+        let otherConfig = ASRConfig(kind: .parakeet)
+        let other = TimedSpeech(id: otherConfig.engineID)
+        let (system, timer) = (StalledSystem(), ManualTimer())
+        defer { system.release("Late words") }
+        let calls = OSAllocatedUnfairLock(initialState: 0)
+        let engine = AppleSpeechTranscriber(locale: apple.effectiveAppleLocale, sleep: timer.sleep, isInstalled: { true }, recognizer: { _ in
+            if calls.withLock({ $0 += 1; return $0 }) == 1 { return await system.answer() }
+            return Transcript(text: "Complete words", engine: apple.engineID, latencyMs: 0)
+        })
+        let factory = factory(status: EngineStatus()) { config in
+            if config.kind == .apple { return engine }
+            return other
+        }
+        let samples = [Float](repeating: 0.1, count: 16_000)
+        let stalled = Task { try await factory.transcribe(samples, hints: .init(), config: apple) }
+        try await waitUntil("The analysis and its limit started") { system.isWaiting && timer.requested.contains(61) }
+        timer.fire()
+        do {
+            _ = try await stalled.value
+            XCTFail("Expected the limit to end the transcription")
+        } catch TranscriberError.appleSpeechTimedOut {}
+        XCTAssertTrue(system.isWaiting, "The system still has not answered")
+        timer.reset()
+        let again = try await factory.transcribe(samples, hints: .init(), config: apple)
+        XCTAssertEqual(again.text, "Complete words")
+        let switched = try await factory.transcribe(samples, hints: .init(), config: otherConfig)
+        XCTAssertEqual(switched.engine, otherConfig.engineID)
+        await factory.unloadAll()
+    }
+
     /// Cancelled loads publish no late readiness, timeouts allow switching but no duplicate native load, and unloadAll waits for retired loaders.
     func testCancelledOrTimedOutLoadsRetireWithoutBlockingOtherModels() async throws {
         // CancelledLoadDoesNotBlockAnotherModelOrPublishLateReadiness

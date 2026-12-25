@@ -33,6 +33,7 @@ final class AppleLiveTranscriptSession: LiveTranscriptSession, Sendable {
     private let state = Mutex(State())
     private let onText: @Sendable (String) -> Void
     private let onIssue: @Sendable (String) -> Void
+    private let sleep: @Sendable (TimeInterval) async throws -> Void
     /// Held while delivering callbacks and while stopping. Recursive so a callback can cancel.
     private let callbackLock = NSRecursiveLock()
     // Guarded by `callbackLock`.
@@ -41,11 +42,16 @@ final class AppleLiveTranscriptSession: LiveTranscriptSession, Sendable {
 
     var reusesForTranscript: Bool { true }
 
-    init(locale: String, onText: @escaping @Sendable (String) -> Void, onIssue: @escaping @Sendable (String) -> Void) {
+    /// `analysis` stands in for the system in tests.
+    init(locale: String, onText: @escaping @Sendable (String) -> Void, onIssue: @escaping @Sendable (String) -> Void,
+         sleep: @escaping @Sendable (TimeInterval) async throws -> Void = AppleSpeechDeadline.sleep,
+         analysis: (@Sendable () async -> Transcript?)? = nil) {
         self.locale = locale
         self.onText = onText
         self.onIssue = onIssue
+        self.sleep = sleep
         let task = Task<Transcript?, Never>(priority: .userInitiated) { [weak self] in
+            if let analysis { return await analysis() }
             guard let self else { return nil }
             return await self.run()
         }
@@ -108,9 +114,23 @@ final class AppleLiveTranscriptSession: LiveTranscriptSession, Sendable {
         }
         audio.finish()
         let started = ProcessInfo.processInfo.systemUptime
-        var transcript = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
-        transcript?.latencyMs = Int((ProcessInfo.processInfo.systemUptime - started) * 1000)
-        return transcript
+        let recorded = Double(capture.count) / 16_000
+        do {
+            // The analysis may never end, even when cancelled (AD-407). Nil transcribes the whole
+            // capture again; what this session still finds stays its own.
+            var transcript = try await OperationDeadline.run(seconds: AppleSpeechDeadline.finishing(recordedSeconds: recorded), sleep: sleep) {
+                await task.value
+            }
+            transcript?.latencyMs = Int((ProcessInfo.processInfo.systemUptime - started) * 1000)
+            return transcript
+        } catch {
+            audio.cancel()
+            task.cancel()
+            if case RefinerError.timeout = error {
+                AppleSpeechDeadline.log.error("live text gave no transcript, audioSeconds=\(recorded, privacy: .public)")
+            }
+            return nil
+        }
     }
 
     private func publish(_ result: String, isFinal: Bool) {

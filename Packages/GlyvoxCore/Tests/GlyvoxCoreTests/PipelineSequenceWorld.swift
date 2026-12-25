@@ -8,7 +8,8 @@ import Synchronization
 /// makes it, so a failing sequence can be pasted into a test.
 enum SequenceStep: Equatable, CustomStringConvertible {
     enum Load: Equatable { case ready, fails }
-    enum Speech: Equatable { case words, nothing, fails }
+    /// `neverAnswers` is a system that says nothing until the time limit of Apple Speech ends the wait (AD-407).
+    enum Speech: Equatable { case words, nothing, fails, neverAnswers }
     enum Refinement: Equatable { case words, fails, timesOut }
     enum Output: Equatable, CaseIterable { case cursor, copy, script, file }
     enum Which: Equatable { case oldest, newest }
@@ -27,8 +28,8 @@ enum SequenceStep: Equatable, CustomStringConvertible {
     // The Mac is locked, sleeps or shows another user until it wakes to the person. `command` is
     // Apple Shortcuts or `glyvox` starting a dictation meanwhile.
     case sleeps, wakes, command
-    // Services. `stubborn` engines ignore cancellation.
-    case unload, load(Load), speech(Speech), refinement(Refinement), stubborn(Bool)
+    // Services. `stubborn` engines ignore cancellation. `appleSpeech` is an engine with a time limit.
+    case unload, load(Load), speech(Speech), refinement(Refinement), stubborn(Bool), appleSpeech(Bool)
     // Settings.
     case refines(Bool), output(Output), outputs(work: Bool), sendsWithShift(Bool)
     // History and kept recordings.
@@ -64,6 +65,7 @@ enum SequenceStep: Equatable, CustomStringConvertible {
         case .speech(let answer): ".speech(.\(answer))"
         case .refinement(let answer): ".refinement(.\(answer))"
         case .stubborn(let on): ".stubborn(\(on))"
+        case .appleSpeech(let on): ".appleSpeech(\(on))"
         case .refines(let on): ".refines(\(on))"
         case .output(let output): ".output(.\(output))"
         case .outputs(let work): ".outputs(work: \(work))"
@@ -86,7 +88,7 @@ extension SequenceStep {
     /// What a batch of sequences has to do at least once.
     enum Kind: String, CaseIterable {
         case press, release, toggle, cancel, shift, escDown, escUp, wait, room, cutsOut, interrupt, microphone, leave, arrive, type, pastes, userCopies, replacesClipboard, sleeps, wakes, command
-        case unload, loadReady, loadFails, speechWords, speechNothing, speechFails, refinementWords, refinementFails, refinementTimesOut, stubborn
+        case unload, loadReady, loadFails, speechWords, speechNothing, speechFails, speechNeverAnswers, appleSpeech, refinementWords, refinementFails, refinementTimesOut, stubborn
         case refines, outputCursor, outputCopy, outputScript, outputFile, outputs, sendsWithShift, history, historySlow, saveAgain
         case retryNewest, retryOldest, discardNewest, discardOldest, removeHistory, removeAudio, removeBoth, copyLast, review, closeReview, quit
     }
@@ -120,6 +122,8 @@ extension SequenceStep {
         case .speech(.words): .speechWords
         case .speech(.nothing): .speechNothing
         case .speech(.fails): .speechFails
+        case .speech(.neverAnswers): .speechNeverAnswers
+        case .appleSpeech: .appleSpeech
         case .refinement(.words): .refinementWords
         case .refinement(.fails): .refinementFails
         case .refinement(.timesOut): .refinementTimesOut
@@ -205,7 +209,8 @@ final class SequenceGate<Value: Sendable>: Sendable {
 
     init(always: Value? = nil) { state.withLock { $0.always = always } }
 
-    func wait(ignoringCancellation: Bool = false) async throws -> Value {
+    /// `whenCancelled` is a late answer: it comes once nobody waits for it any more.
+    func wait(ignoringCancellation: Bool = false, whenCancelled late: Value? = nil) async throws -> Value {
         let id = UUID()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
@@ -214,16 +219,16 @@ final class SequenceGate<Value: Sendable>: Sendable {
                     return state.always
                 }
                 if let answer { return continuation.resume(returning: answer) }
-                if Task.isCancelled, !ignoringCancellation { cancel(id) }
+                if Task.isCancelled, late != nil || !ignoringCancellation { cancel(id, answering: late) }
             }
-        } onCancel: { if !ignoringCancellation { cancel(id) } }
+        } onCancel: { if late != nil || !ignoringCancellation { cancel(id, answering: late) } }
     }
 
-    private func cancel(_ id: UUID) {
+    private func cancel(_ id: UUID, answering late: Value?) {
         let found = state.withLock { state in
             state.waiting.firstIndex { $0.id == id }.map { state.waiting.remove(at: $0).continuation }
         }
-        found?.resume(throwing: CancellationError())
+        if let late { found?.resume(returning: late) } else { found?.resume(throwing: CancellationError()) }
     }
 
     /// Answers the call that has waited longest.
@@ -359,8 +364,12 @@ final class SequenceSpeech: Transcriber {
     let decodes = SequenceGate<SequenceStep.Speech>()
     /// Seconds of audio in each request.
     let heard = Locked<[Double]>([])
+    /// Whether the production time limit of Apple Speech applies, and how many limits run.
+    let isLimited = Locked(false)
+    let limits = Locked(0)
+    private let clock: SequenceClock
 
-    init(id: String) { self.id = id }
+    init(id: String, clock: SequenceClock) { (self.id, self.clock) = (id, clock) }
     func isReady() async -> Bool { ready.value }
     func prepare() async throws {
         guard !ready.value else { return }
@@ -371,10 +380,26 @@ final class SequenceSpeech: Transcriber {
     func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         guard let number = SequenceWords.number(samples) else { throw TranscriberError.emptyAudio }
         heard.withLock { $0.append(Double(samples.count) / 16_000) }
-        switch try await decodes.wait(ignoringCancellation: stubborn.value) {
+        guard isLimited.value else { return try await decode(number, whenCancelled: nil) }
+        // An engine that ignores cancellation says its words after the limit or the person ended it.
+        let late: SequenceStep.Speech? = stubborn.value ? .words : nil
+        return try await AppleSpeechTranscriber(locale: "sequence", sleep: { [clock, limits] seconds in
+            await Self.sleep(seconds, on: clock, counting: limits)
+        }, recognizer: { _ in try await self.decode(number, whenCancelled: late) }).transcribe(samples: samples, hints: hints)
+    }
+
+    /// Counted on the main actor together with the sleep, so a limit that counts can end.
+    @MainActor private static func sleep(_ seconds: TimeInterval, on clock: SequenceClock, counting limits: Locked<Int>) async {
+        limits.withLock { $0 += 1 }
+        await clock.sleep(seconds)
+        limits.withLock { $0 -= 1 }
+    }
+
+    private func decode(_ number: Int, whenCancelled late: SequenceStep.Speech?) async throws -> Transcript {
+        switch try await decodes.wait(ignoringCancellation: stubborn.value, whenCancelled: late) {
         case .words: return Transcript(text: SequenceWords.raw(number), engine: id, latencyMs: 0)
         case .nothing: return Transcript(text: "", engine: id, latencyMs: 0)
-        case .fails: throw TranscriberError.timedOut
+        case .fails, .neverAnswers: throw TranscriberError.timedOut
         }
     }
 }
@@ -503,6 +528,7 @@ final class PipelineSequenceWorld {
         case unsaved, unsavedAndNowhereElse, savedLater, recordedWhileSaving, waitedForClipboard
         case cancelledStarting, cancelledRecording, cancelledRecognizing, cancelledRefining, cancelledWaiting, cancelledSend
         case leftStarting, leftRecording, leftProcessing, leftSending, copiedAway, pressedAway
+        case neverAnswered
         case escTapped, escHeldRecording, escHeldRecognizing, escHeldRefining, escHeldSend, escPressedSend, escUpLate, escCutOff
         case ignoredPress, ignoredTap, ignoredInGrace, ignoredBesideMessage, ignoredPastTheEnd, ignoredAfterLimit
         case quitIdle, quitStarting, quitRecording, quitRecognizing, quitRefining, quitDelivering
@@ -612,7 +638,7 @@ final class PipelineSequenceWorld {
         history = try HistoryStore(inMemory: true)
         let clock = clock
         recorder = SequenceRecorder(time: { MainActor.assumeIsolated { clock.now } })
-        speech = SequenceSpeech(id: settings.asr.engineID)
+        speech = SequenceSpeech(id: settings.asr.engineID, clock: clock)
         pipeline = DictationPipeline(settings: settings, dictionary: DictionaryStore(directory: directory), profiles: profiles, history: history,
             factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in nil },
                                    transcriberBuilder: { [speech] _ in speech },
@@ -848,6 +874,8 @@ final class PipelineSequenceWorld {
         case .command: desktop.isAway && !pipeline.isRecording
         case .unload: !pipeline.isBusy && speech.ready.value
         case .load: speech.loads.count > 0
+        case .speech(.neverAnswers): speech.decodes.count > 0 && speech.limits.value > 0
+        case .appleSpeech(let on): on != speech.isLimited.value
         case .speech: speech.decodes.count > 0
         case .refinement: answers.count > 0
         case .stubborn(let on): on != speech.stubborn.value
@@ -885,7 +913,7 @@ final class PipelineSequenceWorld {
 
     private static func happensByItself(_ step: SequenceStep) -> Bool {
         switch step {
-        case .wait, .sleeps, .wakes, .command, .load, .speech, .refinement, .history, .historySlow, .outputs, .pastes, .replacesClipboard, .microphone, .room, .stubborn: true
+        case .wait, .sleeps, .wakes, .command, .load, .speech, .refinement, .history, .historySlow, .outputs, .pastes, .replacesClipboard, .microphone, .room, .stubborn, .appleSpeech: true
         default: false
         }
     }
@@ -998,6 +1026,11 @@ final class PipelineSequenceWorld {
         case .load(.fails):
             if speech.loads.count > 0 { reached.insert(.modelFailedToLoad) }
             speech.loads.answer(.failure(TranscriberError.modelNotDownloaded))
+        case .speech(.neverAnswers):
+            guard speech.decodes.count > 0, speech.limits.value > 0 else { return }
+            reached.insert(.neverAnswered)
+            try await advance(AppleSpeechDeadline.transcribing(recordedSeconds: Double(Self.limit)) + 1)
+        case .appleSpeech(let on): speech.isLimited.value = on
         case .speech(let answer):
             if answer == .nothing, speech.decodes.count > 0 { reached.insert(.noWords) }
             if answer == .words, let active, recordings[active]?.isRetry == true { reached.insert(.retried) }
@@ -1176,7 +1209,9 @@ final class PipelineSequenceWorld {
         }
         switch pipeline.state {
         case .recording: return !pipeline.isSavingHistory || saves.count > 0
-        case .preparingModel, .transcribing: return speech.loads.count > 0 || speech.decodes.count > 0
+        case .preparingModel, .transcribing:
+            // With a time limit, time may pass only once the limit runs.
+            return speech.loads.count > 0 || speech.decodes.count > 0 && (!speech.isLimited.value || speech.limits.value > 0)
         case .refining: return answers.count > 0
         case .inserting: return (pipeline.deliveryAwaitingClipboard || pipeline.isSendPending) && clock.next != nil
         case .idle, .failed, .notice:

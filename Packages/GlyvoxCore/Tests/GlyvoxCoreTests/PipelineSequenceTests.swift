@@ -99,6 +99,26 @@ final class PipelineSequenceTests: XCTestCase {
         await assertMessages(1, after: [.room(silent: true), .leave, .press, .wait(5), .release, .arrive(0), .wait(1)])
     }
 
+    /// AD-407: Apple Speech may never answer. The recording is kept and explained at the time limit,
+    /// words that come too late go nowhere, and a retry works.
+    func testASystemThatNeverAnswersKeepsTheRecording() async throws {
+        for isStubborn in [false, true] {
+            let steps: [SequenceStep] = [.appleSpeech(true), .stubborn(isStubborn), .press, .wait(2), .release, .wait(0.4), .speech(.neverAnswers)]
+            let world = try PipelineSequenceWorld()
+            defer { world.close() }
+            for step in steps { try await world.run(step) }
+            XCTAssertEqual(world.pipeline.recoveries.count, 1)
+            XCTAssertEqual(world.messages, ["Transcription failed. Captured audio is kept for retry. Apple Speech took too long. Try again or choose another model in Models."])
+            XCTAssertTrue(world.desktop.posted.isEmpty)
+            XCTAssertTrue(try world.history.recent(limit: 10).isEmpty)
+            for step: SequenceStep in [.retry(.newest), .speech(.words), .wait(3)] { try await world.run(step) }
+            XCTAssertTrue(world.pipeline.recoveries.isEmpty)
+            XCTAssertEqual(try world.history.recent(limit: 10).map(\.rawTranscript), [SequenceWords.raw(1)])
+            await assertHolds(steps + [.press, .wait(2), .release, .wait(0.4), .speech(.words)])
+            await assertHolds(steps.dropLast() + [.cancel, .press, .wait(2), .release, .wait(0.4), .speech(.words)])
+        }
+    }
+
     /// The words a retry had already made are saved, whatever becomes of the retry.
     func testQuittingDuringARetryAfterRemovalKeepsTheWords() async throws {
         let steps: [SequenceStep] = [.press, .wait(2), .release, .wait(0.4), .speech(.fails), .remove(.history), .history(works: false),
@@ -983,7 +1003,17 @@ struct SequenceGenerator: RandomNumberGenerator {
             }
         }
         if random.next() % 5 == 0 { steps.append(.quit) }
-        return steps
+        return seed % 4 == 0 ? withAppleSpeech(steps, seed: seed) : steps
+    }
+
+    /// The same sequence with the time limit of Apple Speech, whose system sometimes never answers
+    /// (AD-407). It draws from numbers of its own, so every other sequence stays what it was.
+    private static func withAppleSpeech(_ steps: [SequenceStep], seed: UInt64) -> [SequenceStep] {
+        var random = SequenceGenerator(seed: ~seed)
+        return [.appleSpeech(true)] + steps.map { step in
+            guard case .speech = step, random.next() % 3 == 0 else { return step }
+            return .speech(.neverAnswers)
+        }
     }
 
     private mutating func scene() -> [SequenceStep] {
