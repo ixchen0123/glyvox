@@ -207,7 +207,7 @@ struct ReadinessChecks {
     }
 
     /// Retiring models still work, so `doctor` warns about them and `ready` ignores them (AD-269, AD-342).
-    func retirements(at now: Date = .now) -> [Check] { speechRetirements + refinementRetirement(at: now) }
+    func retirements(at now: Date = .now) -> [Check] { speechRetirements + refinementRetirement(at: now) + openRouterDate(at: now) }
 
     private func refinementRetirement(at now: Date) -> [Check] {
         guard let retirement = RefinementModelRetirement.inUse(profiles: container.profiles, settings: container.settings) else { return [] }
@@ -221,6 +221,15 @@ struct ReadinessChecks {
             ? "\(model), used for refinement, may have been retired on \(date). If so, dictation uses the raw text."
             : "\(model), used for refinement, is due to stop working on \(date). Dictation then uses the raw text."
         return [Check(id: "refinement-retirement", state: .warning, message: message, next: RefinementRun.listModels(container.settings.llm))]
+    }
+
+    /// What OpenRouter answered after an earlier dictation. `doctor` asks nothing itself.
+    private func openRouterDate(at now: Date) -> [Check] {
+        guard let notice = container.settings.openRouterNotice(profiles: container.profiles, at: now) else { return [] }
+        let date = notice.lastDay.formatted(.iso8601.year().month().day())
+        return [Check(id: "refinement-retirement", state: .warning,
+                      message: "OpenRouter may remove \(notice.title), used for refinement, after \(date). Dictation would then use the raw text.",
+                      next: RefinementRun.listModels(container.settings.llm))]
     }
 
     private var speechRetirements: [Check] {

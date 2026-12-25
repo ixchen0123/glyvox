@@ -449,14 +449,19 @@ final class AppSettingsTests: XCTestCase {
         settings.setSpeechModel("unknown-model", pinned: true)
         settings.setSpeechModel("unknown-model", pinned: false)
         settings.setSpeechModel("never-pinned", pinned: false)
+        // AD-342: OpenRouter's dates are kept and cleared the same way.
+        let date = OpenRouterDates.Answer(lastDay: .distantFuture, askedAt: Date(timeIntervalSince1970: 1_800_000_000))
+        defaults.set(try JSONEncoder().encode(["openai/gpt-4.1-mini": date]), forKey: OpenRouterDates.key)
 
         let reopened = AppSettings(defaults: defaults)
         XCTAssertEqual(reopened.pinnedSpeechModels, ["sherpa:parakeet", "groq/whisper-large-v3-turbo"])
+        XCTAssertEqual(reopened.openRouterDates.answers, ["openai/gpt-4.1-mini": date])
         XCTAssertFalse(reopened.hadExistingSetup, "Pins are a view preference, not a setup")
         XCTAssertFalse(defaults.dictionaryRepresentation().keys.contains { $0.hasPrefix("settings.") })
 
         AppResetAdapters.resetPreferences(in: defaults, domains: [TestScratch.domain(name)])
         XCTAssertEqual(AppSettings(defaults: defaults).pinnedSpeechModels, [])
+        XCTAssertTrue(AppSettings(defaults: defaults).openRouterDates.answers.isEmpty)
     }
 
     func testTheLastTranscriptionChoicePersistsWithoutCountingAsSetup() throws {

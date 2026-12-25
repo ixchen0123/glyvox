@@ -193,6 +193,7 @@ public enum SettingsCatalog {
         "insertionMethod": "Both saved values paste the same way, and the window no longer offers them.",
         "hadExistingSetup": "A fact about this launch.",
         "onboarding": "Guided setup belongs to a person.",
+        "openRouterDates": "Days OpenRouter states for its models, never a choice; doctor reports them.",
         "isOnboardingPractice": "Guided setup belongs to a person.",
     ]
 }
