@@ -159,6 +159,33 @@ final class TextInsertionTests: XCTestCase {
         XCTAssertEqual(restored[1].string(forType: .string), "Second item")
     }
 
+    /// AD-416: a marker says something by being there, also without content.
+    func testPasteRestoresMarkersWithoutContentInTheirOrder() async throws {
+        let concealed = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
+        let own = NSPasteboard.PasteboardType("glyvox.test.marker")
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        // HTML is a format whose content never arrived, not a marker.
+        pasteboard.declareTypes([concealed, .html, .string, own], owner: nil)
+        XCTAssertTrue(pasteboard.setString("Original clipboard", forType: .string))
+        XCTAssertNil(pasteboard.data(forType: concealed))
+        let inserter = TextInserter()
+        inserter.restoreDelay = 0
+        // The second paste takes its snapshot from what the first one restored.
+        for round in 1...2 {
+            let result = await inserter.insertViaPaste("Dictation", pasteboard: pasteboard, postPaste: {
+                XCTAssertNil(pasteboard.data(forType: concealed), "The dictation carries no marker of another app")
+                return true
+            }, confirmation: { true })
+            XCTAssertTrue(result.didInsert)
+            await inserter.finishClipboardRestoration()
+            let restored = try XCTUnwrap(pasteboard.pasteboardItems)
+            XCTAssertEqual(restored.map(\.types), [[concealed, .string, own]], "Round \(round)")
+            XCTAssertEqual(pasteboard.string(forType: .string), "Original clipboard")
+            XCTAssertEqual(pasteboard.data(forType: concealed), Data(), "Nobody waits for Glyvox to supply it")
+        }
+    }
+
     func testPasteDoesNotOverwriteNewClipboardOwnership() async {
         let pasteboard = NSPasteboard.withUniqueName()
         defer { pasteboard.releaseGlobally() }
