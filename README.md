@@ -128,16 +128,17 @@ and the [command reference](docs/cli.md).
 
 ## Build from source
 
-You need Xcode 27 with its Metal toolchain and Python 3.12 or later.
+You need macOS 26.6, Xcode 27 with its Metal toolchain and Python 3.12, or later versions.
 
 ```sh
 git clone https://github.com/ixchen0123/glyvox.git && cd glyvox
 bash scripts/make-sherpa-xcframeworks.sh
 python3 scripts/generate-project.py --install-xcodegen
-open glyvox.xcodeproj   # run the glyvox scheme
+open glyvox.xcodeproj   # trust the CudaBuild plug-in, run the glyvox scheme
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) covers command-line builds, code signing and tests.
+[CONTRIBUTING.md](CONTRIBUTING.md) covers command-line builds, code signing, tests
+and the data your build shares with an installed Glyvox.
 
 ## More
 
