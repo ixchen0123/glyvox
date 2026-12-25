@@ -5,8 +5,12 @@ page expose **Check for Updates…**. Automatic checks default to once a day whi
 the app runs. Automatic downloading is opt-in under Settings → Updates;
 downloaded updates install when the app quits. Sparkle persists these preferences.
 
-Checks are skipped during active dictation; requested restarts wait for it to
-finish. Quitting still
+Checks are skipped while Glyvox dictates, records, transcribes, summarizes, installs a
+model or manages its data; requested restarts wait for that to finish. Sparkle counts a
+refused or failed check as done and waits a day, so `AppUpdater` makes up for it once:
+after ten seconds idle and online, only with automatic checks on. When that fails too, the
+next daily check has to do. **Last checked** and `glyvox updates status` give the time the
+feed last answered (`updates.lastCheckedAt`), not Sparkle's date. Quitting still
 goes through `AppDelegate.applicationShouldTerminate` and `ModelLifecycle.shutdown`.
 Renders and self-tests do not start the production updater.
 

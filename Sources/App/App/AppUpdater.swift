@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import Network
 import Observation
 import Sparkle
 import os
@@ -13,7 +14,27 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
     struct Surroundings {
         /// A check or an open update window; Sparkle ignores new checks meanwhile, without calling back.
         var isChecking: @MainActor (SPUUpdater) -> Bool = { $0.sessionInProgress }
+        /// What Glyvox works on while it is busy, as a sentence.
+        var work: @MainActor () -> String? = { nil }
+        var defaults = UserDefaults.standard
+        var now: @MainActor () -> Date = { Date() }
+        var checkInBackground: @MainActor (SPUUpdater) -> Void = { $0.checkForUpdatesInBackground() }
+        /// How long Glyvox stays idle and online before it makes up for a missed check.
+        var settle: @Sendable () async throws -> Void = { try await Task.sleep(for: .seconds(10)) }
+        /// Says whether the Mac has a network, now and after each change, until the returned closure is called.
+        var watchNetwork: @MainActor (@escaping @MainActor @Sendable (Bool) -> Void) -> @MainActor () -> Void = { changed in
+            let monitor = NWPathMonitor()
+            monitor.pathUpdateHandler = { path in
+                let online = path.status == .satisfied
+                MainActor.assumeIsolated { changed(online) }
+            }
+            monitor.start(queue: .main)
+            return { monitor.cancel() }
+        }
     }
+
+    /// When the feed last answered. Sparkle's own date also moves when a check was refused or failed.
+    static let lastCheckedKey = "updates.lastCheckedAt"
 
     // The updater fixture compiles this file independently of GlyvoxCore.
     private static let log = Logger(subsystem: "com.ixchen.glyvox", category: "updates")
@@ -31,6 +52,12 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
     @ObservationIgnored private var lookup: CheckedContinuation<Lookup, Never>?
     /// The version the check in progress found, whose window may still be open.
     @ObservationIgnored private var versionInSession: String?
+    /// A check that got no answer and still has to be made up for.
+    @ObservationIgnored private var missedCheck = false
+    @ObservationIgnored private var isCatchingUp = false
+    @ObservationIgnored private var hasNetwork = false
+    @ObservationIgnored private var stopWatchingNetwork: (@MainActor () -> Void)?
+    @ObservationIgnored private var catchUp: Task<Void, Never>?
     @ObservationIgnored private let surroundings: Surroundings
     @ObservationIgnored private let isDictating: @MainActor () -> Bool
 
@@ -46,11 +73,17 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
             .sink { [weak self] in self?.automaticallyChecksForUpdates = $0 }.store(in: &observations)
         updater.publisher(for: \.automaticallyDownloadsUpdates)
             .sink { [weak self] in self?.automaticallyDownloadsUpdates = $0 }.store(in: &observations)
-        updater.publisher(for: \.lastUpdateCheckDate)
-            .sink { [weak self] in self?.lastCheckedAt = $0 }.store(in: &observations)
+        lastCheckedAt = surroundings.defaults.object(forKey: Self.lastCheckedKey) as? Date ?? updater.lastUpdateCheckDate
     }
 
     var canCheckForUpdates: Bool { isStarted && sparkleCanCheck && !isDictating() }
+
+    /// Why Check for Updates… is off while Glyvox works.
+    var busyNote: String? {
+        guard isStarted, isDictating(), let work = surroundings.work() else { return nil }
+        return String(localized: "\(work) You can check for updates when that ends.",
+                      comment: "The argument is a full sentence, such as “Glyvox is recording audio.”")
+    }
 
     var versionLabel: String {
         let info = Bundle.main.infoDictionary ?? [:]
@@ -80,6 +113,11 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
             Self.log.error("updater could not start: \(error.domain, privacy: .public) \(error.code)")
         }
     }
+
+    #if DEBUG
+    /// Shows what a started updater shows, without checking anything.
+    func preview() { isStarted = true }
+    #endif
 
     func checkForUpdates() {
         guard canCheckForUpdates else { return }
@@ -112,14 +150,87 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
 
     func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: any Error) { finishLookup(.none) }
 
+    private static let errorDomain = "com.ixchen.glyvox.updates"
+    private static let busyCode = 1
+
+    /// Only Sparkle's log shows these.
+    private static func error(_ code: Int, _ description: String) -> NSError {
+        NSError(domain: errorDomain, code: code, userInfo: [NSLocalizedDescriptionKey: description])
+    }
+
     /// Every cycle ends here, so a failed lookup never waits forever.
     func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: (any Error)?) {
         versionInSession = nil
         finishLookup(error == nil ? .none : .failed)
+        let wasCatchingUp = isCatchingUp
+        isCatchingUp = false
+        if !wasCatchingUp, let error, Self.gotNoAnswer(error) { noteMissedCheck() }
+        // Sparkle schedules its next check after this returns, so nothing may start here.
+        workChanged()
+    }
+
+    func updater(_ updater: SPUUpdater, didFinishLoading appcast: SUAppcast) { feedAnswered() }
+
+    /// This check counts, whatever follows.
+    func feedAnswered() {
+        let now = surroundings.now()
+        lastCheckedAt = now
+        surroundings.defaults.set(now, forKey: Self.lastCheckedKey)
+        forgetMissedCheck()
+    }
+
+    // MARK: Missed checks
+
+    /// Glyvox was busy, or the feed could not be reached. Sparkle would wait a whole day.
+    private static func gotNoAnswer(_ error: any Error) -> Bool {
+        let error = error as NSError
+        return error.domain == errorDomain && error.code == busyCode
+            || error.domain == SUSparkleErrorDomain && error.code == Int(SUError.downloadError.rawValue)
+    }
+
+    private func noteMissedCheck() {
+        guard automaticallyChecksForUpdates, !missedCheck else { return }
+        missedCheck = true
+        stopWatchingNetwork = surroundings.watchNetwork { [weak self] online in
+            guard let self, self.missedCheck else { return }
+            self.hasNetwork = online
+            self.workChanged()
+        }
+    }
+
+    private func forgetMissedCheck() {
+        missedCheck = false
+        hasNetwork = false
+        stopWatchingNetwork?()
+        stopWatchingNetwork = nil
+        catchUp?.cancel()
+        catchUp = nil
+    }
+
+    /// Work began or ended, or the network changed. A missed check is made up for once Glyvox has
+    /// been idle and online for a while; when that fails too, the next daily check has to do.
+    func workChanged() {
+        guard missedCheck, hasNetwork, !isDictating() else {
+            catchUp?.cancel()
+            catchUp = nil
+            return
+        }
+        guard catchUp == nil else { return }
+        catchUp = Task { [weak self, settle = surroundings.settle] in
+            do { try await settle() } catch { return }
+            guard let self, !Task.isCancelled else { return }
+            self.catchUp = nil
+            // Sparkle would ignore it during another check, whose end calls this again.
+            guard !self.isDictating(), !self.surroundings.isChecking(self.controller.updater) else { return }
+            self.forgetMissedCheck()
+            self.isCatchingUp = true
+            self.surroundings.checkInBackground(self.controller.updater)
+        }
     }
 
     func setAutomaticChecks(_ enabled: Bool) {
         controller.updater.automaticallyChecksForUpdates = enabled
+        if !enabled { forgetMissedCheck() }
     }
 
     func setAutomaticDownloads(_ enabled: Bool) {
@@ -128,8 +239,7 @@ final class AppUpdater: NSObject, SPUUpdaterDelegate {
 
     func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws {
         guard !isDictating() else {
-            throw NSError(domain: "com.ixchen.glyvox.updates", code: 1,
-                          userInfo: [NSLocalizedDescriptionKey: String(localized: "Finish dictating before checking for updates.")])
+            throw Self.error(Self.busyCode, "Glyvox is busy.")
         }
     }
 

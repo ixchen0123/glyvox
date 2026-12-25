@@ -1541,6 +1541,35 @@
         }
       }
     },
+    "%@ You can check for updates when that ends." : {
+      "comment" : "The argument is a full sentence, such as “Glyvox is recording audio.”",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Podrás buscar actualizaciones cuando termine."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@終わると、アップデートを確認できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@结束后即可检查更新。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@結束後就能檢查更新項目。"
+          }
+        }
+      }
+    },
     "%@ · Click a bar to read" : {
       "localizations" : {
         "es" : {
@@ -3173,6 +3202,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "25 種歐洲語言。"
+          }
+        }
+      }
+    },
+    "A dictation is still running." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay un dictado en curso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力の途中です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写还在进行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽寫還在進行。"
           }
         }
       }
@@ -5368,6 +5425,62 @@
         }
       }
     },
+    "Glyvox is downloading a model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox está descargando un modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox はモデルをダウンロードしています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在下载模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在下載模型。"
+          }
+        }
+      }
+    },
+    "Glyvox is managing its data." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox está gestionando sus datos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox はデータを管理しています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在管理数据。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在管理資料。"
+          }
+        }
+      }
+    },
     "Glyvox is quitting. Reopen it before running this action." : {
       "localizations" : {
         "es" : {
@@ -5396,6 +5509,34 @@
         }
       }
     },
+    "Glyvox is recording audio." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox está grabando audio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox は録音中です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在录音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在錄音。"
+          }
+        }
+      }
+    },
     "Glyvox is running from the disk image or a temporary copy. Quit it, drag it into Applications, then open it from there." : {
       "localizations" : {
         "es" : {
@@ -5420,6 +5561,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glyvox 正從磁碟映像檔或暫時的副本執行。請結束 Glyvox，把它拖到「應用程式」，再從那裡打開。"
+          }
+        }
+      }
+    },
+    "Glyvox is saving a recording." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox está guardando una grabación."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox は録音を保存しています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在保存录音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在儲存錄音。"
+          }
+        }
+      }
+    },
+    "Glyvox is transcribing." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox está transcribiendo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox は文字起こしをしています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在转录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在轉錄。"
+          }
+        }
+      }
+    },
+    "Glyvox is writing a summary." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox está escribiendo un resumen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox は要約を作成しています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在生成摘要。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在產生摘要。"
           }
         }
       }
@@ -14675,34 +14900,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完成設定"
-          }
-        }
-      }
-    },
-    "Finish dictating before checking for updates." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Termina de dictar antes de buscar actualizaciones."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アップデートを確認する前に音声入力を終えてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请先完成听写再检查更新。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請先完成聽寫再檢查更新項目。"
           }
         }
       }

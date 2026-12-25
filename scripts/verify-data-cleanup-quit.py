@@ -124,7 +124,6 @@ enum LaunchOrigin {
     var shutdownCalls = 0
     func shutdown() async { shutdownCalls += 1; await Task.yield() }
 }
-@MainActor final class UpdaterFixture { func start() {} }
 @MainActor final class AppContainer {
     static let shared = AppContainer()
     static let log = LogFixture()
@@ -140,12 +139,12 @@ enum LaunchOrigin {
     var media: MediaFixture? = nil
     var mediaQueue: MediaQueueFixture? = MediaQueueFixture()
     var meeting: MeetingFixture? = MeetingFixture()
-    let updates = UpdaterFixture()
     var isInstallingMediaModels = false
     var shutdownCalls = 0
     func beginShutdown() { shutdownCalls += 1 }
     // FINISH_SHUTDOWN
     func start(_ origin: LaunchOrigin) {}
+    func startUpdates() {}
     func showMainWindow() {}
 }
 

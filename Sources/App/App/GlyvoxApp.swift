@@ -285,7 +285,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if runDebugEntryPoint(origin) { return }
         #endif
         AppContainer.shared.start(origin)
-        AppContainer.shared.updates.start()
+        AppContainer.shared.startUpdates()
     }
 
     #if DEBUG

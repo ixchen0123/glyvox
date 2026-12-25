@@ -93,6 +93,77 @@ final class Verification: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         try await Task.sleep(for: .milliseconds(350))
         try require(resumed == 1, "Canceled update still restarted")
         try await verifyLookupDuringCheck(dummy)
+        try await verifyMissedChecks(dummy)
+    }
+
+    /// A check that Glyvox was too busy for, or that found no network, is made up for once.
+    func verifyMissedChecks(_ dummy: SPUUpdater) async throws {
+        var busy = true, checks = 0, watching = false
+        var network: (@MainActor @Sendable (Bool) -> Void)?
+        var time = Date(timeIntervalSince1970: 1_000_000)
+        var surroundings = AppUpdater.Surroundings()
+        surroundings.isChecking = { _ in false }
+        surroundings.now = { time }
+        surroundings.settle = {}
+        surroundings.checkInBackground = { _ in checks += 1 }
+        surroundings.watchNetwork = { changed in
+            network = changed
+            watching = true
+            changed(true)
+            return { watching = false }
+        }
+        let service = AppUpdater(surroundings: surroundings) { busy }
+        service.start()
+        service.setAutomaticChecks(true)
+        func settle() async { for _ in 0..<200 { await Task.yield() } }
+        func refuse() throws {
+            do { try service.updater(dummy, mayPerform: .updatesInBackground) } catch {
+                service.updater(dummy, didFinishUpdateCycleFor: .updatesInBackground, error: error)
+                return
+            }
+            throw failed("A check ran while Glyvox was busy")
+        }
+        let offline = NSError(domain: SUSparkleErrorDomain, code: Int(SUError.downloadError.rawValue))
+
+        let before = service.lastCheckedAt
+        try refuse()
+        await settle()
+        try require(checks == 0 && service.lastCheckedAt == before, "A refused check ran or counted as checked")
+        busy = false
+        service.workChanged()
+        await settle()
+        try require(checks == 1 && !watching, "A missed check was not made up for once Glyvox was idle")
+        service.workChanged()
+        await settle()
+        try require(checks == 1, "A missed check was made up for twice")
+
+        // The second try fails as well, so the next daily check has to do.
+        service.updater(dummy, didFinishUpdateCycleFor: .updatesInBackground, error: offline)
+        await settle()
+        try require(checks == 1 && !watching && service.lastCheckedAt == before, "A failed second try was repeated or counted")
+
+        service.updater(dummy, didFinishUpdateCycleFor: .updatesInBackground, error: offline)
+        network?(false)
+        await settle()
+        try require(checks == 1 && watching, "A missed check ran without a network")
+        network?(true)
+        await settle()
+        try require(checks == 2 && !watching, "A missed check was not made up for once the network was back")
+
+        time += 60
+        service.feedAnswered()
+        service.updater(dummy, didFinishUpdateCycleFor: .updatesInBackground, error: nil)
+        try require(service.lastCheckedAt == time, "An answered check was not remembered")
+        try require(AppUpdater { false }.lastCheckedAt == time, "The last check did not survive a relaunch")
+
+        service.updater(dummy, didFinishUpdateCycleFor: .updatesInBackground, error: NSError(domain: "test", code: 1))
+        await settle()
+        try require(checks == 2 && !watching, "Another failure was taken for a missed check")
+
+        service.setAutomaticChecks(false)
+        service.updater(dummy, didFinishUpdateCycleFor: .updates, error: offline)
+        await settle()
+        try require(checks == 2 && !watching, "A check was made up for with automatic checks off")
     }
 
     /// An update as a feed describes it.
