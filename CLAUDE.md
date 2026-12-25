@@ -1172,6 +1172,11 @@ and Local releases below.
   People delete one through `ModelDownloadStore.discard`; launch deletes those idle for seven
   days. Nothing resumes by itself after a relaunch. Tests inject the pauses, limits, free space
   and clock (`ModelDownloadTransfer.Context`, `FakeDownloadSource`).
+  Newer files for an installed model (AD-402) are only offered in Models, never downloaded without a
+  press and never mentioned on Home or by `glyvox doctor`. `SherpaTranscriber.Model.olderFile` names
+  the older file by its exact size, only where Glyvox measured fewer mistakes with the new ones; an
+  unknown size offers nothing. The installed folder is never marked unfinished, and the files change
+  places only through `EngineFactory.exchangeFiles`, in one step.
   Model downloads report received bytes during each file, and Whisper includes tokenizer
   files in its byte total. Preparing, verification and unpacking use an indeterminate
   indicator; never assign made-up percentages to these stages. Models and onboarding
@@ -1686,6 +1691,10 @@ hold that is full during the paste leaves it unsent. After the 0.8 seconds wait 
 more for a release that a busy main thread held up, and judge only by what Carbon reported
 (`EscapeKey`): reading the keyboard may need a permission. Keep Esc registered until the key comes up,
 or the app in front gets the rest of the press.
+While the shortcut is held to talk, Esc arrives with its modifiers, so `EscapeKey` also registers
+`Hotkey.cancelKey` (AD-399): only while that shortcut is held and a dictation records, and until Esc
+comes up. Both registrations are one key and make one press. Never register one with ⌘ or fn, or one
+equal to a shortcut of the person's own. Rows that name Esc ask `AppContainer.escapeCancelsDictation`.
 Delayed shortcuts use the Accessibility
 event tap instead of Carbon. Buffer ordinary shortcut key events and return them
 in order on a short press; discard them only when the hold qualifies. Modifier
@@ -2113,7 +2122,14 @@ scripts and docs cite.
 - Menu (Debug): `glyvox --e2e-local <disposable-dir> --render-window menu <out>`
   verifies the production native menu, provider/profile state, width fitting,
   processing and retained-recording actions; captures light/dark menu windows.
-- UI (Debug builds): `glyvox --render-window all <dir>` and `--render-hud <png>`, then look at the PNGs.
+- UI (Debug builds): `glyvox --e2e-local <disposable-dir> --render-window all <dir>` and `--render-hud <png>`,
+  then look at the PNGs.
+  Every Debug tool needs `--e2e-local <disposable-dir>` and stops with status 64 before any data is
+  opened without it (`DebugLaunch`, AD-401); sample data is no substitute. Only
+  `GLYVOX_SELFTEST=connections` and `llm` use the person's own data. A new tool or self-test is
+  added to `DebugLaunch` and `DebugLaunchTests`. A second container never uses the folder
+  `AppContainer.shared` holds. Page pictures show providers that need a key
+  (`RenderMode.offersKeyedProviders`; `GLYVOX_RENDER_FILTER=cloud` for the cloud list).
   `glyvox --e2e-local <disposable-dir> --render-window settings-search <dir>`
   exercises Settings search, conditional controls, result scrolling,
   cancellation and idle scroll work in live light/dark fixture windows.
@@ -2142,9 +2158,9 @@ scripts and docs cite.
   it with the expanded sidebar at the same window height.
   `GLYVOX_RENDER_INTERFACE_LANGUAGE=<code>` chooses a next-launch language in the
   isolated store, so Settings shows the Language row's Relaunch state.
-  `GLYVOX_RENDER_UNSAVED=1` with `--e2e-local` leaves text that cannot be saved as it is on
+  `GLYVOX_RENDER_UNSAVED=1` leaves text that cannot be saved as it is on
   `profiles`, `base-prompt`, `language-notes` or `vocabulary`, with its reason.
-  `GLYVOX_RENDER_SHORT_WORD=1` with `--e2e-local` types a misheard word on `vocabulary` that is
+  `GLYVOX_RENDER_SHORT_WORD=1` types a misheard word on `vocabulary` that is
   too short to be replaced, with the sentence that says so.
   `GLYVOX_RENDER_HUD_DISCO=1` with `GLYVOX_RENDER_HUD_DISCO_INTENSITY=<0…1>`
   renders the recording-window previews at that Disco intensity.
@@ -2152,7 +2168,7 @@ scripts and docs cite.
   window for a press during processing, `GLYVOX_RENDER_HUD_CANCEL=states|styles` what it says about
   Esc. `GLYVOX_RENDER_CALL_APP=1` renders `meeting-setup` and
   `meeting-recording` as if FaceTime were open.
-  `GLYVOX_RENDER_SHORTCUTS=1` with `--e2e-local` shows what Settings says about the shortcuts in
+  `GLYVOX_RENDER_SHORTCUTS=1` shows what Settings says about the shortcuts in
   the isolated settings without registering any.
   `GLYVOX_RENDER_SAMPLE_DATA=1` uses isolated preview records. Verify the
   progressive header blur in a live window; bitmap captures do not reproduce
@@ -2170,7 +2186,8 @@ scripts and docs cite.
 - Xcode previews (`#Preview`, Debug only) are for fast iteration, not a substitute for the renders
   above. Build them from `Debug/PreviewData.swift` (throwaway history, settings suite and data
   directory); never from `AppContainer.shared`, which would read the user's real data.
-- Pipeline (Debug builds): launch with `GLYVOX_SELFTEST=<wav>` (or `mic`, `lifecycle`, `window`), optionally
+- Pipeline (Debug builds): launch with `--e2e-local <disposable-dir>` and
+  `GLYVOX_SELFTEST=<wav>` (or `mic`, `lifecycle`, `window`), optionally
   `GLYVOX_SELFTEST_ASR=<ASRProviderKind raw value>[:model]` (e.g. `senseVoice`, `qwen3:<id>`), and read
   `/usr/bin/log show --predicate 'subsystem == "com.ixchen.glyvox"'`.
   Synthetic key events and screenshots from this shell do not work (no Accessibility /
@@ -2437,7 +2454,13 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
   language nothing but numbers and signs can show (AD-387). Give an amount a reading only where the
   words can mean nothing else; what cannot be read only equals itself. A percentage is no plain number, and a lost
   digit, a swapped month and day and the other half of the day always mark. A new language needs its
-  words checked against every nearby number, not only the right one. AD-398 lists known misses.
+  words checked against every nearby number, not only the right one.
+  A small spelled numeral that goes or comes is no change, one that stands where another stood is
+  (AD-398, `takesPlace`): never add a list of measure words for it. K, M and B, 幾 and 多, the weekday
+  and lengths of time count too. Each reading in `SpokenNumbersTests` has a wrong number beside it
+  that looks right; add both. AD-398 lists what is left out on purpose.
+  Calculate with integers read from text only through the overflow-reporting operations or `Decimal`: an
+  overflow ends the app before the words are pasted.
   With review off, holding flags keep the
   text pasted and unsent; the HUD lists at most three snippets
   (`FlagHandling.showAndWait`) or only says it was not sent. Ordinary cleanup
@@ -2574,6 +2597,10 @@ never system playback. Save Audio uses NSSavePanel and preserves source bytes;
 Show in Finder selects the managed file. Recording-only deletion preserves text.
 A delete confirmation says that something is kept only after looking, at the moment of deleting;
 when there is nothing, it does not mention it (AD-357).
+Every search compares words through Core's `TextSearch` (AD-395): case, accents and width make no
+difference and every other character, `%` and `_` included, stands for itself. In SQL use
+`textMatches`, never `LIKE` on what a person typed. After a change to it, run
+`HistoryMaintenanceBenchmarkTests.testSearchWithLargeHistory` (`docs/history-performance.md`).
 Settings exposes four independent cleanup scopes through the shared
 `DataCleanupCoordinator`. Preview errors retry the preview and must still reach
 confirmation; only an already confirmed interrupted cleanup can resume directly.
@@ -2834,6 +2861,12 @@ AD-270) and the rest goes on. The editor, Copy, TXT, VTT and the command show it
 The time limit of a section of a Text only transcript follows its length
 (`MediaJobRunner.sectionTimeout`, AD-396), never `sessionPinProcessingSeconds`: a section that runs
 out of time starts over on Resume.
+Timed transcripts apply Vocabulary after the Chinese script (AD-394), in `rebuildTurns(vocabulary:)`:
+only the edited text changes, never words, times or Original. Read it, like the script, before the job's
+`Task` starts, never inside it: importing a file takes a while, and later changes belong to the next job.
+It is never saved with the document, and a finished transcript never changes with it. That call replaces
+every edited text, so only a running transcription makes it, and nothing may edit a timed transcript
+that can still be resumed.
 Share visual and accessibility recovery actions. Test with direct files or injected
 PCM and silent transports; never make the system play sound for verification.
 A Transcribe card shows its title, one metadata line (date, duration, engine and

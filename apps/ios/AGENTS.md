@@ -106,6 +106,10 @@ Read `PRODUCT.md` before changing behavior and `DESIGN.md` before changing UI.
   another field of the same app.
 - While it records or writes, the app renews the shared state every `busyRenewal` (5 s).
   The keyboard stops waiting after `busyLifetime` (20 s) without one: iOS closed the app.
+- The shared state is written in the same step as what it reports, never in a later `Task`: a late
+  write can take away the message of a recording that ended meanwhile (AD-382). `MobileDictation.onProcessing`
+  says when processing begins. A stop that has to wait goes through `stopSoon`, which ends only the
+  recording it was asked for.
 - When the keyboard goes away (`KeyboardModel.leave`), its recording is stopped and processed,
   never cancelled: a call or an accident must not cost the words. Its request is gone, so the
   text is copied like any other without a receipt. A request the app has not answered is
@@ -206,9 +210,12 @@ Read `PRODUCT.md` before changing behavior and `DESIGN.md` before changing UI.
   which. What an online service holds goes first. While `isDeleting`, nothing may resume,
   transcribe again or play. Recordings without a transcript are listed in Settings and only
   a person deletes them. Keep recordings follows `savedAudioCutoff()`.
+- Read, share and copy a transcript's title through `TranscribeController.title(of:)` (AD-380); the
+  saved one stays as it is.
 - `RecordingPlayer` never plays while the microphone is in use, and whatever opens the
   microphone stops it first. Tests and renders use a silent transport.
-- Unit tests use disposable defaults suites and never record audio.
+- Unit tests keep settings in memory through `PhoneScratch.defaults(in:)` and never record audio. Only
+  tests about sharing settings through the system open a file; `test-release.py` lists them.
 
 ## Release
 
