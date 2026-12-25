@@ -158,8 +158,7 @@ struct ModelsPage: View {
     }
 
     private func matches(_ values: [String]) -> Bool {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        return q.isEmpty || values.contains { $0.localizedCaseInsensitiveContains(q) }
+        TextSearch(query).map { values.contains(where: $0.matches) } ?? true
     }
 
     var body: some View {

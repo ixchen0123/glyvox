@@ -32,8 +32,9 @@ public struct RecordingTitle: Sendable {
 
     /// The saved default titles that people read as something containing these words.
     func savedTitles(matching query: String) -> [String] {
-        [RecordingAsset.Source.meeting, .imported]
-            .filter { unnamed($0).range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        guard let search = TextSearch(query) else { return [] }
+        return [RecordingAsset.Source.meeting, .imported]
+            .filter { search.matches(unnamed($0)) }
             .map { MeetingLibraryEntry.defaultTitle(for: $0) }
     }
 }

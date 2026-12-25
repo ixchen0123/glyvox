@@ -32,6 +32,62 @@ final class HistoryFilterTests: XCTestCase {
         XCTAssertNil(try history.dictation(id: 999))
     }
 
+    /// AD-395: History, its recordings, Transcribe and the `glyvox` command find the same words.
+    func testEverySearchComparesWordsTheSameWay() throws {
+        let root = TestScratch.directory.appendingPathComponent("glyvox-search-\(UUID())")
+        let history = try HistoryStore(directory: root)
+        defer { try? history.close(); try? FileManager.default.removeItem(at: root) }
+        let texts = ["La reunión es hoy", "Reunión", "Привет, Москва", "Élan", "Hello", "a1b", "請確認預算表"]
+        let samples = [Float](repeating: 0.1, count: 160)
+        for (index, text) in texts.enumerated() {
+            let date = Date(timeIntervalSince1970: 1_800_000_000 + Double(index))
+            _ = try history.save(DictationRecord(createdAt: date, appBundleId: "com.example.app", appName: "Почта", mode: "Clean",
+                family: "other", rawTranscript: "-", refinedText: text, finalText: text, asrEngine: "fixture",
+                audioSeconds: 1, asrMs: 1, llmMs: 1, inserted: true), samples: samples)
+            let asset = try history.saveRecording(samples: samples, source: .imported, createdAt: date)
+            _ = try history.createDocument(asset: asset, title: text, configuration: MediaConfiguration(), createdAt: date)
+        }
+        func check(_ query: String, _ expected: [Int], line: UInt = #line) throws {
+            let wanted = expected.map { texts[$0] }
+            XCTAssertEqual(try history.recent(query: query).map(\.finalText), wanted, "History", line: line)
+            XCTAssertEqual(try history.recordings(query: query, source: .dictation).entries.map(\.dictation?.finalText), wanted, "Recordings", line: line)
+            XCTAssertEqual(try history.dictations(.init(query: query)).records.map(\.finalText), wanted, "history search", line: line)
+            XCTAssertEqual(try history.dictations(.init(query: query)).total, wanted.count, "history search", line: line)
+            XCTAssertEqual(try history.meetings(query: query).map(\.title), wanted, "Transcribe", line: line)
+            XCTAssertEqual(try history.transcripts(titled: query).entries.map(\.title), wanted, "transcripts list", line: line)
+            XCTAssertEqual(try history.documents(query: query).map(\.title), wanted, "Transcripts", line: line)
+        }
+        try check("reunion", [1, 0])
+        try check("REUNIÓN", [1, 0])
+        try check("москва", [2])
+        try check("élan", [3])
+        try check("hello", [4])
+        try check("a_b", [])
+        try check("a%b", [])
+        try check("預算", [6])
+        try check("  ", [6, 5, 4, 3, 2, 1, 0])
+        XCTAssertEqual(try history.dictations(.init(app: "почта")).total, texts.count)
+        XCTAssertEqual(try history.dictations(.init(app: "почт")).total, 0)
+        // The app's name counts in History's search.
+        XCTAssertEqual(try history.recent(query: "ПОЧТА").count, texts.count)
+    }
+
+    func testPagesOfASearchNeitherRepeatNorSkip() throws {
+        let history = try HistoryStore(inMemory: true)
+        for index in 0..<25 {
+            let text = index.isMultiple(of: 3) ? "otra cosa" : "reunión \(index)"
+            _ = try history.save(DictationRecord(createdAt: Date(timeIntervalSince1970: 1_800_000_000 + Double(index / 2)), mode: "Clean",
+                family: "other", rawTranscript: text, refinedText: text, finalText: text, asrEngine: "fixture",
+                audioSeconds: 1, asrMs: 1, llmMs: 1, inserted: true))
+        }
+        let all = try history.recent(query: "REUNION").map(\.id)
+        XCTAssertEqual(all.count, 16)
+        let pages = try stride(from: 0, to: 20, by: 5).flatMap { try history.recent(limit: 5, query: "REUNION", offset: $0).map(\.id) }
+        XCTAssertEqual(pages, all)
+        let listed = try stride(from: 0, to: 20, by: 5).flatMap { try history.dictations(.init(query: "REUNION"), limit: 5, offset: $0).records.map(\.id) }
+        XCTAssertEqual(listed, all)
+    }
+
     func testFindsTranscriptsByTitleRecordingAndVersion() throws {
         let root = TestScratch.directory.appendingPathComponent("glyvox-library-\(UUID())")
         let history = try HistoryStore(directory: root)
