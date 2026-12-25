@@ -75,8 +75,9 @@ filler words unless told otherwise.
 OpenRouter also states days of its own (`expiration_date`), for speech as for refinement
 models (AD-391). They never enter the table above: `OpenRouterDates` holds them, with the rules
 in `docs/refinement-providers.md`. A day OpenRouter states replaces the maker's for that model,
-so no model shows two dates. Models and setup read the speech catalogue anyway, which carries the
-dates, so its models need no question of their own that day. Home, the Models row and its details,
+so no model shows two dates. Models and setup read the speech catalogue anyway. Glyvox keeps the
+days it states in memory until it quits, and does not ask about those models again within a day. A
+model without a day in the catalogue is still asked about after a dictation. Home, the Models row and its details,
 and `glyvox doctor` (`speech-retirement`) say that OpenRouter may remove the model; the app default
 and every profile's own model count, which covers app rules. There is no raw text to fall back on:
 once the day is over and the model is missing, the failure reads "… may have been retired. Choose
