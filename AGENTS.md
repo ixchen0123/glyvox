@@ -484,7 +484,8 @@ and Local releases below.
   Copy names buttons, pages and fields as the interface does.
   Read errors offer reload/retry-read, not Retry Saving. While History is not open there is one
   notice, and its button opens it (`HistoryProblem`); `historyStorageError` is set whenever the
-  store is closed, except after Reset. Never ask to restart, reopen or quit while words or audio
+  store is closed, except after Reset. Whatever shows saved dictations follows
+  `DictationPipeline.historyRevision`, never `isSavingHistory` (AD-354). Never ask to restart, reopen or quit while words or audio
   wait in memory (AD-345). Setup buttons are Open Models, Get Model or Add API Key; a permission
   that is on reads Allowed. "Saved on this Mac" says where something is kept, never that it is not
   uploaded. Claude Code and Codex get at least 60 seconds: show `LLMConfig.shownTimeout`, never the
@@ -1933,10 +1934,12 @@ Tests never use this Mac's own speech models (AD-350): App and Core tests start 
 folder (`TestModels`, `TestModelFolder`), and a test that does not put it back fails. A test that
 asks what is installed, downloads or deletes calls `TestScratch.useModels(in:)` first; one that needs
 a real model reads only `TestModelFolder.chosen`.
-Tests open settings only through `TestScratch.defaults(_:)` and Debug tools through
-`DebugScratch.defaults(_:)`, never `UserDefaults(suiteName:)`: a named suite leaves a file in
-`~/Library/Preferences` for good, since removing its domain only empties it (AD-302).
-`test-release.py` checks this. `scripts/clean-test-settings.py` lists what earlier runs left
+Tests open settings only through `TestScratch.defaults(_:)`, which keeps them in memory, and Debug
+tools through `DebugScratch.defaults(_:)`, never `UserDefaults(suiteName:)`: a named suite leaves a
+file in `~/Library/Preferences` for good, since removing its domain only empties it (AD-302). A test
+about the settings file itself, or about how macOS clears settings, uses
+`TestScratch.defaultsOnDisk(_:)` and is listed with its reason in `test-release.py`: macOS writes a
+file opened by its path again after every change (AD-356). `test-release.py` checks both. `scripts/clean-test-settings.py` lists what earlier runs left
 and deletes only with `--delete`.
 Both test bundles run in parallel test clones (`parallelizable` in `project.yml`,
 `-parallel-testing-enabled YES` in the scripts), so every test owns its fixtures:
@@ -2429,6 +2432,8 @@ view observes its clock. Keep drag seeking fine enough for subsecond recordings;
 keyboard seeking uses five-second steps. Verify using a silent injected transport,
 never system playback. Save Audio uses NSSavePanel and preserves source bytes;
 Show in Finder selects the managed file. Recording-only deletion preserves text.
+A delete confirmation says that something is kept only after looking, at the moment of deleting;
+when there is nothing, it does not mention it (AD-357).
 Settings exposes four independent cleanup scopes through the shared
 `DataCleanupCoordinator`. Preview errors retry the preview and must still reach
 confirmation; only an already confirmed interrupted cleanup can resume directly.
