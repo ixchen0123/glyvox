@@ -38,6 +38,11 @@ public struct DictationOutcome: Sendable, Equatable {
     public var timings: DictationTimings = .init()
     /// Its script failed or was interrupted after it could have started, so running it again may act twice (AD-360).
     public var scriptMayHaveRun = false
+    /// Adding to its file broke off after writing had begun, so adding it again may repeat it. False for
+    /// every other failure: the file is then as it was (AD-359).
+    public var fileMayHaveText = false
+    /// Why the text did not reach its destination, as History keeps it.
+    public var deliveryIssue: String?
 }
 
 /// What stopping from Shortcuts or a command did. None of these is an error, so a shortcut
@@ -53,6 +58,11 @@ public enum DictationCancelResult: Sendable, Equatable {
     case cancelled, nothingToCancel
     /// The text was already pasted; Return is not pressed.
     case sendCancelled
+}
+
+/// What Transcribe is doing while a dictation has to wait for it (AD-365).
+public enum TranscribeWork: Sendable, Equatable {
+    case transcription, summary, modelDownload, recording, savingRecording
 }
 
 /// Wall-clock stages, in milliseconds. Preparation can overlap recording/ASR;
@@ -136,6 +146,8 @@ public final class DictationPipeline {
     var deliveryAtQuit: Task<Void, Never>?
     public var isProcessingMedia = false
     public var isCapturingMeeting = false
+    /// Tells the kinds of work behind those two flags apart. The app asks its own controllers.
+    @ObservationIgnored public var describeTranscribeWork: (@MainActor () -> TranscribeWork?)?
     public internal(set) var previewText = ""
     /// While `previewEnabledForRecording`, a problem the live-text window shows.
     /// Without it, why this recording has no live text: the HUD shows that
@@ -586,9 +598,18 @@ public final class DictationPipeline {
         if isMaintainingData {
             return maintenanceReason ?? String(localized: "Recording is unavailable while Glyvox manages its data.", bundle: .module)
         }
-        if isCapturingMeeting { return String(localized: "Stop the audio recording in Transcribe before dictating.", bundle: .module) }
-        if isProcessingMedia { return String(localized: "Wait for the media transcription to finish before dictating.", bundle: .module) }
-        return nil
+        return switch transcribeWork {
+        case .recording: String(localized: "Stop the audio recording in Transcribe before dictating.", bundle: .module)
+        case .savingRecording: String(localized: "Wait for the recording to be saved before dictating.", bundle: .module)
+        case .transcription: String(localized: "Wait for the media transcription to finish before dictating.", bundle: .module)
+        case .summary: String(localized: "Wait for the summary to finish before dictating.", bundle: .module)
+        case .modelDownload: String(localized: "Wait for the model download to finish before dictating.", bundle: .module)
+        case nil: nil
+        }
+    }
+    public var transcribeWork: TranscribeWork? {
+        guard isCapturingMeeting || isProcessingMedia else { return nil }
+        return describeTranscribeWork?() ?? (isCapturingMeeting ? .recording : .transcription)
     }
     /// Whether queued files may run. Everything the user starts comes first, and a
     /// delivered dictation finishes saving before the queue takes the engine back.

@@ -180,6 +180,10 @@ situations now end with the code that describes them:
 An output folder that cannot be written to now ends with 2 `invalid_argument` before
 transcription starts, instead of failing after it.
 
+From 0.38.3, `open`, `cleanup request` and `record start` run again with 0 while a
+transcript has unsaved changes: the app now keeps those changes when its editor closes
+(AD-363).
+
 ## Commands
 
 | Group | Commands |
@@ -204,6 +208,12 @@ transcription starts, instead of failing after it.
   the retry when the audio was kept. `record drafts` and `record recover` save an
   interrupted Transcribe recording. One that holds no audio is removed instead and
   answers `not_found`.
+- `status` names in `activity` what keeps Glyvox busy: `idle`, `starting`, `loading-model`,
+  `dictating`, `transcribing`, `refining`, `inserting`, `recording-audio`,
+  `saving-recording`, `transcribing-file`, `summarizing`, `downloading-model` (for a
+  transcription being set up in Transcribe) or `maintenance`. More values can be added.
+  Before 0.38.3, `recording-audio` also covered saving, and `transcribing-file` a summary
+  and that download. A queued job gives way to dictation, so it does not show here.
 - `dictate stop` waits for a dictation that is starting or already being processed, and
   `record stop` for a recording being saved. Without one, `next` names where the text or
   recording is, and `record stop` and `record status` give `lastRecording`. Once the text
@@ -219,6 +229,15 @@ transcription starts, instead of failing after it.
   it exits with 7 and `transcribeError` has the `code`, `message` and `next`.
 - `scriptMayHaveRun` (`dictate stop` and a retry) is true when the script failed after it
   could have started, so running it again may act twice.
+- `fileMayHaveText` (`dictate stop` and a retry) is true when adding the text to the
+  profile's file broke off after writing had begun: all, some or none of it may be there.
+  False with `notDelivered` means that the file has none of it, for example because
+  another app kept the file busy.
+- `issue` (`dictate stop`, a retry, `dictate last` and `history show`) says in a sentence
+  what went wrong with the dictation, in the app's language, as History does. It is
+  absent when nothing did. `dictate last` has only this sentence, not the two fields above.
+  A `dictate stop` or retry whose connection was lost names `dictate last` as `next`;
+  `createdAt` tells whether it is the same dictation.
 - `dictate start` waits 15 seconds. A speech model that needs longer goes on loading, and
   the command answers `busy`: try again in a moment.
 - `jobs wait`, `export` and `transcribe` give each finished file whose text is gone an
@@ -240,13 +259,17 @@ transcription starts, instead of failing after it.
   A download stopped in the app answers `cancelled`.
 - `rules add` changes the rule an app or family already has; `replaced` names its former
   profile. `profiles delete` previews `wasActive` and `shortcuts` beside `rules`.
-- A transcript open in the app with changes that are not saved is left alone:
+- A transcript with changes in the app that are not saved is left alone:
   `transcripts edit`, `rename`, `speakers`, `summarize` and `delete` answer `busy`, and
   `status` lists `transcript` in `unsaved`. `open`, `cleanup request` and `record start`
-  answer `busy` too when they would show another page, which closes that editor.
+  still run: another page closes the editor, but the app keeps the changes.
 - `transcripts rename` changes the recording and every version together, or none of them.
 - `cleanup preview` has `countsAvailable`. When it is false the counts are null, not zero,
   and `notice` says why. `settings set audio.keep` does the same in `removes`.
+  The `history` item's `count` is dictations and transcripts together; `dictations` and
+  `transcripts` give them apart. Every version of a transcript counts.
+  The `audio` item's `count` is saved recordings, while `bytes` also covers interrupted
+  recordings and files that Transcribe has not finished.
 - `keys set` and `keys remove` answer `setup_required` when a person has to allow access
   and `internal` when the Keychain refused for another reason; the saved key is unchanged.
 - `models download` also takes `speakers` (while that experiment is on) and
@@ -278,12 +301,16 @@ transcription starts, instead of failing after it.
   spent speaking. It is null for a short while after an update that has to count
   older dictations first; the other totals do not wait.
 - `updates check` looks without opening a window; `updates set` changes automatic
-  checks and downloads. Installing an update stays in the app.
+  checks and downloads. Installing an update stays in the app, whose menu offers
+  the version found. While the app's update window is open the command answers at once
+  with the version it shows, and with `busy` while another check still runs.
 - `doctor` lists a cloud speech model its provider is retiring as a
   `speech-retirement` warning. The model still works, so `ok` and `ready` do not
   change. When the provider replaces the model by itself, the same check has state `ok`.
   `refinement-retirement` says the same of the refinement model, while the chosen
   profile or an app rule refines.
+- `doctor` also warns, as `agent-skill`, about a skill in Claude Code or Codex that an
+  earlier version of Glyvox installed; `next` updates that one only. `ok` does not change.
 - `status` reports anything that could not be saved and `doctor --retry` tries
   again. It also reads a profiles or vocabulary file again that could not be read,
   unless that would replace changes made since: then `next` names the page whose

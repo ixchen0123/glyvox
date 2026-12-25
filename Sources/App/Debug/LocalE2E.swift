@@ -82,6 +82,10 @@ enum LocalE2E {
             MicrophoneSelfTest.run()
             return true
         }
+        if action == "quit-with-transcript" {
+            QuitVerification.run()
+            return true
+        }
         Task {
             let app = AppContainer.shared
             var actionPipeline: DictationPipeline?

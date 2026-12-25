@@ -617,8 +617,8 @@ processing has completed.
 Keep the scrolling cards clipped above the fixed footer; their shadow allowance
 extends horizontally without drawing over footer actions. The footer keeps
 Delete Transcript at the leading edge, an unsaved-changes note, optional
-Summarize and the primary Save Changes action (Command-S). Dirty editors ask
-before discarding changes. Summarize confirms provider use and cost, and deletion
+Summarize and the primary Save Changes action (Command-S). Close asks before
+discarding changes; leaving the page keeps them, and the card reads Unsaved changes. Summarize confirms provider use and cost, and deletion
 explains that the recording remains. Native TXT, JSON, SRT and VTT exports follow
 the selected version. These documents do not add dictation statistics or insert
 text into another app.

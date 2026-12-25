@@ -117,8 +117,14 @@ final class AppContainer {
     let attention = DictationAttentionMonitor()
     /// Guided setup's window is on screen; closing it leaves setup unfinished.
     var setupWindowIsOpen = false
-    @ObservationIgnored lazy var updates = AppUpdater { [weak self] in
-        self?.pipeline.isBusy ?? false
+    @ObservationIgnored lazy var updates: AppUpdater = {
+        var surroundings = AppUpdater.Surroundings()
+        surroundings.work = { [weak self] in self?.workDelayingUpdates }
+        return AppUpdater(surroundings: surroundings) { [weak self] in self?.pipeline.isBusy ?? false }
+    }()
+    /// The skill this copy would install, for `glyvox doctor`. Isolated data leaves the person's agents alone.
+    @ObservationIgnored lazy var bundledSkill: @Sendable () -> SkillInstaller? = { [isolatedData] in
+        isolatedData ? nil : SkillInstaller.bundled()
     }
     let navigation = Navigation()
     /// Try It's editor, which receives practice dictations from the pipeline.
@@ -247,6 +253,7 @@ final class AppContainer {
             // Setup may wait for a download that began in Models or by a command, with its window closed.
             self?.applyOnboardingSpeechIfReady()
         }
+        pipeline.describeTranscribeWork = { [weak self] in self?.transcribeWork }
         if let history { setUpTranscription(with: history) }
         pipeline.onHistoryOpened = { [weak self] in self?.setUpTranscription(with: $0) }
         // A copy without the data lease names that cause, not a cleanup in progress.
@@ -264,6 +271,32 @@ final class AppContainer {
     /// dictation and other downloads wait for it all the same (AD-358).
     var isInstallingMediaModels = false {
         didSet { pipeline.isProcessingMedia = isInstallingMediaModels }
+    }
+
+    private var transcribeWork: TranscribeWork? {
+        if let meeting, meeting.isBusy { return meeting.state == .finishing ? .savingRecording : .recording }
+        if isInstallingMediaModels { return .modelDownload }
+        guard let media, media.isBusy else { return nil }
+        return media.isSummarizing ? .summary : .transcription
+    }
+
+    /// What checking for an update or installing one waits for, as a sentence; nil while Glyvox is idle.
+    var workDelayingUpdates: String? {
+        switch pipeline.transcribeWork {
+        case .recording: String(localized: "Glyvox is recording audio.")
+        case .savingRecording: String(localized: "Glyvox is saving a recording.")
+        case .transcription: String(localized: "Glyvox is transcribing.")
+        case .summary: String(localized: "Glyvox is writing a summary.")
+        case .modelDownload: String(localized: "Glyvox is downloading a model.")
+        case nil where pipeline.isMaintainingData: String(localized: "Glyvox is managing its data.")
+        case nil: pipeline.isBusy ? String(localized: "A dictation is still running.") : nil
+        }
+    }
+
+    /// Called only on a normal app launch, never by offscreen renders or self-tests.
+    func startUpdates() {
+        updates.start()
+        observeChanges({ [weak self] in _ = self?.pipeline.isBusy }) { [weak self] in self?.updates.workChanged() }
     }
 
     /// Makes what Transcribe works with, once: at launch, or as soon as History opens later, whichever

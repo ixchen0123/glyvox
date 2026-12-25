@@ -105,7 +105,7 @@ extension AppContainer {
             guard allowUnavailable else { throw HistoryNotOpen() }
             let directory = dataDirectory
             return try await Task.detached {
-                CleanupPreview(historyCount: 0, recordingCount: 0,
+                CleanupPreview(dictationCount: 0, transcriptCount: 0, recordingCount: 0,
                                audioBytes: try ManagedDataFiles.audioBytes(in: directory),
                                managedBytes: try ManagedDataFiles.bytes(in: directory), countsAvailable: false)
             }.value
@@ -146,6 +146,7 @@ extension AppContainer {
                         }
                     }
                 }.value
+                if scope.removesHistory { self.navigation.drafts.forgetTranscripts() }
                 // AD-104 counts name the apps dictated into; they go with History.
                 if scope != .audio, let metrics = self.pipeline.metrics {
                     do { try await metrics.clear() } catch { try unlessReset { throw error } }

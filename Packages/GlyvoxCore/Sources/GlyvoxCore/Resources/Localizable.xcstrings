@@ -18686,6 +18686,90 @@
         }
       }
     },
+    "Wait for the model download to finish before dictating." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espera a que termine la descarga del modelo antes de dictar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力の前に、モデルのダウンロードが完了するのを待ってください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请等待模型下载完成后再开始听写。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請等模型下載完成後再開始聽寫。"
+          }
+        }
+      }
+    },
+    "Wait for the recording to be saved before dictating." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espera a que se guarde la grabación antes de dictar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力の前に、録音の保存が完了するのを待ってください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请等待录音保存完成后再开始听写。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請等錄音儲存完成後再開始聽寫。"
+          }
+        }
+      }
+    },
+    "Wait for the summary to finish before dictating." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espera a que termine el resumen antes de dictar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力の前に、要約が完了するのを待ってください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请等待摘要完成后再开始听写。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請等摘要完成後再開始聽寫。"
+          }
+        }
+      }
+    },
     "Wave" : {
       "localizations" : {
         "es" : {

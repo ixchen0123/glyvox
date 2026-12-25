@@ -34,6 +34,8 @@ struct UpdateSettings: View {
                 }
                 if let error = updates.startupError {
                     EmptyNote(error)
+                } else if let note = updates.busyNote {
+                    EmptyNote(note)
                 } else if let checked = updates.lastCheckedAt {
                     EmptyNote("Last checked \(ClockTime.dateTime(checked))")
                 }

@@ -237,15 +237,25 @@ extension CommandLineSetup.Installer {
     }
 }
 
+extension SkillInstaller {
+    /// Nil for an app that contains no skill.
+    static func bundled(with app: AppLocation) -> SkillInstaller? {
+        let hasSkill = FileManager.default.fileExists(atPath: app.skill.appendingPathComponent("SKILL.md").path)
+        return hasSkill ? SkillInstaller(source: app.skill, version: app.version) : nil
+    }
+
+    @Sendable static func bundled() -> SkillInstaller? {
+        (try? AppLocation(tool: Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/\(CommandInstaller.name)"))).flatMap(bundled(with:))
+    }
+}
+
 extension CommandLineSetup {
     /// Installs what this app bundle contains, or nil when it contains no tool.
     static func bundled(_ bundle: URL = Bundle.main.bundleURL) async -> CommandLineSetup? {
         let installer = await Task.detached { () -> Installer? in
             let tool = bundle.appendingPathComponent("Contents/Helpers/\(CommandInstaller.name)")
             guard let app = try? AppLocation(tool: tool), FileManager.default.isExecutableFile(atPath: app.tool.path) else { return nil }
-            let hasSkill = FileManager.default.fileExists(atPath: app.skill.appendingPathComponent("SKILL.md").path)
-            return Installer(command: CommandInstaller(tool: app.tool),
-                             skill: hasSkill ? SkillInstaller(source: app.skill, version: app.version) : nil)
+            return Installer(command: CommandInstaller(tool: app.tool), skill: SkillInstaller.bundled(with: app))
         }.value
         return installer.map { CommandLineSetup(installer: $0) }
     }

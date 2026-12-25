@@ -1815,6 +1815,16 @@ The Homebrew tap `ixchen0123/homebrew-tap` installs that same official build and
 updates itself from GitHub Releases (`docs/updates.md`, Homebrew tap); never install
 its cask on the maintainer's Mac, where it would replace the app in use.
 
+## Updates
+
+A new version is offered in the menu (AD-362, `docs/updates.md`): a check in the background only
+notes it in `AppUpdater.reminder` and ends, since Sparkle's window would open behind the app in use
+and hold up its daily checks. Never add a system notification or bring a window forward for an
+update. The menu item always checks again, so the newest version installs. Only an answer from the
+feed moves Last checked; a refused or failed check is made up for once. A restart that waits names
+the work it waits for. `AppUpdater.swift` compiles alone in `verify-updater.py`, so it never imports
+GlyvoxCore, and what it asks outside itself goes through `Surroundings`.
+
 ## Local releases
 
 For an authorized end-to-end release request, use the project-local
@@ -2269,10 +2279,16 @@ generated references and stored properties disagree.
 - An error says what the command already did (AD-359). `ControlError.mayHaveRun` marks a
   request that reached the app; an error of a waiting command names its job; a deletion goes
   through `DeletionProgress`. `next` never opens the microphone, never carries `--yes` and
-  never leads to a second transcription of a finished job.
+  never leads to a second transcription of a finished job. A delivery that may have happened
+  in part says so (`scriptMayHaveRun`, `fileMayHaveText`), and `issue` carries the reason
+  History keeps.
 - A count that cannot be read is null with a `notice`, never zero. A command that changes a
-  transcript calls `checkIdle`, and one that shows another page calls
-  `CommandFailure.checkMayOpen`, so changes typed in the open editor are never lost.
+  transcript calls `checkIdle`, which answers `busy` while a person has unsaved changes to it;
+  one that only shows another page runs (AD-363).
+- `DictationPipeline.transcribeWork` names what a dictation waits for in Transcribe (AD-365).
+  A new kind of work gets its own case, message and `activity` value, documented in
+  `docs/cli.md`; never let it borrow another's reason. A count names what it counts:
+  `CleanupPreview` keeps dictations and transcripts apart.
 - `skills/glyvox` is the public skill, bundled in the app. Write `SKILL.md`,
   `output.md` and `recipes.md` by hand; generate `commands.md` and `settings.md` with
   `scripts/generate-cli-reference.py`. `.agents/skills` holds maintainer skills only.
@@ -2542,6 +2558,12 @@ not saved lives in `Navigation.drafts`, never in a page's `@State`, since a page
 time. An editor writes back only what was typed in, says when the saved text changed meanwhile, and
 keeps a refused name or word in its field with the reason. `persistenceError` means that what is
 shown is not on disk; `setAsideNotice` explains a file that was set aside until the person dismisses it.
+
+Changes to a transcript live in `Navigation.drafts` too, one `TranscriptDraft` per version (AD-363),
+and saving writes only the changed places onto the version saved now. A sheet applies
+`.allowsQuitting()`, since macOS otherwise ignores Quit while it is open. A change to
+`TranscriptDraft`, `EditingDrafts` or the transcript editor runs `TranscriptDraftTests` with
+`GLYVOX_LONG_TESTS=1`; keep the shortest sequence of each fault as a fixed test.
 
 ## Recording and recovery invariants
 

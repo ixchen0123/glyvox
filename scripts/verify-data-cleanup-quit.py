@@ -77,10 +77,11 @@ enum OperationDeadline {
         operation: @escaping @Sendable () async throws -> Value) async throws -> Value { try await operation() }
 }
 @MainActor final class StoreFixture { var hasUnsavedChanges = false }
-// Text typed on Profiles and Vocabulary.
+// Text typed on Profiles, Vocabulary and Transcribe.
 @MainActor final class DraftsFixture {
     var commits = 0
     var isUnsaved = false
+    var hasUnsavedTranscripts = false
     func commitName(in store: StoreFixture) { commits += 1 }
     func hasUnsavedText(in store: StoreFixture) -> Bool { isUnsaved }
 }
@@ -123,7 +124,6 @@ enum LaunchOrigin {
     var shutdownCalls = 0
     func shutdown() async { shutdownCalls += 1; await Task.yield() }
 }
-@MainActor final class UpdaterFixture { func start() {} }
 @MainActor final class AppContainer {
     static let shared = AppContainer()
     static let log = LogFixture()
@@ -139,12 +139,12 @@ enum LaunchOrigin {
     var media: MediaFixture? = nil
     var mediaQueue: MediaQueueFixture? = MediaQueueFixture()
     var meeting: MeetingFixture? = MeetingFixture()
-    let updates = UpdaterFixture()
     var isInstallingMediaModels = false
     var shutdownCalls = 0
     func beginShutdown() { shutdownCalls += 1 }
     // FINISH_SHUTDOWN
     func start(_ origin: LaunchOrigin) {}
+    func startUpdates() {}
     func showMainWindow() {}
 }
 

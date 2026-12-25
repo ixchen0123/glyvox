@@ -2,7 +2,7 @@ import Foundation
 import GlyvoxCore
 import Observation
 
-/// What was typed on Profiles and Vocabulary and is not saved yet (AD-326). It belongs to
+/// What was typed on Profiles, Vocabulary and Transcribe and is not saved yet (AD-326). It belongs to
 /// `Navigation` instead of a page, so a blocked dictation, a menu command or a closed window
 /// that takes the page away never takes the words with it.
 @MainActor
@@ -159,22 +159,77 @@ final class EditingDrafts {
         }
     }
 
-    // MARK: - Transcript
+    // MARK: - Transcripts
 
-    /// The transcript version whose open editor holds unsaved changes. The changes stay in the
-    /// editor; this only lets the `glyvox` command keep off them (AD-359).
-    private(set) var editedTranscript: String?
+    /// Changed transcript versions by ID. Several can wait: another one may be opened meanwhile.
+    private(set) var transcripts: [String: TranscriptDraft] = [:]
+    /// Their IDs, apart: the cards behind the editor must not redraw for every letter typed in it.
+    private var editedTranscripts: Set<String> = []
 
-    /// An editor speaks only for its own version, so one that closes late clears no other.
-    func noteTranscript(_ id: String, isEdited: Bool) {
-        if isEdited { editedTranscript = id } else if editedTranscript == id { editedTranscript = nil }
+    var hasUnsavedTranscripts: Bool { !editedTranscripts.isEmpty }
+    /// The `glyvox` command keeps off a version with unsaved changes (AD-359).
+    func isEdited(transcript id: String) -> Bool { editedTranscripts.contains(id) }
+
+    /// Changes what the editor shows. `saved` is the saved version it was opened with.
+    func changeTranscript(_ saved: TranscriptDocument, _ change: (inout TranscriptDocument, inout SpeakerReassignment?) -> Void) {
+        var draft = transcripts[saved.id] ?? TranscriptDraft(saved)
+        draft.change(change)
+        keep(draft)
+    }
+
+    /// The saved version was read again.
+    func followTranscript(_ saved: TranscriptDocument) {
+        guard var draft = transcripts[saved.id], draft.saved != saved else { return }
+        draft.follow(saved)
+        keep(draft)
+    }
+
+    /// Gives up the changes that would replace a change made elsewhere, and keeps the others.
+    func loadSavedTranscript(_ id: String) {
+        guard var draft = transcripts[id] else { return }
+        draft.loadSaved()
+        keep(draft)
+    }
+
+    /// Saves only what was changed, on top of the version saved now. Nil when that version holds
+    /// a change that saving would replace and the person has not been told about yet.
+    func saveTranscript(_ id: String, to history: HistoryStore) throws -> TranscriptDocument? {
+        guard let told = transcripts[id]?.conflicts else { return nil }
+        guard let latest = try history.document(id: id) else { throw TranscriptDraftError.deleted }
+        followTranscript(latest)
+        // The same changes were saved elsewhere.
+        guard let draft = transcripts[id] else { return latest }
+        guard Set(draft.conflicts).isSubset(of: told) else { return nil }
+        let saved = try history.updateDocument(draft.document)
+        discardTranscript(id)
+        return saved
+    }
+
+    func discardTranscript(_ id: String) {
+        guard transcripts[id] != nil else { return }
+        transcripts[id] = nil
+        editedTranscripts.remove(id)
+    }
+    /// Their transcripts were deleted, and the text goes with them.
+    func forgetTranscripts() { for id in transcripts.keys { discardTranscript(id) } }
+
+    private func keep(_ draft: TranscriptDraft) {
+        let id = draft.saved.id
+        guard draft.isEdited else { return discardTranscript(id) }
+        transcripts[id] = draft
+        if !editedTranscripts.contains(id) { editedTranscripts.insert(id) }
     }
 
     // MARK: - Leaving
 
-    /// Something typed would be lost by quitting now.
+    /// Something typed on Profiles or Vocabulary would be lost by quitting now.
     func hasUnsavedText(in store: ProfileStore) -> Bool {
         let renames = name.map { draft in store.profiles.contains { $0.id == draft.profileID } && draft.text != draft.original } ?? false
         return renames || unfinishedEditor(in: store) != nil || !(word + replacement).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
+}
+
+enum TranscriptDraftError: LocalizedError, Equatable {
+    case deleted
+    var errorDescription: String? { String(localized: "This transcript was deleted. Copy the text to keep your changes.") }
 }

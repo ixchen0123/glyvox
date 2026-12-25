@@ -5,9 +5,30 @@ page expose **Check for Updates…**. Automatic checks default to once a day whi
 the app runs. Automatic downloading is opt-in under Settings → Updates;
 downloaded updates install when the app quits. Sparkle persists these preferences.
 
-Checks are skipped while a dictation, recording or transcription is running;
-requested restarts wait for it to finish. Quitting still goes through
-`AppDelegate.applicationShouldTerminate` and `ModelLifecycle.shutdown`.
+A daily check that finds a newer version opens no window: that window would sit behind the
+app in use, and Sparkle would count the check as running until someone closed it.
+`updater(_:shouldProceedWithUpdate:updateCheck:)` ends the check instead and
+`AppUpdater.reminder` keeps the version until Glyvox quits. The menu then starts with
+**Update to X…** and the idle menu-bar icon gets a small dot. Choosing it, or **Check for
+Updates…**, looks again, so the newest version installs, and removes the dot until a later
+version appears. What `glyvox updates check` finds shows there too, since that check puts
+off the daily one. Skipping the version, or a check that finds none, removes the menu item.
+With automatic downloads on, the item reads **X Installs on Quit…** once Sparkle has the
+update ready, without a dot. The few windows Sparkle would open by itself, such as after
+a downloaded update has waited a week, are left to the menu too
+(`SPUStandardUserDriverDelegate`).
+Never add a system notification or bring a window forward for an update.
+
+Checks are skipped while Glyvox dictates, records, transcribes, summarizes, installs a
+model or manages its data; requested restarts wait for that to finish. Meanwhile a sheet
+on Sparkle's window names the work, and the menu says **Updates When This Finishes**. Files in
+the transcription queue do not hold up a restart: they stop where they are and go on
+afterwards. Sparkle counts a
+refused or failed check as done and waits a day, so `AppUpdater` makes up for it once:
+after ten seconds idle and online, only with automatic checks on. When that fails too, the
+next daily check has to do. **Last checked** and `glyvox updates status` give the time the
+feed last answered (`updates.lastCheckedAt`), not Sparkle's date. Quitting still
+goes through `AppDelegate.applicationShouldTerminate` and `ModelLifecycle.shutdown`.
 Renders and self-tests do not start the production updater.
 
 ## Feed and signing

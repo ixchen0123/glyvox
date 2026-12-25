@@ -69,20 +69,10 @@ enum TranscriptOutput {
 /// Errors from the app's stores and pipelines that a command can explain better
 /// than `internal`. Nil leaves the router's own mapping.
 enum CommandFailure {
-    /// The person's changes exist only in the open editor. Changing the saved transcript would
-    /// leave them unsavable, and only the person may give them up (AD-359).
+    /// The person is changing the same text, and only they may give their changes up (AD-359).
     static let editedTranscript = ControlError(
-        .busy, "This transcript is open in Glyvox with changes that are not saved. Ask the user to save or discard them, then repeat the command.",
+        .busy, "This transcript has changes in Glyvox that are not saved. Ask the user to open it there and save or discard them, then repeat the command.",
         next: "glyvox status")
-
-    /// Another page closes the open transcript, along with changes that are not saved.
-    @MainActor
-    static func checkMayOpen(_ page: Page, _ container: AppContainer) throws(ControlError) {
-        guard container.navigation.drafts.editedTranscript == nil || container.navigation.page == page else {
-            throw ControlError(.busy, "A transcript is open in Glyvox with changes that are not saved, and another page would close it. "
-                                   + "Ask the user to save or discard them, then repeat the command.", next: "glyvox status")
-        }
-    }
 
     static func error(for error: any Error) -> ControlError? {
         switch error {
@@ -103,7 +93,7 @@ enum CommandFailure {
             }
         case let error as MediaError:
             switch error {
-            case .busy: ControlError(.busy, "Glyvox is busy with other audio work. Try again when it finishes.", next: "glyvox status")
+            case .busy: ControlError(.busy, "Glyvox is busy with other work. Try again when it finishes.", next: "glyvox status")
             case .conflict: ControlError(.busy, "The transcript changed meanwhile. Read it again and repeat the command.")
             case .unavailable: ControlError(.notFound, "The transcript or its audio is no longer in Glyvox.", next: "glyvox transcripts list")
             case .missingSpeakerModel:
@@ -139,7 +129,7 @@ enum CommandFailure {
     }
 
     static let busyDictating = ControlError(
-        .busy, "Glyvox is dictating or busy with other audio work. Try again when it finishes.", next: "glyvox status")
+        .busy, "Glyvox is dictating or busy with other work. Try again when it finishes.", next: "glyvox status")
     static let noHistory = ControlError(.internal, "Glyvox could not open its history.", next: "glyvox doctor")
 }
 
