@@ -72,11 +72,15 @@ public actor AppleSpeechTranscriber: Transcriber {
 
     /// A check without an answer says nothing about the language, so it does not count as missing:
     /// transcribing asks again, within its own limit, and gives the reason (AD-407).
-    public func isReady() async -> Bool {
+    public func isReady() async -> Bool { await isReady(within: AppleSpeechDeadline.readiness) }
+
+    public func isReadyToRecord() async -> Bool { await isReady(within: AppleSpeechDeadline.readinessToRecord) }
+
+    private func isReady(within seconds: TimeInterval) async -> Bool {
         // As before, a cancelled caller still gets the real answer.
         await Task { [sleep] in
             do {
-                return try await OperationDeadline.run(seconds: AppleSpeechDeadline.readiness, sleep: sleep) {
+                return try await OperationDeadline.run(seconds: seconds, sleep: sleep) {
                     if let isInstalled = self.isInstalled { return await isInstalled() }
                     return await self.languageIsInstalled()
                 }

@@ -71,19 +71,21 @@ final class AppleSpeechTranscriberTests: XCTestCase {
             let ready = await AppleSpeechTranscriber(locale: "en-US", sleep: ManualTimer().sleep, isInstalled: { installed }).isReady()
             XCTAssertEqual(ready, installed)
         }
-        let system = StalledSystem()
-        defer { system.release("") }
-        let timer = ManualTimer()
-        let engine = AppleSpeechTranscriber(locale: "en-US", sleep: timer.sleep, isInstalled: { _ = await system.answer(); return false })
-        let check = Task { await engine.isReady() }
-        try await waitUntil("The check and its limit started") { system.isWaiting && timer.isWaiting }
-        // Cancelling the caller must not turn into an answer.
-        check.cancel()
-        XCTAssertTrue(timer.isWaiting)
-        timer.fire()
-        let ready = await check.value
-        XCTAssertTrue(ready)
-        XCTAssertEqual(timer.requested, [AppleSpeechDeadline.readiness])
+        for toRecord in [true, false] {
+            let system = StalledSystem()
+            defer { system.release("") }
+            let timer = ManualTimer()
+            let engine = AppleSpeechTranscriber(locale: "en-US", sleep: timer.sleep, isInstalled: { _ = await system.answer(); return false })
+            let check = Task { toRecord ? await engine.isReadyToRecord() : await engine.isReady() }
+            try await waitUntil("The check and its limit started") { system.isWaiting && timer.isWaiting }
+            // Cancelling the caller must not turn into an answer.
+            check.cancel()
+            XCTAssertTrue(timer.isWaiting)
+            timer.fire()
+            let ready = await check.value
+            XCTAssertTrue(ready)
+            XCTAssertEqual(timer.requested, [toRecord ? 2 : 10], "Nobody waits long before speaking")
+        }
     }
 
     /// AD-123: nil makes the pipeline transcribe the whole capture again.

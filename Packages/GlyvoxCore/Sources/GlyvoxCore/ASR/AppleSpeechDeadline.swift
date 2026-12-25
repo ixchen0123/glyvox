@@ -17,4 +17,7 @@ enum AppleSpeechDeadline {
 
     /// Asking whether the language is installed.
     static let readiness: TimeInterval = 10
+
+    /// The same question before the microphone opens, while the person waits to speak.
+    static let readinessToRecord: TimeInterval = 2
 }

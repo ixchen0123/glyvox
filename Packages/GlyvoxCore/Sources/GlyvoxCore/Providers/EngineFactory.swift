@@ -176,7 +176,7 @@ public actor EngineFactory {
             if config.kind == .apple, !(await self.transcriber(for: config).isReady()) {
                 throw TranscriberError.modelNotDownloaded
             }
-            let engine = try await self.prepareExclusive(config, forMedia: true)
+            let engine = try await self.prepareExclusive(config, for: .media)
             try Task.checkCancellation()
             await self.markUsed(engine.id)
             let window: MediaWindow
@@ -289,7 +289,7 @@ public actor EngineFactory {
             let pinned = activePinnedEngineIDs()
             guard pinned.isEmpty || pinned.contains(config.engineID) else { throw CancellationError() }
         }
-        _ = try await serialize { try await self.prepareExclusive(config) }
+        _ = try await serialize { try await self.prepareExclusive(config, for: .loading) }
     }
 
     /// A load that was cancelled or took too long can still run in native code. The same model
@@ -331,7 +331,7 @@ public actor EngineFactory {
         let effectiveHints = resolvedHints
         try await waitForRetirement(of: config.engineID)
         return try await serialize {
-            let engine = try await self.prepareExclusive(config, onPreparing: onPreparing)
+            let engine = try await self.prepareExclusive(config, for: .transcribing, onPreparing: onPreparing)
             let prepared = ProcessInfo.processInfo.systemUptime
             try Task.checkCancellation()
             await self.markUsed(engine.id)
@@ -443,7 +443,10 @@ public actor EngineFactory {
     /// model, nothing else shows that it is on its way (AD-348). Internal for tests.
     var pendingRequests: (inLease: Int, waiting: Int) { (leaseOperations, retirementWaiters.values.reduce(0, +)) }
 
-    private func prepareExclusive(_ config: ASRConfig, forMedia: Bool = false, onPreparing: (@Sendable () async -> Void)? = nil) async throws -> any Transcriber {
+    /// What an engine is needed for. `loading` is ahead of the speech, so nobody should wait long.
+    private enum Need { case loading, transcribing, media }
+
+    private func prepareExclusive(_ config: ASRConfig, for need: Need, onPreparing: (@Sendable () async -> Void)? = nil) async throws -> any Transcriber {
         try Task.checkCancellation()
         guard retiringLoads[config.engineID] == nil else {
             let error = TranscriberError.modelLoadStillStopping
@@ -453,7 +456,7 @@ public actor EngineFactory {
         let engine = transcriber(for: config)
         await unloadAllExclusive(except: engine.id)
         try Task.checkCancellation()
-        if await engine.isReady() {
+        if await need == .loading ? engine.isReadyToRecord() : engine.isReady() {
             let date = now()
             await MainActor.run { status.set(engine.id, .ready, at: date) }
             return engine
@@ -462,7 +465,7 @@ public actor EngineFactory {
         try Task.checkCancellation()
         await MainActor.run { status.startLoading(engine.id) }
         let preparation = Task {
-            if forMedia, let whisper = engine as? WhisperKitTranscriber {
+            if need == .media, let whisper = engine as? WhisperKitTranscriber {
                 try await whisper.prepareForMedia()
             } else {
                 try await engine.prepare()

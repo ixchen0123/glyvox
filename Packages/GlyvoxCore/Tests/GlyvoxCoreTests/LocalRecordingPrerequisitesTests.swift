@@ -53,6 +53,22 @@ final class LocalRecordingPrerequisitesTests: XCTestCase {
         }
     }
 
+    /// AD-407: the person is about to speak, so a silent system gets two seconds and not ten.
+    func testAppleSpeechWithoutAnAnswerHoldsUpTheMicrophoneOnlyBriefly() async throws {
+        let (system, timer) = (StalledSystem(), ManualTimer())
+        defer { system.release("") }
+        let fixture = try StartupFixture(apple: { AppleSpeechTranscriber(locale: $0, sleep: timer.sleep, isInstalled: { _ = await system.answer(); return false }) })
+        defer { fixture.cleanUp() }
+        let start = Task { try await fixture.pipeline.startFromAutomation() }
+        try await waitUntil("The check and its limit started") { system.isWaiting && timer.isWaiting }
+        XCTAssertEqual(fixture.recorder.starts, 0)
+        timer.fire()
+        try await start.value
+        XCTAssertEqual(timer.requested, [2])
+        XCTAssertEqual(fixture.recorder.starts, 1)
+        XCTAssertTrue(fixture.pipeline.isRecording)
+    }
+
     func testReleaseSetupChangeOrLoadFailureDuringLoadingNeverOpensTheMicrophone() async throws {
         // Release during loading cancels without starting the microphone.
         do {
@@ -218,18 +234,23 @@ private final class StartupFixture {
     var microphoneRequests = 0
     var pipeline: DictationPipeline!
 
-    init(ready: Bool = false) throws {
+    /// `apple` builds the engine for its locale and makes Apple Speech the model.
+    init(ready: Bool = false, apple: ((String) -> AppleSpeechTranscriber)? = nil) throws {
         defaults = TestScratch.defaults(suite)
         directory = TestScratch.directory.appendingPathComponent(suite)
         settings = AppSettings(defaults: defaults)
-        settings.asr = ASRConfig(kind: .parakeet)
+        settings.asr = apple == nil ? ASRConfig(kind: .parakeet) : ASRConfig(kind: .apple, appleLocale: "en-US")
         settings.llm = LLMConfig(kind: .none)
         settings.useAppContext = false
         settings.livePreviewEnabled = false
+        let system = apple?(settings.asr.effectiveAppleLocale)
         speech = StartupSpeech(id: settings.asr.engineID, ready: ready)
         factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in
             XCTFail("Local model startup must not access credentials"); return nil
-        }, transcriberBuilder: { [speech] _ in speech })
+        }, transcriberBuilder: { [speech] _ in
+            if let system { return system }
+            return speech
+        })
         pipeline = DictationPipeline(settings: settings,
             dictionary: DictionaryStore(directory: directory), profiles: ProfileStore(directory: directory),
             history: nil, factory: factory, recorder: recorder,

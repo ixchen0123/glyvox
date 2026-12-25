@@ -224,7 +224,7 @@ extension DictationPipeline {
                 releaseSpeechSessionPin()
                 speechSessionPin = (token, pin)
                 let engine = await factory.transcriber(for: asr)
-                let ready = await engine.isReady()
+                let ready = await engine.isReadyToRecord()
                 guard isCurrent(token) else { return }
                 if !ready {
                     set(.preparingModel)

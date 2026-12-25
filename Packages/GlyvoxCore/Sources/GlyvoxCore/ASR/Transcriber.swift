@@ -115,6 +115,9 @@ public protocol Transcriber: Sendable {
     var holdsModel: Bool { get }
     /// False while a local model still has to be loaded or compiled.
     func isReady() async -> Bool
+    /// `isReady` for a person waiting to speak. An answer that takes long counts as ready, since
+    /// transcribing asks again.
+    func isReadyToRecord() async -> Bool
     /// Load models, warm caches. Safe to call repeatedly.
     func prepare() async throws
     /// Release model memory. The next transcribe loads again.
@@ -126,6 +129,7 @@ public protocol Transcriber: Sendable {
 public extension Transcriber {
     var holdsModel: Bool { true }
     func isReady() async -> Bool { true }
+    func isReadyToRecord() async -> Bool { await isReady() }
     func unload() async {}
 }
 
