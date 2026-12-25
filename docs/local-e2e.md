@@ -157,6 +157,7 @@ Available `--e2e-action` values:
 | `media` | One file through Transcribe's production import with `--e2e-media-model`; `--e2e-speakers off` skips speaker identification |
 | `diarize` | Local speaker intervals and turns for one file, with an optional `--e2e-speaker-count` |
 | `model-preview` | Selected-model live text (AD-084) on `--e2e-audio` in real-time 100 ms chunks through the factory's display-only lease: decode cadence and window bounds, callback stop, and the final transcript compared without preview, after preview and while a preview decode holds the lease |
+| `quit-with-transcript` | Quits behind the open transcript editor with a change that is not saved: the question comes, Keep Open keeps both, and Quit and Discard ends the process. The windows stay off the screen. `--e2e-quit-anyway` also asks a sheet that refuses to quit, which beeps |
 | `microphones` | Existing repeated hardware capture/reconfiguration self-test |
 | `automation` | Real Start/Cancel/Start/Stop intents, microphone capture and a disposable script receiver |
 | `capture-latency` | Real default-input `AudioRecorder` first-buffer time and production `pressToCaptureMs`, only when microphone access is already authorized |
@@ -211,6 +212,8 @@ and a cleanup scope (`history`, `audio`, `historyAndAudio`, `reset`) with
 and answers nothing.
 `GLYVOX_RENDER_UNSAVED=1` with `--e2e-local` leaves text that cannot be saved as it is on
 `profiles`, `base-prompt`, `language-notes` or `vocabulary`, with the reason beside it.
+With `GLYVOX_RENDER_MEDIA=1` it leaves changes to a transcript on `meetings` and `media-editor`,
+one of which was also made elsewhere.
 
 `GLYVOX_RENDER_SETTINGS_SPACER=<points>` with `settings-search` lengthens the
 Settings page above Updates, to check result jumps near its end.

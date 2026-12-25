@@ -192,6 +192,7 @@ struct ModelInfoSheet: View {
         .frame(width: 520)
         .fixedSize(horizontal: false, vertical: true)
         .background { PageSurface() }
+        .allowsQuitting()
     }
 
     private var details: some View {

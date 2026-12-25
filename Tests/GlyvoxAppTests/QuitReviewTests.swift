@@ -127,6 +127,7 @@ final class QuitReviewTests: XCTestCase {
         let media = try XCTUnwrap(app.media)
         media.importFile(isolated.root.appendingPathComponent("missing.wav"), configuration: MediaConfiguration())
         XCTAssertEqual(pending(), [.importing])
+        XCTAssertEqual(GeneralHandlers.activity(app), "transcribing-file")
         XCTAssertTrue(QuitReview(work: [.media], wait: .initial).covers(pending()), "stopping it loses nothing")
         let deadline = Date().addingTimeInterval(20)
         while media.isBusy, Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
@@ -135,6 +136,8 @@ final class QuitReviewTests: XCTestCase {
 
         app.isInstallingMediaModels = true
         XCTAssertTrue(app.pipeline.isProcessingMedia, "Dictation still waits for it")
+        XCTAssertEqual(app.pipeline.transcribeWork, .modelDownload)
+        XCTAssertEqual(GeneralHandlers.activity(app), "downloading-model")
         XCTAssertEqual(pending(), [.downloads])
         app.isInstallingMediaModels = false
         XCTAssertEqual(pending(), [])
@@ -149,6 +152,7 @@ final class QuitReviewTests: XCTestCase {
             if reaches == .recording { try await meeting.started() }
             XCTAssertEqual(meeting.state, reaches)
             XCTAssertEqual(pending(), reaches == .starting ? [] : [.meeting])
+            XCTAssertEqual(GeneralHandlers.activity(app), "recording-audio")
             await meeting.prepareForQuit()
             XCTAssertFalse(meeting.isBusy)
         }

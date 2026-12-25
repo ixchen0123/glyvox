@@ -47,6 +47,72 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-38-3",
+    version: "0.38.3",
+    date: "2026-12-25",
+    title: "Unsaved transcript changes stay when you leave",
+    changes: [
+      {
+        title: "Unsaved transcript changes stay when you leave",
+        description:
+          "If another page opened while you were editing a transcript, for example from the menu bar or because a dictation couldn’t start, changes you hadn’t saved were gone. They are now there when you open that transcript again, and its card in Transcribe says Unsaved changes. Glyvox asks before it quits. If the same part was changed elsewhere meanwhile, the editor tells you before saving replaces it.",
+        kind: "fixed",
+      },
+      {
+        title: "Quit works while a window is open in Glyvox",
+        description:
+          "While the transcript editor, a model’s details or a similar window was open, Quit did nothing and didn’t say why. Logging out and installing an update were held up in the same way. Glyvox now quits, and asks first if something would be lost.",
+        kind: "fixed",
+      },
+      {
+        title: "The shortcut says what Glyvox is busy with",
+        description:
+          "If you pressed the shortcut while Transcribe was downloading a model, writing a summary or saving a recording, Glyvox told you to wait for a transcription or to stop a recording. It now names the work that is really running, also when you start a dictation from Apple Shortcuts.",
+        kind: "fixed",
+      },
+      {
+        title: "Remove History counts transcripts separately",
+        description:
+          "Before removing your History, Glyvox called everything in it a dictation, even if you only transcribe files. The confirmation now gives dictations and transcripts their own numbers, and counts every version of a transcript. When you remove audio files, it also says if the size includes interrupted recordings or files that Transcribe hasn’t finished.",
+        kind: "fixed",
+      },
+      {
+        title: "Two more browsers never send automatically",
+        description:
+          "0.38.2 didn’t recognize newer versions of LibreWolf and ungoogled-chromium as browsers. If you had added a rule for one of them, Send automatically could still press Return on a web page. It no longer does.",
+        kind: "fixed",
+      },
+      {
+        title: "glyvox commands say when a file may already have your text",
+        description:
+          "If a profile adds your dictations to a file and writing breaks off partway, glyvox dictate stop now says that the text may already be there. You or your AI agent can look at the file before adding anything again. In 0.38.2, open, cleanup request and record start could end with 6 because a transcript had unsaved changes. They now run again. Commands that would change that transcript still end with 6.",
+        kind: "fixed",
+      },
+      {
+        title: "glyvox status and doctor tell you more",
+        description:
+          "glyvox status now tells saving a recording, writing a summary and downloading a model apart. glyvox doctor says when the Glyvox skill in Claude Code or Codex comes from an older version. glyvox updates check answers right away while the update window is open. Before, it waited until you closed the window. If you write your own scripts, docs/cli.md on GitHub lists the new fields and values. If an AI agent uses Glyvox, choose Update Skill in Settings.",
+        kind: "improved",
+      },
+      {
+        title: "The menu bar shows when there’s a new version",
+        description:
+          "The update window could open behind your other apps, so a new version was easy to miss. Now the menu-bar icon gets a small dot, and the menu starts with Update to and the version number. Choose it to see what’s new and install it. If updates download automatically, the menu names the version that installs when you quit. Choose it if you don’t want to wait.",
+        kind: "new",
+      },
+      {
+        title: "A missed update check no longer waits a day",
+        description:
+          "If Glyvox was busy or offline when it looked for a new version, it waited another day to try again, and Settings showed that it had just checked. It now tries again soon after it is free and online. If you install an update during a dictation, recording or transcription, Glyvox now says what it is waiting for.",
+        kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-38-2",
     version: "0.38.2",
     date: "2026-12-25",
@@ -103,7 +169,7 @@ export const changelog: ChangelogEntry[] = [
     ],
     source: {
       label: "Release notes",
-      url: "https://github.com/ixchen0123/glyvox/releases",
+      url: "https://github.com/ixchen0123/glyvox/releases/tag/v0.38.2-build.1410",
     },
   },
   {

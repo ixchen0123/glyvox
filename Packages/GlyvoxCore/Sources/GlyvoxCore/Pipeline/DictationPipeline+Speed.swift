@@ -84,7 +84,7 @@ extension DictationPipeline {
         "com.duckduckgo.macos.browser", "ai.perplexity.comet", "com.openai.atlas",
         // Bundle IDs from each browser's Homebrew cask, read on 2026-12-25.
         "com.browseros.BrowserOS", "com.mirror-browser", "com.sigmaos.sigmaos", "org.mozilla.nightly", "net.waterfox.waterfox",
-        "io.gitlab.librewolf-community", "net.imput.helium", "org.torproject.torbrowser", "net.mullvad.mullvadbrowser",
+        "io.gitlab.librewolf-community", "net.librewolf.librewolf", "io.ungoogled-software.ungoogled-chromium", "net.imput.helium", "org.torproject.torbrowser", "net.mullvad.mullvadbrowser",
         "com.naver.Whale", "ru.yandex.desktop.yandex-browser",
     ]
 

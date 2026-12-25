@@ -3,6 +3,56 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-38-3": {
+    title: "离开编辑界面，转录文本的修改也会留着",
+    changes: [
+      {
+        title: "离开编辑界面，转录文本的修改也会留着",
+        description:
+          "以前编辑转录文本时，如果 Glyvox 换到别的页面，例如你从菜单栏打开其他页面，或听写无法开始，还没保存的修改就会丢失。现在再打开同一份转录文本，修改还在，“转录”里的卡片也会标出“未保存的更改”。退出 Glyvox 前会先询问你。如果同一处内容在此期间也在别处改过，编辑界面会先告诉你，保存时才会覆盖。",
+      },
+      {
+        title: "窗口打开时，也能退出 Glyvox",
+        description:
+          "以前转录文本编辑、模型详细信息这类窗口打开时，选择“退出”没有反应，也不会说明原因，退出登录和安装更新也会因此卡住。现在可以正常退出；有内容会丢失时，会先询问你。",
+      },
+      {
+        title: "按快捷键时，会说明真正在忙什么",
+        description:
+          "以前“转录”在下载模型、生成摘要或保存录音时按快捷键，Glyvox 会让你等待转录完成，或先停止录音。现在会说明真正在进行的工作，从 Apple“快捷指令”开始听写时也一样。",
+      },
+      {
+        title: "移除历史记录前，转录文本会分开计算",
+        description:
+          "以前移除历史记录前，确认窗口把所有项目都说成听写，即使你只转录过文件也一样。现在听写和转录文本会分别列出数量，转录文本的每个版本都算一份。移除音频文件时，如果大小包含中断的录音，或“转录”尚未处理完的文件，也会说明。",
+      },
+      {
+        title: "又补上两款不会自动发送的浏览器",
+        description:
+          "0.38.2 没有把新版的 LibreWolf 和 ungoogled-chromium 识别为浏览器。如果你为它们添加过规则，“自动发送”仍可能在网页中按下 Return。现在不会了。",
+      },
+      {
+        title: "文件里可能已经有文字时，glyvox 命令会说明",
+        description:
+          "如果模式会把听写添加到文件，而写到一半中断，glyvox dictate stop 现在会说明文字可能已经在文件里。你或 AI 智能体可以先查看文件，再决定要不要补上。在 0.38.2 中，转录文本有未保存的更改时，open、cleanup request 和 record start 可能不会执行，退出码是 6；现在会照常执行。会改动那份转录文本的命令，退出码仍然是 6。",
+      },
+      {
+        title: "glyvox status 和 doctor 说得更清楚",
+        description:
+          "glyvox status 现在会分别显示保存录音、生成摘要和下载模型。Claude Code 或 Codex 中的 Glyvox 技能是旧版本时，glyvox doctor 会告诉你。更新窗口打开时，glyvox updates check 会马上回答，不必等你关闭窗口。如果你自己写脚本，GitHub 上的 docs/cli.md 列出了新的字段和值。如果你让 AI 智能体使用 Glyvox，请在“设置”中选择“更新技能”。",
+      },
+      {
+        title: "有新版本时，菜单栏会显示",
+        description:
+          "以前更新窗口可能开在其他 App 后面，很容易错过新版本。现在菜单栏图标会多一个小圆点，菜单最上方会出现“更新到”和版本号，选择它就能查看更新内容并安装。如果你开启了自动下载，菜单会写明退出 Glyvox 后要安装哪个版本。不想等的话，选择它就能先安装。",
+      },
+      {
+        title: "错过的更新检查，不用再等一天",
+        description:
+          "以前要检查更新时，如果 Glyvox 正在忙或没有网络，就要再等一天才会重试，“设置”却显示刚检查过。现在忙完并连上网络后，很快就会再检查一次。在听写、录音或转录过程中安装更新时，也会说明正在等什么。",
+      },
+    ],
+  },
   "0-38-2": {
     title: "自动发送只留给 AI App",
     changes: [

@@ -45,7 +45,7 @@ enum RecordingHandlers {
             if !pipeline.isProcessingDictation, try pipeline.stopFromAutomation() == .cancelledBeforeRecording { throw CancellationError() }
             return ControlResult(["state": "processing", "text": .null, "delivered": .null, "deliveryStatus": .null])
         }
-        do { return finished(try await pipeline.finishFromAutomation()) } catch { throw TranscriptionHandlers.failure(error) }
+        do { return finished(try await pipeline.finishFromAutomation(), context) } catch { throw TranscriptionHandlers.failure(error) }
     }
 
     private static func cancelDictation(_ context: ControlContext) async throws -> ControlResult {
@@ -66,7 +66,8 @@ enum RecordingHandlers {
             throw ControlError(.notFound, "History has no dictation yet.", next: "glyvox dictate recordings list")
         }
         let data: [String: JSONValue] = ["text": .string(record.finalText), "createdAt": .date(record.createdAt)]
-        return ControlResult(data.merging(HistoryHandlers.delivery(record)) { $1 }, text: record.finalText)
+        return ControlResult(data.merging(HistoryHandlers.delivery(record)) { $1 }.merging(HistoryHandlers.issue(record, context)) { $1 },
+                             text: record.finalText)
     }
 
     /// Dictations kept after a failure. A failed review belongs to its sheet in History.
@@ -92,7 +93,7 @@ enum RecordingHandlers {
         let chosen = try context.arguments.string("recording").map { try kept($0, context) } ?? kept(context).first
         guard let chosen else { throw ControlError(.notFound, "No dictation is waiting to be retried.", next: "glyvox dictate last") }
         guard !context.container.pipeline.isBusy, context.container.meeting?.isBusy != true else { throw CommandFailure.busyDictating }
-        do { return finished(try await context.container.pipeline.retryFromAutomation(chosen.id)) } catch { throw TranscriptionHandlers.failure(error) }
+        do { return finished(try await context.container.pipeline.retryFromAutomation(chosen.id), context) } catch { throw TranscriptionHandlers.failure(error) }
     }
 
     private static func discardKept(_ context: ControlContext) async throws -> ControlResult {
@@ -109,10 +110,14 @@ enum RecordingHandlers {
         return ControlResult(["removed": .array(chosen.map { .object(describe($0)) })])
     }
 
-    private static func finished(_ finished: FinishedDictation) -> ControlResult {
+    private static func finished(_ finished: FinishedDictation, _ context: ControlContext) -> ControlResult {
         let text = finished.record?.finalText ?? finished.outcome.final
-        let data: [String: JSONValue] = ["state": "done", "text": .string(text), "scriptMayHaveRun": .bool(finished.outcome.scriptMayHaveRun)]
-        return ControlResult(data.merging(HistoryHandlers.delivery(finished.record)) { $1 }, text: text)
+        let data: [String: JSONValue] = [
+            "state": "done", "text": .string(text), "scriptMayHaveRun": .bool(finished.outcome.scriptMayHaveRun),
+            "fileMayHaveText": .bool(finished.outcome.fileMayHaveText),
+        ]
+        return ControlResult(data.merging(HistoryHandlers.delivery(finished.record)) { $1 }
+            .merging(HistoryHandlers.issue(finished.record, or: finished.outcome.deliveryIssue, context)) { $1 }, text: text)
     }
 
     // MARK: - record
@@ -129,7 +134,6 @@ enum RecordingHandlers {
         // Core Graphics answers this without asking; starting without it would ask.
         guard meeting.mayCaptureApps() else { throw appAudioDenied }
         guard !meeting.isBusy, !container.pipeline.isBusy, container.media?.isBusy != true else { throw CommandFailure.busyDictating }
-        try CommandFailure.checkMayOpen(.meetings, container)
         var app: MeetingAudioSource?
         if let query = context.arguments.string("app") { app = try await source(query, meeting) }
         let microphone = container.settings.microphone

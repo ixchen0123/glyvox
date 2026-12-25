@@ -61,7 +61,9 @@ final class SkillReferenceTests: XCTestCase {
         for folder in ["Sources/App", "Packages/GlyvoxControl/Sources"] {
             let files = try XCTUnwrap(FileManager.default.enumerator(at: Self.repository.appendingPathComponent(folder), includingPropertiesForKeys: nil))
             for case let file as URL in files where file.pathExtension == "swift" {
-                for suggestion in Self.suggestions(in: try String(contentsOf: file, encoding: .utf8)) {
+                for text in Self.suggestions(in: try String(contentsOf: file, encoding: .utf8)) {
+                    // The one placeholder that takes only certain words.
+                    let suggestion = text.replacingOccurrences(of: "--agent value", with: "--agent claude")
                     guard let line = Self.command(in: suggestion), line.first != "value", line != ["help", "value"] else { continue }
                     checked += 1
                     do { _ = try CommandLineParser.parse(line) } catch {

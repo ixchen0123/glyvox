@@ -5,6 +5,56 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-38-3": {
+    title: "離開編輯畫面，逐字稿的修改也會留著",
+    changes: [
+      {
+        title: "離開編輯畫面，逐字稿的修改也會留著",
+        description:
+          "以前編輯逐字稿時，如果 Glyvox 換到別的頁面，例如你從選單列打開其他頁面，或聽寫無法開始，還沒儲存的修改就會不見。現在再打開同一份逐字稿，修改還在，「轉錄」裡的卡片也會標示「未儲存的變更」。結束 Glyvox 前會先問你。如果同一個地方這段期間在別處也改過，編輯畫面會先告訴你，儲存才會蓋過去。",
+      },
+      {
+        title: "視窗開著時，也能結束 Glyvox",
+        description:
+          "以前逐字稿編輯、模型詳細資訊這類視窗開著時，選「結束」不會有反應，也不會說明原因，登出 Mac 和安裝更新也會因此卡住。現在可以正常結束；有內容會不見時，會先問你。",
+      },
+      {
+        title: "按快速鍵時，會說真正在忙什麼",
+        description:
+          "以前「轉錄」在下載模型、製作摘要或儲存錄音時按快速鍵，Glyvox 會請你等轉錄完成，或先停止錄音。現在會說出真正在進行的工作，從 Apple「捷徑」開始聽寫時也一樣。",
+      },
+      {
+        title: "移除記錄前，逐字稿會分開計算",
+        description:
+          "以前移除記錄前，確認視窗把所有項目都說成聽寫，就算你只轉錄過檔案也一樣。現在聽寫和逐字稿會分開列出數量，逐字稿的每個版本都算一份。移除音訊檔案時，如果大小包含中斷的錄音，或「轉錄」還沒處理完的檔案，也會說明。",
+      },
+      {
+        title: "再補上兩個不會自動送出的瀏覽器",
+        description:
+          "0.38.2 認不出新版的 LibreWolf 和 ungoogled-chromium 是瀏覽器。如果你替它們加過規則，「自動送出」仍可能在網頁裡按下 Return。現在不會了。",
+      },
+      {
+        title: "檔案裡可能已經有文字時，glyvox 指令會說明",
+        description:
+          "如果模式會把聽寫加入檔案，而寫到一半中斷，glyvox dictate stop 現在會說明文字可能已經在檔案裡。你或 AI 代理程式可以先看過檔案，再決定要不要補上。在 0.38.2，逐字稿有還沒儲存的修改時，open、cleanup request 和 record start 可能不會執行，結束碼是 6；現在會照常執行。會更動那份逐字稿的指令，結束碼仍然是 6。",
+      },
+      {
+        title: "glyvox status 和 doctor 說得更清楚",
+        description:
+          "glyvox status 現在會分開顯示儲存錄音、製作摘要和下載模型。Claude Code 或 Codex 裡的 Glyvox 技能是舊版時，glyvox doctor 會告訴你。更新視窗開著時，glyvox updates check 會馬上回答，不必等你關掉視窗。如果你自己寫腳本，GitHub 上的 docs/cli.md 列出了新的欄位和值。如果你讓 AI 代理程式使用 Glyvox，請在「設定」選擇「更新技能」。",
+      },
+      {
+        title: "有新版時，選單列看得到",
+        description:
+          "以前更新視窗可能開在其他 App 後面，很容易錯過新版。現在選單列圖示會多一個小圓點，選單最上面會出現「更新到」和版本號，選它就能看更新內容並安裝。如果你開了自動下載，選單會寫出結束 Glyvox 後要安裝哪一版。不想等的話，選它就能先安裝。",
+      },
+      {
+        title: "錯過的更新檢查，不用再等一天",
+        description:
+          "以前要檢查更新時，如果 Glyvox 正在忙或沒有網路，就要再等一天才會重試，「設定」卻顯示剛檢查過。現在忙完並連上網路後，很快就會再檢查一次。在聽寫、錄音或轉錄途中安裝更新時，也會說明正在等什麼。",
+      },
+    ],
+  },
   "0-38-2": {
     title: "自動送出只留給 AI App",
     changes: [

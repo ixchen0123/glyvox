@@ -15,7 +15,7 @@ import threading
 import time
 import uuid
 
-from standalone_sources import compile_fixture
+from standalone_sources import OFFSCREEN_WINDOWS, compile_fixture
 from release_signing import DEVELOPMENT, designated_requirement, inspect_app, preflight, release_keychain
 
 
@@ -27,7 +27,7 @@ def run(*args, **kwargs):
 def compile_app(root, framework, binary):
     return compile_fixture("-swift-version", "5", "-F", framework.parent,
         "-framework", "Sparkle", "-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks",
-        root / "Sources/App/App/AppUpdater.swift", root / "scripts/verify-updater.swift", binary=binary, timeout=120)
+        *OFFSCREEN_WINDOWS, root / "Sources/App/App/AppUpdater.swift", root / "scripts/verify-updater.swift", binary=binary, timeout=120)
 
 
 def main():
@@ -115,7 +115,12 @@ print(key.publicKey.rawRepresentation.base64EncodedString())
 sparkle:edSignature="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="/>
 </item></channel></rss>''')
         # This probe never downloads the archive. Its feed signature is real.
-        run(sparkle / "bin/sign_update", *signing_arguments, feed)
+        newer_feed = work / "appcast-newer.xml"
+        newer_feed.write_text(feed.read_text().replace("Version 2", "Version 3").replace(
+            "<sparkle:version>2<", "<sparkle:version>3<").replace("0.1.1", "0.1.2"))
+        for file in (feed, newer_feed):
+            run(sparkle / "bin/sign_update", *signing_arguments, file)
+        first_feed = feed.read_bytes()
         info = {"CFBundleIdentifier": bundle_id, "CFBundleExecutable": "UpdaterTest",
                 "CFBundleName": "UpdaterTest", "CFBundlePackageType": "APPL",
                 "CFBundleVersion": "1", "CFBundleShortVersionString": "0.1.0",
@@ -138,10 +143,10 @@ sparkle:edSignature="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
             else:
                 raise RuntimeError("Release gate accepted an ad-hoc app")
         try:
-            for mode in ("policy", "valid-feed", "tampered-feed"):
+            for mode in ("policy", "valid-feed", "newer-feed", "tampered-feed"):
                 if mode == "tampered-feed":
-                    feed.write_bytes(feed.read_bytes().replace(b"Version 2", b"Version 3"))
-                run(macos / "UpdaterTest", mode, timeout=25)
+                    feed.write_bytes(first_feed.replace(b"Version 2", b"Version 3"))
+                run(macos / "UpdaterTest", mode, timeout=60 if mode == "newer-feed" else 25)
 
             # Build an actual certificate-signed update and exercise Sparkle's
             # downloader and out-of-process installer, entirely inside temp.

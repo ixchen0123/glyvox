@@ -66,6 +66,7 @@ COMPILE_WITH_APP = {
 APP_SCRIPTS = {
     "app-icons": ["verify-app-icons.py", "--app", "{app}"],
     "local-e2e-errors": ["verify-local-e2e-errors.py", "--app", "{app}"],
+    "transcript-quit": ["verify-transcript-quit.py", "--app", "{app}"],
 }
 # Name: `--render-window` page and the GLYVOX_RENDER_ values it needs.
 PAGES = {

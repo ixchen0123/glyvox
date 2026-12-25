@@ -42,6 +42,7 @@ struct BaseSystemPromptEditor: View {
         .padding(Theme.pagePadding)
         .frame(width: 620)
         .background { PageSurface() }
+        .allowsQuitting()
     }
 }
 
@@ -114,6 +115,7 @@ struct LanguageNotesEditor: View {
         .padding(Theme.pagePadding)
         .frame(width: 620)
         .background { PageSurface() }
+        .allowsQuitting()
         .onAppear {
             // Unsaved text opens first when the editor comes back.
             selection = noteIDs.first { drafts.isEdited(.note($0), in: store) } ?? inUse.first ?? "en"
@@ -176,6 +178,7 @@ struct ProfilePromptPreview: View {
         .padding(Theme.pagePadding)
         .frame(width: 620, height: 500)
         .background { PageSurface() }
+        .allowsQuitting()
     }
 
     private var prompt: String {

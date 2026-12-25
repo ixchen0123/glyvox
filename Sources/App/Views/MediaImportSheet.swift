@@ -230,6 +230,7 @@ struct MediaImportSheet: View {
         }
         .padding(Theme.pagePadding).frame(width: 520)
         .background { PageSurface() }
+        .allowsQuitting()
         .interactiveDismissDisabled(installing)
         .task(id: speech.engineID) { await checkModels() }
         .onChange(of: textOnly) { _, _ in issue = nil }

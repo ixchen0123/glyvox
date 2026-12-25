@@ -55,6 +55,17 @@ import Foundation
         // Names only, as the editor's Recent menu offers them.
         try history.rememberSpeakerNames(["Morgan Lee", "林語晴", "Jamie", "Alex"])
     }
+    /// `GLYVOX_RENDER_UNSAVED=1`: a transcript with changes that are not saved, one of which was
+    /// also made elsewhere (AD-363).
+    static func leaveUnsaved(_ history: HistoryStore, in container: AppContainer) throws -> TranscriptDocument? {
+        guard var saved = try history.documents(limit: 10).first(where: { $0.turns.count > 1 }) else { return nil }
+        container.navigation.drafts.changeTranscript(saved) { document, _ in
+            document.title = "Product planning"
+            document.turns[0].editedText = "Let’s review the two priorities first."
+        }
+        saved.turns[0].editedText = "Let’s review both priorities for the next release."
+        return try history.updateDocument(saved)
+    }
     /// `GLYVOX_RENDER_UNREADABLE=1`: two transcripts another version wrote, one without its audio.
     static func seedUnreadable(_ history: HistoryStore, in directory: URL) throws {
         for (title, keepsAudio) in [("Interview", true), ("Budget review", false)] {

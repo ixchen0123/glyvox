@@ -103,6 +103,7 @@ struct AccessibilityPermissionHelp: View {
         .padding(24)
         .frame(width: 620, height: 680)
         .background { PageSurface() }
+        .allowsQuitting()
         .onAppear { container.permissions.refresh() }
     }
 }
