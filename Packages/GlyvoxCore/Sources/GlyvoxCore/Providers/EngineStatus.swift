@@ -23,7 +23,8 @@ public enum EngineLoadState: Equatable, Sendable {
 public final class EngineStatus {
     public private(set) var states: [String: EngineLoadState] = [:]
     public private(set) var lastUsedAt: [String: Date] = [:]
-    private var retiringLoads: Set<String> = []
+    /// Which stopped load of a model has not returned yet.
+    private var retiringLoads: [String: UUID] = [:]
 
     public init() {}
 
@@ -31,7 +32,7 @@ public final class EngineStatus {
 
     /// Cancelled native preparation may still be reading model files.
     public func hasPendingLoad(for engineID: String) -> Bool {
-        state(for: engineID) == .loading || retiringLoads.contains(engineID)
+        state(for: engineID) == .loading || isRetiring(engineID)
     }
 
     /// New files make an earlier failure out of date, such as "not downloaded" (AD-323).
@@ -39,12 +40,25 @@ public final class EngineStatus {
         if case .failed = state(for: engineID) { set(engineID, .notLoaded) }
     }
 
-    /// A stopped load of this model has not returned yet.
-    func isRetiring(_ id: String) -> Bool { retiringLoads.contains(id) }
+    func isRetiring(_ id: String) -> Bool { retiringLoads[id] != nil }
 
-    func setRetiring(_ id: String, _ retiring: Bool) {
-        if retiring { retiringLoads.insert(id) }
-        else { retiringLoads.remove(id) }
+    func startRetiring(_ id: String, _ load: UUID) { retiringLoads[id] = load }
+
+    /// The stopped load returned. The next load can already have begun when this arrives, and its
+    /// state then stays: "Not loaded" over a running load also let its files be deleted.
+    func endRetiring(_ id: String, _ load: UUID) {
+        guard retiringLoads[id] == load else { return }
+        retiringLoads[id] = nil
+        // Requests that waited start afresh, and the reason to refuse others is gone, so
+        // neither may stay on Home and Models.
+        let state = state(for: id)
+        if state == .loading || state == .failed(TranscriberError.modelLoadStillStopping.localizedDescription) { set(id, .notLoaded) }
+    }
+
+    /// The factory starts a load only after the stopped one returned.
+    func startLoading(_ id: String) {
+        retiringLoads[id] = nil
+        set(id, .loading)
     }
 
     #if DEBUG

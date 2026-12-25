@@ -11,7 +11,15 @@ import Synchronization
 public struct MeetingAudioSource: Identifiable, Sendable, Hashable {
     public let id: Int32
     public let name: String
-    public init(id: Int32, name: String) { self.id = id; self.name = name }
+    public let bundleID: String?
+    public init(id: Int32, name: String, bundleID: String? = nil) { self.id = id; self.name = name; self.bundleID = bundleID }
+}
+/// FaceTime and Phone hand a call's sound to system processes that ScreenCaptureKit may leave out, so the
+/// other person can be missing from a recording, with All Apps too (AD-379). Known by their identifiers:
+/// the names are translated.
+public enum CallApp {
+    public static let bundleIDs: Set<String> = ["com.apple.FaceTime", "com.apple.mobilephone"]
+    public static func matches(_ bundleID: String?) -> Bool { bundleID.map(bundleIDs.contains) ?? false }
 }
 public struct MeetingCaptureStatus: Sendable {
     public let duration: Double
@@ -93,7 +101,7 @@ public final class MeetingCaptureSession: NSObject, SCStreamOutput, SCStreamDele
             $0.processID != ProcessInfo.processInfo.processIdentifier && !$0.applicationName.isEmpty &&
             NSRunningApplication(processIdentifier: $0.processID)?.activationPolicy == .regular
         }
-            .map { MeetingAudioSource(id: $0.processID, name: $0.applicationName) }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            .map { MeetingAudioSource(id: $0.processID, name: $0.applicationName, bundleID: $0.bundleIdentifier) }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
     public func start(applicationID: Int32?, microphoneID: String?, includeMicrophone: Bool, microphoneChannel: Int? = nil) async throws {
         self.microphoneChannel = microphoneChannel
@@ -110,7 +118,7 @@ public final class MeetingCaptureSession: NSObject, SCStreamOutput, SCStreamDele
         if let applicationID {
             guard let app = content.applications.first(where: { $0.processID == applicationID }) else { throw MeetingError.sourceGone }
             filter = SCContentFilter(display: display, including: [app], exceptingWindows: [])
-            try queue.sync { try writer.noteChosenApplication() }
+            try queue.sync { try writer.noteChosenApplication(isCallApp: CallApp.matches(app.bundleIdentifier)) }
         } else {
             let own = content.applications.filter { $0.processID == ProcessInfo.processInfo.processIdentifier }
             filter = SCContentFilter(display: display, excludingApplications: own, exceptingWindows: [])
@@ -139,6 +147,7 @@ public final class MeetingCaptureSession: NSObject, SCStreamOutput, SCStreamDele
     /// Stop callbacks first, then drain their queue and flush the final samples.
     public func stop(reason: String? = nil) async throws -> MeetingDraft {
         var stopIssue = reason
+        let stopped = now()
         if let stream {
             do { try await stream.stopCapture() }
             catch { stopIssue = reason ?? String(localized: "Audio capture stopped unexpectedly. The end of the recording may be missing.", bundle: .module) }
@@ -150,7 +159,8 @@ public final class MeetingCaptureSession: NSObject, SCStreamOutput, SCStreamDele
                 self.accepting = false
                 do {
                     try self.flushConverters()
-                    continuation.resume(returning: try self.writer.finish(reason: finalIssue))
+                    continuation.resume(returning: try self.writer.finish(reason: finalIssue,
+                        stoppedAt: reason == nil ? stopped - self.origin : nil)) // A reason already explains why nothing came last.
                 }
                 catch { continuation.resume(throwing: error) }
             }

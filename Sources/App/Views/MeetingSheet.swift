@@ -8,6 +8,12 @@ struct MeetingSheet: View {
     @State private var selection = MeetingSourceSelection()
     @State private var includeMicrophone = true
     @State private var choosingApp = false
+    @State private var saidCallNotice = false
+
+    private var runningCallApps: Set<String> { container.meeting?.runningCallApps ?? [] }
+    private var showsCallNotice: Bool {
+        !selection.unavailable && CallRecordingNotice.isNeeded(applicationID: selection.selectedID, bundleID: selection.selectedBundleID, running: runningCallApps)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.sectionTitleSpacing) {
@@ -31,13 +37,18 @@ struct MeetingSheet: View {
             if selection.unavailable {
                 Text("\(selection.selectedName) is no longer available. Choose another app.").supportingText().foregroundStyle(.red)
             }
+            if showsCallNotice {
+                // Plain text color: it decides what to choose, unlike the gray line below it.
+                Text(CallRecordingNotice.text()).appFont(.supporting).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("meeting.callNotice")
+            }
             Text("Let participants know you are recording. Audio is saved on this Mac.").supportingText()
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(SoftButtonStyle())
                 Button("Start Recording") {
                     container.navigation.page = .meetings
-                    container.meeting?.start(applicationID: selection.selectedID, microphoneID: container.settings.microphone.uid,
+                    container.meeting?.start(applicationID: selection.selectedID, bundleID: selection.selectedBundleID, microphoneID: container.settings.microphone.uid,
                         microphone: includeMicrophone, microphoneChannel: container.settings.microphone.channelIndex ?? 0, sourceName: selection.selectedName)
                     dismiss()
                 }.primaryButtonStyle()
@@ -47,7 +58,21 @@ struct MeetingSheet: View {
         }.padding(Theme.pagePadding).frame(width: 480)
         .background { PageSurface() }
         .allowsQuitting()
-            .onAppear { if let meeting = container.meeting { selection.provider = meeting.sourceProvider } }
+            .onAppear {
+                guard let meeting = container.meeting else { return }
+                selection.provider = meeting.sourceProvider
+                meeting.refreshCallApps()
+            }
+            .onChange(of: runningCallApps) { selection.update(runningCallApps: runningCallApps) }
+            .onChange(of: selection.selectedBundleID) { sayCallNotice() }
+    }
+    /// Once, before the microphone is on. With All Apps the text is there to read, since no call may be coming.
+    private func sayCallNotice() {
+        guard !saidCallNotice, CallApp.matches(selection.selectedBundleID) else { return }
+        saidCallNotice = true
+        var text = AttributedString(CallRecordingNotice.text())
+        text.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(text).post()
     }
 }
 
@@ -127,6 +152,10 @@ struct MeetingRecordingStatus: View {
             }
             RowDivider()
             captureRow(meeting.sourceName, received: meeting.systemReceived, level: meeting.systemLevel)
+            if meeting.mayMissCaller {
+                Text(CallRecordingNotice.limit).appFont(.supporting).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("meeting.callNotice")
+            }
             if meeting.microphoneEnabled {
                 RowDivider()
                 captureRow(String(localized: "Microphone"), received: meeting.microphoneReceived, level: meeting.microphoneLevel)

@@ -17,6 +17,7 @@ extension TranscriptDocument {
 struct MediaDocumentCard<RecordingControls: View>: View {
     @Environment(AppContainer.self) private var container
     let document: TranscriptDocument
+    let title: String
     let preview: String
     let audioAvailable: Bool
     let recordingControls: RecordingControls
@@ -24,7 +25,7 @@ struct MediaDocumentCard<RecordingControls: View>: View {
     var body: some View {
         Card(spacing: Theme.controlSpacing) {
             HStack {
-                Text(document.title).appFont(.body, weight: .medium).lineLimit(1)
+                Text(title).appFont(.body, weight: .medium).lineLimit(1)
                 Spacer()
                 MediaDocumentStatus(document: document)
             }
@@ -225,6 +226,9 @@ struct MediaDocumentEditor: View {
     /// The version on disk. Changes wait in `drafts`, which outlive this view.
     @State private var saved: TranscriptDocument
     @State private var playback = makeHistoryPlayback()
+    /// Tells whether somebody named the recording. Nil once its audio is gone.
+    @State private var asset: RecordingAsset?
+    @State private var titleField = TranscriptTitleField()
     @State private var audioURL: URL?
     @State private var duration: Double?
     @State private var page = 0
@@ -266,7 +270,7 @@ struct MediaDocumentEditor: View {
                     if isDeleted, let message = TranscriptDraftError.deleted.errorDescription {
                         InlineNotice(message) { Button("Copy") { copy() } }
                     } else if let conflicts = draft?.conflicts, let first = conflicts.first {
-                        InlineNotice("The saved version of “\(conflicts.count == 1 ? name(of: first) : saved.title)” changed while you were editing. Saving replaces it.") {
+                        InlineNotice("The saved version of “\(conflicts.count == 1 ? name(of: first) : RecordingTitle.localized.text(saved.title, asset: asset))” changed while you were editing. Saving replaces it.") {
                             Button("Load Saved Version") { drafts.loadSavedTranscript(saved.id) }
                         }
                     }
@@ -315,6 +319,7 @@ struct MediaDocumentEditor: View {
             }
             #endif
             if let id = document.recordingID, let asset = try? container.history?.recording(id: id) {
+                self.asset = asset
                 audioURL = container.history?.audioURL(for: asset); duration = asset.duration
             }
             loadRecentSpeakerNames()
@@ -385,6 +390,10 @@ struct MediaDocumentEditor: View {
             edit { document, _ in change(&document, new) }
         })
     }
+    private var title: String { titleField.text(document, saved: saved, asset: asset) }
+    private var typedTitle: Binding<String> {
+        typed(title) { [saved, asset] document, new in document.title = titleField.type(new, saved: saved, asset: asset) }
+    }
     /// What a changed place is called in the editor.
     private func name(of place: TranscriptDraft.Place) -> String {
         switch place {
@@ -410,7 +419,7 @@ struct MediaDocumentEditor: View {
         VStack(alignment: .leading, spacing: Theme.controlSpacing) {
             HStack(alignment: .top, spacing: Theme.controlSpacing) {
                 VStack(alignment: .leading, spacing: 3) {
-                    TextField("Title", text: typed(document.title) { $0.title = $1 })
+                    TextField("Title", text: typedTitle)
                         .appFont(.title).textFieldStyle(.plain)
                         .focused($titleFocused).onSubmit { titleFocused = false }
                         .disabled(!editable).help("Rename transcript")
@@ -759,14 +768,14 @@ struct MediaDocumentEditor: View {
     private func export(_ format: TranscriptExport.Format) {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType(filenameExtension: format.rawValue) ?? .plainText]
-        panel.nameFieldStringValue = document.title.replacingOccurrences(of: "/", with: "-") + "." + format.rawValue
+        panel.nameFieldStringValue = title.replacingOccurrences(of: "/", with: "-") + "." + format.rawValue
         panel.begin { response in
             guard response == .OK, let url = panel.url else { return }
             do {
                 let managed = container.dataDirectory.standardizedFileURL.resolvingSymlinksInPath().path
                 let target = url.standardizedFileURL.resolvingSymlinksInPath().path
                 guard target != managed, !target.hasPrefix(managed + "/") else { throw CocoaError(.fileWriteNoPermission) }
-                try TranscriptExport.data(document, format: format, original: showOriginal).write(to: url, options: .atomic)
+                try TranscriptExport.data(document, format: format, original: showOriginal, title: title).write(to: url, options: .atomic)
             } catch { issue = FailureText.sentences(String(localized: "The transcript could not be exported."), FailureText.reason(error)) }
         }
     }

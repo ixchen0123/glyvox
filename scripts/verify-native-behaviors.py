@@ -187,6 +187,10 @@ enum HUDStyle: String, CaseIterable {
     var limitStopNotice: String?
     var reopensRecordingWindow: Bool { limitStopNotice != nil }
     var requiresRecordingWindow = false
+    enum IgnoredPressEvent { case notRecording, reviewWaits(String), explained(String) }
+    var hasIgnoredPress = false
+    var isStartingDictation = false
+    var showsIgnoredPress: Bool { hasIgnoredPress && state.isBusy && !isRecording }
 }
 
 // The capsule, live-text card and its notice are compiled in full from

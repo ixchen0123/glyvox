@@ -794,6 +794,33 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertEqual(status["lastRecording"], .null)
     }
 
+    /// AD-379: a command has no setup sheet, so its result says what a call may miss.
+    func testRecordStartSaysThatACallMayMissTheOtherPerson() async throws {
+        let meeting = try XCTUnwrap(container.meeting)
+        meeting.mayCaptureApps = { true }
+        container.settings.commandLineRecordingEnabled = true
+        meeting.captureFactory = { directory, microphone, _, _ in try CommandCapture(directory: directory, microphone: microphone) { true } }
+        meeting.sourceProvider = { [MeetingAudioSource(id: 1, name: "FaceTime", bundleID: "com.apple.FaceTime"),
+                                    MeetingAudioSource(id: 2, name: "Zoom", bundleID: "us.zoom.xos")] }
+        let running = Mutex<Set<String>>([])
+        meeting.readCallApps = { running.withLock { $0 } }
+        func notice(_ options: [String: JSONValue]) async throws -> JSONValue? {
+            let data = try await run("record start", options.merging(["microphone": false]) { $1 }).data
+            _ = try await run("record stop")
+            return data["notice"]
+        }
+        let expected = JSONValue.string(CallRecordingNotice.command())
+        var said = try await notice([:])
+        XCTAssertNil(said)
+        said = try await notice(["app": "1"])
+        XCTAssertEqual(said, expected)
+        running.withLock { $0 = ["com.apple.mobilephone"] }
+        said = try await notice([:])
+        XCTAssertEqual(said, expected)
+        said = try await notice(["app": "2"])
+        XCTAssertNil(said)
+    }
+
     func testKeptDictationsAreRetriedOrDiscarded() async throws {
         // A file in the fixture's folder, so the retry never touches the clipboard.
         let notes = fixture.root.appendingPathComponent("notes.txt")

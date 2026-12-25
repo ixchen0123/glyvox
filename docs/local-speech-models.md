@@ -82,7 +82,7 @@ cap can cut speech that repeats nothing.
 same result, so it halves that window at the quietest point of its middle third, and
 halves again while a part of 6 seconds or more still stops early, or comes back without
 words although it holds sound: Whisper can judge a half full of speech to be silence. Other windows are
-decoded once, as before, and the model and language stay the same. A shorter part that
+decoded once, unless they come back blank or repeat (below), and the model and language stay the same. A shorter part that
 still stops early fails the transcription with a localized message and keeps the
 recording; Transcribe marks it and goes on instead (`media-transcription.md`). Recovery may add 30 seconds of decoding per transcription, or twice what
 the stopped windows took on slower models (once in Transcribe, whose windows have a deadline).
@@ -102,6 +102,33 @@ estimate that spares ordinary speech the extra Qwen and Cohere checks was compar
 with both tokenizers on the reference texts and transcripts of `eval/mixed-asr`,
 `eval/eja-asr` and `eval/intl-asr`. Check the caps against the runtime's source when
 a pin moves.
+
+## Blank windows
+
+A window can also end normally without a word although somebody spoke in it. The text
+before and after it would be joined, and nobody would notice the missing sentence. A window
+of 6 seconds or more that comes back blank and holds sound (at least 0.25 s above
+−40 dBFS) is therefore heard once more, in two halves cut at the quietest point of its
+middle third (AD-376), with the same model and language.
+
+- Words from a half take their place in the transcript, which is marked `emptyRetried`.
+  Known invented captions, a lone punctuation mark and a half that runs into its output cap
+  do not count.
+- Halves that stay blank change nothing. Most such windows hold noise, so dictation shows no
+  message and Transcribe marks no gap: a gap means that the model could not finish.
+- It shares the 15 seconds that listening again to repeats may use. Out of time, or after an
+  engine error, the window stays blank. It never fails a transcription. Cancelling stops it.
+- Silence, shorter windows and live text that is only shown are decoded once.
+
+| Engine | A blank window |
+| --- | --- |
+| Whisper | Heard again when the recording has more than one window. A recording of one window goes to `LocalASROutputGuard`, which hears all of it without the no-speech gate |
+| Qwen3-ASR, Cohere Transcribe, GGUF, FireRedASR2, SenseVoice, Parakeet, Orukeet, Haas-ja, Core ML | Heard again, in Transcribe and in live text that becomes the transcript too |
+| Apple Speech | Not covered: it takes the whole recording and reports only the passages it found |
+
+The halves were chosen over a decode with relaxed settings because only Whisper has such a
+setting, and it also lets noise through. `eval/mixed-asr/README.md` has the commands that
+compare both; they have not been run yet.
 
 ## Repeated words
 

@@ -56,6 +56,8 @@ tool, a developer build or your own rewriting and present the result as Glyvox's
 4. **Ask before you record.** `dictate start` and `record start` turn on the
    microphone. Use them only when the user asked for a recording now, and stop it
    when they are done. Recording other people may need their consent.
+   In FaceTime calls and iPhone calls answered on the Mac, `record start` may miss the
+   other person. Say so before starting.
 5. **Mind where text goes.** What you read, such as a transcript or History, is
    sent to the service behind you. When the user wants a recording kept private,
    write files with `--output-dir`, do not open them, and do not print the text:

@@ -33,6 +33,11 @@ struct LocalASRDecode: Sendable {
 /// stays as it is when at least half of the repeats are heard again and a person could say them
 /// in that time. Otherwise it keeps as many copies as were heard, and at least one.
 ///
+/// A window can also end normally without a word although somebody spoke in it (AD-376): Whisper
+/// takes speech for silence, and the text around the window would close over the hole. Such a
+/// window is heard once more in two halves too. Whatever goes wrong there leaves it as blank as
+/// it was, since most of these windows hold only noise.
+///
 /// A part that is too short to halve, or out of time, fails the transcription. With
 /// `marksGaps` (Transcribe) it becomes a gap instead and the rest goes on.
 final class LocalASRRecovery {
@@ -59,8 +64,8 @@ final class LocalASRRecovery {
 
     /// The share of the repeats the second hearing must confirm.
     static let confirmedShare = 0.5
-    /// Of `extraSeconds`, what listening again may use. The rest stays for windows that stop
-    /// early: without it their speech would be lost, while an unchecked repeat only stays long.
+    /// Of `extraSeconds`, what listening again to repeats and blank windows may use. The rest stays
+    /// for windows that stop early, which would otherwise fail the whole transcription.
     static let checkSeconds = extraSeconds / 2
 
     /// What happens to a long repeat in a window that ended normally.
@@ -84,20 +89,26 @@ final class LocalASRRecovery {
     /// Windows heard again because their text repeats, and those that lost invented copies.
     private(set) var repeatChecks = 0
     private(set) var repeatsCut = 0
+    /// Windows heard again because they came back blank, and their halves that then had words.
+    private(set) var blankChecks = 0
+    private(set) var blanksFilled = 0
     private var stoppedSeconds = 0.0
     private var offset = 0
     private let skipsSilence: Bool
     private let marksGaps: Bool
     private let repeats: RepeatRule
+    private let hearsBlanksAgain: Bool
     private let extraSeconds: Double
     private let now: () -> Double
 
     /// `skipsSilence` drops parts of exact digital silence, for engines that invent text on them.
-    init(skipsSilence: Bool = false, marksGaps: Bool = false, repeats: RepeatRule = .hearAgain, extraSeconds: Double = LocalASRRecovery.extraSeconds,
+    init(skipsSilence: Bool = false, marksGaps: Bool = false, repeats: RepeatRule = .hearAgain, hearsBlanksAgain: Bool = true,
+         extraSeconds: Double = LocalASRRecovery.extraSeconds,
          now: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime }) {
         self.skipsSilence = skipsSilence
         self.marksGaps = marksGaps
         self.repeats = repeats
+        self.hearsBlanksAgain = hearsBlanksAgain
         self.extraSeconds = extraSeconds
         self.now = now
     }
@@ -141,10 +152,11 @@ final class LocalASRRecovery {
 
     private static let logger = Logger(subsystem: AppIdentity.logSubsystem, category: "asr-recovery")
 
-    /// Adds the gaps with the text around them, and the mark for cut repeats, to the transcript
-    /// the engine returns.
+    /// Adds the gaps with the text around them, and the marks for cut repeats and for words found
+    /// in a blank window, to the transcript the engine returns.
     func report(in transcript: inout Transcript) {
         if repeatsCut > 0 { transcript.adjustments.append(.repetitionTrimmed) }
+        if blanksFilled > 0 { transcript.adjustments.append(.emptyRetried) }
         guard !gaps.isEmpty else { return }
         transcript.gaps = gaps
         transcript.runs = runs
@@ -154,6 +166,9 @@ final class LocalASRRecovery {
     func log(engine: String, sampleCount: Int) {
         if repeatChecks > 0 || repeatsCut > 0 {
             Self.logger.notice("engine=\(engine, privacy: .public) repeated text heard again windows=\(self.repeatChecks) cut=\(self.repeatsCut) extraSeconds=\(self.spentSeconds) audioSeconds=\(Double(sampleCount) / 16_000)")
+        }
+        if blankChecks > 0 {
+            Self.logger.notice("engine=\(engine, privacy: .public) blank audio heard again windows=\(self.blankChecks) filled=\(self.blanksFilled) extraSeconds=\(self.spentSeconds) audioSeconds=\(Double(sampleCount) / 16_000)")
         }
         guard extraDecodes > 0 || !gaps.isEmpty else { return }
         Self.logger.notice("engine=\(engine, privacy: .public) recovered early stop extraDecodes=\(self.extraDecodes) gaps=\(self.gaps.count) extraSeconds=\(self.spentSeconds) audioSeconds=\(Double(sampleCount) / 16_000)")
@@ -167,6 +182,8 @@ final class LocalASRRecovery {
         var isExtra = false
         /// Heard only to count repeats; its text is never used.
         var isCheck = false
+        /// Half of a window that came back blank. Never halved again and never a gap or a failure.
+        var isBlank = false
     }
 
     /// The accepted text whose repeat is being heard again.
@@ -200,10 +217,11 @@ final class LocalASRRecovery {
             }
             // Half a transcript must not pass for a whole one: out of time is a
             // failure that keeps the recording, not a shorter result.
-            if piece.isCheck, spentSeconds >= min(extraSeconds, Self.checkSeconds) {
+            if piece.isCheck, !mayListenAgain {
                 leaveUnchecked(&work)
                 continue
             }
+            if piece.isBlank, !mayListenAgain || AudioActivity.isSilent(piece.samples) { continue }
             if piece.isExtra, spentSeconds >= max(extraSeconds, (marksGaps ? Self.gapExtraFactor : Self.extraFactor) * stoppedSeconds) {
                 try giveUp(piece)
                 continue
@@ -213,6 +231,8 @@ final class LocalASRRecovery {
         return nil
     }
 
+    private var mayListenAgain: Bool { spentSeconds < min(extraSeconds, Self.checkSeconds) }
+
     private func settle(_ piece: Piece, _ result: LocalASRDecode, seconds: Double, _ work: inout Work, _ onPart: (Part) -> Void) throws {
         try Task.checkCancellation()
         if piece.isCheck {
@@ -220,7 +240,9 @@ final class LocalASRRecovery {
             // A half that stops early is a decoder loop itself and confirms nothing.
             return hear(result.end == .complete ? TranscriptRepetition.repeats(in: result.text, seconds: Double(piece.samples.count) / 16_000) : 0, &work)
         }
-        if piece.isExtra {
+        if piece.isBlank {
+            spentSeconds += seconds
+        } else if piece.isExtra {
             extraDecodes += 1
             spentSeconds += seconds
         } else if result.end != .complete {
@@ -228,6 +250,17 @@ final class LocalASRRecovery {
         }
         // Every on-device engine passes here, so none can print its unknown token (AD-255).
         let text = SpokenTextNormalizer.removingUnknownTokens(result.text).trimmingCharacters(in: .whitespacesAndNewlines)
+        if piece.isBlank {
+            // The first hearing found nothing here, so only words count: not a lone mark, not a
+            // caption Whisper is known to invent, and not a decoder that ran on to its cap.
+            guard result.end == .complete, text.contains(where: { $0.isLetter || $0.isNumber }),
+                  !KnownHallucination.matches(text) else { return }
+            blanksFilled += 1
+        } else if hearsBlanksAgain, !piece.isExtra, result.end == .complete, text.isEmpty, mayListenAgain,
+                  Double(piece.samples.count) >= Self.splitSeconds * 16_000, AudioActivity.isAudible(piece.samples) {
+            blankChecks += 1
+            return halve(piece, asBlank: true, &work)
+        }
         // The window held speech, but its half came back without a word: Whisper judged 16 s of
         // Hindi to be silence and dropped two sentences. Shorter parts are heard (AD-263).
         if piece.isExtra, result.end == .complete, text.isEmpty, Double(piece.samples.count) >= Self.splitSeconds * 16_000,
@@ -307,16 +340,16 @@ final class LocalASRRecovery {
         return passage.prefix(while: \.isWhitespace) + TranscriptRepetition.keeping(1, in: passage)
     }
 
-    /// A failed decode ends the transcription, unless it only served to count repeats.
+    /// A failed decode ends the transcription, unless it only listened again.
     private func drop(_ piece: Piece, after error: any Error, _ work: inout Work) throws {
-        guard piece.isCheck, !(error is CancellationError), !Task.isCancelled else { throw error }
-        leaveUnchecked(&work)
+        guard piece.isCheck || piece.isBlank, !(error is CancellationError), !Task.isCancelled else { throw error }
+        if piece.isCheck { leaveUnchecked(&work) }
     }
 
-    private func halve(_ piece: Piece, _ work: inout Work) {
+    private func halve(_ piece: Piece, asBlank: Bool = false, _ work: inout Work) {
         let cut = Self.quietestMiddle(piece.samples)
-        work.pending.append(Piece(samples: Array(piece.samples[cut...]), start: piece.start + cut, isExtra: true))
-        work.pending.append(Piece(samples: Array(piece.samples[..<cut]), start: piece.start, isExtra: true))
+        work.pending.append(Piece(samples: Array(piece.samples[cut...]), start: piece.start + cut, isExtra: !asBlank, isBlank: asBlank))
+        work.pending.append(Piece(samples: Array(piece.samples[..<cut]), start: piece.start, isExtra: !asBlank, isBlank: asBlank))
     }
 
     private func giveUp(_ piece: Piece) throws {

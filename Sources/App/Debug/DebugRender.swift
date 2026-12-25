@@ -300,6 +300,8 @@ enum DebugRender {
             container.settings.livePreviewEnabled = true
             container.settings.livePreviewSource = source
         }
+        // AD-379: `meeting-setup` and `meeting-recording` as if FaceTime were open.
+        if env["GLYVOX_RENDER_CALL_APP"] == "1" { container.meeting?.readCallApps = { ["com.apple.FaceTime"] } }
         if pageName == "meeting-recording" {
             // AD-084: `text` or `issue` adds the display-only live transcript row.
             let chinese = SystemLanguages.preferred.first?.hasPrefix("zh") == true
@@ -743,6 +745,9 @@ enum DebugRender {
     }
 
     static func renderHUD(to url: URL) {
+        if let choice = ProcessInfo.processInfo.environment["GLYVOX_RENDER_HUD_IGNORED_PRESS"] {
+            return IgnoredPressRender.render(choice, to: url)
+        }
         let flat = ProcessInfo.processInfo.environment["GLYVOX_RENDER_INTERFACE_STYLE"] != InterfaceStyle.neumorphism.rawValue
         var samples: [Float] = []
         for i in 0..<DictationPipeline.levelHistoryLength {
@@ -774,6 +779,9 @@ enum DebugRender {
             ("recording-ending-edit", HUDSnapshot(state: .recording, levels: samples, elapsed: 593,
                                                   countdown: .init(remaining: 7, lead: 30),
                                                   badge: DictationPipeline.editBadge(characters: 32))),
+            // AD-378: the shortcut was pressed during processing, and the explanation that follows.
+            ("processing-not-recording", HUDSnapshot(state: .transcribing, levels: samples, elapsed: 7.4, notRecording: true)),
+            ("notice-not-recorded", HUDSnapshot(state: .notice(DictationPipeline.ignoredPressNotice), levels: [], elapsed: 0)),
             ("transcribing-limit", HUDSnapshot(state: .transcribing, levels: samples, elapsed: 600, stoppedAtLimit: true)),
             ("notice-limit", HUDSnapshot(state: .notice(RecordingLimitStop.setting(seconds: 600).notice), levels: [], elapsed: 0)),
             ("notice-flags", HUDSnapshot(state: .notice(DictationPipeline.heldNotice([

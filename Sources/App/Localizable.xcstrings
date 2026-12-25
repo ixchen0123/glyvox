@@ -15558,6 +15558,42 @@
         }
       }
     },
+    "HUDNotRecording" : {
+      "comment" : "Recording window and VoiceOver: the shortcut was pressed while the previous dictation is processed. Keep it as short as possible.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not recording"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se graba"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音していません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有在录音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有在錄音"
+          }
+        }
+      }
+    },
     "If Glyvox isn’t in the list, click +, then “Choose App…”. Drag the Glyvox icon into the file picker and click Open." : {
       "localizations" : {
         "es" : {
@@ -17404,6 +17440,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "檔案現在可以讀取了。載入後，會取代 Glyvox 打開後在這裡所做的變更。"
+          }
+        }
+      }
+    },
+    "The other person may not be recorded in FaceTime and Phone calls." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que no se grabe a la otra persona en las llamadas de FaceTime y Teléfono."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FaceTime と「電話」の通話では、相手の声が録音されないことがあります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FaceTime 通话和“电话”通话可能录不到对方的声音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FaceTime 和「電話」通話可能錄不到對方的聲音。"
           }
         }
       }
@@ -38911,6 +38975,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用 Apple Intelligence"
+          }
+        }
+      }
+    },
+    "Use Call Recording there instead (not in every region)." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En ellas, usa “Grabación de llamada” (no en todas las regiones)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代わりに通話中の「通話録音」を使ってください（一部の地域を除く）。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请改用通话中的“通话录音”（部分地区不提供）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請改用通話中的「通話錄音」（部分地區不提供）。"
           }
         }
       }

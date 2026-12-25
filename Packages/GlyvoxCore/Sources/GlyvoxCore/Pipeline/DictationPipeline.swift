@@ -314,8 +314,9 @@ public final class DictationPipeline {
     public var limitStopNotice: String? { limitStop?.token == generation ? limitStop?.notice : nil }
     /// Delivery or a review closes the recording window. It opens again only for what the user
     /// cannot know: why a recording stopped by itself (AD-265) or misses a part (AD-298), that
-    /// Paste did not paste (AD-278), or where a text went after saving (AD-296, AD-299).
-    public var reopensRecordingWindow: Bool { isIncomplete(generation) || explainsAfterSaving }
+    /// Paste did not paste (AD-278), where a text went after saving (AD-296, AD-299), or that a
+    /// press during processing recorded nothing (AD-378).
+    public var reopensRecordingWindow: Bool { isIncomplete(generation) || explainsAfterSaving || isExplainingIgnoredPress }
     /// Set while the delivery tail publishes such a notice.
     var explainsAfterSaving = false
     /// What saving told about a dictation after the next one had begun (AD-316). Shown once,
@@ -342,6 +343,8 @@ public final class DictationPipeline {
     /// Delivery feedback precedes clipboard restoration and history persistence.
     /// Paste delivery requires read-back of the expected text in the original field.
     public var onOutputDelivered: (() -> Void)?
+    /// A shortcut pressed while an earlier dictation is processed recorded nothing (AD-378).
+    @ObservationIgnored public var onIgnoredPress: ((IgnoredPressEvent) -> Void)?
     /// A review cannot write anything until the user makes a choice.
     public var reviewBeforePaste: (@MainActor (DictationReview, [Float]) async -> DictationReview.Decision)?
     /// Installed only while an interactive reviewer can synchronously end its sheet.
@@ -388,6 +391,15 @@ public final class DictationPipeline {
     /// send instead of fading at delivery (AD-104).
     public internal(set) var holdsRecordingWindow = false
     var sendCancelled = false
+    /// Set from the first press that the dictation being processed ignored until that one ends (AD-378).
+    var ignoredPress: IgnoredPress?
+    /// Such a press while its shortcut is held and nobody knows yet whether it was only a tap.
+    @ObservationIgnored var ignoredHold: (since: TimeInterval, isCovered: Bool, task: Task<Void, Never>)?
+    @ObservationIgnored var ignoredPressExplainedAt: TimeInterval?
+    /// The review panel is open; delivery has not begun.
+    @ObservationIgnored var isReviewOpen = false
+    /// The session whose limit notice already says that nothing after it was recorded.
+    @ObservationIgnored var limitNoticeCoversSpeech: UUID?
     /// The session whose Shift lock was captured when its recording stopped.
     var sessionSendLock: (token: UUID, locked: Bool)?
     var shiftMonitor: Task<Void, Never>?
@@ -632,13 +644,19 @@ public final class DictationPipeline {
     func set(_ new: PipelineState) {
         resetTask?.cancel()
         resetTask = nil
-        state = new
-        switch new {
+        let dueBefore = ignoredPress?.counts == true
+        let shown = explainingIgnoredPress(new)
+        state = shown
+        switch shown {
         case .failed, .notice: lastMessageAt = clock.uptime()
         default: break
         }
-        onStateChange?(new)
-        if new == .idle { sayUnsaidNotices() }
+        onStateChange?(shown)
+        if !shown.isBusy, ignoredPress?.waitsForSave != true || shown != .idle { ignoredPress = nil }
+        if shown == .idle { sayUnsaidNotices() }
+        guard shown != new else { return }
+        if new == .idle { resetLater(after: 3) }
+        if dueBefore { onIgnoredPress?(.explained(Self.ignoredPressNotice)) }
     }
 
     /// Waits for the message before it, and at least for the work under way: a failure often

@@ -411,7 +411,8 @@ private struct HistoryRecordRow: View {
                         .padding(.top, isFirst ? 0 : Theme.sectionSpacing - Theme.controlSpacing)
                 }
                 if let document = entry.document {
-                    MediaDocumentCard(document: document, preview: entry.finalText.preview, audioAvailable: entry.audioAvailable,
+                    MediaDocumentCard(document: document, title: RecordingTitle.localized.text(document.title, asset: entry.asset),
+                                      preview: entry.finalText.preview, audioAvailable: entry.audioAvailable,
                                       recordingControls: recordingControls(), open: { revealAndPresent(.media) })
                         .accessibilityIdentifier("history.entry.\(entry.id)")
                 } else if let record = entry.record {
@@ -467,7 +468,7 @@ private struct HistoryRecordRow: View {
         return VStack(alignment: .leading) {
             if let heading = entry.heading { Text(heading).accessibilityAddTraits(.isHeader) }
             if let document = entry.document {
-                Text(document.title).appFont(.body, weight: .medium)
+                Text(RecordingTitle.localized.text(document.title, asset: entry.asset)).appFont(.body, weight: .medium)
                 if entry.finalText.preview.isEmpty && document.transcriptionComplete {
                     Text(document.noSpeechMessage(audioAvailable: entry.audioAvailable))
                 } else {

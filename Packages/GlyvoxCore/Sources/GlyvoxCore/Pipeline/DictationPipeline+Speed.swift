@@ -260,8 +260,8 @@ extension DictationPipeline {
     // MARK: - Metrics
 
     /// A shortcut press arrived while an earlier dictation was still processing.
-    func noteIgnoredPressIfProcessing() {
-        guard state.isBusy, !isRecording, let metrics else { return }
+    func noteIgnoredPressMetric() {
+        guard let metrics else { return }
         Task { await metrics.noteIgnoredPress() }
     }
 

@@ -21,6 +21,26 @@ final class RecordingWindowMessageTests: XCTestCase {
         }
     }
 
+    /// AD-379: a message shown while a microphone records is not spoken, so it is never recorded.
+    func testMessageDuringARecordingIsNotSpoken() {
+        let fixture = IsolatedContainer()
+        defer { fixture.tearDown() }
+        let clipboard = NSPasteboard.withUniqueName()
+        defer { clipboard.releaseGlobally() }
+        var spoken: [String] = [], layouts = 0
+        // Far outside every display, so nothing appears on this Mac.
+        let panel = IndicatorPanelController(pipeline: fixture.container.pipeline, style: { .none }, messagePasteboard: clipboard, screenFrame: {
+            layouts += 1
+            return NSRect(x: -30_000, y: -30_000, width: 800, height: 600)
+        }, announce: { text, _ in spoken.append(text) })
+        defer { panel.deliveryCompleted() }
+        panel.present("Quiet", isSpoken: false)
+        XCTAssertGreaterThan(layouts, 0, "None still shows it")
+        XCTAssertEqual(spoken, [])
+        panel.present("Spoken")
+        XCTAssertEqual(spoken, ["Spoken"])
+    }
+
     /// A message waits for the last of sleep, dark displays and the lock to end, and runs once.
     func testMessageWaitsUntilSomeoneCanSeeTheScreen() async throws {
         let workspace = NotificationCenter(), session = NotificationCenter()

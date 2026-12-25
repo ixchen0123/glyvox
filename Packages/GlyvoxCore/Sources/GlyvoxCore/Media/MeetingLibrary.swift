@@ -15,10 +15,13 @@ public struct MeetingLibraryEntry: Identifiable, Sendable {
     public let recordID: String
     /// The newest version's, readable or not.
     let documentTitle: String?
+    /// As saved, and as commands report it. People read `shownTitle`.
     public var title: String {
         if let title = documentTitle, !Self.isGeneratedTitle(title) { return title }
         return asset?.title ?? Self.defaultTitle(for: asset?.source)
     }
+    /// The title in the interface language when nobody named the recording (AD-380).
+    public var shownTitle: String { RecordingTitle.localized.text(title, asset: asset) }
     /// A new transcript starts with the library's name; the card shows its date separately.
     public static func defaultTitle(for source: RecordingAsset.Source?) -> String {
         source == .imported ? "Imported Recording" : "Recording"
@@ -59,19 +62,27 @@ extension HistoryStore {
     }
 
     /// Filtering occurs before pagination; all versions of each matched recording stay reachable.
-    public func meetings(limit: Int = 100, offset: Int = 0, query: String = "") throws -> [MeetingLibraryEntry] {
+    /// An unnamed recording is found by the name it is shown with.
+    public func meetings(limit: Int = 100, offset: Int = 0, query: String = "", titles: RecordingTitle = .localized) throws -> [MeetingLibraryEntry] {
         try audioLock.withLock {
             try dbQueue.read { db in
-                let pattern = "%\(query.trimmingCharacters(in: .whitespacesAndNewlines))%"
+                let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+                let pattern = "%\(query)%"
+                let unnamed = titles.savedTitles(matching: query)
+                let isUnnamed = unnamed.isEmpty ? "" : """
+                     OR id IN (SELECT id FROM (\(Self.librarySQL)) WHERE title IN (\(unnamed.map { _ in "?" }.joined(separator: ", "))))
+                    """
+                let words = StatementArguments([pattern, pattern, pattern, pattern, pattern])
+                let arguments = words + StatementArguments(unnamed) + StatementArguments([pattern, pattern]) + StatementArguments(unnamed)
                 let rows = try Row.fetchAll(db, sql: """
                     SELECT a.id, a.createdAt, 0 AS orphan FROM recordingAsset a
                     WHERE a.source != 'dictation' AND (a.id LIKE ? OR a.source LIKE ? OR a.title LIKE ? OR EXISTS
-                        (SELECT 1 FROM mediaDocument m WHERE m.recordingID = a.id AND (m.title LIKE ? OR m.text LIKE ?)))
+                        (SELECT 1 FROM mediaDocument m WHERE m.recordingID = a.id AND (m.title LIKE ? OR m.text LIKE ?))\(isUnnamed))
                     UNION ALL
                     SELECT m.id, m.createdAt, 1 AS orphan FROM mediaDocument m
-                    WHERE m.recordingID IS NULL AND (m.title LIKE ? OR m.text LIKE ?)
+                    WHERE m.recordingID IS NULL AND (m.title LIKE ? OR m.text LIKE ?\(isUnnamed))
                     ORDER BY createdAt DESC, id DESC LIMIT ? OFFSET ?
-                    """, arguments: [pattern, pattern, pattern, pattern, pattern, pattern, pattern, max(1, min(limit, 500)), max(0, offset)])
+                    """, arguments: arguments + StatementArguments([max(1, min(limit, 500)), max(0, offset)]))
                 return try rows.map { try libraryEntry($0, in: db) }
             }
         }

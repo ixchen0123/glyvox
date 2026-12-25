@@ -486,6 +486,7 @@ extension DictationPipeline {
             await previousTail?.value
             if savesHistory { await self.retryHistorySave() }
             if ownsState {
+                if self.generation == token { self.ignoredPress?.waitsForSave = false }
                 // The next recording can start while this tail runs. Never
                 // overwrite its HUD or announce a memory-only text as saved.
                 self.explainSaving(report, notice: unsavedNotice, recordingNotice: recordingNotice, savesHistory: savesHistory,
@@ -522,6 +523,7 @@ extension DictationPipeline {
             }
         }
         guard ownsState else { return }
+        if report.waitsForSave { ignoredPress?.waitsForSave = true }
         publishDeliveryNotice(report.waitsForSave ? nil : notice, requiresAttention: noticeRequiresAttention)
     }
 

@@ -250,7 +250,9 @@ extension DictationPipeline {
                                              recentTerms: PromptBuilder.recentTerms(context.recentDictations)),
            !review.items.isEmpty {
             // Do not expose even a clipboard write while the proposal is pending.
+            isReviewOpen = true
             let choice = await reviewBeforePaste?(review, samples) ?? .draft(final)
+            isReviewOpen = false
             guard isCurrent(token) else { return }
             let paste: Bool
             switch choice {

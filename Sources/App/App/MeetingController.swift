@@ -21,12 +21,22 @@ final class MeetingController {
     @ObservationIgnored private var lastStatusAt = Date.distantPast
     @ObservationIgnored private var lastAudioAt = Date.distantPast
     private(set) var saved: RecordingAsset?
+    /// FaceTime and Phone, while either runs. The setup sheet follows it.
+    private(set) var runningCallApps: Set<String> = []
+    /// This recording may miss the other person in a FaceTime or Phone call (AD-379). Stays until it stops.
+    private(set) var mayMissCaller = false
+    @ObservationIgnored var readCallApps: @MainActor () -> Set<String> = CallRecordingNotice.runningApps
+    /// Told once per recording of All Apps, when one of them opens after it began and neither ran before.
+    @ObservationIgnored var onCallAppOpened: (() -> Void)?
+    private enum CallAppNotice { case none, waiting, told }
+    @ObservationIgnored private var callAppNotice = CallAppNotice.none
+    @ObservationIgnored private var recordsAllApps = false
     private(set) var drafts: [MeetingDraft] = []
     var issue: String?
     private(set) var recoveryIssue: String?
     var onBusyChanged: ((Bool) -> Void)?
-    /// Told once, after saving, when a recording ended without the user stopping it or
-    /// could not be saved (AD-295).
+    /// Told once, after saving, when a recording ended without the user stopping it, could not
+    /// be saved (AD-295) or misses part of the microphone (AD-377).
     @ObservationIgnored var onUnexpectedStop: ((String) -> Void)?
     private var stopNotice: String?
     private var draftsSeen = false
@@ -89,6 +99,11 @@ final class MeetingController {
                 Task { @MainActor in await self?.interrupt(.unexpected(reason)) }
             })
         }
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+            leavingObservers.append(workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.refreshCallApps() }
+            })
+        }
     }
     func noteStopSeen() { stopNotice = nil; draftsSeen = true }
     func refreshDrafts() {
@@ -99,8 +114,30 @@ final class MeetingController {
             recoveryIssue = scan.unreadable > 0 ? String(localized: "\(scan.unreadable) unfinished recordings could not be read. Check folder access. Other recordings can still be recovered. Remove Audio Files in Settings clears the unreadable ones, but it also deletes all your saved audio.") : nil
         } catch { recoveryIssue = FailureText.because(String(localized: "Unfinished recordings could not be checked. Your saved recordings are not affected."), error) }
     }
-    func start(applicationID: Int32?, microphoneID: String?, microphone: Bool, microphoneChannel: Int? = nil, sourceName: String = String(localized: "All Apps"), title: String = "") {
+    func refreshCallApps() {
+        let running = readCallApps()
+        guard running != runningCallApps else { return }
+        let opened = !running.isSubset(of: runningCallApps)
+        runningCallApps = running
+        guard opened, recordsAllApps, state == .starting || state == .recording else { return }
+        mayMissCaller = true
+        if callAppNotice == .none { callAppNotice = .waiting }
+        tellOpenedCallApp()
+    }
+    /// Waits for a start that may still fail.
+    private func tellOpenedCallApp() {
+        guard callAppNotice == .waiting, state == .recording else { return }
+        callAppNotice = .told
+        onCallAppOpened?()
+    }
+    /// `bundleID` belongs to the app chosen with `applicationID`.
+    func start(applicationID: Int32?, bundleID: String? = nil, microphoneID: String?, microphone: Bool, microphoneChannel: Int? = nil, sourceName: String = String(localized: "All Apps"), title: String = "") {
         guard !isBusy, canStart() else { return }
+        refreshCallApps()
+        recordsAllApps = applicationID == nil
+        mayMissCaller = CallRecordingNotice.isNeeded(applicationID: applicationID, bundleID: bundleID, running: runningCallApps)
+        // The setup sheet or the command's notice named both apps already, so another one adds nothing.
+        callAppNotice = mayMissCaller ? .told : .none
         self.title = title.trimmingCharacters(in: .whitespacesAndNewlines); startedAt = nil
         state = .starting; onBusyChanged?(true); saved = nil; issue = nil; elapsed = 0
         microphoneReceived = false; systemReceived = false; microphoneLevel = 0; systemLevel = 0
@@ -126,6 +163,7 @@ final class MeetingController {
                 try Task.checkCancellation()
                 state = .recording; lastAudioAt = surroundings.now(); lastStatusAt = lastAudioAt
                 startLiveTranscript(capture: capture, token: token)
+                tellOpenedCallApp()
                 activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Recording audio for transcription")
                 let surroundings = surroundings
                 let started = surroundings.now()
@@ -233,21 +271,25 @@ final class MeetingController {
         let reason = ending.reason == MeetingError.diskSpace.localizedDescription
             ? String(localized: "Recording stopped because disk space is low.") : ending.reason
         var notice: String?
-        state = .finishing; timer?.cancel(); timer = nil
+        state = .finishing; timer?.cancel(); timer = nil; mayMissCaller = false
         // Free the speech engine before saving; the saved transcript never uses this text.
         stopLiveTranscript()
         do {
             let draft = try await capture.stop(reason: reason)
             let directory = directory; let history = history; let recover = surroundings.recover
             saved = try await Task.detached { try recover(draft, directory, history, reason != nil) }.value
-            var notes = [reason ?? saved?.captureIssue].compactMap { $0 }
+            let missed = lossMessages(in: draft)
+            var notes = reason.map { [$0] + missed } ?? [saved?.captureIssue].compactMap { $0 }
             if !title.isEmpty, let id = saved?.id {
                 do { saved = try history.renameRecording(id: id, title: title) } catch {
                     notes.append(String(localized: "The recording is saved in Transcribe, but its name could not be saved."))
                 }
             }
             issue = notes.isEmpty ? nil : FailureText.sentences(notes)
-            notice = reason.map { Self.adding(String(localized: "What was recorded is saved in Transcribe."), to: $0) }
+            // The notice stays for five seconds. When the microphone came and went before it was gone, the last
+            // sentence is the one that matters; the details name every gap.
+            let told = [reason].compactMap { $0 } + missed.suffix(1)
+            notice = told.isEmpty ? nil : Self.adding(String(localized: "What was recorded is saved in Transcribe."), to: FailureText.sentences(told))
         } catch MeetingError.noAudio {
             _ = try? MeetingAudioStore.discardEmpty(id: capture.id, directory: directory)
             notice = nothingArrived(reason)
@@ -265,6 +307,11 @@ final class MeetingController {
         guard let notice else { return }
         stopNotice = notice
         onUnexpectedStop?(notice)
+    }
+    /// What the microphone stopped delivering. App audio that is missing stays in the details: apps that
+    /// play nothing may deliver nothing (AD-377).
+    private func lossMessages(in draft: MeetingDraft) -> [String] {
+        (draft.losses ?? []).filter { $0.track == .microphone }.map(\.message)
     }
     /// Nothing arrived, so nothing waits for recovery.
     private func nothingArrived(_ reason: String?) -> String? {
@@ -297,7 +344,7 @@ final class MeetingController {
     private func finish() {
         stopLiveTranscript()
         if let activity { ProcessInfo.processInfo.endActivity(activity); self.activity = nil }
-        state = .idle; onBusyChanged?(false)
+        state = .idle; mayMissCaller = false; onBusyChanged?(false)
     }
     func prepareForQuit() async {
         if state == .starting { task?.cancel(); await task?.value }
@@ -313,6 +360,7 @@ final class MeetingController {
         }
         microphoneReceived = receiving; systemReceived = receiving
         microphoneLevel = microphone; systemLevel = system
+        mayMissCaller = !readCallApps().isEmpty
     }
     func previewStop(_ notice: String) { stopNotice = notice }
     #endif
