@@ -355,12 +355,12 @@ final class HotkeySequenceWorld {
         return { [weak self] in
             MainActor.assumeIsolated {
                 self?.registered[id] = nil
-                guard let self, carbonDown.remove(id) != nil else { return }
+                guard let self, self.carbonDown.remove(id) != nil else { return }
                 // Esc is given up while it is held when the person leaves, which `announce` notes, and in
                 // one more case, a known limit: a busy main thread hears that the recording ended before it
                 // hears of the press. The app then gets the rest of that press, never its beginning.
-                guard hotkey == .escape else { interruptHolds(); return }
-                if escapeWaits, let index = holds.lastIndex(where: { $0.key == .escape && $0.up == nil }) { holds[index].interrupted = true }
+                guard hotkey == .escape else { self.interruptHolds(); return }
+                if self.escapeWaits, let index = self.holds.lastIndex(where: { $0.key == .escape && $0.up == nil }) { self.holds[index].interrupted = true }
             }
         }
     }
