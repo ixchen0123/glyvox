@@ -143,9 +143,9 @@ final class ReviewMarksTests: XCTestCase {
             let marks = ReviewMarks.compare(raw: raw, final: final).marks
             XCTAssertFalse(marks.contains { $0.level == .check }, "\(raw) → \(final): \(marks)")
         }
-        XCTAssertEqual(ReviewMarks.numberTokens(in: "1. Buy milk\n2. Call mom").count, 0)
-        XCTAssertEqual(ReviewMarks.numberTokens(in: "二〇二六年").map(\.value), ["2026"])
-        XCTAssertEqual(ReviewMarks.numberTokens(in: "三點五公斤").map(\.value), ["3.5"])
+        XCTAssertEqual(SpokenNumbers.amounts(in: "1. Buy milk\n2. Call mom").count, 0)
+        XCTAssertEqual(SpokenNumbers.amounts(in: "二〇二六年").map(\.readings), [["n:2026"]])
+        XCTAssertEqual(SpokenNumbers.amounts(in: "三點五公斤").map { $0.readings.contains("n:3.5") }, [true])
     }
 
     func testVocabularyReplacementsAreTheUsersOwnRule() {

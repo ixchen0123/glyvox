@@ -62,6 +62,8 @@ Return is pressed only after a paste that the original field confirmed, and only
 - Email apps never send with Return, and neither does a paste into a web area without a caret, such as an editable page that is one document, or into Google Docs, Slides or Sheets, where Return adds a line or leaves the cell. Return is posted with no modifier flags after waiting briefly for held keys, and only while focus is still in the original field.
 - A recording that stopped by itself at its limit is pasted and never sent, since the speech may break off mid-sentence.
 
+The flags and review before pasting compare amounts by what they mean, not how they are written (`SpokenNumbers`): 百分之五十 is 50%, 三點半 is 3:30, 十二月二十五號 is 12/25. A percentage is not a plain number, 5/12 is not 12/5, and morning is not afternoon. An amount Glyvox cannot read, such as an approximate one or a number in Thai words, is flagged when refinement writes it in digits.
+
 History stores the flags (`flags`, JSON), the request (`sendRequest`: `shift` or `auto`) and whether Return was pressed (`submitted`).
 
 ## Profile and Edit shortcuts (AD-104)
