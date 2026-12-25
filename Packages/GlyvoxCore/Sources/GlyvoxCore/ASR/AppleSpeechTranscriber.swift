@@ -23,7 +23,7 @@ public actor AppleSpeechTranscriber: Transcriber {
     /// eval/asr-confidence measures it on a Mac with the language installed:
     /// that measurement also checks the text is unchanged.
     init(locale: String, readsConfidence: Bool = false,
-         sleep: @escaping @Sendable (TimeInterval) async throws -> Void = AppleSpeechDeadline.sleep,
+         sleep: @escaping @Sendable (TimeInterval) async throws -> Void = OperationDeadline.sleep,
          isInstalled: (@Sendable () async -> Bool)? = nil,
          recognizer: (@Sendable ([Float]) async throws -> Transcript)? = nil) {
         self.localeIdentifier = locale

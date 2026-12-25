@@ -17,9 +17,4 @@ enum AppleSpeechDeadline {
 
     /// Asking whether the language is installed.
     static let readiness: TimeInterval = 10
-
-    /// Time asleep does not count: a Mac that slept during a transcription goes on with it.
-    static let sleep: @Sendable (TimeInterval) async throws -> Void = {
-        try await Task.sleep(for: .seconds($0), clock: .suspending)
-    }
 }

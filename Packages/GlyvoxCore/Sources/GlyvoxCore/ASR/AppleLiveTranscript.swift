@@ -44,7 +44,7 @@ final class AppleLiveTranscriptSession: LiveTranscriptSession, Sendable {
 
     /// `analysis` stands in for the system in tests.
     init(locale: String, onText: @escaping @Sendable (String) -> Void, onIssue: @escaping @Sendable (String) -> Void,
-         sleep: @escaping @Sendable (TimeInterval) async throws -> Void = AppleSpeechDeadline.sleep,
+         sleep: @escaping @Sendable (TimeInterval) async throws -> Void = OperationDeadline.sleep,
          analysis: (@Sendable () async -> Transcript?)? = nil) {
         self.locale = locale
         self.onText = onText
