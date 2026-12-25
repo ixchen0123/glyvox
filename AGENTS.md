@@ -1445,6 +1445,12 @@ and Local releases below.
   another script needs no space beside them. A word outside Vocabulary has no protection, so never
   promise that a correct name stays. Any change to the file needs a new prompt evaluation, since its
   digest is part of the evidence.
+- Chinese that a person receives goes through `ChineseScriptConverter.written`, never `convert`,
+  which is only for comparing two texts (AD-404; `test-release.py` checks). It judges each sentence
+  alone: one already in the chosen script keeps the characters both scripts write (范, 于, 干), one
+  with a character only the other script writes is converted as before. Vocabulary's preferred
+  spellings written in the chosen script are kept wherever they occur. Never judge a whole text at
+  once. A changed character list is measured again on text the list was not made from.
 - Refinement output passes `RefinementFidelity` before delivery. A result that
   repeats an earlier same-app dictation the new speech does not resemble, or that
   changes the transcript's language without a profile TASK or selected text (losing
@@ -2580,7 +2586,10 @@ retention and orphan cleanup. Audio assets have an independent lifetime: deletin
 text must not orphan or remove retained recordings. Keep asset metadata free of
 transcripts and app context, and clear links when audio is deleted. Recording
 queries filter before pagination and count missing files in continuation offsets.
-Export stored bytes under the deletion writer lease; exported copies are user-owned.
+Only opening a recording for export takes the deletion writer lease (`openForExport`); the copy
+reads the open file, can be stopped, and leaves the whole file or none (AD-406). Exported copies are
+user-owned. Every copy, also one for a command, goes through `AudioExports`, so quitting names and
+stops it, and removing audio or Reset is refused while one runs.
 See `docs/recording-storage.md`. Preserve audio in pending-save recovery. Run full audio
 cleanup at launch, hourly and after retention changes, never after each save; it
 reloads audio views only when it changed something. Word totals sum the stored
@@ -2858,6 +2867,11 @@ transcript, cleanup and Reset still stop when a provider refuses.
 A passage a local model could not finish becomes a gap with its times (`TranscriptGap`,
 AD-270) and the rest goes on. The editor, Copy, TXT, VTT and the command show it; `text` and
 `originalText` hold words only. A transcript of nothing but gaps fails.
+What an imported file itself lacks is a gap too, named in `TranscriptDocument.missingFromFile` and
+saved with the new document (AD-397): no model can fill it, and it never makes a transcript fail.
+Judge it only by a length the file states and decoded sound that falls at least a second short of
+it, never by an estimate. An MP3 made of several is decoded part by part (`StatedLength`); numbers
+read from a file may never overflow or be trusted as offsets.
 The time limit of a section of a Text only transcript follows its length
 (`MediaJobRunner.sectionTimeout`, AD-396), never `sessionPinProcessingSeconds`: a section that runs
 out of time starts over on Resume.
@@ -2899,6 +2913,12 @@ confirmation first. Prompts stay English, ask for plain text in the transcript's
 languages and never invent owners, dates or names. Keep the 8,000-character sections
 without a final merge request. A cancelled, failed or empty response leaves the
 transcript and earlier summary unchanged.
+A summary never uses dictation's time limit (AD-405): `MediaJobRunner` loads the model first
+(`prepareRefinement`, at most 300 seconds), then gives each section `summaryRequestTimeout`.
+Sections for Apple Intelligence follow `AppleIntelligenceRefiner.contextSize`, and one it still
+refuses is divided. A failure a person can act on is a `MediaError` with its next step. A summary
+takes its transcript's Chinese script (`summaryScript`), not the current setting, and each section
+is converted before the parts are joined.
 
 ## Recording capture (Transcribe)
 
