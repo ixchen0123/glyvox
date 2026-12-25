@@ -1705,6 +1705,22 @@ final class TextDeliveryRegressionTests: XCTestCase {
         XCTAssertTrue(meeting.contains("Transcribe"))
         XCTAssertEqual(fixture.recorder.starts, 0)
 
+        // The reason names the work that is really going on (AD-365), also for Shortcuts.
+        for (work, reason) in [
+            (.savingRecording, "Wait for the recording to be saved before dictating."),
+            (.summary, "Wait for the summary to finish before dictating."),
+            (.modelDownload, "Wait for the model download to finish before dictating."),
+        ] as [(TranscribeWork, String)] {
+            fixture.pipeline.describeTranscribeWork = { work }
+            fixture.pipeline.toggle()
+            XCTAssertEqual(fixture.pipeline.state, .failed(reason))
+            do {
+                try await fixture.pipeline.startFromAutomation()
+                XCTFail("Nothing may start")
+            } catch { XCTAssertEqual(error.localizedDescription, reason) }
+        }
+        fixture.pipeline.describeTranscribeWork = nil
+
         // A copy blocked by another running copy names that cause, not a cleanup.
         fixture.pipeline.isCapturingMeeting = false
         let lease = "Another app copy may be changing local data."

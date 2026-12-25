@@ -209,6 +209,11 @@ enum DebugRender {
             container.hotkeys.applyExtras(container.extraHotkeyBindings)
             container.hotkeys.apply(container.settings.hotkey, triggerDelayMilliseconds: container.settings.triggerDelayMilliseconds)
         }
+        // Settings > Updates while Glyvox works (AD-362); the updater itself never starts.
+        if container.isolatedData, env["GLYVOX_RENDER_UPDATES"] == "busy" {
+            container.pipeline.isProcessingMedia = true
+            container.updates.preview()
+        }
         // AD-137: a language chosen for the next launch shows Relaunch. Isolated
         // containers keep it in memory, never in the real per-app preference.
         if let code = env["GLYVOX_RENDER_INTERFACE_LANGUAGE"], container.isolatedData {

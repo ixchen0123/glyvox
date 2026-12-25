@@ -98,6 +98,9 @@ public final class CommandRunner: Sendable {
                 : collecting(id, with: "wait", for: command, overwrite: command.flag("overwrite")))
         } else if transcribes, mayHaveRun {
             error.details["next"] = "glyvox jobs list"
+        } else if mayHaveRun, ["dictate stop", "dictate recordings retry"].contains(command.spec.id) {
+            // The text may already be pasted, in a file or with a script, so look before using it.
+            error.details["next"] = "glyvox dictate last"
         }
         return error
     }

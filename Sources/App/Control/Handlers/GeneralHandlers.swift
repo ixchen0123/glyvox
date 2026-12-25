@@ -33,7 +33,7 @@ enum GeneralHandlers {
             "permissions": ["microphone": .string(permissions.microphone), "accessibility": .string(permissions.accessibility)],
             "recordingAllowed": .bool(container.settings.commandLineMayRecord),
             // `doctor` leaves the transcript out: nothing failed, the person is still typing.
-            "unsaved": .strings(unsaved(container) + (container.navigation.drafts.editedTranscript == nil ? [] : ["transcript"])),
+            "unsaved": .strings(unsaved(container) + (container.navigation.drafts.hasUnsavedTranscripts ? ["transcript"] : [])),
         ])
     }
 
@@ -57,7 +57,7 @@ enum GeneralHandlers {
         }
         await ReadinessChecks.refresh(context.container)
         let readiness = ReadinessChecks(container: context.container)
-        let checks = readiness.all + readiness.retirements()
+        let checks = await readiness.all + readiness.retirements() + ReadinessChecks.outdatedSkills(context.container.bundledSkill)
         return ControlResult(["ok": .bool(!checks.contains { $0.state == .problem }), "checks": .array(checks.map(\.json))])
     }
 
@@ -86,8 +86,13 @@ enum GeneralHandlers {
         case .inserting: return "inserting"
         case .idle, .failed, .notice: break
         }
-        if pipeline.isCapturingMeeting { return "recording-audio" }
-        if pipeline.isProcessingMedia { return "transcribing-file" }
-        return pipeline.isBusy ? "starting" : "idle"
+        return switch pipeline.transcribeWork {
+        case .recording: "recording-audio"
+        case .savingRecording: "saving-recording"
+        case .transcription: "transcribing-file"
+        case .summary: "summarizing"
+        case .modelDownload: "downloading-model"
+        case nil: pipeline.isBusy ? "starting" : "idle"
+        }
     }
 }

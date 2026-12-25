@@ -175,6 +175,12 @@ final class RunnerTests: XCTestCase {
         (_, recorder) = run(["jobs", "wait", "j-2", "--json"], hangsUp: true)
         XCTAssertEqual(recorder.json?["error"]?["details"]?["next"], "glyvox jobs wait j-2")
 
+        // The text may already be where it belongs, in part or in full.
+        for words in [["dictate", "stop"], ["dictate", "recordings", "retry"]] {
+            (_, recorder) = run(words + ["--json"], hangsUp: true)
+            XCTAssertEqual(recorder.json?["error"]?["details"]?["next"], "glyvox dictate last")
+        }
+
         // A refusal before the request was read ran nothing.
         (code, recorder) = run(["status", "--json"]) { _ in .failure(ControlError(.busy, "Too many commands.")) }
         XCTAssertEqual(code, .busy)

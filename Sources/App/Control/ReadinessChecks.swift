@@ -192,6 +192,20 @@ struct ReadinessChecks {
             : []
     }
 
+    /// Updating Glyvox leaves the copies in Claude Code and Codex as they were (AD-362). Naming the
+    /// agent keeps the command from adding the skill to one that never had it.
+    static func outdatedSkills(_ installer: @escaping @Sendable () -> SkillInstaller?) async -> [Check] {
+        let agents = await Task.detached {
+            guard let installer = installer() else { return [String]() }
+            return ["claude", "codex"].filter { if case .outdated = installer.status(agent: $0) { true } else { false } }
+        }.value
+        return agents.map { agent in
+            Check(id: "agent-skill", state: .warning,
+                  message: "The Glyvox skill in \(agent == "claude" ? "Claude Code" : "Codex") is an older version.",
+                  next: "glyvox skill install --agent \(agent)")
+        }
+    }
+
     /// Retiring models still work, so `doctor` warns about them and `ready` ignores them (AD-269, AD-342).
     func retirements(at now: Date = .now) -> [Check] { speechRetirements + refinementRetirement(at: now) }
 

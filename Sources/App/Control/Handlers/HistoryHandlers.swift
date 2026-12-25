@@ -219,6 +219,14 @@ enum HistoryHandlers {
          "deliveryStatus": .optional(record?.deliveryStatus.rawValue)]
     }
 
+    /// What went wrong with one dictation, in the words History shows; absent when nothing did (AD-359).
+    /// `outcome` stands in when History has no entry.
+    static func issue(_ record: DictationRecord?, or outcome: String? = nil, _ context: ControlContext) -> [String: JSONValue] {
+        guard let issue = record.map(\.error) ?? outcome else { return [:] }
+        context.notice(issue)
+        return ["issue": .string(issue)]
+    }
+
     nonisolated private static func describe(_ record: DictationRecord, in history: HistoryStore) -> [String: JSONValue] {
         var value: [String: JSONValue] = [
             "id": .string(record.id.map(String.init) ?? ""), "createdAt": .date(record.createdAt), "text": .string(record.finalText),
@@ -243,6 +251,7 @@ enum HistoryHandlers {
         value["rawText"] = .string(record.rawTranscript)
         value["speechModel"] = .optional(record.speechModel ?? record.asrEngine)
         value["refinementModel"] = .optional(record.refinementModel ?? record.llmEngine)
+        if let issue = record.error { value["issue"] = .string(issue) }
         return value
     }
 

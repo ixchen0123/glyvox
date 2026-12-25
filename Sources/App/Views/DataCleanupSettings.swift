@@ -131,9 +131,9 @@ struct DataCleanupSettings: View {
         formatter.allowsNonnumericFormatting = false // "0 KB", not "Zero KB", in English
         let size = formatter.string(fromByteCount: bytes)
         var parts = [selection.explanation]
-        if preview.countsAvailable && selection.removesHistory { parts.append(preview.historyCount == 1 ? String(localized: "1 saved dictation.") : String(localized: "\(preview.historyCount) saved dictations.")) }
+        if preview.countsAvailable && selection.removesHistory { parts.append(preview.historyCounts) }
         if preview.countsAvailable && selection.removesAudio { parts.append(preview.recordingCount == 1 ? String(localized: "1 recording; approximately \(size) of managed files.") : String(localized: "\(preview.recordingCount) recordings; approximately \(size) of managed files.")) }
-        if let note = preview.missingRecordingsNote(for: selection) { parts.append(note) }
+        if let note = preview.missingRecordingsNote(for: selection) ?? preview.unfinishedAudioNote(for: selection) { parts.append(note) }
         if !preview.countsAvailable { parts.append(String(localized: "History counts are unavailable. Approximately \(size) of managed files will be removed.")) }
         if selection == .reset {
             parts.append(String(localized: "System Settings may still list old Glyvox permissions. You need to remove those yourself."))
@@ -153,6 +153,25 @@ struct DataCleanupSettings: View {
 }
 
 extension CleanupPreview {
+    /// Dictations and transcripts apart: people who only transcribe files have no dictation (AD-365).
+    var historyCounts: String {
+        guard historyCount > 0 else { return String(localized: "No saved dictations or transcripts.") }
+        var parts: [String] = []
+        if dictationCount > 0 {
+            parts.append(dictationCount == 1 ? String(localized: "1 saved dictation.") : String(localized: "\(dictationCount) saved dictations."))
+        }
+        if transcriptCount > 0 {
+            parts.append(transcriptCount == 1 ? String(localized: "1 saved transcript.") : String(localized: "\(transcriptCount) saved transcripts."))
+        }
+        return FailureText.sentences(parts)
+    }
+
+    /// The size covers more than the recordings it is shown beside: "0 recordings" can still hold audio (AD-365).
+    func unfinishedAudioNote(for scope: DataCleanupScope) -> String? {
+        guard scope.removesAudio, scope != .reset, countsAvailable, unfinishedAudioBytes > 0 else { return nil }
+        return String(localized: "The size includes interrupted recordings and files Transcribe has not finished.")
+    }
+
     /// Remove History says that recordings stay, so it also says when there are none.
     func missingRecordingsNote(for scope: DataCleanupScope) -> String? {
         scope == .history && countsAvailable && recordingCount == 0 ? String(localized: "No saved recordings.") : nil

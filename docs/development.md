@@ -103,6 +103,9 @@ then delivery (cursor, clipboard, file or script), and finally history.
   fields of a newer version stay. It counts the steps that really ran and fails when one
   kind never did, and every step has a deadline. The normal run uses 80 seeds and the long
   one 1,000; a new edit, command or outcome belongs in `ProfileSequenceWorld`.
+  Changes to a transcript live there too (AD-363). `TranscriptDraftTests` (60 and 1,000
+  seeds) types, leaves, saves and deletes while commands and summaries change the same
+  transcripts; a new step belongs in `TranscriptDraftWorld`.
   Drafts are not written to disk, so a crash loses what was not saved.
 - **Insertion pastes once and verifies.** Both insertion settings paste exactly
   once into the captured field and confirm by reading the text back; never retry

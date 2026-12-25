@@ -47,6 +47,7 @@ struct MediaDocumentStatus: View {
             return container.media?.activity ?? String(localized: "Processing")
         }
         if container.queueOwns(document) { return container.queueActivity(document)?.label ?? String(localized: "In queue") }
+        if container.navigation.drafts.isEdited(transcript: document.id) { return String(localized: "Unsaved changes") }
         if document.stage == .completed { return String(localized: "Completed") }
         return document.stage == .failed ? document.stage.title : String(localized: "Paused")
     }
@@ -221,14 +222,17 @@ struct SpeakerReassignment {
 struct MediaDocumentEditor: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.dismiss) private var dismiss
-    @State private var document: TranscriptDocument
+    /// The version on disk. Changes wait in `drafts`, which outlive this view.
+    @State private var saved: TranscriptDocument
     @State private var playback = makeHistoryPlayback()
     @State private var audioURL: URL?
     @State private var duration: Double?
     @State private var page = 0
-    @State private var otherChanges = false
-    @State private var reassignment: SpeakerReassignment?
-    private var dirty: Bool { otherChanges || reassignment != nil }
+    /// It was read from History once; an example in a render never was.
+    @State private var wasFound = false
+    @State private var isDeleted = false
+    /// A field that loses the focus reports its text again, which must not bring back what was given up.
+    @State private var isClosing = false
     @State private var issue: String?
     @State private var confirmDelete = false
     @State private var deletionMessage = ""
@@ -238,18 +242,11 @@ struct MediaDocumentEditor: View {
     /// Loaded on appear and after saving; never read from the store in a view body.
     @State private var recentSpeakerNames: [String] = []
     @FocusState private var titleFocused: Bool
-    init(initial: TranscriptDocument) {
-        #if DEBUG
-        if RenderMode.isActive, RenderMode.value("MEDIA_REASSIGN") == "1" {
-            var preview = initial
-            let change = SpeakerReassignment.apply(from: "2", to: "1", expectedCount: 2, in: &preview)
-            _document = State(initialValue: preview)
-            _reassignment = State(initialValue: change)
-            return
-        }
-        #endif
-        _document = State(initialValue: initial)
-    }
+    init(initial: TranscriptDocument) { _saved = State(initialValue: initial) }
+    private var drafts: EditingDrafts { container.navigation.drafts }
+    private var draft: TranscriptDraft? { drafts.transcripts[saved.id] }
+    private var document: TranscriptDocument { draft?.document ?? saved }
+    private var dirty: Bool { draft != nil }
     private static let pageSize = 100
     private var canAssign: Bool {
         editable && !processing && !showOriginal && document.transcriptionComplete && document.configuration.dictation == nil
@@ -266,6 +263,13 @@ struct MediaDocumentEditor: View {
                 .padding(.bottom, Theme.controlSpacing)
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.sectionSpacing) {
+                    if isDeleted, let message = TranscriptDraftError.deleted.errorDescription {
+                        InlineNotice(message) { Button("Copy") { copy() } }
+                    } else if let conflicts = draft?.conflicts, let first = conflicts.first {
+                        InlineNotice("The saved version of “\(conflicts.count == 1 ? name(of: first) : saved.title)” changed while you were editing. Saving replaces it.") {
+                            Button("Load Saved Version") { drafts.loadSavedTranscript(saved.id) }
+                        }
+                    }
                     if let issue {
                         InlineNotice(issue) { Button("Dismiss") { self.issue = nil } }
                     }
@@ -288,7 +292,7 @@ struct MediaDocumentEditor: View {
                 .padding(.horizontal, Theme.pagePadding)
                 .padding(.vertical, Theme.cardPadding)
             }
-            if let reassignment, !showOriginal {
+            if let reassignment = draft?.reassignment, !showOriginal {
                 undoRow(reassignment)
                     .padding(.horizontal, Theme.pagePadding)
             }
@@ -298,16 +302,18 @@ struct MediaDocumentEditor: View {
         }
         .frame(width: 680, height: RenderMode.value("HEIGHT").flatMap(Double.init) ?? 580)
         .background { PageSurface() }
+        .allowsQuitting()
         .interactiveDismissDisabled(dirty)
-        .onChange(of: dirty, initial: true) { _, dirty in container.navigation.drafts.noteTranscript(document.id, isEdited: dirty) }
         .onChange(of: container.pipeline.isBusy) { _, busy in if busy { playback.stop() } }
-        .onReceive(NotificationCenter.default.publisher(for: .historyEntriesChanged)) { _ in
-            guard !dirty, let saved = try? container.history?.document(id: document.id) else { return }
-            document = saved
-        }
+        .onReceive(NotificationCenter.default.publisher(for: .historyEntriesChanged)) { _ in readSaved() }
         .onAppear {
             NotificationCenter.default.post(name: .mediaEditorOpened, object: nil)
-            if !dirty, let saved = try? container.history?.document(id: document.id) { document = saved }
+            readSaved()
+            #if DEBUG
+            if RenderMode.isActive, RenderMode.value("MEDIA_REASSIGN") == "1", !dirty {
+                edit { $1 = SpeakerReassignment.apply(from: "2", to: "1", expectedCount: 2, in: &$0) }
+            }
+            #endif
             if let id = document.recordingID, let asset = try? container.history?.recording(id: id) {
                 audioURL = container.history?.audioURL(for: asset); duration = asset.duration
             }
@@ -317,14 +323,15 @@ struct MediaDocumentEditor: View {
         .task { titleFocused = false }
         .onDisappear {
             playback.stop()
-            container.navigation.drafts.noteTranscript(document.id, isEdited: false)
+            // Nothing lists a deleted transcript, so its text could not be reached again.
+            if isDeleted { drafts.discardTranscript(saved.id) }
         }
         .confirmationDialog("Delete this transcript?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete Transcript", role: .destructive) {
                 Task {
                     do {
                         try await container.deleteTranscript(document)
-                        dismiss()
+                        close()
                     } catch { issue = FailureText.sentences(String(localized: "The transcript could not be deleted."), FailureText.reason(error)) }
                 }
             }
@@ -333,7 +340,7 @@ struct MediaDocumentEditor: View {
                             titleVisibility: .visible, presenting: summaryTemplate) { template in
             Button(Self.createTitle(template)) {
                 container.media?.summarize(id: document.id, configuration: container.settings.llm, template: template)
-                dismiss()
+                close()
             }
         } message: { _ in
             Text(document.summary == nil
@@ -341,17 +348,53 @@ struct MediaDocumentEditor: View {
                  : String(localized: "Uses your selected refinement provider and may send transcript text to that service. Provider charges may apply. Replaces the current summary; the original transcript is kept."))
         }
         .confirmationDialog("Discard unsaved changes?", isPresented: $confirmClose, titleVisibility: .visible) {
-            Button("Discard Changes", role: .destructive) { dismiss() }
+            Button("Discard Changes", role: .destructive) {
+                drafts.discardTranscript(saved.id)
+                close()
+            }
         }
+    }
+    private func close() {
+        isClosing = true
+        dismiss()
+    }
+    /// After a change made elsewhere. What was typed here stays on top of it.
+    private func readSaved() {
+        guard !isClosing, let history = container.history else { return }
+        do {
+            guard let found = try history.document(id: saved.id) else {
+                guard wasFound else { return }
+                isDeleted = true
+                if !dirty { close() }
+                return
+            }
+            wasFound = true
+            saved = found
+            drafts.followTranscript(found)
+        } catch {} // Saving reads it again and says what is wrong.
+    }
+    private func edit(_ change: (inout TranscriptDocument, inout SpeakerReassignment?) -> Void) {
+        guard !isClosing else { return }
+        drafts.changeTranscript(saved, change)
     }
     /// A field that gets the focus reports its text again, and a command may change the shown text.
     /// Only typing is an unsaved change.
-    private func typed(_ text: @autoclosure @escaping @MainActor () -> String, change: @escaping @MainActor (String) -> Void) -> Binding<String> {
+    private func typed(_ text: @autoclosure @escaping @MainActor () -> String, change: @escaping @MainActor (inout TranscriptDocument, String) -> Void) -> Binding<String> {
         Binding(get: { text() }, set: { new in
             guard new != text() else { return }
-            change(new)
-            otherChanges = true
+            edit { document, _ in change(&document, new) }
         })
+    }
+    /// What a changed place is called in the editor.
+    private func name(of place: TranscriptDraft.Place) -> String {
+        switch place {
+        case .title: String(localized: "Transcript title")
+        case .speakerName(let id): String(localized: Self.speakerNameLabel(id))
+        case .text(let id), .speaker(let id):
+            document.configuration.dictation == nil
+                ? String(localized: "Transcript at \(HistoryRecordingControls.time(document.turns.first { $0.id == id }?.start ?? 0))")
+                : String(localized: "Transcript")
+        }
     }
 
     private var metadata: String {
@@ -367,14 +410,14 @@ struct MediaDocumentEditor: View {
         VStack(alignment: .leading, spacing: Theme.controlSpacing) {
             HStack(alignment: .top, spacing: Theme.controlSpacing) {
                 VStack(alignment: .leading, spacing: 3) {
-                    TextField("Title", text: typed(document.title) { document.title = $0 })
+                    TextField("Title", text: typed(document.title) { $0.title = $1 })
                         .appFont(.title).textFieldStyle(.plain)
                         .focused($titleFocused).onSubmit { titleFocused = false }
                         .disabled(!editable).help("Rename transcript")
                         .accessibilityLabel("Transcript title")
                     Text(metadata).supportingText().lineLimit(1)
                 }
-                Button("Close") { if dirty { confirmClose = true } else { dismiss() } }
+                Button("Close") { if dirty { confirmClose = true } else { close() } }
                     .buttonStyle(SoftButtonStyle()).keyboardShortcut(.cancelAction)
             }
             HStack(spacing: 8) {
@@ -406,7 +449,7 @@ struct MediaDocumentEditor: View {
             Button("Add Speaker") {
                 guard canAssign, let id = roster.nextID else { return }
                 // An empty name lists the speaker and leaves its label to the interface language.
-                document.setSpeakerName("", for: id); otherChanges = true
+                edit { document, _ in document.setSpeakerName("", for: id) }
             }.buttonStyle(SoftButtonStyle()).disabled(!canAssign)
         } content: {
             if !speakerIDs.isEmpty {
@@ -416,7 +459,7 @@ struct MediaDocumentEditor: View {
                         SettingRow(title: Self.speakerLabel(id)) {
                             HStack(spacing: 8) {
                                 // One name per speaker ID renames every passage assigned to it.
-                                TextField("Name", text: typed(document.speakerNames[id] ?? "") { document.setSpeakerName($0, for: id) })
+                                TextField("Name", text: typed(document.speakerNames[id] ?? "") { $0.setSpeakerName($1, for: id) })
                                     .softField().frame(width: Theme.fieldWidth).disabled(!editable)
                                     .accessibilityLabel(Text(Self.speakerNameLabel(id)))
                                 recentNamesMenu(for: id)
@@ -450,7 +493,7 @@ struct MediaDocumentEditor: View {
         let suggestions = document.speakerNameSuggestions(recentSpeakerNames, for: id)
         return SoftMenuButton(title: Self.recentNamesLabel(id)) {
             ForEach(suggestions, id: \.self) { name in
-                Button(name) { document.setSpeakerName(name, for: id); otherChanges = true }
+                Button(name) { edit { document, _ in document.setSpeakerName(name, for: id) } }
             }
             if suggestions.isEmpty { Button("No Other Recent Names") {}.disabled(true) }
             if !recentSpeakerNames.isEmpty {
@@ -541,7 +584,7 @@ struct MediaDocumentEditor: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .naturalAlignment(for: turn.originalText)
             } else {
-                TextField("Transcript", text: typed(document.turns[index].text) { document.turns[index].editedText = $0 }, axis: .vertical)
+                TextField("Transcript", text: typed(document.turns[index].text) { $0.turns[index].editedText = $1 }, axis: .vertical)
                     .appFont(.body).textFieldStyle(.plain).disabled(!editable)
                     .accessibilityLabel(document.configuration.dictation == nil ? Text("Transcript at \(HistoryRecordingControls.time(turn.start))") : Text("Transcript"))
             }
@@ -564,11 +607,10 @@ struct MediaDocumentEditor: View {
                         if id != source {
                             Button(roster.label(id)) {
                                 guard canAssign, document.turns.indices.contains(index),
-                                      document.turns[index].speaker == source,
-                                      let change = SpeakerReassignment.apply(from: source, to: id, expectedCount: count,
-                                                                             in: &document) else { return }
-                                if reassignment != nil { otherChanges = true }
-                                reassignment = change
+                                      document.turns[index].speaker == source else { return }
+                                edit { document, reassignment in
+                                    reassignment = SpeakerReassignment.apply(from: source, to: id, expectedCount: count, in: &document) ?? reassignment
+                                }
                             }
                         }
                     }
@@ -589,10 +631,11 @@ struct MediaDocumentEditor: View {
 
     private func assign(_ index: Int, to id: String?) {
         guard canAssign, document.turns.indices.contains(index), document.turns[index].speaker != id else { return }
-        reassignment?.exclude(document.turns[index].id)
-        if reassignment?.count == 0 { reassignment = nil }
-        document.turns[index].speaker = id
-        otherChanges = true
+        edit { document, reassignment in
+            reassignment?.exclude(document.turns[index].id)
+            if reassignment?.count == 0 { reassignment = nil }
+            document.turns[index].speaker = id
+        }
     }
 
     private func undoRow(_ change: SpeakerReassignment) -> some View {
@@ -602,9 +645,11 @@ struct MediaDocumentEditor: View {
             Text(String(localized: "Reassigned from \(from) to \(to) (\(change.count))")).supportingText()
             Spacer(minLength: 0)
             Button("Undo") {
-                guard canAssign, let current = reassignment else { return }
-                current.undo(in: &document)
-                reassignment = nil
+                guard canAssign else { return }
+                edit { document, reassignment in
+                    reassignment?.undo(in: &document)
+                    reassignment = nil
+                }
             }
             .buttonStyle(SoftButtonStyle()).disabled(!canAssign)
         }
@@ -648,7 +693,7 @@ struct MediaDocumentEditor: View {
                       : container.settings.llm.needsModel ? RecordingPrerequisites.missingRefinementModel
                       : String(localized: "Create a summary with your refinement provider"))
             }
-            Button("Save Changes") { save() }.primaryButtonStyle().disabled(!dirty || !editable)
+            Button("Save Changes") { save() }.primaryButtonStyle().disabled(!dirty || !editable || isDeleted)
                 .keyboardShortcut("s", modifiers: .command)
         }
     }
@@ -660,11 +705,14 @@ struct MediaDocumentEditor: View {
     private func save() {
         do {
             guard let history = container.history else { throw MediaError.unavailable }
-            document = try history.updateDocument(document)
-            reassignment = nil
-            otherChanges = false
+            // Nil: someone else changed the same place just now, and a notice says so from here on.
+            guard let result = try drafts.saveTranscript(saved.id, to: history) else { return readSaved() }
+            saved = result
             NotificationCenter.default.post(name: .historyEntriesChanged, object: nil)
-        } catch { issue = FailureText.sentences(String(localized: "Changes could not be saved. Your edits stay here until you close this transcript."), FailureText.reason(error)); return }
+        } catch TranscriptDraftError.deleted {
+            isDeleted = true
+            return
+        } catch { issue = FailureText.sentences(String(localized: "Changes could not be saved. Glyvox keeps your edits until you discard them or quit."), FailureText.reason(error)); return }
         // Suggestions are secondary: the transcript is already saved.
         do { try container.history?.rememberSpeakerNames(document.rememberableSpeakerNames) }
         catch { issue = FailureText.sentences(String(localized: "Changes were saved, but speaker names could not be remembered:"), FailureText.reason(error)) }

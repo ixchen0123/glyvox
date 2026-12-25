@@ -357,6 +357,35 @@
         }
       }
     },
+    "%@ Installs on Quit…" : {
+      "comment" : "Menu title; the argument is a version number",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se instala al salir…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を終了時に適用…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出后更新到 %@…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束後更新到 %@⋯"
+          }
+        }
+      }
+    },
     "%@ isn’t available right now" : {
       "localizations" : {
         "es" : {
@@ -1485,6 +1514,35 @@
         }
       }
     },
+    "%@ When that ends, Glyvox installs the update and opens again." : {
+      "comment" : "The argument is a full sentence, such as “Glyvox is recording audio.”",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Cuando termine, Glyvox instalará la actualización y se abrirá de nuevo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@終わると、Glyvox がアップデートをインストールして開き直します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@结束后，Glyvox 会安装更新并重新打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@結束後，Glyvox 會安裝更新並重新打開。"
+          }
+        }
+      }
+    },
     "%@ words" : {
       "localizations" : {
         "es" : {
@@ -1537,6 +1595,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已聽寫 %@ 字"
+          }
+        }
+      }
+    },
+    "%@ You can check for updates when that ends." : {
+      "comment" : "The argument is a full sentence, such as “Glyvox is recording audio.”",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Podrás buscar actualizaciones cuando termine."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@終わると、アップデートを確認できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@结束后即可检查更新。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@結束後就能檢查更新項目。"
           }
         }
       }
@@ -2629,6 +2716,34 @@
         }
       }
     },
+    "%lld saved transcripts." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld transcripciones guardadas."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存された文字起こし %lld 件。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 份已保存的转录文本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 份已儲存的逐字稿。"
+          }
+        }
+      }
+    },
     "%lld setup steps need attention" : {
       "localizations" : {
         "es" : {
@@ -3037,6 +3152,34 @@
         }
       }
     },
+    "1 saved transcript." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 transcripción guardada."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存された文字起こし 1 件。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 份已保存的转录文本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 份已儲存的逐字稿。"
+          }
+        }
+      }
+    },
     "1 setup step needs attention" : {
       "localizations" : {
         "es" : {
@@ -3117,6 +3260,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "25 種歐洲語言。"
+          }
+        }
+      }
+    },
+    "A dictation is still running." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay un dictado en curso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力の途中です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写还在进行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽寫還在進行。"
           }
         }
       }
@@ -3263,6 +3434,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請在「系統設定」的「登入項目」中允許 Glyvox"
+          }
+        }
+      }
+    },
+    "Already downloaded. Choose this to install it now and reopen Glyvox." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya está descargada. Elige esto para instalarla ahora y volver a abrir Glyvox."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロード済みです。選ぶと、今すぐインストールして Glyvox を開き直します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已经下载好。选择这里可以现在安装并重新打开 Glyvox。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已經下載好。選這裡可以現在安裝並重新打開 Glyvox。"
           }
         }
       }
@@ -3463,30 +3662,58 @@
         }
       }
     },
-    "Changes could not be saved. Your edits stay here until you close this transcript." : {
+    "Changes could not be saved. Glyvox keeps your edits until you discard them or quit." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudieron guardar los cambios. Tus ediciones se conservan aquí hasta que cierres esta transcripción."
+            "value" : "No se pudieron guardar los cambios. Glyvox conserva tus ediciones hasta que las descartes o salgas."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "変更を保存できませんでした。編集内容は、この文字起こしを閉じるまで残ります。"
+            "value" : "変更を保存できませんでした。編集内容は、破棄するか終了するまでGlyvoxに残ります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法保存更改。在你关闭此转录文本之前，你的编辑会保留在这里。"
+            "value" : "无法保存更改。在你放弃更改或退出之前，Glyvox 会保留你的编辑。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法儲存變更。在你關閉這份逐字稿之前，你的編輯會保留在這裡。"
+            "value" : "無法儲存變更。在你捨棄變更或結束 App 之前，Glyvox 會保留你的編輯。"
+          }
+        }
+      }
+    },
+    "Changes to a transcript are not saved. If you quit now, they will be lost. To keep them, open the transcript marked “Unsaved changes” and save." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay cambios sin guardar en una transcripción. Si sales ahora, se perderán. Para conservarlos, abre la transcripción marcada como “Cambios sin guardar” y guárdalos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしに保存されていない変更があります。今すぐ終了すると失われます。残すには、「保存されていない変更」と表示された文字起こしを開いて保存してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有转录文本的更改尚未保存。如果现在退出，这些更改就会丢失。如需保留，请打开标有“未保存的更改”的转录文本并保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有逐字稿的變更尚未儲存，現在結束就會不見。要保留的話，請打開標示「未儲存的變更」的逐字稿並儲存。"
           }
         }
       }
@@ -5284,6 +5511,62 @@
         }
       }
     },
+    "Glyvox is downloading a model." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox está descargando un modelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox はモデルをダウンロードしています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在下载模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在下載模型。"
+          }
+        }
+      }
+    },
+    "Glyvox is managing its data." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox está gestionando sus datos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox はデータを管理しています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在管理数据。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在管理資料。"
+          }
+        }
+      }
+    },
     "Glyvox is quitting. Reopen it before running this action." : {
       "localizations" : {
         "es" : {
@@ -5312,6 +5595,34 @@
         }
       }
     },
+    "Glyvox is recording audio." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox está grabando audio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox は録音中です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在录音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在錄音。"
+          }
+        }
+      }
+    },
     "Glyvox is running from the disk image or a temporary copy. Quit it, drag it into Applications, then open it from there." : {
       "localizations" : {
         "es" : {
@@ -5336,6 +5647,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glyvox 正從磁碟映像檔或暫時的副本執行。請結束 Glyvox，把它拖到「應用程式」，再從那裡打開。"
+          }
+        }
+      }
+    },
+    "Glyvox is saving a recording." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox está guardando una grabación."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox は録音を保存しています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在保存录音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在儲存錄音。"
+          }
+        }
+      }
+    },
+    "Glyvox is transcribing." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox está transcribiendo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox は文字起こしをしています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在转录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在轉錄。"
+          }
+        }
+      }
+    },
+    "Glyvox is writing a summary." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox está escribiendo un resumen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox は要約を作成しています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在生成摘要。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox 正在產生摘要。"
           }
         }
       }
@@ -5420,6 +5815,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Glyvox 會在結束前停止並儲存錄音。若儲存失敗，已錄製的音訊仍可在「轉錄」中復原。"
+          }
+        }
+      }
+    },
+    "Glyvox will update when this finishes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox se actualizará al terminar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了後に Glyvox をアップデートします"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成后会更新 Glyvox"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成後會更新 Glyvox"
           }
         }
       }
@@ -14595,34 +15018,6 @@
         }
       }
     },
-    "Finish dictating before checking for updates." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Termina de dictar antes de buscar actualizaciones."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アップデートを確認する前に音声入力を終えてください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请先完成听写再检查更新。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請先完成聽寫再檢查更新項目。"
-          }
-        }
-      }
-    },
     "Finish the current operation to change microphones." : {
       "localizations" : {
         "es" : {
@@ -14990,6 +15385,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取得金鑰"
+          }
+        }
+      }
+    },
+    "Glyvox, update available" : {
+      "comment" : "VoiceOver name of the menu-bar icon while a newer version waits",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox, actualización disponible"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox、アップデートがあります"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox，有新版本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glyvox，有新版本"
           }
         }
       }
@@ -17096,6 +17520,34 @@
         }
       }
     },
+    "The size includes interrupted recordings and files Transcribe has not finished." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El tamaño incluye grabaciones interrumpidas y archivos que Transcribir no ha terminado."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサイズには、中断された録音と、「文字起こし」で処理が終わっていないファイルも含まれます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此大小也包含中断的录音，以及“转录”尚未处理完的文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個大小也包含中斷的錄音，以及「轉錄」還沒處理完的檔案。"
+          }
+        }
+      }
+    },
     "The summary in progress will stop, and you can create it again later. The transcript is unchanged." : {
       "localizations" : {
         "es" : {
@@ -17456,6 +17908,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法檢查未完成的錄音。已儲存的錄音不受影響。"
+          }
+        }
+      }
+    },
+    "Update to %@…" : {
+      "comment" : "Menu title; the argument is a version number",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar a %@…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ にアップデート…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新到 %@…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新到 %@⋯"
+          }
+        }
+      }
+    },
+    "Updates When This Finishes" : {
+      "comment" : "Menu line below the dictation, recording or transcription an update waits for",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se actualizará al terminar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了後にアップデートします"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成后更新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成後更新"
           }
         }
       }
@@ -23278,6 +23788,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有符合「%@」的錄音。"
+          }
+        }
+      }
+    },
+    "No saved dictations or transcripts." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay dictados ni transcripciones guardados."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存された音声入力や文字起こしはありません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有已保存的听写或转录文本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有已儲存的聽寫或逐字稿。"
           }
         }
       }
@@ -36405,6 +36943,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此動作無法復原。"
+          }
+        }
+      }
+    },
+    "This transcript was deleted. Copy the text to keep your changes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta transcripción se eliminó. Copia el texto para conservar tus cambios."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この文字起こしは削除されました。変更を残すには、テキストをコピーしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此转录文本已被删除。如需保留你的更改，请复制文本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這份逐字稿已經刪除。要保留你的變更，請拷貝文字。"
           }
         }
       }

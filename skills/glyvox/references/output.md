@@ -18,9 +18,21 @@ With `--json`, stdout holds exactly one object:
 
 - A `notice` in `data` or in a job's item says the result differs from what was
   asked, for example the recognized words because refinement failed. Pass it on.
+- `activity` from `status` says what keeps Glyvox busy, for example `dictating`,
+  `transcribing-file` or `downloading-model`. New values can appear; anything but `idle`
+  is busy. A job that runs shows in `glyvox jobs list`, not here.
 - `delivered` is also true for a paste that could not be confirmed; `deliveryStatus` is
   then `sentUnverified`. Say so instead of promising that the text is there.
+- `scriptMayHaveRun: true` and `fileMayHaveText: true` after a dictation mean that its
+  script or its file may already have the text. Never run the script or add the text again
+  yourself: pass on `issue` and let the user look first. With `fileMayHaveText: false` and
+  `notDelivered`, the file has none of it.
+- `issue` says what went wrong with a dictation. After a lost connection, read it with
+  `glyvox dictate last` before you do anything with the text, and check `createdAt`: the
+  dictation may still be on its way.
 - `countsAvailable: false` from `cleanup preview` means that the counts are unknown, not zero.
+  Its `history` item counts dictations and transcripts together; name them apart with
+  `dictations` and `transcripts`.
 - `gaps` in a job's item or a transcript lists speech the model could not transcribe,
   as `start` and `end` in seconds; it is absent when there is none. The text and the
   txt and JSON files mark those places, VTT names them in a comment and SRT leaves

@@ -345,9 +345,19 @@ library without changing saved transcripts. Remove History, Remove History and
 Audio Files and Reset App delete it; audio-only cleanup keeps it. A failed
 library write after a successful save is reported without undoing the save.
 
-Save Changes uses the document revision. Closing a dirty editor asks before
-discarding changes. An unedited open document refreshes when processing completes; editing remains
-unavailable until its job is complete.
+Changes that are not saved wait in `EditingDrafts` as a `TranscriptDraft` for each version,
+not in the editor's window (AD-363): a blocked dictation, a menu command or another page
+closes the editor and keeps them. Opening that version again shows them, its card reads
+Unsaved changes, and quitting asks first. Closing the editor with its button asks before
+discarding them. They stay in memory only, and deleting the transcript, removing History or
+a reset drops them.
+
+A draft remembers each changed place (title, a speaker's name, a passage's text or speaker)
+with the saved value it replaced. When the saved version changes meanwhile, as by a command or
+a finished summary, the editor shows the new version with the changes on top. Save Changes
+reads the version saved now, writes only those places and uses its revision. A place that both
+sides changed is named in a notice with Load Saved Version, and saving never replaces such a
+change before the notice was shown. Editing remains unavailable until a job is complete.
 
 Exports use a native save panel, with SRT and VTT offered only for timed documents. JSON includes original
 words, turns, speaker names and the optional summary; it excludes internal remote

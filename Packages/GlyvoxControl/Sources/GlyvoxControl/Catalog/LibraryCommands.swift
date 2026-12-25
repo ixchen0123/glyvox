@@ -16,7 +16,7 @@ extension CommandCatalog {
                     arguments: [Shared.item("query", "Words to find.")], options: filters + [Shared.limit, Shared.offset],
                     result: "total, dictations[]"),
         CommandSpec("history show", "Show one dictation with its raw transcript.", arguments: [dictation],
-                    result: "dictation: id, createdAt, text, rawText, app, profile, speechModel, refinementModel, durationSeconds, delivered, deliveryStatus, hasAudio"),
+                    result: "dictation: id, createdAt, text, rawText, app, profile, speechModel, refinementModel, durationSeconds, delivered, deliveryStatus, hasAudio, issue"),
         CommandSpec("history export", "Export dictations.",
                     arguments: [ParameterSpec("id", .string, "Dictations to export.", repeats: true, defaultText: "all")],
                     options: filters + [ParameterSpec("format", .choice(["json", "csv", "txt"]), "File format.", defaultText: "json"),
