@@ -83,6 +83,151 @@ final class SonioxMediaTests: XCTestCase {
             XCTAssertEqual(deleted.withLock { $0 }, [uploaded ? "/v1/transcriptions/\(jobID)" : "/v1/files/\(fileID)"])
         }
     }
+    // MARK: Jobs that ended without text (AD-412)
+
+    private static let failed = #","status":"error","error_type":"internal_error","error_message":"Out of capacity"}"#
+    private static let unreadable = #","status":"error","error_type":"invalid_audio_file","error_message":"No audio"}"#
+
+    private func transcribe(_ soniox: FakeSoniox, file: String?, job: String?, copies: CloudCopies? = nil) async throws -> [TranscriptWord] {
+        soniox.forgetSeen()
+        let audio = TestScratch.directory.appendingPathComponent("soniox-\(UUID().uuidString).wav")
+        let staging = TestScratch.directory.appendingPathComponent("soniox-\(UUID().uuidString)")
+        try Data([1, 2, 3]).write(to: audio)
+        defer { try? FileManager.default.removeItem(at: staging); try? FileManager.default.removeItem(at: audio) }
+        var document = TranscriptDocument(recordingID: "asset", title: "Test", configuration: .init(engine: .soniox))
+        document.remoteFileID = file; document.remoteJobID = job
+        var engine = SonioxMediaTranscriber(key: "fixture", session: session { try soniox.answer($0) }, copies: copies)
+        // Waits are over at once, and the clock moves by as much.
+        let elapsed = Locked<TimeInterval>(0)
+        engine.clock = CloudSpeechClock(now: { Date(timeIntervalSince1970: 1_767_225_600 + elapsed.value) },
+                                        sleep: { seconds in elapsed.withLock { $0 += seconds } })
+        return try await engine.transcribe(url: audio, stagingDirectory: staging, document: document) { file, job in
+            try soniox.save(file, job)
+        }
+    }
+
+    /// Resume used to read the failed job again, and again.
+    func testAFailedJobIsReplacedOnResumeWithoutUploadingAgain() async throws {
+        let soniox = FakeSoniox(jobs: [Self.failed])
+        do { _ = try await transcribe(soniox, file: nil, job: nil); XCTFail("The failure was suppressed") } catch let error as TranscriberError {
+            XCTAssertTrue(FailureText.reason(error).contains("Out of capacity"), FailureText.reason(error))
+        }
+        XCTAssertEqual(soniox.seen, ["POST files", "POST transcriptions", "GET transcriptions/1", "DELETE transcriptions/1"])
+        XCTAssertEqual(soniox.ids, ["file 1", nil], "The upload is kept, the failed job is not")
+
+        let words = try await transcribe(soniox, file: soniox.fileID, job: soniox.jobID)
+        XCTAssertEqual(words.map(\.text), ["Hello"])
+        XCTAssertEqual(soniox.seen, ["POST transcriptions", "GET transcriptions/2", "GET transcriptions/2/transcript"])
+        XCTAssertEqual(soniox.ids, ["file 1", "job 2"])
+    }
+
+    /// What earlier versions left: a transcript that names a job Soniox will never finish.
+    func testASavedJobThatEndedIsReplacedInTheSameResume() async throws {
+        let ends: [(name: String, job: String?, transcript: Int)] = [
+            ("failed", Self.failed, 200), ("deleted", nil, 200),
+            ("its text was removed", FakeSoniox.completed, 409), ("its text is gone", FakeSoniox.completed, 404),
+        ]
+        for end in ends {
+            let soniox = FakeSoniox(files: 1, jobs: [end.job], submitted: 1)
+            soniox.transcriptStatus = [1: end.transcript]
+            let words = try await transcribe(soniox, file: soniox.fileID, job: soniox.jobID)
+            XCTAssertEqual(words.map(\.text), ["Hello"], end.name)
+            XCTAssertEqual(soniox.seen.filter { !$0.hasPrefix("GET") }, ["DELETE transcriptions/1", "POST transcriptions"], end.name)
+            XCTAssertEqual(soniox.ids, ["file 1", "job 2"], end.name)
+        }
+
+        // Only one more job for each Resume, also when that one fails.
+        let soniox = FakeSoniox(files: 1, jobs: [Self.failed, Self.failed], submitted: 1)
+        do { _ = try await transcribe(soniox, file: soniox.fileID, job: soniox.jobID); XCTFail("The failure was suppressed") } catch is TranscriberError {}
+        XCTAssertEqual(soniox.seen.filter { $0.hasPrefix("POST") }, ["POST transcriptions"])
+        XCTAssertEqual(soniox.ids, ["file 1", nil])
+    }
+
+    func testARecordingSonioxNoLongerHasOrCannotReadIsUploadedAgain() async throws {
+        do { // Deleted together with its job, or it belongs to another key
+            let soniox = FakeSoniox(files: 1, jobs: [nil], submitted: 1)
+            soniox.missingFiles = [1]
+            let words = try await transcribe(soniox, file: soniox.fileID, job: soniox.jobID)
+            XCTAssertEqual(words.map(\.text), ["Hello"])
+            XCTAssertEqual(soniox.seen, ["GET transcriptions/1", "DELETE transcriptions/1", "POST transcriptions", "GET files/1",
+                                         "POST files", "POST transcriptions", "GET transcriptions/2", "GET transcriptions/2/transcript"])
+            XCTAssertEqual(soniox.ids, ["file 2", "job 2"])
+        }
+        do { // The upload itself is the problem
+            let soniox = FakeSoniox(jobs: [Self.unreadable])
+            do { _ = try await transcribe(soniox, file: nil, job: nil); XCTFail("The failure was suppressed") } catch is TranscriberError {}
+            XCTAssertEqual(soniox.seen.suffix(2), ["DELETE transcriptions/1", "DELETE files/1"])
+            XCTAssertEqual(soniox.ids, [nil, nil])
+        }
+        do { // A refusal that is not about the file uploads nothing
+            let soniox = FakeSoniox(files: 1)
+            soniox.submitStatus = 400
+            do { _ = try await transcribe(soniox, file: soniox.fileID, job: nil); XCTFail("The refusal was suppressed") }
+            catch TranscriberError.http(let status, _) { XCTAssertEqual(status, 400) }
+            XCTAssertEqual(soniox.seen, ["POST transcriptions", "GET files/1"])
+            XCTAssertEqual(soniox.ids, ["file 1", nil])
+        }
+    }
+
+    /// Soniox may still be working on it, and another job would be paid for as well.
+    func testAJobSonioxSaysNothingAboutIsKept() async throws {
+        let unclear: [(name: String, reply: FakeSoniox.Trouble)] = [
+            ("offline", .offline), ("server error", .status(500)), ("refused key", .status(401)),
+            ("rate limit", .status(429)), ("still running for hours", .working), ("not a reply", .nonsense),
+        ]
+        for (name, trouble) in unclear {
+            let soniox = FakeSoniox(files: 1, jobs: [FakeSoniox.completed], submitted: 1)
+            soniox.trouble = trouble
+            do { _ = try await transcribe(soniox, file: soniox.fileID, job: soniox.jobID); XCTFail(name) } catch {}
+            XCTAssertEqual(Set(soniox.seen), ["GET transcriptions/1"], name)
+            XCTAssertEqual(soniox.ids, ["file 1", "job 1"], name)
+
+            soniox.trouble = nil
+            let words = try await transcribe(soniox, file: soniox.fileID, job: soniox.jobID)
+            XCTAssertEqual(words.map(\.text), ["Hello"], name)
+            XCTAssertEqual(soniox.seen, ["GET transcriptions/1", "GET transcriptions/1/transcript"], name)
+        }
+    }
+
+    /// The transcript names the failed job until something else does.
+    func testAFailedJobIsNeverForgottenBeforeItsDeletionIsCertain() async throws {
+        let folder = TestScratch.directory.appendingPathComponent("soniox-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func copies(_ list: URL) -> CloudCopies { CloudCopies(file: list, credentialReader: { _ in nil }) }
+        do { // The list takes it over. Without a key it stays there.
+            let list = folder.appendingPathComponent("copies.json")
+            let soniox = FakeSoniox(files: 1, jobs: [Self.failed], submitted: 1)
+            let words = try await transcribe(soniox, file: soniox.fileID, job: soniox.jobID, copies: copies(list))
+            XCTAssertEqual(words.map(\.text), ["Hello"])
+            let saved = try String(contentsOf: list, encoding: .utf8)
+            XCTAssertTrue(saved.contains(FakeSoniox.id(job: 1)))
+            XCTAssertFalse(saved.contains(FakeSoniox.id(file: 1)), "The upload is still in use")
+            XCTAssertFalse(soniox.seen.contains { $0.hasPrefix("DELETE") })
+        }
+        do { // No list on disk, and Soniox does not delete it
+            let soniox = FakeSoniox(files: 1, jobs: [Self.failed], submitted: 1)
+            soniox.deleteStatus = 500
+            let nowhere = folder.appendingPathComponent("missing/copies.json")
+            do { _ = try await transcribe(soniox, file: soniox.fileID, job: soniox.jobID, copies: copies(nowhere)); XCTFail("The failure was suppressed") }
+            catch let error as TranscriberError { XCTAssertTrue(FailureText.reason(error).contains("Out of capacity")) }
+            XCTAssertEqual(soniox.ids, ["file 1", "job 1"])
+            XCTAssertFalse(soniox.seen.contains { $0.hasPrefix("POST") })
+            // The next Resume gets through.
+            soniox.deleteStatus = 200
+            let words = try await transcribe(soniox, file: soniox.fileID, job: soniox.jobID)
+            XCTAssertEqual(words.map(\.text), ["Hello"])
+        }
+        do { // The transcript cannot be saved
+            let soniox = FakeSoniox(files: 1, jobs: [Self.failed], submitted: 1)
+            soniox.savesIDs = false
+            do { _ = try await transcribe(soniox, file: soniox.fileID, job: soniox.jobID); XCTFail("The failure was suppressed") }
+            catch is TranscriberError {}
+            XCTAssertEqual(soniox.ids, ["file 1", "job 1"])
+            XCTAssertFalse(soniox.seen.contains { $0.hasPrefix("POST") })
+        }
+    }
+
     func testCleanupOnlyKnownIDsIsIdempotentAndReportsFailure() async throws {
         let session = session { request in
             XCTAssertEqual(request.httpMethod, "DELETE")
@@ -100,6 +245,94 @@ final class SonioxMediaTests: XCTestCase {
         } catch TranscriberError.http(let status, _) { XCTAssertEqual(status, 500) }
     }
 }
+/// Soniox and the transcript that names its copies. Files and jobs are numbered from 1.
+private final class FakeSoniox: Sendable {
+    enum Trouble: Sendable { case offline, status(Int), working, nonsense }
+    struct CannotSave: Error {}
+    static let completed = #","status":"completed"}"#
+
+    private struct State {
+        var files: Int
+        /// What each job answers after its ID; nil for one that is gone. Later jobs complete.
+        var jobs: [String?]
+        var submitted: Int
+        var file: String?
+        var job: String?
+        var seen: [String] = []
+        var trouble: Trouble?
+        var transcriptStatus: [Int: Int] = [:]
+        var missingFiles: Set<Int> = []
+        var submitStatus = 200
+        var deleteStatus = 200
+        var savesIDs = true
+    }
+    private let state: Locked<State>
+
+    init(files: Int = 0, jobs: [String?] = [], submitted: Int = 0) {
+        state = Locked(State(files: files, jobs: jobs, submitted: submitted,
+                             file: files > 0 ? Self.id(file: files) : nil, job: submitted > 0 ? Self.id(job: submitted) : nil))
+    }
+
+    static func id(file number: Int) -> String { "11111111-1111-4111-8111-11111111111\(number)" }
+    static func id(job number: Int) -> String { "22222222-2222-4222-8222-22222222222\(number)" }
+
+    var fileID: String? { state.value.file }
+    var jobID: String? { state.value.job }
+    /// The IDs the transcript names, by number.
+    var ids: [String?] { [fileID.map { "file \($0.suffix(1))" }, jobID.map { "job \($0.suffix(1))" }] }
+    /// Requests of the latest transcription.
+    var seen: [String] { state.value.seen }
+    var trouble: Trouble? { get { state.value.trouble } set { state.withLock { $0.trouble = newValue } } }
+    var transcriptStatus: [Int: Int] { get { state.value.transcriptStatus } set { state.withLock { $0.transcriptStatus = newValue } } }
+    var missingFiles: Set<Int> { get { state.value.missingFiles } set { state.withLock { $0.missingFiles = newValue } } }
+    var submitStatus: Int { get { state.value.submitStatus } set { state.withLock { $0.submitStatus = newValue } } }
+    var deleteStatus: Int { get { state.value.deleteStatus } set { state.withLock { $0.deleteStatus = newValue } } }
+    var savesIDs: Bool { get { state.value.savesIDs } set { state.withLock { $0.savesIDs = newValue } } }
+
+    func forgetSeen() { state.withLock { $0.seen = [] } }
+
+    func save(_ file: String?, _ job: String?) throws {
+        try state.withLock { state in
+            guard state.savesIDs else { throw CannotSave() }
+            state.file = file; state.job = job
+        }
+    }
+
+    func answer(_ request: URLRequest) throws -> (Int, String) {
+        let method = request.httpMethod ?? "GET"
+        let parts = request.url!.path.split(separator: "/").dropFirst().map(String.init)
+        let number = parts.count > 1 ? Int(parts[1].suffix(1))! : 0
+        return try state.withLock { state in
+            state.seen.append(([method + " " + parts[0]] + (number > 0 ? ["\(number)"] : []) + parts.dropFirst(2)).joined(separator: "/"))
+            switch (method, parts[0]) {
+            case ("DELETE", _): return (state.deleteStatus, "{}")
+            case ("POST", "files"):
+                state.files += 1
+                return (200, "{\"id\":\"\(Self.id(file: state.files))\"}")
+            case ("POST", _):
+                if state.missingFiles.contains(state.files) { return (404, #"{"error_type":"file_not_found"}"#) }
+                guard state.submitStatus == 200 else { return (state.submitStatus, "{}") }
+                state.submitted += 1
+                return (200, "{\"id\":\"\(Self.id(job: state.submitted))\",\"status\":\"queued\"}")
+            case (_, "files"): return (state.missingFiles.contains(number) ? 404 : 200, "{}")
+            default: break
+            }
+            switch state.trouble {
+            case .offline: throw URLError(.notConnectedToInternet)
+            case .status(let status): return (status, "{}")
+            case .nonsense: return (200, "<html>")
+            case .working: return (200, "{\"id\":\"\(Self.id(job: number))\",\"status\":\"processing\"}")
+            case nil: break
+            }
+            if parts.count > 2 {
+                return (state.transcriptStatus[number] ?? 200, #"{"tokens":[{"text":"Hello","start_ms":0,"end_ms":500}]}"#)
+            }
+            let reply = state.jobs.indices.contains(number - 1) ? state.jobs[number - 1] : Self.completed
+            return reply.map { (200, "{\"id\":\"\(Self.id(job: number))\"" + $0) } ?? (404, "{}")
+        }
+    }
+}
+
 private actor Checkpoint {
     var ids: (String?, String?) = (nil, nil)
     func save(_ file: String?, _ job: String?) { ids = (file, job) }

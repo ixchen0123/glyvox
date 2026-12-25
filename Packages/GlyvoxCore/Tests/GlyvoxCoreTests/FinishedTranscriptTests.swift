@@ -168,6 +168,29 @@ final class FinishedTranscriptTests: XCTestCase {
         assertListed(true)
     }
 
+    /// A job that failed at the provider leaves the transcript; the upload stays for Resume (AD-412).
+    func testAFailedProviderJobIsNotResumed() async throws {
+        let runner = runner(copies())
+        let fails = Locked(true), seen = Locked<[String?]>([])
+        runner.cloudTranscriber = { _, document, checkpoint in
+            seen.withLock { $0 += [document.remoteFileID, document.remoteJobID] }
+            try await checkpoint(Self.fileID, Self.jobID)
+            guard fails.value else { return [TranscriptWord(start: 0, end: 1, text: "Hello")] }
+            try await checkpoint(Self.fileID, nil)
+            throw TranscriberError.jobFailed("Soniox", "Out of capacity")
+        }
+        let failed = try await transcribe(runner)
+        XCTAssertEqual(failed.stage, .failed)
+        XCTAssertEqual([failed.remoteFileID, failed.remoteJobID], [Self.fileID, nil])
+        XCTAssertTrue(failed.issue?.contains("Out of capacity") == true, failed.issue ?? "")
+
+        fails.withLock { $0 = false }
+        runner.resume(id: failed.id)
+        try await finish(runner)
+        XCTAssertEqual(seen.value, [nil, nil, Self.fileID, nil])
+        assertFinished(try history.document(id: failed.id), runner, namesCopy: false)
+    }
+
     // MARK: - The next launch
 
     /// What a crash and versions before AD-353 left: every word, a state that says otherwise, and the IDs.
