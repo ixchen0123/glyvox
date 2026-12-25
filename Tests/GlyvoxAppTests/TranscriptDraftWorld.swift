@@ -84,7 +84,7 @@ final class TranscriptDraftWorld {
     private var texts = 0
 
     init() throws {
-        fixture = IsolatedContainer()
+        fixture = IsolatedContainer(transcriber: { DraftSpeech(id: $0.engineID) })
         guard let history = fixture.container.history else { throw DraftViolation(rule: .stepsEnd, detail: "History is not open") }
         self.history = history
         container.settings.commandLineEnabled = true
@@ -395,4 +395,11 @@ final class TranscriptDraftWorld {
         Set(wanted.keys).union(found.keys).filter { wanted[$0] != found[$0] }
             .map { "\($0): expected \(wanted[$0] ?? "none"), found \(found[$0] ?? "none")" }.sorted().joined(separator: "\n  ")
     }
+}
+
+/// Once a cleanup ends, the app prepares its speech model as at launch.
+struct DraftSpeech: Transcriber {
+    let id: String
+    func prepare() async throws {}
+    func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript { throw CancellationError() }
 }

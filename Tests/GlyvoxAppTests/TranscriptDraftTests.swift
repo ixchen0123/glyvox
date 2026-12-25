@@ -168,7 +168,7 @@ final class TranscriptDraftTests: XCTestCase {
     // MARK: - Running and shortening
 
     private static func transcript() throws -> (IsolatedContainer, HistoryStore, TranscriptDocument) {
-        let fixture = IsolatedContainer()
+        let fixture = IsolatedContainer(transcriber: { DraftSpeech(id: $0.engineID) })
         let history = try XCTUnwrap(fixture.container.history)
         let asset = try history.saveRecording(samples: [Float](repeating: 0.1, count: 1_600), source: .imported)
         var document = try history.createDocument(asset: asset, title: "Weekly", configuration: MediaConfiguration(identifySpeakers: true))

@@ -320,6 +320,10 @@ enum DebugRender {
             }
             else { try? MediaPreview.seed(history) }
         }
+        var openDocument = quietDocument
+        if container.isolatedData, RenderMode.value("UNSAVED") == "1", RenderMode.value("MEDIA") == "1", let history = container.history {
+            openDocument = try? MediaPreview.leaveUnsaved(history, in: container)
+        }
         // `GLYVOX_RENDER_NOTICE=<message>` on Transcribe shows why a recording ended.
         if pageName == "meetings", let notice = RenderMode.value("NOTICE") { container.meeting?.issue = notice }
         // `GLYVOX_RENDER_LANGUAGE_NOTES=edited` edits Chinese and empties English (AD-164),
@@ -374,7 +378,7 @@ enum DebugRender {
                     } else if pageName == "media-import" {
                         MediaImportSheet(request: .file(URL(fileURLWithPath: "/tmp/Interview.m4a")), withTimestamps: false).ignoresSafeArea()
                     } else if pageName == "media-editor" {
-                        MediaDocumentEditor(initial: quietDocument ?? MediaPreview.document).ignoresSafeArea()
+                        MediaDocumentEditor(initial: openDocument ?? MediaPreview.document).ignoresSafeArea()
                     } else if pageName == "model-languages" {
                         // AD-145: the model info sheet; `MODEL_LANGUAGES=<catalogue ID>` picks the model,
                         // or `<provider>/<model ID>` a cloud one (AD-269).

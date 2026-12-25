@@ -212,6 +212,8 @@ and a cleanup scope (`history`, `audio`, `historyAndAudio`, `reset`) with
 and answers nothing.
 `GLYVOX_RENDER_UNSAVED=1` with `--e2e-local` leaves text that cannot be saved as it is on
 `profiles`, `base-prompt`, `language-notes` or `vocabulary`, with the reason beside it.
+With `GLYVOX_RENDER_MEDIA=1` it leaves changes to a transcript on `meetings` and `media-editor`,
+one of which was also made elsewhere.
 
 `GLYVOX_RENDER_SETTINGS_SPACER=<points>` with `settings-search` lengthens the
 Settings page above Updates, to check result jumps near its end.
