@@ -35,6 +35,9 @@ REQUIRED_TESTS = (
     'TextDeliveryRegressionTests/testOnlySelfDrawingEditorsAreSentUnverified()',
     # A self-drawing editor that publishes a caret (Ghostty 1.3) is still sent unverified (AD-002 matrix).
     'TextDeliveryRegressionTests/testSelfDrawingEditorWithCaretIsSentUnverifiedWhenReadBackFails()',
+    # Terminal and iTerm2 may show a paste differently; every other check stays (AD-369).
+    'TextDeliveryRegressionTests/testTerminalWhoseProgramShowsThePasteDifferentlyIsSentUnverified()',
+    'TextDeliveryRegressionTests/testTerminalKeepsEveryOtherInsertionCheck()',
     'TextDeliveryRegressionTests/testCaretlessNonEditorThroughPipelineKeepsRecoveryNoticeAndUndeliveredHistory()',
     'TextDeliveryRegressionTests/testCaretlessPasteAfterRefinementFailureSaysRawTextPasted()',
     'TextDeliveryRegressionTests/testQuitWaitsOutUnverifiedPasteBeforeRestoringClipboard()',

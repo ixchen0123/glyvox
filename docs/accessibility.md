@@ -174,7 +174,9 @@ accepts the app-level target so recording is not delayed. Such a target can only
 be confirmed for apps that expose a caret. Only editors that draw their own text,
 listed once in `TextInserter.selfDrawingEditorBundlePrefixes`, report their paste
 as sent unverified; any other caretless app keeps the transcript on the clipboard
-with a recovery notice. Before delivery, wait
+with a recovery notice. Terminal and iTerm2 publish a caret and go through every
+check, but the program inside them may fold, wrap or redraw a paste, so one that
+cannot be read back is sent unverified too (`caretTerminalBundlePrefixes`). Before delivery, wait
 for the original destination even if the app is already frontmost. Individual
 AX calls retain their 300 ms timeout.
 
