@@ -1981,6 +1981,7 @@ scripts and docs cite.
   passing App cases (`app-tests.json`).
   Every Core test class is listed in `scripts/test-local-e2e.py`, either to run or in
   `EXCLUDED_SUITES`/`EXCLUDED_CASES` with a reason; `test-release.py` names any that is not (AD-333).
+  A declared test that did not run and is not excluded fails the run (`verify_all_ran`).
   `python3 scripts/test-local-e2e.py --provider-keys` runs the cloud-provider tests whose keys
   and replies are both made up, from products already built; CI runs it after the first list.
   A suite that reads saved keys, runs Claude Code or Codex, or needs an installed model
@@ -2342,7 +2343,8 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
   when they succeed. `FileAppendDelivery` waits at most 10 seconds, or until Glyvox quits:
   `busy` means that nothing was or will be written, `uncertain` that writing began (AD-360).
   A failed write takes back only its own bytes. A script's own exit decides its result
-  (`outputGrace`); Claude Code and Codex are read to the end.
+  (`outputGrace`); what it leaves running keeps a stderr it can write to, since a closed pipe
+  would end it. Claude Code and Codex are read to the end.
 - At most two profile shortcuts and one Edit shortcut (`HotkeyService.applyExtras`,
   one Carbon or event-tap channel each; duplicates are refused). A profile
   shortcut replaces app rules and the captured-destination follow. The Edit
