@@ -3463,30 +3463,58 @@
         }
       }
     },
-    "Changes could not be saved. Your edits stay here until you close this transcript." : {
+    "Changes could not be saved. Glyvox keeps your edits until you discard them or quit." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudieron guardar los cambios. Tus ediciones se conservan aquí hasta que cierres esta transcripción."
+            "value" : "No se pudieron guardar los cambios. Glyvox conserva tus ediciones hasta que las descartes o salgas."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "変更を保存できませんでした。編集内容は、この文字起こしを閉じるまで残ります。"
+            "value" : "変更を保存できませんでした。編集内容は、破棄するか終了するまでGlyvoxに残ります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法保存更改。在你关闭此转录文本之前，你的编辑会保留在这里。"
+            "value" : "无法保存更改。在你放弃更改或退出之前，Glyvox 会保留你的编辑。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法儲存變更。在你關閉這份逐字稿之前，你的編輯會保留在這裡。"
+            "value" : "無法儲存變更。在你捨棄變更或結束 App 之前，Glyvox 會保留你的編輯。"
+          }
+        }
+      }
+    },
+    "Changes to a transcript are not saved. If you quit now, they will be lost. To keep them, open the transcript marked “Unsaved changes” and save." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay cambios sin guardar en una transcripción. Si sales ahora, se perderán. Para conservarlos, abre la transcripción marcada como “Cambios sin guardar” y guárdalos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしに保存されていない変更があります。今すぐ終了すると失われます。残すには、「保存されていない変更」と表示された文字起こしを開いて保存してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有转录文本的更改尚未保存。如果现在退出，这些更改就会丢失。如需保留，请打开标有“未保存的更改”的转录文本并保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有逐字稿的變更尚未儲存，現在結束就會不見。要保留的話，請打開標示「未儲存的變更」的逐字稿並儲存。"
           }
         }
       }
@@ -36405,6 +36433,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此動作無法復原。"
+          }
+        }
+      }
+    },
+    "This transcript was deleted. Copy the text to keep your changes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta transcripción se eliminó. Copia el texto para conservar tus cambios."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この文字起こしは削除されました。変更を残すには、テキストをコピーしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此转录文本已被删除。如需保留你的更改，请复制文本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這份逐字稿已經刪除。要保留你的變更，請拷貝文字。"
           }
         }
       }

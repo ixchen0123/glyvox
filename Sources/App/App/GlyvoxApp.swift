@@ -10,7 +10,7 @@ struct QuitReview {
         case review, delivery, unsavedDictations
         /// The dictation in progress: not recognized yet, on its way to History, or known while History cannot be saved.
         case speech, text, unsavableText
-        case meeting, keptRecordings, unsavedChanges, media, downloads
+        case meeting, keptRecordings, unsavedChanges, unsavedTranscripts, media, downloads
         /// Transcribe reads a file that Glyvox does not hold yet, or writes a summary (AD-358).
         case importing, summary
     }
@@ -65,6 +65,7 @@ struct QuitReview {
             app.navigation.drafts.hasUnsavedText(in: app.profiles) {
             pending.insert(.unsavedChanges)
         }
+        if app.navigation.drafts.hasUnsavedTranscripts { pending.insert(.unsavedTranscripts) }
         if app.downloads.isBusy { pending.insert(.downloads) }
         return pending
     }
@@ -108,6 +109,9 @@ struct QuitReview {
         if work.contains(.unsavedChanges) {
             parts.append(String(localized: "Some text or changes in Profiles or Vocabulary are not saved. If you quit now, they will be lost."))
         }
+        if work.contains(.unsavedTranscripts) {
+            parts.append(String(localized: "Changes to a transcript are not saved. If you quit now, they will be lost. To keep them, open the transcript marked “Unsaved changes” and save."))
+        }
         if work.contains(.text), !warnsAboutDictations {
             parts.append(String(localized: "The dictation in progress is already text. If you quit now, Glyvox saves it in History first."))
         }
@@ -136,7 +140,7 @@ struct QuitReview {
                 : String(localized: "Discard Unsaved Text and Quit")
         }
         if work.contains(.meeting) { return String(localized: "Save Recording and Quit") }
-        return work.isDisjoint(with: [.speech, .keptRecordings, .unsavedChanges])
+        return work.isDisjoint(with: [.speech, .keptRecordings, .unsavedChanges, .unsavedTranscripts])
             ? String(localized: "Quit Glyvox") : String(localized: "Quit and Discard")
     }
 

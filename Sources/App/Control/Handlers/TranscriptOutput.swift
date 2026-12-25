@@ -69,20 +69,10 @@ enum TranscriptOutput {
 /// Errors from the app's stores and pipelines that a command can explain better
 /// than `internal`. Nil leaves the router's own mapping.
 enum CommandFailure {
-    /// The person's changes exist only in the open editor. Changing the saved transcript would
-    /// leave them unsavable, and only the person may give them up (AD-359).
+    /// The person is changing the same text, and only they may give their changes up (AD-359).
     static let editedTranscript = ControlError(
-        .busy, "This transcript is open in Glyvox with changes that are not saved. Ask the user to save or discard them, then repeat the command.",
+        .busy, "This transcript has changes in Glyvox that are not saved. Ask the user to open it there and save or discard them, then repeat the command.",
         next: "glyvox status")
-
-    /// Another page closes the open transcript, along with changes that are not saved.
-    @MainActor
-    static func checkMayOpen(_ page: Page, _ container: AppContainer) throws(ControlError) {
-        guard container.navigation.drafts.editedTranscript == nil || container.navigation.page == page else {
-            throw ControlError(.busy, "A transcript is open in Glyvox with changes that are not saved, and another page would close it. "
-                                   + "Ask the user to save or discard them, then repeat the command.", next: "glyvox status")
-        }
-    }
 
     static func error(for error: any Error) -> ControlError? {
         switch error {

@@ -77,10 +77,11 @@ enum OperationDeadline {
         operation: @escaping @Sendable () async throws -> Value) async throws -> Value { try await operation() }
 }
 @MainActor final class StoreFixture { var hasUnsavedChanges = false }
-// Text typed on Profiles and Vocabulary.
+// Text typed on Profiles, Vocabulary and Transcribe.
 @MainActor final class DraftsFixture {
     var commits = 0
     var isUnsaved = false
+    var hasUnsavedTranscripts = false
     func commitName(in store: StoreFixture) { commits += 1 }
     func hasUnsavedText(in store: StoreFixture) -> Bool { isUnsaved }
 }

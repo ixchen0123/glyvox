@@ -413,6 +413,10 @@ private struct MeetingLibraryCard: View {
             if let activity = document.flatMap(container.queueActivity) { return (activity.label, .busy) }
             return (String(localized: "In queue"), .inactive)
         }
+        // Kept until they are saved or discarded in the editor.
+        if entry.documents.contains(where: { container.navigation.drafts.isEdited(transcript: $0.id) }) {
+            return (String(localized: "Unsaved changes"), .attention)
+        }
         if let document {
             return document.stage == .completed ? (String(localized: "Transcribed"), .ok) : (String(localized: "Paused"), .attention)
         }
@@ -488,7 +492,9 @@ private struct MeetingLibraryCard: View {
             if entry.documents.count > 1 {
                 Menu("Transcript Versions") {
                     ForEach(Array(entry.documents.enumerated()), id: \.element.id) { index, version in
-                        Button("\(entry.documents.count - index) · \(ClockTime.dateTime(version.createdAt)) · \(version.configuration.selectedModelTitle)") { open(version) }
+                        let name = String(localized: "\(entry.documents.count - index) · \(ClockTime.dateTime(version.createdAt)) · \(version.configuration.selectedModelTitle)")
+                        let isEdited = container.navigation.drafts.isEdited(transcript: version.id)
+                        Button(isEdited ? name + " · " + String(localized: "Unsaved changes") : name) { open(version) }
                     }
                 }
             }

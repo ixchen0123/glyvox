@@ -46,6 +46,7 @@ struct MeetingSheet: View {
             }
         }.padding(Theme.pagePadding).frame(width: 480)
         .background { PageSurface() }
+        .allowsQuitting()
             .onAppear { if let meeting = container.meeting { selection.provider = meeting.sourceProvider } }
     }
 }

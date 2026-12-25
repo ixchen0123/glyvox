@@ -143,6 +143,7 @@ extension AppContainer {
         guard let media, let history else { throw CleanupError.storageUnavailable }
         try await media.cleanRemote(documentID: document.id)
         try history.deleteDocument(id: document.id)
+        navigation.drafts.discardTranscript(document.id)
         NotificationCenter.default.post(name: .historyEntriesChanged, object: nil)
     }
     /// Whether an unfinished file will be transcribed with a speech model `matches`

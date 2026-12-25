@@ -109,7 +109,7 @@ enum TranscriptHandlers {
         // A batch makes room for the summary and continues afterwards.
         let began = await (try context.queue).runFirst {
             // That can take a while, and typing may have begun since.
-            guard drafts.editedTranscript != document.id else { return isEdited.withLock { $0 = true } }
+            guard !drafts.isEdited(transcript: document.id) else { return isEdited.withLock { $0 = true } }
             context.progress("Summarizing with \(llm.displayName)")
             media.summarize(id: document.id, configuration: llm, template: template)
         }
@@ -274,6 +274,8 @@ enum TranscriptHandlers {
                         try checkIdle(document, context)
                         // A provider still holding the audio is told first; a failure keeps the transcript.
                         try await media.cleanRemote(documentID: document.id)
+                        // That can take a while too, and typing may have begun since.
+                        guard !container.navigation.drafts.isEdited(transcript: document.id) else { throw CommandFailure.editedTranscript }
                         try await context.offMain { try history.deleteDocument(id: document.id) }
                         versionsRemoved += 1
                     }
@@ -383,7 +385,7 @@ enum TranscriptHandlers {
         if (media?.isBusy == true && media?.document?.id == document.id) || context.container.mediaQueue?.owns(documentID: document.id) == true {
             throw transcribing
         }
-        guard context.container.navigation.drafts.editedTranscript != document.id else { throw CommandFailure.editedTranscript }
+        guard !context.container.navigation.drafts.isEdited(transcript: document.id) else { throw CommandFailure.editedTranscript }
     }
 
     private static let transcribing = ControlError(.busy, "Glyvox is still transcribing this. Wait for it, or cancel its job.", next: "glyvox jobs list")

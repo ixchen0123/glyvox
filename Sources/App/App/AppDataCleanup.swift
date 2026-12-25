@@ -146,6 +146,7 @@ extension AppContainer {
                         }
                     }
                 }.value
+                if scope.removesHistory { self.navigation.drafts.forgetTranscripts() }
                 // AD-104 counts name the apps dictated into; they go with History.
                 if scope != .audio, let metrics = self.pipeline.metrics {
                     do { try await metrics.clear() } catch { try unlessReset { throw error } }
