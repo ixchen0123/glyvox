@@ -10,6 +10,7 @@ import os
 final class MobileContainer {
     let settings: AppSettings
     let mobile: MobileSettings
+    let consents: ServiceConsents
     let profiles: ProfileStore
     let dictionary: DictionaryStore
     let history: HistoryStore?
@@ -43,6 +44,7 @@ final class MobileContainer {
             settings.llm.select(.none)
         }
         mobile = MobileSettings(defaults: defaults)
+        consents = ServiceConsents(defaults: defaults)
         #if DEBUG
         let stores = DebugFailure.stores(directory)
         #else
@@ -64,7 +66,8 @@ final class MobileContainer {
         }
         // Goes on deleting dictation copies that a cloud speech provider still has (AD-324).
         let cloudCopies = CloudCopies(file: directory.appendingPathComponent("cloud-copies.json"))
-        factory = EngineFactory(status: engineStatus, cloudCopies: cloudCopies)
+        let ledger = consents.ledger
+        factory = EngineFactory(status: engineStatus, cloudCopies: cloudCopies, agreed: { ledger.allows($0) })
         Task { await cloudCopies.start() }
         downloads = ModelDownloadStore()
         let recorder = AudioRecorder()

@@ -7,10 +7,11 @@ struct SettingsView: View {
     @Environment(ProfileStore.self) private var profiles
     @Environment(DictionaryStore.self) private var dictionary
     @Environment(MobileContainer.self) private var container
+    @Environment(ServiceConsents.self) private var consents
 
     @State private var path: [Destination] = []
 
-    enum Destination: Hashable { case speech, refinement, keyboardSetup, about }
+    enum Destination: Hashable { case speech, refinement, onlineServices, keyboardSetup, about }
 
     private static func sessionLength(_ minutes: Int) -> String {
         Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide))
@@ -48,6 +49,12 @@ struct SettingsView: View {
                     RowDivider()
                     NavigationLink { VocabularyView() } label: {
                         SettingLink(title: "Vocabulary", value: String(localized: "\(dictionary.entries.count) terms"))
+                    }
+                    .buttonStyle(.plain)
+                }
+                SoftSection(title: "Privacy") {
+                    NavigationLink(value: Destination.onlineServices) {
+                        SettingLink(title: "Online services", value: consents.services.count.formatted())
                     }
                     .buttonStyle(.plain)
                 }
@@ -115,6 +122,7 @@ struct SettingsView: View {
                 switch destination {
                 case .speech: SpeechModelsView()
                 case .refinement: RefinementSettingsView()
+                case .onlineServices: OnlineServicesView()
                 case .keyboardSetup: KeyboardSetupView()
                 case .about: AboutView()
                 }
@@ -125,6 +133,7 @@ struct SettingsView: View {
             switch DebugLaunch.screen {
             case "speech": path = [.speech]
             case "refinement": path = [.refinement]
+            case "online-services": path = [.onlineServices]
             case "keyboard-setup": path = [.keyboardSetup]
             case "about": path = [.about]
             default: break

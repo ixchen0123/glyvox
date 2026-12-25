@@ -337,6 +337,8 @@ struct DownloadProgress: View {
 
 private struct CloudSpeechRow: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(ServiceConsents.self) private var consents
+    @State private var request: ConsentRequest?
     let preset: EndpointPreset.Speech
     /// Off for a provider that is neither chosen nor has a key: the list is long enough.
     let showsKey: Bool
@@ -357,8 +359,10 @@ private struct CloudSpeechRow: View {
     }
 
     private func use(_ model: SpeechModelInfo) {
-        settings.asr.select(preset.kind)
-        settings.asr.selectModel(model.id)
+        var chosen = settings.asr
+        chosen.select(preset.kind)
+        chosen.selectModel(model.id)
+        request = consents.asking(OnlineService(chosen)) { settings.asr = chosen }
     }
 
     /// Glyvox recommends no provider's model, so one that has several is used by choosing one.
@@ -403,6 +407,7 @@ private struct CloudSpeechRow: View {
                         .spokenName("Use", of: preset.name)
                 }
             }
+            if isSelected, let service = OnlineService(settings.asr) { ConsentNote(service: service) }
             if let pricing = selected?.vocabularyPricing {
                 Text(pricing)
                     .font(.footnote)
@@ -426,6 +431,7 @@ private struct CloudSpeechRow: View {
             }
         }
         .padding(.vertical, 4)
+        .asksConsent($request)
     }
 }
 

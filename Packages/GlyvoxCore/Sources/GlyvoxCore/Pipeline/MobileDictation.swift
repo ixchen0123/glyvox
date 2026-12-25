@@ -202,7 +202,7 @@ public final class MobileDictation {
     /// Why the next recording could not start.
     public struct SetupProblem: Equatable, Sendable {
         /// The page that fixes it.
-        public enum Page: Sendable { case speechModel, refinement }
+        public enum Page: Sendable { case speechModel, refinement, onlineServices }
         public let message: String
         /// Nil when it is fixed somewhere else, such as the microphone or the speech language.
         public let page: Page?
@@ -215,13 +215,14 @@ public final class MobileDictation {
     public func setupProblem() -> SetupProblem? {
         let snapshot = currentSnapshot()
         do {
-            try Self.check(snapshot, environment: environment())
+            try check(snapshot)
             return nil
         } catch {
             let page: SetupProblem.Page? = switch (error as? RecordingPrerequisiteError)?.issue {
             case .speechCatalogue, .speechModelMissing, .speechModelUnchosen, .speechEndpoint, .speechKeyMissing, .speechKeyLocked: .speechModel
             case .appleIntelligence, .refinementKeyMissing, .refinementKeyLocked, .refinementCLI, .refinementEndpoint,
                  .refinementModelUnchosen: .refinement
+            case .consentMissing: .onlineServices
             case .speechLanguage, nil: nil
             }
             return SetupProblem(message: FailureText.reason(error), page: page)
@@ -232,7 +233,7 @@ public final class MobileDictation {
     public func start() throws {
         guard phase == .idle else { throw StartError.busy }
         let snapshot = currentSnapshot()
-        try Self.check(snapshot, environment: environment())
+        try check(snapshot)
         lastError = nil
         limitStop = nil
         levels.removeAll()
@@ -288,6 +289,12 @@ public final class MobileDictation {
         lastError = nil
         limitStop = nil
         kept?.replacedSeconds = nil
+        // As before a recording: neither the speech nor the text may go to a service not agreed to.
+        let services = [OnlineService(snapshot.asr), snapshot.profile.usesLLM ? OnlineService(snapshot.llm) : nil]
+        if let refusal = services.compactMap({ factory.refusal(to: $0) }).first {
+            kept?.reason = refusal.message
+            return nil
+        }
         isRetrying = true
         guard let attempt = await run(keptSamples, snapshot: snapshot), kept?.id == recording.id else { return nil }
         switch attempt {
@@ -514,6 +521,12 @@ public final class MobileDictation {
     }
 
     // MARK: - Stages
+
+    private func check(_ snapshot: MobileDictationSnapshot) throws {
+        var environment = self.environment()
+        environment.agreed = factory.agreed
+        try Self.check(snapshot, environment: environment)
+    }
 
     static func check(_ snapshot: MobileDictationSnapshot, environment: RecordingPrerequisites.Environment) throws {
         if let reason = snapshot.profile.speechModel?.unavailableReason {

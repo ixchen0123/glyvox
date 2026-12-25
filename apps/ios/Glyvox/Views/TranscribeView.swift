@@ -119,7 +119,9 @@ private struct TranscribeOptions: View {
     @Environment(TranscribeController.self) private var transcribe
     @Environment(ModelDownloadStore.self) private var downloads
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(ServiceConsents.self) private var consents
     @State private var models = TranscribeModels()
+    @State private var request: ConsentRequest?
 
     var body: some View {
         @Bindable var transcribe = transcribe
@@ -127,7 +129,10 @@ private struct TranscribeOptions: View {
             SettingPickerRow(title: "Speech model", detail: nil, value: transcribe.configuration.selectedModelTitle) {
                 Picker("Speech model", selection: Binding(
                     get: { transcribe.configuration.selectedModelID },
-                    set: { transcribe.configuration = TranscribeModels.choosing($0, in: transcribe.configuration) })) {
+                    set: { id in
+                        let chosen = TranscribeModels.choosing(id, in: transcribe.configuration)
+                        request = consents.asking(OnlineService(chosen.asr)) { transcribe.configuration = chosen }
+                    })) {
                     ForEach(models.choices(for: transcribe.configuration)) { choice in
                         Text(verbatim: choice.title).tag(choice.id)
                     }
@@ -138,6 +143,7 @@ private struct TranscribeOptions: View {
             case .key: IssueNote(text: Text("In use, but its API key is missing"))
             case nil: EmptyView()
             }
+            if let service = OnlineService(transcribe.configuration.asr) { ConsentNote(service: service) }
             NavigationLink { SpeechModelsView() } label: {
                 SettingLink(title: "Get more on the Speech Model page", value: "")
             }
@@ -164,6 +170,7 @@ private struct TranscribeOptions: View {
                 }
             }
         }
+        .asksConsent($request)
         // On the options themselves, so coming back from the Speech Model page checks again.
         .task(id: MeasureKey(downloads: downloads.jobs.filter { $0.value.progress != nil }.keys.sorted(), scene: scenePhase)) {
             let configuration = transcribe.configuration
@@ -232,7 +239,9 @@ struct TranscriptDetailView: View {
 
     @Environment(TranscribeController.self) private var transcribe
     @Environment(RecordingPlayer.self) private var player
+    @Environment(ServiceConsents.self) private var consents
     @Environment(\.dismiss) private var dismiss
+    @State private var request: ConsentRequest?
     @State private var copied = false
     @State private var confirmsDelete = false
     @State private var recording: TranscriptRecording?
@@ -281,9 +290,12 @@ struct TranscriptDetailView: View {
                         }
                     }
                     if !isRunning, [.ready, .paused, .failed].contains(stage) {
-                        Button(stage == .ready ? "Transcribe" : "Resume") { transcribe.transcribe(document) }
-                            .buttonStyle(.softProminent)
-                            .disabled(transcribe.runner?.isBusy == true || isDeleting)
+                        Button(stage == .ready ? "Transcribe" : "Resume") {
+                            request = consents.asking(transcribe.service(for: document)) { transcribe.transcribe(document) }
+                        }
+                        .buttonStyle(.softProminent)
+                        .asksConsent($request)
+                        .disabled(transcribe.runner?.isBusy == true || isDeleting)
                     }
                 }
                 if let recording, let url = recording.url {

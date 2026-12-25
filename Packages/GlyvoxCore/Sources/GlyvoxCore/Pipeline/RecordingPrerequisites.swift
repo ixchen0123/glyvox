@@ -35,6 +35,7 @@ public enum RecordingPrerequisites {
         public var readCredential: (String) throws -> String?
         public var appleIntelligenceUnavailable: () -> String?
         public var installed: (ASRConfig) -> Bool
+        public var agreed: (OnlineService) -> Bool = { _ in true }
         public init(microphoneAuthorized: Bool, accessibilityAuthorized: Bool,
                     devices: [Microphone], defaultDeviceID: UInt32?,
                     readCredential: @escaping (String) throws -> String?,
@@ -103,7 +104,7 @@ public enum RecordingPrerequisites {
     public static func checkEngines(asr: ASRConfig, llm: LLMConfig, refinementEnabled: Bool,
                                     environment: Environment = .engines) throws {
         _ = try SpeechLanguagePolicy.resolve(asr)
-        let facts = EngineSetupFacts(
+        var facts = EngineSetupFacts(
             installed: environment.installed,
             key: { account in
                 do {
@@ -113,6 +114,7 @@ public enum RecordingPrerequisites {
             },
             appleIntelligence: { environment.appleIntelligenceUnavailable().map { .unavailable($0) } ?? .available },
             cliInstalled: { $0.cliExecutable != nil })
+        facts.agreed = environment.agreed
         if let issue = facts.speech(asr).issue { throw issue.error }
         if refinementEnabled, let issue = facts.refinement(llm).issue { throw issue.error }
     }

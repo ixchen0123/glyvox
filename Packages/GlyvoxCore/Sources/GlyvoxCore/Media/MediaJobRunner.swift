@@ -388,6 +388,8 @@ public final class MediaJobRunner {
         try await persist { $0.issue = nil; $0.stage = .transcribing }
         if !initial.transcriptionComplete {
             if initial.configuration.engine == .soniox {
+                // This upload does not go through the factory.
+                if let refusal = factory.refusal(to: OnlineService(initial.configuration.asr)) { throw refusal }
                 let checkpoint: RemoteCheckpoint = { [weak self] file, job in try await self?.saveRemoteIDs(file, job) }
                 let words: [TranscriptWord]
                 if let cloudTranscriber { words = try await cloudTranscriber(url, initial, checkpoint) } else {

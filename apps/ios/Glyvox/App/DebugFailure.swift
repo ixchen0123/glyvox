@@ -13,6 +13,8 @@ import SwiftUI
 /// server of one's own without an address and with this iPhone's, and `own-server-denied` one that iOS
 /// does not let Glyvox reach (AD-367). `-GlyvoxScroll <0…1>`
 /// opens pages that far down, for the parts below the first screenful.
+/// `not-agreed` chooses online services the person was never asked about, and `agreed` ones they agreed to;
+/// `not-agreed` with `-GlyvoxConfirm` asks the question on `speech` or `refinement`.
 /// `history-closed-kept` adds a recording that waits for a retry, and `files-unreadable` opens profiles
 /// and vocabulary where neither can be read. `model-installed` lists Parakeet as downloaded and in use, or,
 /// with `-GlyvoxConfirm`, unused with the question before its deletion; no file is there.
@@ -34,6 +36,8 @@ enum DebugFailure: String {
     case ownServer = "own-server"
     case ownServerHere = "own-server-here"
     case ownServerDenied = "own-server-denied"
+    case notAgreed = "not-agreed"
+    case agreed
 
     static let current = value(of: "-GlyvoxFailure").flatMap(DebugFailure.init)
 
@@ -56,6 +60,8 @@ enum DebugFailure: String {
     case .ownServerDenied: URLError(.notConnectedToInternet)
     default: nil
     }
+
+    static let asksConsent = current == .notAgreed && DebugLaunch.confirms
 
     /// The row of `MobileSpeechCatalogue` that only looks downloaded.
     static let installedModel = current == .modelInstalled ? "coreml:parakeet-v3-int4" : nil
@@ -160,10 +166,18 @@ enum DebugFailure: String {
         case .ownServerDenied:
             container.settings.llm.selectOnPhone(.openAICompatible)
             container.settings.llm.baseURL = RefinementSettingsView.exampleServer
+        case .notAgreed, .agreed:
+            container.settings.asr.select(.openAI)
+            container.settings.asr.selectModel("gpt-transcribe")
+            container.settings.llm.selectOnPhone(.openAICompatible)
+            container.settings.llm.baseURL = RefinementSettingsView.exampleServer
+            container.settings.llm.model = "sample-model"
         case .historyClosedKept:
             container.dictation.showPreviewKept(seconds: 83, reason: FailureText.reason(URLError(.notConnectedToInternet)))
         case .key, .historyClosed, .filesUnreadable, .historyRead, .gaps, .transcriptFailed, .noSpeech: break
         }
+        guard current != .notAgreed else { return }
+        container.consents.debugAgree(to: [OnlineService(container.settings.asr), OnlineService(container.settings.llm)])
     }
 }
 #endif

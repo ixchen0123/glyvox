@@ -26,6 +26,8 @@ public actor EngineFactory {
     private let credentialReader: @Sendable (String) throws -> String?
     /// Finishes deleting what cloud speech providers were sent (AD-324).
     let cloudCopies: CloudCopies?
+    /// Whether the person agreed that a service receives speech or text (AD-367).
+    let agreed: @Sendable (OnlineService) -> Bool
     private let streamingConnector: StreamingConnector
     private let now: @Sendable () -> Date
     /// Ends the wait for a model load. Tests move their own clock.
@@ -40,6 +42,7 @@ public actor EngineFactory {
                 modelLoadTimeout: TimeInterval = 120,
                 credentialReader: @escaping @Sendable (String) throws -> String? = { try Keychain.read($0) },
                 cloudCopies: CloudCopies? = nil,
+                agreed: @escaping @Sendable (OnlineService) -> Bool = { _ in true },
                 transcriberBuilder: (@Sendable (ASRConfig) -> any Transcriber)? = nil,
                 refinerBuilder: (@Sendable (LLMConfig) -> (any Refiner)?)? = nil,
                 streamingConnector: @escaping StreamingConnector = CloudLiveTranscript.urlSessionConnector,
@@ -53,6 +56,7 @@ public actor EngineFactory {
         self.modelLoadTimeout = modelLoadTimeout
         self.credentialReader = credentialReader
         self.cloudCopies = cloudCopies
+        self.agreed = agreed
         self.now = now
         Task { await self.startIdleWatch() }
     }
@@ -80,8 +84,15 @@ public actor EngineFactory {
         return Set(sessionPins.values.map(\.engineID))
     }
 
+    /// The last check before anything leaves this device, whichever way the request came.
+    nonisolated func refusal(to service: OnlineService?) -> RecordingPrerequisiteError? {
+        guard let service, !agreed(service) else { return nil }
+        return EngineSetupIssue.consentMissing(service).error
+    }
+
     public func transcriber(for config: ASRConfig) -> any Transcriber {
         let id = config.engineID
+        if let refusal = refusal(to: OnlineService(config)) { return CredentialFailureEngine(id: id, error: refusal) }
         if let cached = local[id] { return cached }
         if let transcriberBuilder {
             let engine = transcriberBuilder(config)
@@ -191,6 +202,7 @@ public actor EngineFactory {
     /// in Settings takes effect on the next dictation.
     public func refiner(for config: LLMConfig) async -> (any Refiner)? {
         guard config.kind != .none else { return nil }
+        if let refusal = refusal(to: OnlineService(config)) { return CredentialFailureEngine(id: "not-agreed", error: refusal) }
         if let refinerBuilder { return refinerBuilder(config) }
         if config.kind == .appleIntelligence { return AppleIntelligenceRefiner(timeout: config.timeoutSeconds) }
         if config.needsModel { return CredentialFailureEngine(id: "no-model", error: RefinerError.modelNotChosen) }
@@ -362,6 +374,7 @@ public actor EngineFactory {
         guard let provider = CloudStreaming.provider(for: request.asr, hints: request.hints) else {
             return UnavailableLiveSession(issue: ModelSpeechPreview.unavailableReason(for: request.asr, installed: false) ?? "", onIssue: onIssue)
         }
+        if let refusal = refusal(to: OnlineService(request.asr)) { return UnavailableLiveSession(issue: refusal.message, onIssue: onIssue) }
         let key = (try? credentialReader(request.asr.keyRef)) ?? nil
         guard let key, !key.isEmpty else {
             return UnavailableLiveSession(issue: String(localized: "Live text needs the \(request.asr.kind.preset?.name ?? request.asr.kind.rawValue) API key. Add it in Models.", bundle: .module), onIssue: onIssue)

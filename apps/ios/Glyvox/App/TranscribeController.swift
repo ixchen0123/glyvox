@@ -414,8 +414,7 @@ final class TranscribeController {
         clearIssue()
         do {
             var document = document
-            if document.completedSeconds == 0, document.turns.isEmpty, !document.diarizationComplete,
-               document.remoteFileID == nil, document.remoteJobID == nil {
+            if takesOptions(document) {
                 document.configuration = configuration
                 document = try history.updateDocument(document)
             }
@@ -424,6 +423,16 @@ final class TranscribeController {
         } catch {
             started = (document.id, FailureText.reason(explained(error)))
         }
+    }
+
+    private func takesOptions(_ document: TranscriptDocument) -> Bool {
+        document.completedSeconds == 0 && document.turns.isEmpty && !document.diarizationComplete
+            && document.remoteFileID == nil && document.remoteJobID == nil
+    }
+
+    /// Who would receive this recording if `transcribe` started now; nil when it stays on this iPhone.
+    func service(for document: TranscriptDocument) -> OnlineService? {
+        OnlineService((takesOptions(document) ? configuration : document.configuration).asr)
     }
 
     /// The recording behind a transcript, or nil without one.

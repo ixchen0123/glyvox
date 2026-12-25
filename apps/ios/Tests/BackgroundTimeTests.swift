@@ -146,6 +146,46 @@ final class BackgroundTimeTests: XCTestCase {
         await retry.value
         XCTAssertTrue(kit.activities.open.isEmpty)
     }
+
+    /// AD-367: the app, its links, controls and shortcuts, the keyboard and a retry all meet the same check.
+    func testNoWayInReachesAServiceThePersonHasNotAgreedTo() async throws {
+        let kit = try ControllerFixture()
+        defer { kit.remove() }
+        let chosen = ASRConfig(kind: .openAICompatible, model: "m", language: "en")
+        let reason = EngineSetupIssue.consentMissing(try XCTUnwrap(OnlineService(chosen))).message
+        kit.settings.asr = chosen
+        kit.agrees.withLock { $0 = false }
+
+        for origin in [DictationController.Origin.app, .keyboard(request: UUID())] {
+            kit.controller.start(origin: origin)
+            XCTAssertEqual(kit.dictation.phase, .idle)
+            XCTAssertFalse(kit.recorder.isRecording)
+            XCTAssertEqual(kit.controller.notice?.contains(reason), true, kit.controller.notice ?? "")
+            XCTAssertEqual(kit.store.state.message, reason)
+        }
+        kit.controller.startSession()
+        XCTAssertFalse(kit.controller.isSessionActive)
+        XCTAssertEqual(kit.controller.notice, reason)
+
+        // Withdrawn while a recording waits: the retry keeps it and says why.
+        kit.agrees.withLock { $0 = true }
+        kit.speech.withLock { $0 = .failure(.init()) }
+        kit.controller.start(origin: .app)
+        await kit.controller.stop()
+        let kept = try XCTUnwrap(kit.dictation.kept)
+        kit.agrees.withLock { $0 = false }
+        kit.speech.withLock { $0 = .success("hello") }
+        for origin in [DictationController.Origin.app, .keyboard(request: UUID())] {
+            await kit.controller.retry(origin: origin)
+            XCTAssertEqual(kit.dictation.kept?.id, kept.id)
+            XCTAssertEqual(kit.dictation.kept?.reason, reason)
+            XCTAssertNil(kit.controller.lastResult)
+        }
+        XCTAssertEqual(kit.settings.asr.kind, .openAICompatible, "The choice is never replaced")
+        kit.agrees.withLock { $0 = true }
+        await kit.controller.retry()
+        XCTAssertEqual(kit.controller.lastResult?.final, "hello")
+    }
 }
 
 private struct FixtureFailure: Error {}
@@ -159,6 +199,9 @@ private final class ControllerFixture {
     private(set) var requested = 0
     /// A recording stops by itself at once, instead of never.
     let reachesLimit = OSAllocatedUnfairLock(initialState: false)
+    /// Whether the person agreed to online services (AD-367).
+    let agrees = OSAllocatedUnfairLock(initialState: true)
+    let settings: AppSettings
     let recorder = FixtureRecorder()
     let store: KeyboardBridge.Store
     private(set) var copied: [String] = []
@@ -174,12 +217,13 @@ private final class ControllerFixture {
         // Beside the fixture's data, so removing the folder removes them too.
         let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
         store = try XCTUnwrap(KeyboardBridge.Store(defaults: defaults))
-        let settings = AppSettings(defaults: defaults), mobile = MobileSettings(defaults: defaults)
+        settings = AppSettings(defaults: defaults)
+        let mobile = MobileSettings(defaults: defaults)
         settings.asr = ASRConfig(kind: .apple)
         settings.llm = LLMConfig(kind: .none)
         mobile.copiesResult = false
-        let speech = speech, reachesLimit = reachesLimit
-        let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in nil },
+        let speech = speech, reachesLimit = reachesLimit, agrees = agrees
+        let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in nil }, agreed: { _ in agrees.withLock { $0 } },
                                     transcriberBuilder: { ScriptedSpeech(id: $0.engineID, script: speech) })
         dictation = MobileDictation(settings: settings, profiles: ProfileStore(directory: folder),
                                     dictionary: DictionaryStore(directory: folder), factory: factory, history: nil,

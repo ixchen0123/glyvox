@@ -56,6 +56,8 @@ shared (they live in files that use AppKit). Change them together:
 - Home's reminder of a retiring model sits in the record card below a `RowDivider`: a neutral
   calendar, the sentences, then a button named after its page. The orange triangle is for
   problems that keep dictation from working.
+- The question before an online service receives anything is the system's alert, with Agree and
+  Cancel. Under a chosen service without an answer, `ConsentNote` says that nothing is sent and asks again.
 - No private API: the Mac's progressive header blur is not used; the system
   scroll edge effect handles bars.
 

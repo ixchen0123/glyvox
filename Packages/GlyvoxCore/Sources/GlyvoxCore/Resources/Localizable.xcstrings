@@ -207,6 +207,62 @@
         }
       }
     },
+    "You haven’t agreed to send speech to %@. Agree in Glyvox Settings → Online services." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No has aceptado enviar tu voz a %@. Acéptalo en Ajustes de Glyvox → Servicios en línea."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ への音声の送信にまだ同意していません。Glyvox の「設定」→「オンラインサービス」で同意してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你还没有同意把语音发送给 %@。请在 Glyvox 的“设置”→“在线服务”中同意。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你還沒有同意把語音傳送給 %@。請到 Glyvox 的「設定」→「線上服務」同意。"
+          }
+        }
+      }
+    },
+    "You haven’t agreed to send text to %@. Agree in Glyvox Settings → Online services, or turn refinement off." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No has aceptado enviar tu texto a %@. Acéptalo en Ajustes de Glyvox → Servicios en línea o desactiva el refinamiento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ へのテキストの送信にまだ同意していません。Glyvox の「設定」→「オンラインサービス」で同意するか、整形をオフにしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你还没有同意把文字发送给 %@。请在 Glyvox 的“设置”→“在线服务”中同意，或关闭润色。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你還沒有同意把文字傳送給 %@。請到 Glyvox 的「設定」→「線上服務」同意，或關閉潤稿。"
+          }
+        }
+      }
+    },
     "“%@”" : {
       "localizations" : {
         "es" : {

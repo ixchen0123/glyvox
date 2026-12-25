@@ -56,7 +56,7 @@ struct RootView: View {
                 tab = switch screen {
                 case "history": .history
                 case "transcribe": .transcribe
-                case "settings", "speech", "refinement", "keyboard-setup", "about": .settings
+                case "settings", "speech", "refinement", "online-services", "keyboard-setup", "about": .settings
                 default: .home
                 }
             }

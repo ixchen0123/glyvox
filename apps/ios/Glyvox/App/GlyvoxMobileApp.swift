@@ -14,6 +14,7 @@ struct GlyvoxMobileApp: App {
                 .environment(container.controller)
                 .environment(container.settings)
                 .environment(container.mobile)
+                .environment(container.consents)
                 .environment(container.profiles)
                 .environment(container.dictionary)
                 .environment(container.downloads)

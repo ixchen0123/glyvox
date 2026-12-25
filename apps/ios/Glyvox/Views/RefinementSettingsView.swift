@@ -6,7 +6,10 @@ import SwiftUI
 /// any failure keeps the original transcript.
 struct RefinementSettingsView: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(ServiceConsents.self) private var consents
     @State private var list = RefinementModelList()
+    @State private var request: ConsentRequest?
+    @FocusState private var editsAddress: Bool
 
     static let providers: [LLMProviderKind] = [.none, .appleIntelligence, .openAI, .anthropic, .gemini,
                                               .openRouter, .groq, .cerebras, .openAICompatible]
@@ -18,7 +21,10 @@ struct RefinementSettingsView: View {
                 ForEach(Array(Self.providers.enumerated()), id: \.element) { index, kind in
                     if index > 0 { RowDivider() }
                     Button {
-                        settings.llm.selectOnPhone(kind)
+                        var chosen = settings.llm
+                        chosen.selectOnPhone(kind)
+                        // A server without an address yet is asked about once it has one.
+                        request = consents.asking(OnlineService(chosen)) { settings.llm = chosen }
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -49,6 +55,8 @@ struct RefinementSettingsView: View {
                         TitledField(title: "Server URL") {
                             TextField("Server URL", text: $settings.llm.baseURL, prompt: Text("e.g. \(Self.exampleServer)"))
                                 .keyboardType(.URL)
+                                .focused($editsAddress)
+                                .onSubmit { if !settings.llm.pointsAtThisPhone { request = consents.asking(OnlineService(settings.llm)) {} } }
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                         }
@@ -57,6 +65,10 @@ struct RefinementSettingsView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         RowDivider()
+                    }
+                    // Not for an address that is still being typed.
+                    if !editsAddress, !settings.llm.pointsAtThisPhone, let service = OnlineService(settings.llm) {
+                        ConsentNote(service: service)
                     }
                     APIKeyField(account: settings.llm.keyRef, provider: settings.llm.kind.title,
                                 consoleURL: settings.llm.kind.keyConsoleURL, isOptional: isOwnServer)
@@ -67,9 +79,12 @@ struct RefinementSettingsView: View {
                             .autocorrectionDisabled()
                     }
                     SoftButtonPair {
-                        Button(list.isLoading ? "Loading…" : "Load Models") { Task { await list.load(for: settings.llm) } }
-                            .buttonStyle(.soft)
-                            .disabled(list.isLoading || (isOwnServer && !RecordingPrerequisites.isValidEndpoint(settings.llm.baseURL)))
+                        Button(list.isLoading ? "Loading…" : "Load Models") {
+                            editsAddress = false
+                            Task { await list.load(for: settings.llm) }
+                        }
+                        .buttonStyle(.soft)
+                        .disabled(list.isLoading || (isOwnServer && !RecordingPrerequisites.isValidEndpoint(settings.llm.baseURL)))
                         if !list.models.isEmpty {
                             Menu {
                                 ForEach(list.models, id: \.self) { model in
@@ -104,6 +119,7 @@ struct RefinementSettingsView: View {
                 }
             }
         }
+        .asksConsent($request)
         .navigationTitle("Refinement")
         .navigationBarTitleDisplayMode(.inline)
         // What one provider or server lists says nothing about the next.

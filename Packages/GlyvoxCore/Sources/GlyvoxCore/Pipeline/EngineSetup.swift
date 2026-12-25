@@ -21,6 +21,8 @@ public enum EngineSetupIssue: Equatable, Sendable {
     case refinementEndpoint
     /// A provider without a chosen model (AD-284).
     case refinementModelUnchosen
+    /// The person has not agreed that this service receives anything (AD-367). Only on iPhone.
+    case consentMissing(OnlineService)
 
     public var message: String {
         switch self {
@@ -35,6 +37,11 @@ public enum EngineSetupIssue: Equatable, Sendable {
         case .refinementCLI: String(localized: "Claude Code or Codex wasn’t found. Set it up in Models, or turn refinement Off.", bundle: .module)
         case .refinementEndpoint: String(localized: "Check the refinement base URL in Models.", bundle: .module)
         case .refinementModelUnchosen: RecordingPrerequisites.missingRefinementModel
+        case .consentMissing(let service):
+            switch service.use {
+            case .speech: String(localized: "You haven’t agreed to send speech to \(service.name). Agree in Glyvox Settings → Online services.", bundle: .module)
+            case .refinement: String(localized: "You haven’t agreed to send text to \(service.name). Agree in Glyvox Settings → Online services, or turn refinement off.", bundle: .module)
+            }
         }
     }
 
@@ -42,7 +49,8 @@ public enum EngineSetupIssue: Equatable, Sendable {
         let kind: RecordingPrerequisiteError.Kind = switch self {
         case .speechCatalogue, .speechModelMissing, .speechModelUnchosen: .modelMissing
         case .speechKeyMissing, .speechKeyLocked, .refinementKeyMissing, .refinementKeyLocked: .credential
-        case .speechLanguage, .speechEndpoint, .appleIntelligence, .refinementCLI, .refinementEndpoint, .refinementModelUnchosen: .setup
+        case .speechLanguage, .speechEndpoint, .appleIntelligence, .refinementCLI, .refinementEndpoint, .refinementModelUnchosen,
+             .consentMissing: .setup
         }
         var error = RecordingPrerequisiteError(message, kind: kind)
         error.issue = self
@@ -72,6 +80,8 @@ public struct EngineSetupFacts {
     public var key: (String) -> Key?
     public var appleIntelligence: () -> AppleIntelligence?
     public var cliInstalled: (LLMConfig) -> Bool?
+    /// Whether the person agreed that this service receives speech or text.
+    public var agreed: (OnlineService) -> Bool = { _ in true }
 
     public init(installed: @escaping (ASRConfig) -> Bool?, key: @escaping (String) -> Key?,
                 appleIntelligence: @escaping () -> AppleIntelligence?, cliInstalled: @escaping (LLMConfig) -> Bool?) {
@@ -87,6 +97,7 @@ public struct EngineSetupFacts {
         if asr.kind.isLocal { return Self.localModel(asr, installed: installed) }
         if asr.needsModel { return .issue(.speechModelUnchosen) }
         if asr.kind == .openAICompatible, !RecordingPrerequisites.isValidEndpoint(asr.baseURL) { return .issue(.speechEndpoint) }
+        if let service = OnlineService(asr), !agreed(service) { return .issue(.consentMissing(service)) }
         switch key(asr.keyRef) {
         case .locked: return .issue(.speechKeyLocked)
         // A custom server's key is optional.
@@ -109,6 +120,7 @@ public struct EngineSetupFacts {
     public func refinement(_ llm: LLMConfig) -> EngineSetupStatus {
         if llm.kind == .none { return .ready }
         if llm.kind == .openAICompatible, !RecordingPrerequisites.isValidEndpoint(llm.baseURL) { return .issue(.refinementEndpoint) }
+        if let service = OnlineService(llm), !agreed(service) { return .issue(.consentMissing(service)) }
         if llm.kind == .appleIntelligence {
             switch appleIntelligence() {
             case .unavailable(let reason): return .issue(.appleIntelligence(reason))

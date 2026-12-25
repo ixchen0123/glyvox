@@ -12,6 +12,7 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(ModelDownloadStore.self) private var downloads
+    @Environment(ServiceConsents.self) private var consents
     /// Measured off the view body: it reads the Keychain and model files.
     @State private var setupProblem: MobileDictation.SetupProblem?
 
@@ -31,7 +32,7 @@ struct HomeView: View {
                 }
                 .onChange(of: controller.keptFailures) { _, _ in showKeptRecording(in: page) }
                 // On the page itself, so coming back from the one that fixes a problem checks again.
-                .task(id: ReadinessKey(asr: settings.asr, llm: settings.llm, profile: profiles.activeProfileID,
+                .task(id: ReadinessKey(asr: settings.asr, llm: settings.llm, profile: profiles.activeProfileID, agreed: consents.ids,
                                        phase: dictation.phase, scene: scenePhase,
                                        downloads: downloads.jobs.filter { $0.value.progress != nil }.keys.sorted())) {
                     setupProblem = dictation.phase == .idle ? dictation.setupProblem() : nil
@@ -59,6 +60,7 @@ struct HomeView: View {
         let asr: ASRConfig
         let llm: LLMConfig
         let profile: UUID
+        let agreed: [String]
         let phase: MobileDictation.Phase
         let scene: ScenePhase
         /// Downloads that run: one that ends may have brought the missing model.
@@ -184,6 +186,7 @@ private struct SetupProblemRow: View {
             switch page {
             case .speechModel: NavigationLink("Speech Model") { SpeechModelsView() }
             case .refinement: NavigationLink("Refinement") { RefinementSettingsView() }
+            case .onlineServices: NavigationLink("Online Services") { OnlineServicesView() }
             case nil: Button("Settings", action: openSettings)
             }
         }
