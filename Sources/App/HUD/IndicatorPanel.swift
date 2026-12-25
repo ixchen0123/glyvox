@@ -173,10 +173,21 @@ final class IndicatorPanelController {
     }
 
     /// A message from work outside dictation, such as a recording in Transcribe that
-    /// ended by itself (AD-295). Looks and leaves like a dictation's notice, spoken once.
-    func present(_ message: String) {
+    /// ended by itself (AD-295). Looks and leaves like a dictation's notice, spoken once
+    /// unless a microphone is recording and would hear it.
+    func present(_ message: String, isSpoken: Bool = true) {
         showMessage(.notice(message))
-        announce(message, panel)
+        if isSpoken { announce(message, panel) }
+    }
+
+    /// A press while an earlier dictation is processed (AD-378). The label and the explanation follow
+    /// the pipeline by themselves; only a review, during which the window is closed, needs a message.
+    func ignoredPress(_ event: DictationPipeline.IgnoredPressEvent) {
+        switch event {
+        case .notRecording: announce(HUDNotRecordingLabel.text, panel)
+        case .reviewWaits(let message): present(message)
+        case .explained(let message): announce(message, panel)
+        }
     }
 
     private func showMessage(_ state: PipelineState) {
@@ -229,6 +240,8 @@ final class IndicatorPanelController {
                                    elapsed: elapsed,
                                    countdown: recordingCountdown?.reading(after: elapsed),
                                    stoppedAtLimit: stoppedAtLimit,
+                                   notRecording: pipeline.hasIgnoredPress && !pipeline.isStartingDictation
+                                       && lastVisibleState.isBusy && lastVisibleState != .recording,
                                    visualizerTime: spatialAnimation.motion.phase,
                                    visualizerEnergy: reduced ? staticEnergy : spatialAnimation.motion.energy,
                                    visualizerDisco: reduced ? .still(energy: staticEnergy, intensity: currentDiscoIntensity)
@@ -848,6 +861,8 @@ struct HUDSnapshot {
     /// Shown while recording, in place of the timer.
     var countdown: RecordingLimitCountdown.Reading?
     var stoppedAtLimit = false
+    /// The shortcut was pressed during processing (AD-378).
+    var notRecording = false
     /// Deterministic animation phase for previews; delivery snapshots stay still.
     var visualizerTime: TimeInterval = 1.4
     var visualizerEnergy: Double?
@@ -916,6 +931,13 @@ struct IndicatorView: View {
                     visualizer
                         .accessibilityIdentifier("hud.visualizer")
                     if timer.position == .right { clock }
+                    // Beside the status it belongs to, whichever side the timer uses.
+                    if showsNotRecording {
+                        HUDNotRecordingLabel(height: Self.visualizerSize.height)
+                            .environment(\.layoutDirection, layoutDirection)
+                            .padding(.leading, Self.countdownGap)
+                            .transition(.recordingCountdown)
+                    }
                     if let caption {
                         Text(caption)
                             .font(.system(size: 10, weight: .semibold, design: .rounded))
@@ -955,12 +977,14 @@ struct IndicatorView: View {
         // The capsule widens once, when the countdown starts. Replacing the timer barely
         // changes the width, so that swap is immediate, like a timer that gains a digit.
         .animation(reduceMotion || timer.isEnabled ? nil : .timingCurve(0.16, 1, 0.3, 1, duration: 0.28), value: showsCountdown)
+        .animation(reduceMotion ? nil : .timingCurve(0.16, 1, 0.3, 1, duration: 0.28), value: showsNotRecording)
     }
 
     private var showsTimer: Bool { timer.isEnabled && state == .recording }
     private var showsCountdown: Bool { countdown != nil && state == .recording }
+    private var showsNotRecording: Bool { snapshot?.notRecording ?? pipeline?.showsIgnoredPress ?? false }
     private var showsLimitStop: Bool {
-        state == .transcribing && (snapshot?.stoppedAtLimit ?? (pipeline?.hudLimit.stopNotice != nil))
+        !showsNotRecording && state == .transcribing && (snapshot?.stoppedAtLimit ?? (pipeline?.hudLimit.stopNotice != nil))
     }
 
     /// The timer, or the countdown that replaces it near the limit. The countdown also
@@ -990,6 +1014,8 @@ struct IndicatorView: View {
         if state == .inserting, pipeline?.isSendPending == true {
             return String(localized: "Sending", comment: "Recording window status")
         }
+        // One word for every stage, so the window keeps the width it took for the label.
+        if showsNotRecording { return String(localized: "Processing") }
         if showsLimitStop {
             return String(localized: "Limit reached · Transcribing", comment: "Recording window status: the recording stopped by itself at its limit")
         }

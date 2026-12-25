@@ -28,7 +28,8 @@ extension WhisperKitTranscriber: LocalASRGuardSupport {
         options.windowClipTime = 0
         options.chunkingStrategy = nil
         options.noSpeechThreshold = nil
-        let recovery = LocalASRRecovery(marksGaps: hints.marksGaps)
+        // This is already the second hearing, and without the gate noise is easily taken for words.
+        let recovery = LocalASRRecovery(marksGaps: hints.marksGaps, hearsBlanksAgain: false)
         let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: 25) { window in
             try await recovery.decodeAsync(window, using: { part in
                 let results = try await pipe.transcribe(audioArray: part, decodeOptions: options)

@@ -35,7 +35,53 @@ adhoc_spec = importlib.util.spec_from_file_location('adhoc', Path(__file__).with
 adhoc = importlib.util.module_from_spec(adhoc_spec)
 adhoc_spec.loader.exec_module(adhoc)
 
-class ReleaseTests(unittest.TestCase):
+# GitHub publishes on Linux and runs these tests there first. A test that starts a program Linux may lack, or
+# whose options differ there, is marked `mac_only`; every other one may start only these.
+PORTABLE_PROGRAMS = {'git', 'sh', 'ps', 'python3', Path(sys.executable).name}
+started = []
+
+
+def note_start(event, args):
+    if event == 'subprocess.Popen':
+        started.append(os.fsdecode(args[0] or args[1][0]))
+
+
+sys.addaudithook(note_start)  # Sees what really starts, never a command that a test replaced.
+
+
+def mac_only(test):
+    test.is_mac_only = True
+    return unittest.skipUnless(sys.platform == 'darwin', 'starts programs of macOS')(test)
+
+
+def programs_only_a_mac_has(programs):
+    """All but the portable ones and the scripts a test wrote for itself."""
+    scratch = Path(tempfile.gettempdir()).resolve()
+    return sorted({program for program in programs if Path(program).name not in PORTABLE_PROGRAMS
+                   and not Path(program).resolve().is_relative_to(scratch)})
+
+
+class PortableTestCase(unittest.TestCase):
+    def run(self, result=None):
+        started.clear()
+        if not getattr(getattr(self, self._testMethodName), 'is_mac_only', False):
+            self.addCleanup(self.check_programs)
+        return super().run(result)
+
+    def check_programs(self):
+        self.assertEqual(programs_only_a_mac_has(started), [],
+                         'GitHub runs this test on Linux: mark it mac_only, or replace the command')
+
+
+class ReleaseTests(PortableTestCase):
+    def test_a_program_of_macos_is_noticed_on_a_mac(self):
+        self.assertEqual(programs_only_a_mac_has(['git', '/bin/sh', sys.executable]), [])
+        self.assertEqual(programs_only_a_mac_has(['/bin/cp', 'git', '/usr/bin/xcrun']), ['/bin/cp', '/usr/bin/xcrun'])
+        subprocess.run(['git', '--version'], check=True, capture_output=True)
+        with patch.object(subprocess, 'run'):
+            subprocess.run(['/usr/bin/codesign', '--version'])
+        self.assertEqual([Path(program).name for program in started], ['git'])
+
     def test_export_uses_committed_native_verifier_before_linking_vendor(self):
         for code in (0, 9):
             with self.subTest(verifier_exit=code), tempfile.TemporaryDirectory() as temporary:
@@ -689,6 +735,7 @@ private struct Helper {
         # The appcast is generated before the copy and keeps the versioned download URL.
         self.assertLess(source.index('package-update.py'), source.index('clone(archive, stable)'))
 
+    @mac_only
     def test_a_cloned_release_file_is_identical_and_independent(self):
         with tempfile.TemporaryDirectory() as directory:
             archive, stable = Path(directory) / 'Glyvox-1.dmg', Path(directory) / 'Glyvox.dmg'
@@ -1130,6 +1177,7 @@ private struct Helper {
                 else:
                     self.assertEqual(adhoc.library_validation_probe(Path(temporary) / 'probe')[0], expected)
 
+    @mac_only
     @unittest.skipUnless(shutil.which('xcrun') and shutil.which('codesign'), 'needs the Xcode toolchain')
     def test_library_validation_probe_runs_on_this_host(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -1176,7 +1224,7 @@ private struct Helper {
         self.assertTrue(acknowledgements.check_inputs(Path(release.__file__).resolve().parents[1]))
 
 
-class AppcastCacheTests(unittest.TestCase):
+class AppcastCacheTests(PortableTestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -1224,7 +1272,7 @@ class AppcastCacheTests(unittest.TestCase):
         self.assertGreater(source.index('    prune()'), source.rindex('"--verify", feed_path'))
 
 
-class NoTelemetryTests(unittest.TestCase):
+class NoTelemetryTests(PortableTestCase):
     ROOT = Path(__file__).resolve().parents[1]
 
     def test_no_build_embeds_or_links_usage_analytics(self):
@@ -1235,7 +1283,7 @@ class NoTelemetryTests(unittest.TestCase):
         self.assertNotIn('telemetry', (self.ROOT / 'scripts/release.py').read_text())
 
 
-class ConnectionTests(unittest.TestCase):
+class ConnectionTests(PortableTestCase):
     ROOT = Path(__file__).resolve().parents[1]
 
     def test_no_connection_keeps_cookies(self):
@@ -1247,7 +1295,7 @@ class ConnectionTests(unittest.TestCase):
         self.assertEqual(users, [], 'Use ProviderTransport, or a session of its own')
 
 
-class PublicLogTests(unittest.TestCase):
+class PublicLogTests(PortableTestCase):
     """AD-361: people paste their log into public reports, so its public parts name nobody."""
     ROOT = Path(__file__).resolve().parents[1]
     # Debug self-tests are not in any release and need the name of the microphone under test.
@@ -1305,7 +1353,7 @@ class PublicLogTests(unittest.TestCase):
         self.assertEqual(self.wrong('log.error("name=\\(device.name, privacy: .private) id=\\(device.id)")'), [])
 
 
-class AccessibilityAccessTests(unittest.TestCase):
+class AccessibilityAccessTests(PortableTestCase):
     ROOT = Path(__file__).resolve().parents[1]
 
     def test_one_place_asks_macos_for_accessibility_access(self):
@@ -1316,7 +1364,7 @@ class AccessibilityAccessTests(unittest.TestCase):
         self.assertEqual(callers, ['Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/AccessibilityAccess.swift'])
 
 
-class DisposableSettingsTests(unittest.TestCase):
+class DisposableSettingsTests(PortableTestCase):
     """AD-302: a named UserDefaults suite leaves a file in ~/Library/Preferences for good."""
     ROOT = Path(__file__).resolve().parents[1]
     # The only places that may open settings by name, with the argument each passes: an absolute path in
@@ -1420,7 +1468,7 @@ class DisposableSettingsTests(unittest.TestCase):
             self.assertEqual({p.name for p in folder.iterdir()}, {f'{name}.plist' for name in others} | {recent.name, link.name})
 
 
-class NativeCheckTests(unittest.TestCase):
+class NativeCheckTests(PortableTestCase):
     """No native check may depend on someone remembering it (AD-314)."""
     ROOT = Path(__file__).resolve().parents[1]
 
@@ -1465,7 +1513,7 @@ class NativeCheckTests(unittest.TestCase):
         self.assertFalse(self.checks["said_pass"](""))
 
 
-class ReproducibleTests(unittest.TestCase):
+class ReproducibleTests(PortableTestCase):
     ROOT = Path(__file__).resolve().parents[1]
     # Assembled so this file never contains what the check looks for.
     HOME = '/' + 'Users/someone/Library/x.cpp'

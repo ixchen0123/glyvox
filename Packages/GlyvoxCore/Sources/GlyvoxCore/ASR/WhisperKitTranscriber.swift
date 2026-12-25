@@ -63,7 +63,9 @@ public actor WhisperKitTranscriber: Transcriber {
         var cues: [Transcript.Cue] = []
         // One window can hold several segments; they wait here until its decode is accepted.
         var segments: [TranscriptionSegment] = []
-        let recovery = LocalASRRecovery(marksGaps: hints.marksGaps)
+        // A recording of one window that comes back blank is left to `LocalASROutputGuard`: it hears
+        // the whole window without the no-speech gate, where halves could return only a part.
+        let recovery = LocalASRRecovery(marksGaps: hints.marksGaps, hearsBlanksAgain: hints.hearsBlanksAgain && samples.count > 25 * 16_000)
         let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: 25) { window in
             try await recovery.decodeAsync(window, using: { part in
                 let results = try await pipe.transcribe(audioArray: part, decodeOptions: options)

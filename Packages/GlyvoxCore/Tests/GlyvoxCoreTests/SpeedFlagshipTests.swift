@@ -1975,6 +1975,47 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertEqual(snapshot.ignoredPresses, 1)
         XCTAssertEqual(snapshot.deliveries["com.openai.chat"]?.delivered, 1)
     }
+
+    /// Held again within the release grace, the shortcut is ignored as well, and was not counted (AD-378).
+    func testIgnoredPressesAreCountedDuringTheReleaseGrace() async throws {
+        let fixture = try SpeedFixture(speech: "Counting words")
+        defer { fixture.cleanUp() }
+        fixture.pipeline.startRecording()
+        try await waitUntil("recording") { fixture.pipeline.isRecording }
+        // Toggle's second press while it records only stops it.
+        fixture.pipeline.toggle()
+        fixture.pipeline.toggle()
+        fixture.pipeline.startRecording()
+        fixture.pipeline.stopAndProcess()
+        try await fixture.finished()
+        let snapshot = await fixture.metrics.snapshot()
+        XCTAssertEqual(snapshot.acceptedPresses, 1)
+        XCTAssertEqual(snapshot.ignoredPresses, 1)
+    }
+
+    /// A review waits for an answer, so the press says that at once and leaves nothing for later (AD-378).
+    func testAPressDuringReviewSaysThatItWaits() async throws {
+        let fixture = try SpeedFixture(speech: "Use my_last_edit")
+        defer { fixture.cleanUp() }
+        fixture.setReview(true)
+        fixture.setActiveProfile(output: nil, sendsAutomatically: false)
+        var events: [DictationPipeline.IgnoredPressEvent] = []
+        var states: [PipelineState] = []
+        fixture.pipeline.onIgnoredPress = { events.append($0) }
+        fixture.pipeline.onStateChange = { states.append($0) }
+        fixture.pipeline.reviewBeforePaste = { [weak pipeline = fixture.pipeline] review, _ in
+            // Twice, since each press says it again.
+            pipeline?.toggle()
+            pipeline?.toggle()
+            return .paste(review.proposed)
+        }
+        fixture.pipeline.startRecording()
+        try await waitUntil("recording") { fixture.pipeline.isRecording }
+        fixture.pipeline.stopAndProcess()
+        try await fixture.finished()
+        XCTAssertEqual(events, Array(repeating: .reviewWaits(DictationPipeline.reviewWaitsNotice), count: 2))
+        XCTAssertFalse(states.contains { if case .notice(let text, _) = $0 { text.contains(DictationPipeline.ignoredPressNotice) } else { false } })
+    }
 }
 
 

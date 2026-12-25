@@ -207,6 +207,62 @@
         }
       }
     },
+    "The previous dictation is waiting for your review. Paste it or keep the draft first." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El dictado anterior espera tu revisión. Pégalo o guarda el borrador primero."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前の音声入力が確認待ちです。先にペーストするか、下書きを保存してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一次听写还在等你确认。请先粘贴或保留草稿。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一次聽寫還在等你確認。請先貼上或保留草稿。"
+          }
+        }
+      }
+    },
+    "What you said while the previous dictation was processing wasn’t recorded. Press the shortcut and say it again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que dijiste mientras se procesaba el dictado anterior no se grabó. Pulsa el atajo y repítelo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前の音声入力の処理中に話した内容は録音されていません。ショートカットを押して、もう一度話してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "处理上一段时说的话没有录到。请按快捷键，再说一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "處理上一段時說的話沒有錄到。請按快速鍵，再說一次。"
+          }
+        }
+      }
+    },
     "You haven’t agreed to send speech to %@. Agree in Glyvox Settings → Online services, or choose a speech model on this iPhone." : {
       "localizations" : {
         "es" : {
@@ -7752,6 +7808,35 @@
         }
       }
     },
+    "Imported Recording" : {
+      "comment" : "Title of an imported recording nobody named",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabación importada"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込んだ録音"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入的录音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入的錄音"
+          }
+        }
+      }
+    },
     "Improved recognition over original Whisper; accepts dictionary context as a text prompt." : {
       "localizations" : {
         "es" : {
@@ -9854,6 +9939,34 @@
         }
       }
     },
+    "No app audio was received after %@ in the recording." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se recibió audio de las apps a partir del minuto %@ de la grabación."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音の %@ 以降、アプリの音声を受信しませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音 %@ 之后未收到 App 音频。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音 %@ 之後未收到 App 音訊。"
+          }
+        }
+      }
+    },
     "No audio arrived from %@. Record again, or choose another microphone." : {
       "localizations" : {
         "es" : {
@@ -9906,6 +10019,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未錄到任何音訊。"
+          }
+        }
+      }
+    },
+    "No call audio was received, so the other person may be missing from this recording." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se recibió audio de la llamada, así que es posible que falte la otra persona en esta grabación."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通話の音声を受信しませんでした。この録音には相手の声が入っていない可能性があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未收到通话的声音，这份录音可能没有对方说的话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未收到通話的聲音，這份錄音可能沒有對方說的話。"
           }
         }
       }
@@ -10018,6 +10159,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未收到麥克風音訊。"
+          }
+        }
+      }
+    },
+    "No microphone audio was received after %@ in the recording." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se recibió audio del micrófono a partir del minuto %@ de la grabación."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音の %@ 以降、マイクの音声を受信しませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音 %@ 之后未收到麦克风音频。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音 %@ 之後未收到麥克風音訊。"
           }
         }
       }
@@ -11524,6 +11693,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自動辨識多語混合。選取的語言僅作為提示。"
+          }
+        }
+      }
+    },
+    "Recording" : {
+      "comment" : "Title of a recording nobody named",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabación"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音"
           }
         }
       }
@@ -14389,6 +14587,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "麥克風中斷了約 %lld 秒，這段時間說的話沒有錄到。"
+          }
+        }
+      }
+    },
+    "The microphone cut out for about %lld seconds in total, starting %@ into the recording." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The microphone cut out for about %1$lld seconds in total, starting %2$@ into the recording."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El micrófono se cortó unos %1$lld segundos en total, a partir del minuto %2$@ de la grabación."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音の %2$@ から、マイクの音声が合計で約 %1$lld 秒間途切れました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音 %2$@ 起，麦克风共中断约 %1$lld 秒。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音 %2$@ 起，麥克風共中斷約 %1$lld 秒。"
           }
         }
       }

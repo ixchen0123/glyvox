@@ -33,6 +33,28 @@ struct RecordingCountdownLabel: View {
     }
 }
 
+/// Shown while an earlier dictation is processed and the shortcut was pressed (AD-378). It looks
+/// like the countdown's last ten seconds, which also says that speech is not being heard.
+struct HUDNotRecordingLabel: View {
+    static var text: String {
+        String(localized: "HUDNotRecording", defaultValue: "Not recording",
+               comment: "Recording window and VoiceOver: the shortcut was pressed while the previous dictation is processed. Keep it as short as possible.")
+    }
+
+    let height: CGFloat
+
+    var body: some View {
+        Text(verbatim: Self.text)
+            .font(.system(size: 12.5, weight: .medium, design: .rounded))
+            .foregroundStyle(Color(white: 0.1))
+            .fixedSize()
+            .padding(.horizontal, RecordingCountdownLabel.horizontalInset)
+            .frame(height: height)
+            .background { Capsule().fill(Color(white: 0.95)) }
+            .accessibilityIdentifier("hud.notRecording")
+    }
+}
+
 extension AnyTransition {
     /// Opens the countdown's place from nothing. Its laid-out width really grows, so the
     /// recording window, which follows the capsule's size, widens with it and never

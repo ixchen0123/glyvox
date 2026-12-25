@@ -262,7 +262,8 @@ final class AppContainer {
         // delivery feedback: the HUD finishes and Try It records real delivery.
         pipeline.onOutputDelivered = { [weak self] in
             // A send or a flag list keeps the recording window until it is shown (AD-104).
-            if self?.pipeline.holdsRecordingWindow != true { self?.indicator?.deliveryCompleted() }
+            // So does a press during processing, until it is explained (AD-378).
+            if self?.pipeline.keepsRecordingWindow != true { self?.indicator?.deliveryCompleted() }
             self?.settings.onboarding.noteDelivery()
         }
     }
@@ -337,6 +338,15 @@ final class AppContainer {
                 // A dictation begun meanwhile keeps its window; the menu still tells.
                 guard let self, !self.pipeline.state.isBusy else { return }
                 self.indicator?.present(notice)
+            }
+        }
+        // Fixtures and tests never depend on which apps this Mac has open.
+        if isolatedData { meeting.readCallApps = { [] } }
+        meeting.onCallAppOpened = { [weak self, weak meeting] in
+            self?.screenPresence?.whenPresent {
+                // The recording may have ended before anyone came back.
+                guard let self, meeting?.state == .recording, !self.pipeline.state.isBusy else { return }
+                self.indicator?.present(CallRecordingNotice.text(), isSpoken: false)
             }
         }
         self.media = media
@@ -483,7 +493,7 @@ final class AppContainer {
             AppContainer.log.notice("pipeline state: \(name, privacy: .public) \(detail, privacy: .private)")
             self.indicator?.update(for: state)
             self.repeatForReturn(state)
-            self.hotkeys.updateDelay(cancelPending: true)
+            self.updateTriggerDelay()
             self.refreshModelBusyState()
             self.updateEscapeHotkey()
         }
@@ -494,11 +504,20 @@ final class AppContainer {
         // A recording request is busy before its first state change: between the
         // press and capture the snapshot's speech model (an app rule's, say) loads,
         // and the chosen profile's preload must not replace it meanwhile.
-        observeChanges({ [weak self] in _ = (self?.pipeline.isBusy, self?.mediaQueue?.activity != nil) }) { [weak self] in
+        observeChanges({ [weak self] in
+            _ = (self?.pipeline.isBusy, self?.pipeline.pressEndsRecording, self?.mediaQueue?.activity != nil)
+        }) { [weak self] in
             guard let self else { return }
-            self.hotkeys.updateDelay()
+            self.updateTriggerDelay()
             self.refreshModelBusyState()
         }
+        pipeline.onIgnoredPress = { [weak self] event in self?.indicator?.ignoredPress(event) }
+    }
+
+    /// A press that waits out the trigger delay keeps waiting while an earlier dictation ends. Only
+    /// once it would stop a recording instead of starting one is it dropped (AD-378).
+    private func updateTriggerDelay() {
+        hotkeys.updateDelay(cancelPending: pipeline.pressEndsRecording)
     }
 
     /// Whoever leaves the Mac ends a recording, also one no held key keeps going (AD-330, AD-335).
@@ -840,7 +859,7 @@ final class AppContainer {
         var pressedBehavior: HotkeyBehavior?
         hotkeys.shouldDelayPress = { [weak self] in
             guard let self else { return true }
-            return self.settings.hotkeyBehavior != .toggle || !self.pipeline.isBusy
+            return self.settings.hotkeyBehavior != .toggle || !self.pipeline.pressEndsRecording
         }
         hotkeys.onPress = { [weak self] in
             guard let self else { return }

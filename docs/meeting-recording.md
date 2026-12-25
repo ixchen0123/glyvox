@@ -77,9 +77,35 @@ The header actions share the 28-point control height.
   silence detector. Capture more than five seconds behind the host clock also
   stops. Gaps over 0.25 seconds, missing sources and early track endings become
   recording details; interruption may leave an incomplete tail.
+- A microphone that delivered no buffers for three seconds or more is told once after the
+  recording stops, also after the user's own stop, with the time in the recording from
+  which it is missing (`MeetingLoss`, AD-377). Breaks after which it went on are added up
+  from one second each; the first five seconds, in which it opens, are not a break.
+  When it came and went before it was gone for good, only the last is told; the details
+  name every gap.
+  Only buffers count, never their level, so a muted or quiet microphone is not a loss.
+  When both sources fell silent together, the time of the stop shows it. Nothing is said
+  while recording: the microphone could record it.
+- App audio that ended early or paused is only written in the recording details, never
+  told. Whether macOS keeps delivering buffers while the apps play nothing has not been
+  measured; if it does not, every quiet end of a call would be reported as a loss.
 - App audio that is nothing but zeros is noted like app audio that never arrived,
   with no level threshold. With All Apps it is noted only when the microphone heard
   nothing either: a conversation in the room has no app audio to miss.
+- The other person may be missing from ScreenCaptureKit audio in FaceTime calls and in
+  iPhone calls answered on the Mac, All Apps included (AD-379). Other projects report it on
+  macOS 27.2.1 and 27.3; a report from June 2026 predates macOS 27 without naming its
+  version, and it was not tested here. WhatsApp, Zoom and Google Meet calls were recorded
+  normally in the same reports.
+- The setup sheet says so while FaceTime or Phone is chosen, or runs with All Apps, and
+  Start Recording stays available. With All Apps, one that opens after the recording began is
+  told once in the recording window, never spoken, because the microphone could record it.
+  Not when FaceTime or Phone already ran at the start: the sheet or the command named both.
+  The recording card repeats the first sentence until the stop, and `glyvox record start`
+  returns the text as `notice`. Both apps are known by bundle ID (`CallApp`). Call Recording,
+  the way to get both sides, is named from macOS 26, where Apple added it.
+- When only zeros arrive from FaceTime or Phone, the details say that the other person may be
+  missing. The draft remembers that choice, so a recovered recording says the same.
 - A microphone that delivered nothing but zeros is noted the same way, unless Include
   Microphone was off. When both are missing, one sentence says so. A system error that
   ends a recording is told as a sentence, with the system's own text last.
@@ -123,8 +149,9 @@ recording window, for five seconds and by VoiceOver: why it stopped, and that
 what was recorded is in Transcribe. The message shows in Classic when the
 recording window is None. `ScreenPresence` holds it while the Mac or its displays
 sleep or the session is locked. A save that fails is told the same way, also after
-the user's own stop; a normal stop and Quit say nothing. The menu keeps Recording
-Stopped… until Transcribe is the page in an active window. The lock alone ends nothing, so a
+the user's own stop, and so is a microphone that stopped delivering audio. Any other normal
+stop says nothing, and Quit never does. The menu keeps Recording Stopped…
+until Transcribe is the page in an active window. The lock alone ends nothing, so a
 call goes on behind it; `glyvox record start` is refused while the Mac is locked,
 asleep or shows another user (`user_away`). Drafts found at launch
 use the same menu item without a message; it promises audio to recover only when one

@@ -10,6 +10,7 @@ final class MeetingControllerTests: XCTestCase {
     private var history: HistoryStore!
     private var failCapture: (@Sendable (String) -> Void)?
     private var told: [String] = []
+    private var callApps: Set<String> = []
 
     override func setUp() async throws {
         root = TestScratch.directory.appendingPathComponent("glyvox-meeting-\(UUID().uuidString)")
@@ -23,15 +24,16 @@ final class MeetingControllerTests: XCTestCase {
     }
 
     private func controller(canStart: Bool = true, failure: (any Error)? = nil, waits: Bool = false,
-                            silent: Bool = false, level: Float = 0.2, stopFailure: (any Error)? = nil,
+                            silent: Bool = false, level: Float = 0.2, microphoneSeconds: Int = 0, microphoneGap: Range<Int> = 0..<0, appSeconds: Int = 2, stopFailure: (any Error)? = nil,
                             workspace: NotificationCenter = NotificationCenter()) -> MeetingController {
         let controller = MeetingController(directory: root, history: history, workspace: workspace, canStart: { canStart })
         controller.captureFactory = { [weak self] directory, microphone, _, onFailure in
             self?.failCapture = onFailure
             return try SyntheticCapture(directory: directory, microphone: microphone, failure: failure, waits: waits,
-                                        silent: silent, level: level, stopFailure: stopFailure)
+                                        silent: silent, level: level, microphoneSeconds: microphoneSeconds, microphoneGap: microphoneGap, appSeconds: appSeconds, stopFailure: stopFailure)
         }
         controller.onUnexpectedStop = { [weak self] in self?.told.append($0) }
+        controller.readCallApps = { [weak self] in self?.callApps ?? [] }
         return controller
     }
 
@@ -184,6 +186,161 @@ final class MeetingControllerTests: XCTestCase {
         XCTAssertNil(controller.unseenStop)
     }
 
+    /// AD-377: the apps went on, so nobody noticed that the microphone was gone. It is told once after the
+    /// recording was saved, whoever stopped it, and stays in the details.
+    func testMicrophoneThatStoppedDeliveringIsToldAfterTheStop() async throws {
+        let gone = "No microphone audio was received after 0:02 in the recording.", saved = "What was recorded is saved in Transcribe."
+        let workspace = NotificationCenter()
+        let lost = controller(microphoneSeconds: 2, appSeconds: 10, workspace: workspace)
+        func start(_ controller: MeetingController) async throws {
+            controller.start(applicationID: nil, microphoneID: nil, microphone: true)
+            try await controller.started()
+        }
+        try await start(lost)
+        XCTAssertEqual(told, [], "Nothing is said while the microphone could record it")
+        await lost.stop()
+        XCTAssertEqual(told, ["\(gone) \(saved)"])
+        XCTAssertEqual(lost.saved?.captureIssue, gone)
+        XCTAssertEqual(lost.issue, gone)
+        XCTAssertEqual(lost.unseenStop, told.last)
+
+        // The reason comes first when it did not end by the user.
+        try await start(lost)
+        workspace.post(name: NSWorkspace.willSleepNotification, object: nil)
+        try await waitUntilIdle(lost)
+        XCTAssertEqual(told.count, 2)
+        XCTAssertEqual(told.last, "Recording stopped when the Mac went to sleep. \(gone) \(saved)")
+
+        // Quit says nothing, but the details keep it.
+        try await start(lost)
+        await lost.prepareForQuit()
+        XCTAssertEqual(told.count, 2)
+        XCTAssertEqual(lost.saved?.captureIssue?.contains(gone), true)
+
+        // It came and went before it was gone: the notice says only the last, the details name both.
+        let failing = controller(microphoneSeconds: 12, microphoneGap: 4..<8, appSeconds: 20)
+        try await start(failing)
+        await failing.stop()
+        let last = "No microphone audio was received after 0:12 in the recording."
+        XCTAssertEqual(told.last, "\(last) \(saved)")
+        XCTAssertEqual(failing.unseenStop, told.last)
+        XCTAssertEqual(failing.saved?.captureIssue, "Microphone gap at 4.0 seconds (4.0 seconds). \(last)")
+        told.removeLast()
+
+        // The last two seconds of a recording are only a detail.
+        let short = controller(microphoneSeconds: 8, appSeconds: 10)
+        try await start(short)
+        await short.stop()
+        XCTAssertEqual(told.count, 2)
+        XCTAssertEqual(short.saved?.captureIssue, "Microphone ended 2.0 seconds before the recording stopped.")
+
+        // Apps that play nothing may deliver nothing, so their silence is only a detail.
+        let app = controller(microphoneSeconds: 10, appSeconds: 2)
+        try await start(app)
+        await app.stop()
+        XCTAssertEqual(told.count, 2)
+        XCTAssertNil(app.unseenStop)
+        XCTAssertEqual(app.saved?.captureIssue, "No app audio was received after 0:02 in the recording.")
+    }
+
+    /// AD-379: with All Apps, FaceTime or Phone that opens after the start is told once. The card keeps it until the stop.
+    func testCallAppOpenedDuringARecordingIsToldOnce() async throws {
+        let workspace = NotificationCenter()
+        let controller = controller(workspace: workspace)
+        var opened = 0
+        controller.onCallAppOpened = { opened += 1 }
+        func change(_ apps: Set<String>) async throws {
+            callApps = apps
+            workspace.post(name: apps.isEmpty ? NSWorkspace.didTerminateApplicationNotification : NSWorkspace.didLaunchApplicationNotification, object: nil)
+            try await waitUntil { controller.runningCallApps == apps }
+        }
+        try await record(with: controller)
+        XCTAssertFalse(controller.mayMissCaller, "Neither app runs")
+        try await change(["com.apple.FaceTime"])
+        XCTAssertTrue(controller.mayMissCaller)
+        XCTAssertEqual(opened, 1)
+        try await change([])
+        XCTAssertTrue(controller.mayMissCaller, "The call was part of this recording")
+        try await change(["com.apple.mobilephone"])
+        try await change(["com.apple.mobilephone", "com.apple.FaceTime"])
+        XCTAssertEqual(opened, 1)
+        await controller.stop()
+        XCTAssertFalse(controller.mayMissCaller)
+        XCTAssertNil(controller.saved?.captureIssue, "An open app does not mean there was a call")
+
+        // One that already ran was in the setup sheet, which names both, so another one is not told either.
+        try await change(["com.apple.FaceTime"])
+        XCTAssertEqual(opened, 1, "Nothing is recorded")
+        try await record(with: controller)
+        XCTAssertTrue(controller.mayMissCaller)
+        XCTAssertEqual(opened, 1)
+        try await change(["com.apple.FaceTime", "com.apple.mobilephone"])
+        XCTAssertEqual(opened, 1)
+        try await change([])
+        try await change(["com.apple.FaceTime"])
+        XCTAssertEqual(opened, 1)
+        XCTAssertTrue(controller.mayMissCaller)
+        await controller.stop()
+
+        // Each recording that began without them is told anew.
+        try await change([])
+        try await record(with: controller)
+        try await change(["com.apple.mobilephone"])
+        XCTAssertEqual(opened, 2)
+        await controller.stop()
+
+        // A single app is recorded alone: FaceTime matters when it is the one, and never for another.
+        for (bundleID, matters) in [("com.apple.FaceTime", true), ("us.zoom.xos", false)] {
+            try await change([])
+            controller.start(applicationID: 7, bundleID: bundleID, microphoneID: nil, microphone: false)
+            try await controller.started()
+            XCTAssertEqual(controller.mayMissCaller, matters, bundleID)
+            try await change(["com.apple.mobilephone"])
+            XCTAssertEqual(controller.mayMissCaller, matters, bundleID)
+            XCTAssertEqual(opened, 2)
+            await controller.stop()
+        }
+
+        // A start that fails has nothing to warn about.
+        let failing = self.controller(failure: MeetingError.noDisplay)
+        failing.start(applicationID: nil, microphoneID: nil, microphone: false)
+        do { try await failing.started(); XCTFail("The start should fail") } catch {}
+        XCTAssertFalse(failing.mayMissCaller)
+    }
+
+    /// What the setup sheet shows for each choice, and the sentence that needs macOS 26.
+    func testSetupWarnsAboutCallsOnlyWhereTheyCanBeMissed() async {
+        let faceTime = MeetingAudioSource(id: 1, name: "Anruf", bundleID: "com.apple.FaceTime")
+        let zoom = MeetingAudioSource(id: 2, name: "FaceTime", bundleID: "us.zoom.xos")
+        func warns(_ source: MeetingAudioSource?, running: Set<String>) -> Bool {
+            CallRecordingNotice.isNeeded(applicationID: source?.id, bundleID: source?.bundleID, running: running)
+        }
+        XCTAssertFalse(warns(nil, running: []))
+        XCTAssertTrue(warns(nil, running: ["com.apple.mobilephone"]))
+        XCTAssertTrue(warns(faceTime, running: ["com.apple.FaceTime"]))
+        XCTAssertFalse(warns(zoom, running: ["com.apple.FaceTime"]), "Known by identifier, never by name")
+
+        // The chosen app quits while the sheet is open: only the notice that it is gone stays.
+        let selection = MeetingSourceSelection()
+        selection.provider = { [faceTime, zoom] }
+        await selection.load()
+        selection.select(faceTime)
+        selection.update(runningCallApps: ["com.apple.FaceTime", "com.apple.mobilephone"])
+        XCTAssertFalse(selection.unavailable)
+        selection.update(runningCallApps: ["com.apple.mobilephone"])
+        XCTAssertTrue(selection.unavailable)
+        selection.select(zoom)
+        selection.update(runningCallApps: [])
+        XCTAssertFalse(selection.unavailable)
+
+        let limit = "The other person may not be recorded in FaceTime and Phone calls."
+        let both = limit + " Use Call Recording there instead (not in every region)."
+        XCTAssertEqual(CallRecordingNotice.text(hasCallRecording: false), limit)
+        XCTAssertEqual(CallRecordingNotice.text(hasCallRecording: true), both)
+        XCTAssertEqual(CallRecordingNotice.command(hasCallRecording: false), limit)
+        XCTAssertEqual(CallRecordingNotice.command(hasCallRecording: true), both)
+    }
+
     /// The user's own stop is told too when nothing was kept, or the save failed.
     func testUnsavedRecordingIsToldWhoeverStoppedIt() async throws {
         let silent = controller(silent: true)
@@ -289,22 +446,31 @@ private actor SyntheticCapture: MeetingCapturing {
     private let waits: Bool
     private let silent: Bool
     private let level: Float
+    private let microphoneSeconds: Int
+    private let microphoneGap: Range<Int>
+    private let appSeconds: Int
     private let stopFailure: (any Error)?
 
-    init(directory: URL, microphone: Bool, failure: (any Error)?, waits: Bool, silent: Bool, level: Float, stopFailure: (any Error)?) throws {
+    init(directory: URL, microphone: Bool, failure: (any Error)?, waits: Bool, silent: Bool, level: Float, microphoneSeconds: Int, microphoneGap: Range<Int>, appSeconds: Int, stopFailure: (any Error)?) throws {
         writer = try MeetingAudioWriter(directory: directory, microphone: microphone)
         id = writer.id
         self.failure = failure
         self.waits = waits
         self.silent = silent
         self.level = level
+        self.microphoneSeconds = microphoneSeconds
+        self.microphoneGap = microphoneGap
+        self.appSeconds = appSeconds
         self.stopFailure = stopFailure
     }
 
     func start(applicationID: Int32?, microphoneID: String?, includeMicrophone: Bool, microphoneChannel: Int?) async throws {
         if let failure { throw failure }
         if waits { try await Task.sleep(for: .seconds(600)) }
-        if !silent { try writer.append([Float](repeating: level, count: 32_000), track: .system, at: 0) }
+        guard !silent else { return }
+        for (track, seconds) in [(MeetingTrack.system, appSeconds), (.microphone, microphoneSeconds)] {
+            for second in 0..<seconds where track != .microphone || !microphoneGap.contains(second) { try writer.append([Float](repeating: level, count: 16_000), track: track, at: Double(second)) }
+        }
     }
 
     func stop(reason: String?) async throws -> MeetingDraft {

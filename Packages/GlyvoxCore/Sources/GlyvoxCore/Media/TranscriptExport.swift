@@ -2,7 +2,8 @@ import Foundation
 
 public enum TranscriptExport {
     public enum Format: String, CaseIterable, Sendable { case txt, json, srt, vtt }
-    public static func data(_ source: TranscriptDocument, format: Format, original: Bool = false) throws -> Data {
+    /// `title` heads the TXT file when people read another one than was saved (AD-380). JSON keeps the saved title.
+    public static func data(_ source: TranscriptDocument, format: Format, original: Bool = false, title: String? = nil) throws -> Data {
         var document = source
         if original {
             for index in document.turns.indices {
@@ -43,7 +44,7 @@ public enum TranscriptExport {
                 case .gap(let gap): return gap.mark
                 }
             }.joined(separator: "\n\n")
-            return Data((document.title + "\n\n" + text).utf8)
+            return Data(((title ?? document.title) + "\n\n" + text).utf8)
         }
         let separator = format == .srt ? "," : "."
         var result = format == .vtt ? "WEBVTT\n\n" : ""
