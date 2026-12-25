@@ -81,7 +81,8 @@ a private staging folder under the app's data directory and sends the staged
 name with the original name; the app accepts staged names only, never a path.
 Staged files are removed when their job ends and orphans at launch. Outputs are
 written to a temporary sibling and renamed; an existing file is refused unless
-`--overwrite` is given.
+`--overwrite` is given. FAT and exFAT disks cannot refuse a rename, so there an empty
+file takes a new name first and is then replaced (AD-408).
 
 ## Safety
 

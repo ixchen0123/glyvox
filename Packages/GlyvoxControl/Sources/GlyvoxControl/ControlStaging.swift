@@ -142,14 +142,31 @@ public struct OutputWriter: Sendable {
             throw ControlError(.internal, "“\(file.lastPathComponent)” could not be written.",
                                details: ["path": .string(file.path)])
         }
-        let status = renamex_np(temporary.path, file.path, overwrite ? 0 : UInt32(RENAME_EXCL))
-        guard status == 0 else {
-            let code = errno
+        let code = overwrite ? (rename(temporary.path, file.path) == 0 ? 0 : errno) : Self.moveToFreeName(temporary, file)
+        guard code == 0 else {
             unlink(temporary.path)
             if code == EEXIST { throw Self.existing(file) }
             throw ControlError(.internal, "“\(file.lastPathComponent)” could not be written.",
                                details: ["path": .string(file.path)])
         }
+    }
+
+    /// Gives a finished file its name, or answers `EEXIST` when something has that name. Returns 0 or
+    /// the error. `exclusiveRename` is replaced in tests.
+    static func moveToFreeName(_ temporary: URL, _ file: URL,
+                               exclusiveRename: (String, String) -> Int32 = { renamex_np($0, $1, UInt32(RENAME_EXCL)) }) -> Int32 {
+        if exclusiveRename(temporary.path, file.path) == 0 { return 0 }
+        let code = errno
+        guard code == ENOTSUP || code == EOPNOTSUPP else { return code }
+        // FAT and exFAT disks cannot refuse a rename (AD-408). Creating the file can be refused
+        // everywhere, so an empty one takes the name first and only that one is replaced.
+        let placeholder = open(file.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
+        guard placeholder >= 0 else { return errno }
+        close(placeholder)
+        if rename(temporary.path, file.path) == 0 { return 0 }
+        let failure = errno
+        unlink(file.path)
+        return failure
     }
 
     /// Resolves an artifact's relative name inside the chosen folder, never outside it.

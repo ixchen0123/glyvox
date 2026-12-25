@@ -65,6 +65,29 @@ final class FileTests: XCTestCase {
         XCTAssertEqual(try OutputWriter.destination("a/b.txt", in: folder).path, folder.path + "/a/b.txt")
     }
 
+    /// AD-408: FAT and exFAT disks answer ENOTSUP to a rename that must not replace anything, so
+    /// every new result failed there.
+    func testNewResultsReachDisksThatCannotRefuseARename() throws {
+        let unsupported: (String, String) -> Int32 = { _, _ in errno = ENOTSUP; return -1 }
+        let target = folder.appendingPathComponent("out.txt")
+        XCTAssertEqual(OutputWriter.moveToFreeName(try file("pending", "one"), target, exclusiveRename: unsupported), 0)
+        XCTAssertEqual(try String(contentsOf: target, encoding: .utf8), "one")
+
+        // What is already there stays, a link to nowhere included.
+        let link = folder.appendingPathComponent("link")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: folder.appendingPathComponent("gone"))
+        for taken in [target, link] {
+            XCTAssertEqual(OutputWriter.moveToFreeName(try file("pending", "two"), taken, exclusiveRename: unsupported), EEXIST)
+        }
+        XCTAssertEqual(try String(contentsOf: target, encoding: .utf8), "one")
+
+        // A failure leaves no empty file behind, and other errors are not tried again.
+        let new = folder.appendingPathComponent("new.txt")
+        XCTAssertEqual(OutputWriter.moveToFreeName(folder.appendingPathComponent("missing"), new, exclusiveRename: unsupported), ENOENT)
+        XCTAssertEqual(OutputWriter.moveToFreeName(try file("pending"), new) { _, _ in errno = EACCES; return -1 }, EACCES)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: new.path))
+    }
+
     /// Found out before the transcription, not after it was paid for (AD-359).
     func testAFolderThatCannotBeWrittenIsRefusedEarly() throws {
         let inTheWay = try file("results")
