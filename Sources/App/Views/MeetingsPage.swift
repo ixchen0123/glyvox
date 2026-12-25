@@ -298,11 +298,12 @@ extension MeetingJobStatus.Job {
 }
 
 extension MeetingLibraryEntry {
-    /// Promises that transcripts stay only when there are any. One this version cannot read counts: it stays saved.
+    /// Promises that transcripts stay only when one holds everything that was said: finished and with
+    /// text, or saved in a way this version cannot read. Without the audio, an unfinished one stays so.
     var recordingDeletionMessage: String {
-        documents.isEmpty && unreadableDocumentIDs.isEmpty
-            ? String(localized: "This cannot be undone.")
-            : String(localized: "All transcript versions are kept. Deleting the audio cannot be undone.")
+        !unreadableDocumentIDs.isEmpty || documents.contains { $0.transcriptionComplete && !$0.text.isEmpty }
+            ? String(localized: "All transcript versions are kept. Deleting the audio cannot be undone.")
+            : String(localized: "This cannot be undone.")
     }
 }
 

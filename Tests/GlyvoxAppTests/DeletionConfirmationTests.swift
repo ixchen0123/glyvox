@@ -37,18 +37,67 @@ final class DeletionConfirmationTests: XCTestCase {
         XCTAssertEqual(MediaDocumentEditor.deletionMessage(recordingID: lost.id, in: nil), alone)
     }
 
-    func testDeletingARecordingPromisesTranscriptsOnlyWhenThereAreAny() throws {
+    /// Without the audio nothing more can be transcribed, so only a finished transcript is worth the promise.
+    func testDeletingARecordingPromisesTranscriptsOnlyWhenOneIsFinishedAndHasText() throws {
         let stays = String(localized: "All transcript versions are kept. Deleting the audio cannot be undone.")
         let asset = try history.saveRecording(samples: Self.samples, source: .meeting)
-        XCTAssertEqual(try history.meetings().map(\.recordingDeletionMessage), [alone])
-        let document = try history.createDocument(asset: asset, title: "Weekly", configuration: MediaConfiguration())
-        XCTAssertEqual(try history.meetings().map(\.recordingDeletionMessage), [stays])
-        try history.deleteDocument(id: document.id)
-        XCTAssertEqual(try history.meetings().map(\.recordingDeletionMessage), [alone])
-        // A version this app cannot read stays saved too.
-        let unreadable = MeetingLibraryEntry(id: "recording:\(asset.id)", createdAt: asset.createdAt, asset: asset, audioAvailable: true,
-                                             documents: [], unreadableDocumentIDs: ["newer"], recordID: asset.id, documentTitle: nil)
-        XCTAssertEqual(unreadable.recordingDeletionMessage, stays)
+        func message() throws -> String { try XCTUnwrap(history.meetings().first).recordingDeletionMessage }
+        @discardableResult func add(_ text: String?, stage: TranscriptDocument.Stage, complete: Bool) throws -> TranscriptDocument {
+            var document = try history.createDocument(asset: asset, title: "Weekly", configuration: MediaConfiguration())
+            document.words = text.map { [.init(start: 0, end: 1, text: $0, speaker: nil)] } ?? []
+            document.rebuildTurns()
+            document.stage = stage
+            document.transcriptionComplete = complete
+            return try history.updateDocument(document)
+        }
+        XCTAssertEqual(try message(), alone, "No transcript")
+
+        // Not started, failed without a word, finished without speech, and stopped part way.
+        for (text, stage, complete) in [(nil, .ready, false), (nil, .failed, false), (nil, .completed, true), ("Half of", .paused, false),
+                                        ("Half of", .failed, false)] as [(String?, TranscriptDocument.Stage, Bool)] {
+            let document = try add(text, stage: stage, complete: complete)
+            XCTAssertEqual(try message(), alone, "\(stage), \(text ?? "no text")")
+            try history.deleteDocument(id: document.id)
+        }
+
+        // Every word is there even when the step after transcription failed.
+        for stage in [TranscriptDocument.Stage.completed, .failed] {
+            let document = try add("All of it", stage: stage, complete: true)
+            XCTAssertEqual(try message(), stays, "\(stage)")
+            try history.deleteDocument(id: document.id)
+        }
+
+        // One finished version is enough, whichever is newer.
+        try add(nil, stage: .failed, complete: false)
+        XCTAssertEqual(try message(), alone)
+        try add("All of it", stage: .completed, complete: true)
+        try add("Half of", stage: .paused, complete: false)
+        XCTAssertEqual(try message(), stays)
+    }
+
+    func testDeletingARecordingKeepsItsPromiseForTranscriptsOfOtherVersions() throws {
+        let stays = String(localized: "All transcript versions are kept. Deleting the audio cannot be undone.")
+        let asset = try history.saveRecording(samples: Self.samples, source: .meeting)
+        func message(_ documents: [TranscriptDocument], unreadable: [String] = []) -> String {
+            MeetingLibraryEntry(id: "recording:\(asset.id)", createdAt: asset.createdAt, asset: asset, audioAvailable: true, documents: documents,
+                                unreadableDocumentIDs: unreadable, recordID: asset.id, documentTitle: nil).recordingDeletionMessage
+        }
+        XCTAssertEqual(message([], unreadable: ["newer"]), stays, "A version this app cannot read stays saved")
+        XCTAssertEqual(message([TranscriptDocument(recordingID: asset.id, title: "Weekly", configuration: MediaConfiguration())], unreadable: ["newer"]), stays)
+
+        // As the first version with transcripts saved them.
+        func saved(_ stage: String, complete: Bool) throws -> TranscriptDocument {
+            try JSONDecoder().decode(TranscriptDocument.self, from: Data("""
+                {"id":"document-1","createdAt":812345678.5,"recordingID":"\(asset.id)","title":"Interview",
+                 "configuration":{"engine":"local","whisperModel":"large-v3-v20240930_turbo","language":"en","identifySpeakers":true},
+                 "stage":"\(stage)","completedSeconds":2,"transcriptionComplete":\(complete),"diarizationComplete":\(complete),
+                 "words":[{"start":0,"end":1,"text":"Hello there.","speaker":"1","overlapping":false}],
+                 "turns":[{"id":0,"start":0,"end":1,"speaker":"1","originalText":"Hello there.","originalSpeaker":"1","overlapping":false}],
+                 "speakerNames":{"1":"Ana"},"revision":3}
+                """.utf8))
+        }
+        XCTAssertEqual(message([try saved("completed", complete: true)]), stays)
+        XCTAssertEqual(message([try saved("paused", complete: false)]), alone)
     }
 
     func testDeletingADictationNamesARecordingOnlyWhenOneWasKept() throws {
