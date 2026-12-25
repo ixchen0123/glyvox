@@ -34,6 +34,8 @@ final class TranscribeController {
         }
     }
     private var endingIssue: String?
+    /// Why the list could not be read last time. It keeps what it showed, and the next reading that works clears this.
+    private(set) var listIssue: String?
     /// Shown instead, in words that depend on what waits for a retry at that moment.
     private var untilReopened: PhoneFailure.UntilReopened?
     /// iOS asks for the microphone only once; after a no, only its Settings app can allow it.
@@ -154,14 +156,18 @@ final class TranscribeController {
     func reload() async {
         guard let history else { return }
         do {
+            #if DEBUG
+            if DebugFailure.current == .transcriptsRead, !documents.isEmpty { throw DebugFailure.missingFile }
+            #endif
             let page = try await Task.detached(priority: .userInitiated) { try history.documentPage(limit: 200) }.value
             documents = page.documents
             #if DEBUG
             DebugFailure.change(&documents)
             #endif
             unreadableTranscripts = page.unreadable
+            listIssue = nil
         } catch {
-            untilReopened = PhoneFailure.transcripts(error)
+            listIssue = PhoneFailure.transcripts(error)
         }
     }
 

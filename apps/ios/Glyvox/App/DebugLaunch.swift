@@ -67,7 +67,10 @@ enum DebugLaunch {
             for _ in 0..<3 { _ = try? history.saveRecording(samples: [Float](repeating: 0, count: 60 * 16_000), source: .meeting) }
         }
         // The transcript screens open without the list, which loads it otherwise.
-        Task { await container.transcribe.reload() }
+        Task {
+            await container.transcribe.reload()
+            if DebugFailure.current == .transcriptsRead { await container.transcribe.reload() }
+        }
     }
 
     @MainActor

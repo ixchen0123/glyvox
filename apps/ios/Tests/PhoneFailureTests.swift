@@ -123,6 +123,25 @@ final class PhoneFailureTests: XCTestCase {
         XCTAssertNil(dictionary.persistenceError)
     }
 
+    /// AD-370: nobody can open the app's folder on iPhone, so no sentence sends them there.
+    @MainActor func testAFileSetAsideIsExplainedInIPhoneWords() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Glyvox-SetAside-\(UUID())")
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for name in ["profiles.json", "dictionary.json"] { try Data("damaged".utf8).write(to: folder.appendingPathComponent(name)) }
+        let profiles = ProfileStore(directory: folder), dictionary = DictionaryStore(directory: folder)
+        let kept = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        let profileCopy = try XCTUnwrap(kept.first { $0.hasPrefix("profiles.unreadable-") })
+        let dictionaryCopy = try XCTUnwrap(kept.first { $0.hasPrefix("dictionary.unreadable-") })
+        XCTAssertEqual(profiles.setAsideNotice,
+                       "Your profiles could not be read. Glyvox kept the file as \(profileCopy) and started again with the default profiles.")
+        XCTAssertEqual(dictionary.setAsideNotice,
+                       "Your vocabulary could not be read. Glyvox kept the file as \(dictionaryCopy) and started an empty vocabulary.")
+        XCTAssertEqual(profiles.profiles.map(\.id), RefinementProfile.defaults.map(\.id))
+        XCTAssertEqual(dictionary.entries, [])
+        XCTAssertFalse(profiles.unreadableOriginal || dictionary.unreadableOriginal, "changes are saved again")
+    }
+
     func testModelListNamesTheFieldsBesideIt() {
         let config = LLMConfig(kind: .openAI)
         XCTAssertEqual(PhoneFailure.modelList(RefinerError.http(status: 403, body: ""), from: config),

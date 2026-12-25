@@ -56,8 +56,9 @@ enum PhoneFailure {
         FailureText.because(String(localized: "History could not be read."), error)
     }
 
-    static func transcripts(_ error: any Error) -> UntilReopened {
-        UntilReopened(what: String(localized: "Your transcripts could not be loaded."), cause: error)
+    /// Reload stands beside it.
+    static func transcripts(_ error: any Error) -> String {
+        FailureText.because(String(localized: "Your transcripts could not be loaded."), error)
     }
 
     static func fileImport(_ error: any Error) -> String {

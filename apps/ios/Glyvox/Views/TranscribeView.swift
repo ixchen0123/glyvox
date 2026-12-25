@@ -60,8 +60,19 @@ struct TranscribeView: View {
                     }
                 }
                 TranscribeOptions()
-                if !transcribe.documents.isEmpty || transcribe.unreadableTranscripts > 0 {
+                if !transcribe.documents.isEmpty || transcribe.unreadableTranscripts > 0 || transcribe.listIssue != nil {
                     SoftSection(title: "Transcripts") {
+                        if let issue = transcribe.listIssue {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(issue)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Button("Reload") { Task { await reload() } }
+                                    .buttonStyle(.softCompact)
+                            }
+                            if !transcribe.documents.isEmpty || transcribe.unreadableTranscripts > 0 { RowDivider() }
+                        }
                         if transcribe.unreadableTranscripts > 0 {
                             Text("\(transcribe.unreadableTranscripts) transcripts could not be read. They are still saved, and a newer version of Glyvox may open them.")
                                 .font(.footnote)
@@ -89,6 +100,12 @@ struct TranscribeView: View {
             }
             .task { await transcribe.reload() }
         }
+    }
+
+    private func reload() async {
+        await transcribe.reload()
+        // The words stay the same when it fails again, so VoiceOver would hear nothing.
+        if let issue = transcribe.listIssue { AccessibilityNotification.Announcement(issue).post() }
     }
 
     /// Still here after its page was left before the deletion failed.
