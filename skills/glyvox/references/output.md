@@ -40,7 +40,7 @@ Keep output small: `--limit`, `--offset` and `--since` on lists, `--output-dir` 
 | 3 | `cli_disabled`, `recording_disabled` | The user has not allowed this | Ask them to turn the switch on in Settings > Command line and AI agents |
 | 4 | `not_found` | No such item | List the items; don't guess a name |
 | 5 | `setup_required` | A model, key or permission is missing | Follow `details.next`; keys and permissions need the user |
-| 6 | `busy` | Dictation, a recording or cleanup is running | Wait, then try again a few times at most |
+| 6 | `busy` | Dictation, a recording or cleanup is running, or the user is editing that transcript | Wait, then try again a few times at most. If the message names unsaved changes, ask the user to save or discard them |
 | 7 | | Some files of a job have no result | Read `items[].error`; see Files without a result |
 | 8 | `confirmation_required`, `confirm_in_app` | A person has to agree | Show what would happen; add `--yes` only after they agree, or let them confirm in the app |
 | 9 | `app_unavailable`, `version_mismatch` | The app could not be reached, or tool and app differ | With `details.mayHaveRun`, see below. Otherwise nothing ran: in a sandbox, run the command outside it, or check that Glyvox is installed and can open; after an update, reopen it. Never switch to another tool |

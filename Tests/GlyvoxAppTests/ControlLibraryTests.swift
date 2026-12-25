@@ -503,6 +503,56 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertEqual(try history.transcripts().total, 0)
     }
 
+    /// What a person typed in the open editor could not be saved any more once a command had
+    /// changed the same transcript (AD-359).
+    func testATranscriptBeingEditedIsLeftAlone() async throws {
+        let asset = try history.saveRecording(samples: Self.samples, source: .imported)
+        var document = try history.createDocument(asset: asset, title: "Weekly", configuration: MediaConfiguration(identifySpeakers: true))
+        document.words = [.init(start: 0, end: 0.4, text: "Hello", speaker: "1")]
+        document.rebuildTurns()
+        document.stage = .completed
+        document.transcriptionComplete = true
+        document = try history.updateDocument(document)
+        let passage = JSONValue.string(String(try XCTUnwrap(document.turns.first).id))
+        container.settings.llm = LLMConfig(kind: .openAICompatible, baseURL: "http://127.0.0.1:9/v1", model: "fixture")
+        container.navigation.page = .meetings
+        let drafts = container.navigation.drafts
+        drafts.noteTranscript(document.id, isEdited: true)
+
+        let commands: [(String, [String: JSONValue])] = [
+            ("transcripts edit", ["transcript": "Weekly", "passage": passage, "text": "Hi"]),
+            ("transcripts rename", ["transcript": "Weekly", "title": "Monday"]),
+            ("transcripts speakers", ["transcript": "Weekly", "rename": ["Speaker 1=Ana"]]),
+            ("transcripts summarize", ["transcript": "Weekly"]),
+            ("transcripts delete", ["transcript": ["Weekly"], "yes": true]),
+            // These would close the editor.
+            ("open", ["page": "history"]),
+            ("cleanup request", ["scope": "audio"]),
+        ]
+        for (command, arguments) in commands {
+            let refusal = await error(command, arguments)
+            XCTAssertEqual(refusal?.code, .busy, command)
+            XCTAssertEqual(refusal?.message.contains("not saved"), true, command)
+        }
+        let kept = try XCTUnwrap(try history.document(id: document.id))
+        XCTAssertEqual(kept.revision, document.revision)
+        XCTAssertEqual(try history.transcript(id: asset.id)?.asset?.title, asset.title)
+        XCTAssertEqual(container.navigation.page, .meetings)
+        XCTAssertNil(container.navigation.requestedCleanup)
+        // Reading goes on, and nothing calls this a disk problem.
+        _ = try await run("transcripts show", ["transcript": "Weekly"])
+        let status = try await run("status").data["unsaved"]
+        XCTAssertEqual(status, ["transcript"])
+        XCTAssertEqual(GeneralHandlers.unsaved(container), [])
+
+        // Another editor that closes says nothing about this one.
+        drafts.noteTranscript("another", isEdited: false)
+        XCTAssertEqual(drafts.editedTranscript, document.id)
+        drafts.noteTranscript(document.id, isEdited: false)
+        _ = try await run("transcripts edit", ["transcript": "Weekly", "passage": passage, "text": "Hi"])
+        XCTAssertEqual(try history.document(id: document.id)?.turns.first?.text, "Hi")
+    }
+
     // MARK: Dictionary
 
     func testDictionaryEditsAndImportsAreAllOrNothing() async throws {

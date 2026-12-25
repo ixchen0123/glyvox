@@ -129,6 +129,7 @@ enum RecordingHandlers {
         // Core Graphics answers this without asking; starting without it would ask.
         guard meeting.mayCaptureApps() else { throw appAudioDenied }
         guard !meeting.isBusy, !container.pipeline.isBusy, container.media?.isBusy != true else { throw CommandFailure.busyDictating }
+        try CommandFailure.checkMayOpen(.meetings, container)
         var app: MeetingAudioSource?
         if let query = context.arguments.string("app") { app = try await source(query, meeting) }
         let microphone = container.settings.microphone

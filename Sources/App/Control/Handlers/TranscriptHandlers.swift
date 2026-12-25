@@ -1,6 +1,7 @@
 import Foundation
 import GlyvoxControl
 import GlyvoxCore
+import Synchronization
 
 /// Transcribe's library: recordings, their transcript versions, speakers and summaries.
 @MainActor
@@ -102,12 +103,18 @@ enum TranscriptHandlers {
         }
         guard !llm.needsModel else { throw RefinementRun.missingModel(llm) }
         guard let media = context.container.media else { throw CommandFailure.busyDictating }
+        try checkIdle(document, context)
+        let drafts = context.container.navigation.drafts
+        let isEdited = Mutex(false)
         // A batch makes room for the summary and continues afterwards.
         let began = await (try context.queue).runFirst {
+            // That can take a while, and typing may have begun since.
+            guard drafts.editedTranscript != document.id else { return isEdited.withLock { $0 = true } }
             context.progress("Summarizing with \(llm.displayName)")
             media.summarize(id: document.id, configuration: llm, template: template)
         }
         guard began else { throw CommandFailure.busyDictating }
+        guard !isEdited.withLock({ $0 }) else { throw CommandFailure.editedTranscript }
         // Closing the connection stops a summary too: nobody would see it finish.
         await withTaskCancellationHandler { await media.finished() } onCancel: { Task { @MainActor in media.cancel() } }
         switch media.outcome {
@@ -263,6 +270,8 @@ enum TranscriptHandlers {
                                         remaining: entries[index...].map(\.recordID),
                                         partly: { ["versionsRemoved": .int(versionsRemoved)] }) {
                     for document in documents {
+                        // The one before may have taken a while.
+                        try checkIdle(document, context)
                         // A provider still holding the audio is told first; a failure keeps the transcript.
                         try await media.cleanRemote(documentID: document.id)
                         try await context.offMain { try history.deleteDocument(id: document.id) }
@@ -374,6 +383,7 @@ enum TranscriptHandlers {
         if (media?.isBusy == true && media?.document?.id == document.id) || context.container.mediaQueue?.owns(documentID: document.id) == true {
             throw transcribing
         }
+        guard context.container.navigation.drafts.editedTranscript != document.id else { throw CommandFailure.editedTranscript }
     }
 
     private static let transcribing = ControlError(.busy, "Glyvox is still transcribing this. Wait for it, or cancel its job.", next: "glyvox jobs list")

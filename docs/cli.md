@@ -211,6 +211,10 @@ written to a temporary sibling and renamed; an existing file is refused unless
   A download stopped in the app answers `cancelled`.
 - `rules add` changes the rule an app or family already has; `replaced` names its former
   profile. `profiles delete` previews `wasActive` and `shortcuts` beside `rules`.
+- A transcript open in the app with changes that are not saved is left alone:
+  `transcripts edit`, `rename`, `speakers`, `summarize` and `delete` answer `busy`, and
+  `status` lists `transcript` in `unsaved`. `open`, `cleanup request` and `record start`
+  answer `busy` too when they would show another page, which closes that editor.
 - `transcripts rename` changes the recording and every version together, or none of them.
 - `cleanup preview` has `countsAvailable`. When it is false the counts are null, not zero,
   and `notice` says why. `settings set audio.keep` does the same in `removes`.

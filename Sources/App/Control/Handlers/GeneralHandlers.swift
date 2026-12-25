@@ -32,7 +32,8 @@ enum GeneralHandlers {
                            "connected": .bool(device != nil)],
             "permissions": ["microphone": .string(permissions.microphone), "accessibility": .string(permissions.accessibility)],
             "recordingAllowed": .bool(container.settings.commandLineMayRecord),
-            "unsaved": .strings(unsaved(container)),
+            // `doctor` leaves the transcript out: nothing failed, the person is still typing.
+            "unsaved": .strings(unsaved(container) + (container.navigation.drafts.editedTranscript == nil ? [] : ["transcript"])),
         ])
     }
 

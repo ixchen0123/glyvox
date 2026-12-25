@@ -30,6 +30,7 @@ enum CleanupHandlers {
 
     private static func request(_ context: ControlContext) async throws -> ControlResult {
         let (name, scope) = try scope(context)
+        try CommandFailure.checkMayOpen(.configuration, context.container)
         guard context.container.requestCleanup(scope) else {
             throw ControlError(.busy, "Glyvox cannot open the confirmation now. Finish the work in progress, or answer the one already open.",
                                next: "glyvox status")
