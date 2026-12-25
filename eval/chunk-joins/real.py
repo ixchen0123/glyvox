@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """AD-311: words lost at the seams of real long speech, by how the recording is cut.
 
-Usage: real.py jobs <work> <window seconds> <jobs.jsonl> [--rules a,b] [--long 40,60,90]
+Usage: real.py jobs <work> <window seconds> <jobs.jsonl> [--rules a,b] [--long 40,60,90] [--group choose|check] [--step 6]
        real.py seams <work> <window seconds> <out.jsonl>...
        real.py pauses <work> <window seconds> [--rules a,b]
        real.py score <work> <window seconds> <out.jsonl>... [--group choose|check] [--write <file>]
@@ -129,10 +129,12 @@ def aligned(pieces, texts):
     return joined, failed
 
 
-def plan(work, seconds, rules, long):
+def plan(work, seconds, rules, long, group=None):
     """Every decode each result is made of: (experiment, recording, place, way) → pieces."""
     pieces = {}
     for item in json.loads((work / "items.json").read_text(encoding="utf-8")):
+        if group and item["group"] != group:
+            continue
         audio = load(work / f"audio/{item['id']}.wav")
         if not long:
             for begin, end, stop in spans(item, audio):
@@ -314,7 +316,7 @@ def main():
     args = parser.parse_args()
     globals()["STEP"] = args.step
     if args.action == "jobs":
-        jobs = {key(place[1], piece): (place[1], piece) for place, pieces in plan(args.work, args.seconds, args.rules.split(","), args.long).items() for piece in pieces}
+        jobs = {key(place[1], piece): (place[1], piece) for place, pieces in plan(args.work, args.seconds, args.rules.split(","), args.long, args.group).items() for piece in pieces}
         with args.files[0].open("w", encoding="utf-8") as file:
             for name, (id, piece) in sorted(jobs.items()):
                 file.write(json.dumps({"key": name, "file": str((args.work / f"audio/{id}.wav").resolve()), "from": int(piece[0]), "to": int(piece[1])}) + "\n")

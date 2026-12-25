@@ -164,5 +164,19 @@ Measured on 2026-12-25 over the recordings above without the talk (815 s), each 
 | Every 25 seconds | 71 | 49 | 3 | 6 | 13 |
 
 Where other people spoke, `prepare_real.py` puts a pause of its own, so real recordings of one person
-may offer fewer long ones. What a fixed cut costs in words is not measured yet. To do so, run `jobs`
-and `score` as above with `--rules now,fixed`.
+may offer fewer long ones.
+
+What a fixed cut costs in words is not measured yet. The cutting rule itself was measured above, so this
+only checks that timed transcripts did not get worse, with a fixed sample: the check recordings alone
+(452 s without the talk), both ways on the same stretches, 525 decodes and 8,127 s of audio. It runs
+with Parakeet v3, which knows only the English and Spanish ones, and SenseVoice, one after the other:
+
+```bash
+uv run --with numpy python -I eval/chunk-joins/real.py jobs <work> 25 <work>/fixed.jsonl --rules now,fixed --group check
+<binary> sherpa:parakeet <work>/fixed.jsonl <work>/parakeet.jsonl
+<binary> sherpa:senseVoiceMultilingual <work>/fixed.jsonl <work>/sensevoice.jsonl
+uv run --with numpy python -I eval/chunk-joins/real.py score <work> 25 <work>/parakeet.jsonl <work>/sensevoice.jsonl --rules now,fixed --group check
+```
+
+`--step 6` on `jobs` and `score` leaves 345 decodes and 5,535 s, should a model need over 20 minutes.
+Compare `now` with `fixed` in both parts: `per_seam` is the difference in errors, with its 95% interval.
