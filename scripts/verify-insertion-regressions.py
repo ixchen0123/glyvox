@@ -43,6 +43,11 @@ REQUIRED_TESTS = (
     'TextDeliveryRegressionTests/testXtermFieldKeepsEveryOtherInsertionCheck()',
     'TextDeliveryRegressionTests/testXtermFieldIsReadWithTheFieldThatReceivesThePaste()',
     'TextDeliveryRegressionTests/testXtermPasteEndsAtOnceButKeepsTheReceiverWindow()',
+    # The body of a message in Mail has no caret; a page that ignores the paste looks the same (AD-373).
+    'TextDeliveryRegressionTests/testWebBodyIsConfirmedOnlyWhenItGainsTheText()',
+    'TextDeliveryRegressionTests/testWebBodyMustStayFocusedToConfirm()',
+    'TextDeliveryRegressionTests/testGainedTextCountsOccurrencesInOneChangedPlace()',
+    'TextDeliveryRegressionTests/testWebBodyThroughPipelineIsDeliveredAndNeverSent()',
     'TextDeliveryRegressionTests/testCaretlessNonEditorThroughPipelineKeepsRecoveryNoticeAndUndeliveredHistory()',
     'TextDeliveryRegressionTests/testCaretlessPasteAfterRefinementFailureSaysRawTextPasted()',
     'TextDeliveryRegressionTests/testQuitWaitsOutUnverifiedPasteBeforeRestoringClipboard()',

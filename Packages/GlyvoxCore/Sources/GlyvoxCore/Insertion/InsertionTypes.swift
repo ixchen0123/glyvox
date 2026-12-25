@@ -76,6 +76,9 @@ public struct InsertionResult: Sendable, Equatable {
     public var detail: String?
     /// False only for a paste into a validated editor or terminal that may never show it.
     public var isVerified = true
+    /// False where Return must never follow the paste, whatever asked for it: no caret showed where
+    /// it would land, and in a document it only adds a line (AD-373).
+    var allowsReturn = true
     /// Why the text was not delivered, for the local counters; nil when it was.
     public var failure: InsertionFailure?
     /// `notice` tells people to copy the text from History, which holds only once it is saved there (AD-358).

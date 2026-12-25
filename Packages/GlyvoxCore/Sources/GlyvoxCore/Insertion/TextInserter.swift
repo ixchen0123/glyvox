@@ -70,6 +70,8 @@ public final class TextInserter {
         var postPaste: () -> Bool
         var pasteboard: NSPasteboard
         var readText: (AXUIElement, CFRange) -> String? = { _, _ in nil }
+        /// One parameterized Accessibility request, given up after that many seconds.
+        var readParameterized: (AXUIElement, CFString, CFTypeRef, TimeInterval) -> CFTypeRef? = { _, _, _, _ in nil }
         /// Presses Return with no modifiers (AD-104).
         var postReturn: () -> Bool = { false }
         /// Modifier keys currently held, in `CGEventFlags` bits.
@@ -108,6 +110,13 @@ public final class TextInserter {
                 guard AXUIElementCopyParameterizedAttributeValue(element,
                     kAXStringForRangeParameterizedAttribute as CFString, parameter, &ref) == .success else { return nil }
                 return ref as? String
+            }, readParameterized: { element, attribute, parameter, seconds in
+                // Zero would mean the system's own, much longer limit.
+                AXUIElementSetMessagingTimeout(element, Float(max(0.01, seconds)))
+                defer { AXUIElementSetMessagingTimeout(element, 0.3) }
+                var ref: CFTypeRef?
+                guard AXUIElementCopyParameterizedAttributeValue(element, attribute, parameter, &ref) == .success else { return nil }
+                return ref
             }, postReturn: { postReturnKey() },
             modifierFlags: { CGEventSource.flagsState(.combinedSessionState).rawValue },
             mayControl: { AccessibilityAccess.mayControl($0) },
@@ -226,6 +235,8 @@ public final class TextInserter {
     /// a busy Electron window can show the pasted text later than a second.
     /// A confirmed paste still returns as soon as the text appears.
     var confirmationTimeout: Duration = .seconds(2)
+    /// For all requests of one reading of a web body together; a slower one keeps the recovery notice.
+    var bodyReadTime: Duration = .milliseconds(200)
     /// How long a recording waits for its destination to settle.
     var captureTimeout: Duration = .milliseconds(1500)
     /// The time behind clipboard restores and receiver windows; tests replace it (AD-316).
@@ -326,7 +337,8 @@ public final class TextInserter {
         guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
         Self.log.notice("insert: destination matched by \(target.selection == nil ? "app window" : "field and caret", privacy: .public)")
         let unverifiable = Self.neverShowsPaste(target)
-        let readBack = unverifiable ? nil : pasteReadBack(text, target: target)
+        let body = unverifiable ? nil : webBody(target)
+        let readBack = unverifiable ? nil : body.flatMap { bodyReadBack(text, body: $0, target: target) } ?? pasteReadBack(text, target: target)
         // Reading the baseline may involve another process. Recheck the field
         // and caret after that read, immediately before posting the only paste.
         guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
@@ -334,12 +346,14 @@ public final class TextInserter {
             Self.log.notice("insert: destination changed after baseline reason=\(reason.rawValue, privacy: .public)")
             return copyOnly(text, notice: Self.notice(reason, target: target), detail: Self.explanation(reason), failure: reason)
         }
-        return await insertViaPaste(text, pasteboard: environment.pasteboard,
-                                    postPaste: environment.postPaste, confirmation: readBack?.confirmed,
-                                    diagnose: readBack?.diagnose,
-                                    unverifiable: unverifiable,
-                                    unconfirmedIsUnverified: Self.mayNotShowPaste(target),
-                                    onDelivered: onDelivered)
+        var result = await insertViaPaste(text, pasteboard: environment.pasteboard,
+                                          postPaste: environment.postPaste, confirmation: readBack?.confirmed,
+                                          diagnose: readBack?.diagnose,
+                                          unverifiable: unverifiable,
+                                          unconfirmedIsUnverified: Self.mayNotShowPaste(target),
+                                          onDelivered: onDelivered)
+        result.allowsReturn = body == nil
+        return result
     }
 
     /// True only when macOS says no and the app does not let its captured field be read either.
@@ -867,6 +881,86 @@ public final class TextInserter {
                 !Self.selectionMatches(range, finalCaret) &&
                 self.environment.readText(field, insertedRange).map { Self.equivalentDeliveredText($0, text) } == true
         }
+    }
+
+    // MARK: - Web bodies without a caret
+
+    /// Longer bodies keep the recovery notice: reading them could hold up the paste.
+    static let maximumBodyLength = 50_000
+    /// Room for the line breaks and spaces an editor adds around a paste.
+    static let bodyChangeSlack = 8
+
+    /// The body of a message in Mail is one editable web area. WebKit gives a web area no caret and
+    /// no value, only text markers, so every paste there looked unconfirmed (AD-373). Its role
+    /// decides, never the app. A web page without a focused field looks the same and ignores a
+    /// paste, so only `bodyReadBack` can say that text arrived.
+    private func webBody(_ target: InsertionTarget) -> AXUIElement? {
+        guard target.isCaretless, let field = focusedElement(pid: target.processID), selection(field) == nil,
+              environment.readAttribute(field, kAXRoleAttribute as CFString).1 as? String == "AXWebArea" else { return nil }
+        return field
+    }
+
+    /// Confirms a paste only when the same body, still focused in the same window, gained the text.
+    /// Nil when it cannot be read within the limits. The body stays in memory until the paste is
+    /// decided and is never logged, saved or sent anywhere.
+    private func bodyReadBack(_ text: String, body: AXUIElement, target: InsertionTarget) -> PasteReadBack? {
+        guard let before = bodyText(body) else {
+            Self.log.notice("insert: web body too long, slow or unreadable")
+            return nil
+        }
+        var nextReading = ContinuousClock.now
+        return PasteReadBack(confirmed: {
+            guard ContinuousClock.now >= nextReading, !self.environment.isAway(),
+                  self.environment.frontmostApplication()?.processID == target.processID,
+                  self.applicationMismatch(target) == nil,
+                  let focused = self.focusedElement(pid: target.processID), CFEqual(focused, body) else { return false }
+            let started = ContinuousClock.now
+            let after = self.bodyText(body)
+            let ended = ContinuousClock.now
+            // A page that ignores the paste is read until the deadline, so leave the app time to work.
+            nextReading = ended.advanced(by: max(.milliseconds(100), (ended - started) * 4))
+            return after.map { Self.gained(text, before: before, after: $0) } ?? false
+        }, diagnose: { .caretless })
+    }
+
+    /// The length comes first, so a long body is never copied out of its app.
+    private func bodyText(_ body: AXUIElement) -> String? {
+        let deadline = ContinuousClock.now.advanced(by: bodyReadTime)
+        func ask(_ attribute: String, _ parameter: CFTypeRef) -> CFTypeRef? {
+            let left = ContinuousClock.now.duration(to: deadline)
+            guard left > .zero else { return nil }
+            return environment.readParameterized(body, attribute as CFString, parameter, left / .seconds(1))
+        }
+        guard let range = ask("AXTextMarkerRangeForUIElement", body),
+              let length = ask("AXLengthForTextMarkerRange", range) as? Int, length <= Self.maximumBodyLength,
+              let text = ask("AXStringForTextMarkerRange", range) as? String,
+              text.utf16.count <= Self.maximumBodyLength else { return nil }
+        return text
+    }
+
+    /// Whether `after` is `before` with `text` put in one place. The words must appear more often
+    /// than before, since the body may already hold them, and nothing else may have changed: another
+    /// message shown in the same view can hold the same words. A replaced selection may be any length.
+    static func gained(_ text: String, before: String, after: String) -> Bool {
+        let words = normalizedDeliveredText(text).trimmingCharacters(in: .whitespacesAndNewlines)
+        let old = normalizedDeliveredText(before), new = normalizedDeliveredText(after)
+        guard !words.isEmpty, occurrences(of: words, in: new) > occurrences(of: words, in: old) else { return false }
+        let oldUnits = Array(old.utf16), newUnits = Array(new.utf16)
+        let shorter = min(oldUnits.count, newUnits.count)
+        var start = 0, end = 0
+        while start < shorter, oldUnits[start] == newUnits[start] { start += 1 }
+        while end < shorter - start, oldUnits[oldUnits.count - 1 - end] == newUnits[newUnits.count - 1 - end] { end += 1 }
+        return newUnits.count - start - end <= words.utf16.count + bodyChangeSlack
+    }
+
+    private static func occurrences(of words: String, in text: String) -> Int {
+        var count = 0
+        var rest = text.startIndex..<text.endIndex
+        while let found = text.range(of: words, options: .literal, range: rest) {
+            count += 1
+            rest = found.upperBound..<text.endIndex
+        }
+        return count
     }
 
     /// Editors may store pasted text with their own line endings, typographic

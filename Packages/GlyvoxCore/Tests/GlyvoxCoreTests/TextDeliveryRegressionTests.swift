@@ -1577,6 +1577,122 @@ final class TextDeliveryRegressionTests: XCTestCase {
         }
     }
 
+    /// AD-373: the body of a message in Mail is a web area without a caret or a value, so every paste
+    /// there looked unconfirmed. A web page without a focused field looks exactly the same and
+    /// ignores the paste: only text that was gained counts, never text that is merely there.
+    func testWebBodyIsConfirmedOnlyWhenItGainsTheText() async throws {
+        let words = Editor.dictation
+        let cases: [(name: String, body: String, arrives: Bool, change: (Editor, TextInserter) -> Void)] = [
+            ("empty message", "", true, { _, _ in }),
+            ("message with text", "Hello,\n\nRegards", true, { _, _ in }),
+            ("message that already has the words", "\(words)\nRegards", true, { _, _ in }),
+            ("page that ignores the paste", "An article", false, { editor, _ in editor.dropPaste = true }),
+            ("page that already has the words", "\(words) and \(words)", false, { editor, _ in editor.dropPaste = true }),
+            ("another message with the words", "Hello", false, { editor, _ in
+                editor.dropPaste = true
+                editor.onPost = { editor.body = "A different and much longer message that quotes \(words) somewhere" }
+            }),
+            ("longest body", String(repeating: "a", count: TextInserter.maximumBodyLength - words.utf16.count), true, { _, _ in }),
+            ("too long", String(repeating: "a", count: TextInserter.maximumBodyLength + 1), false, { _, _ in }),
+            ("not readable", "Hello", false, { editor, _ in editor.unreadableBody = true }),
+            ("no time to read", "Hello", false, { _, inserter in inserter.bodyReadTime = .zero }),
+        ]
+        // The role decides, never the app, so the apps take turns.
+        for (index, item) in cases.enumerated() {
+            let bundleID = index.isMultiple(of: 2) ? "com.apple.mail" : "com.apple.Safari"
+            let label = "\(bundleID), \(item.name)"
+            let editor = Editor()
+            defer { editor.close() }
+            editor.bundleID = bundleID
+            editor.showWebBody(item.body)
+            let inserter = editor.inserter()
+            item.change(editor, inserter)
+            let captured = await inserter.captureTarget()
+            let target = try XCTUnwrap(captured, label)
+            XCTAssertTrue(target.isCaretless, label)
+            XCTAssertEqual(editor.bodyRequests.count, 0, "\(label): nothing is read while recording begins")
+            var delivered = 0
+            let result = await inserter.insert(words, target: target) { delivered += 1 }
+            XCTAssertEqual(editor.posts, 1, "\(label): the one paste is posted either way")
+            XCTAssertEqual(result.delivery, item.arrives ? .delivered : .notDelivered, label)
+            XCTAssertEqual(result.notice, item.arrives ? nil : TextInserter.unconfirmedNotice, label)
+            XCTAssertEqual(result.failure, item.arrives ? nil : .caretless, label)
+            XCTAssertFalse(result.allowsReturn, label)
+            XCTAssertEqual(delivered, item.arrives ? 1 : 0, label)
+            XCTAssertTrue(editor.bodyRequests.allSatisfy { $0.seconds > 0 && $0.seconds <= 0.2 }, label)
+            if item.name == "too long" {
+                XCTAssertFalse(editor.bodyRequests.contains { $0.attribute == "AXStringForTextMarkerRange" },
+                               "\(label): its text never leaves the app")
+            }
+            await inserter.finishClipboardRestoration()
+            XCTAssertEqual(editor.clipboard.string(forType: .string), item.arrives ? Editor.previousClipboard : words, label)
+        }
+    }
+
+    /// The words must appear in the body the paste went to. Anything that changed since keeps the notice.
+    func testWebBodyMustStayFocusedToConfirm() async throws {
+        let changes: [(name: String, change: (Editor) -> Void)] = [
+            ("another field", { $0.currentField = $0.otherField }),
+            ("another window", { $0.focusedWindow = $0.otherWindow }),
+            ("another app", { $0.frontmostPID = 202 }),
+            ("no focus", { $0.focusAvailable = false }),
+            ("locked", { $0.away = true }),
+        ]
+        for item in changes {
+            let editor = Editor()
+            defer { editor.close() }
+            editor.bundleID = "com.apple.mail"
+            editor.showWebBody("Hello")
+            let inserter = editor.inserter()
+            let target = await inserter.captureTarget()
+            editor.onPost = { item.change(editor) }
+            let result = await inserter.insert(Editor.dictation, target: target)
+            XCTAssertEqual(editor.posts, 1, item.name)
+            XCTAssertEqual(result.delivery, .notDelivered, item.name)
+            XCTAssertEqual(result.notice, TextInserter.unconfirmedNotice, item.name)
+            XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation, item.name)
+        }
+    }
+
+    func testGainedTextCountsOccurrencesInOneChangedPlace() {
+        let gains: [(String, String, String)] = [
+            ("Hi", "", "Hi"), ("Hi", "Hi", "HiHi"), ("Hi", "Hi there", "Hi there Hi"),
+            ("Hi", "Old words here", "Hi here"),                       // Replaced a selection.
+            ("One\nTwo", "Start", "Start\n\nOne\n\nTwo\n"),             // The editor's own line breaks.
+            ("It's \"fine\"", "", "It’s “fine”"), (" Hi ", "a", "a Hi"), ("中文", "中文。", "中文中文。"),
+        ]
+        for (text, before, after) in gains { XCTAssertTrue(TextInserter.gained(text, before: before, after: after), "\(before) > \(after)") }
+        let others: [(String, String, String)] = [
+            ("Hi", "", ""), ("Hi", "Hi", "Hi"), ("Hi", "Hi Hi", "Hi"), ("Hi", "a", "a hi"), ("", "a", "ab"), (" \n", "a", "a \n b"),
+            ("Hi", "", "Hi, a completely different text"),             // Another message with the words.
+            ("Hi", "Start and end", "Hi Start and end, changed"),      // Changed in two places.
+        ]
+        for (text, before, after) in others { XCTAssertFalse(TextInserter.gained(text, before: before, after: after), "\(before) > \(after)") }
+    }
+
+    /// History records the words as delivered, and Return never follows: there is no caret to say
+    /// where it would go.
+    func testWebBodyThroughPipelineIsDeliveredAndNeverSent() async throws {
+        let fixture = try DeliveryPipelineFixture(texts: [Editor.dictation])
+        defer { fixture.close() }
+        let editor = fixture.editor, pipeline = fixture.pipeline
+        editor.showWebBody("Hello")
+        pipeline.modifierFlags = { 0 }
+        pipeline.settings.sendsWhenUnconfirmed = true
+        pipeline.startRecording()
+        try await waitUntil("recording starts") { pipeline.isRecording }
+        pipeline.sendLocked = true
+        pipeline.stopAndProcess()
+        try await waitUntil("the dictation ends") { pipeline.lastOutcome != nil && !pipeline.isBusy && !pipeline.isFinishingDelivery }
+        XCTAssertEqual(editor.body, "Hello" + Editor.dictation)
+        XCTAssertEqual(editor.posts, 1)
+        XCTAssertEqual(editor.returns, 0)
+        XCTAssertEqual(pipeline.state, .notice("Pasted, not sent.", requiresAttention: true))
+        let record = try XCTUnwrap(fixture.history.recent(limit: 1).first)
+        XCTAssertEqual(record.deliveryStatus, .delivered)
+        XCTAssertEqual(record.submitted, false)
+    }
+
     /// Quit restores a confirmed paste's clipboard at once, but waits out the
     /// remaining unverified delay so a busy caretless receiver can still read it.
     func testQuitWaitsOutUnverifiedPasteBeforeRestoringClipboard() async throws {
@@ -2443,6 +2559,10 @@ private final class Editor {
     /// What each field answers for its web classes; one without an answer does not support them.
     var domClasses: (AXUIElement) -> (AXError, CFTypeRef?) = { _ in (.attributeUnsupported, nil) }
     var classReads = 0
+    /// The text of a web area, readable only through text markers.
+    var body: String?
+    var unreadableBody = false
+    var bodyRequests: [(attribute: String, seconds: TimeInterval)] = []
     var value = "cat"
     var replacement: String?
     var pasteDelay: Duration?
@@ -2476,6 +2596,12 @@ private final class Editor {
         domClasses = { [field] in CFEqual($0, field) ? (.success, ["xterm-helper-textarea"] as CFArray) : (.success, [] as CFArray) }
     }
 
+    /// The body of a message in Mail, or a web page without a focused field.
+    func showWebBody(_ text: String) {
+        body = text
+        range = nil
+    }
+
     func inserter() -> TextInserter {
         let app = TextInserter.Environment.Application(processID: 101, bundleID: bundleID)
         let environment = TextInserter.Environment(frontmostApplication: {
@@ -2505,7 +2631,7 @@ private final class Editor {
             guard !self.refusesRequests else { return (.apiDisabled, nil) }
             guard !CFEqual(element, self.window) else { return (.attributeUnsupported, nil) }
             switch attribute as String {
-            case kAXRoleAttribute as String: return (.success, kAXTextAreaRole as CFString)
+            case kAXRoleAttribute as String: return (.success, (self.body == nil ? kAXTextAreaRole : "AXWebArea") as CFString)
             case kAXSubroleAttribute as String:
                 if self.secure { return (.success, kAXSecureTextFieldSubrole as CFString) }
                 return (.attributeUnsupported, nil)
@@ -2550,6 +2676,16 @@ private final class Editor {
             guard !self.unreadableTextRange, range.location <= source.length,
                   range.length <= source.length - range.location else { return nil }
             return source.substring(with: NSRange(location: range.location, length: range.length))
+        }, readParameterized: { element, attribute, parameter, seconds in
+            self.bodyRequests.append((attribute as String, seconds))
+            guard let body = self.body, !self.unreadableBody, CFEqual(element, self.field) else { return nil }
+            let markers = "every character" as CFString
+            switch attribute as String {
+            case "AXTextMarkerRangeForUIElement": return CFEqual(parameter, self.field) ? markers : nil
+            case "AXLengthForTextMarkerRange": return CFEqual(parameter, markers) ? NSNumber(value: body.utf16.count) : nil
+            case "AXStringForTextMarkerRange": return CFEqual(parameter, markers) ? body as CFString : nil
+            default: return nil
+            }
         }, postReturn: {
             self.returns += 1
             self.onReturn?()
@@ -2568,6 +2704,7 @@ private final class Editor {
     private func receivePaste() {
         guard let text = clipboard.string(forType: .string) else { return }
         pasted.append(text)
+        if let body { self.body = body + (replacement ?? text) }
         if let range {
             value = (value as NSString).replacingCharacters(in: NSRange(location: range.location, length: range.length),
                                                            with: replacement ?? text)
