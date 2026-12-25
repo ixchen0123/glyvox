@@ -47,6 +47,61 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-38-8",
+    version: "0.38.8",
+    date: "2026-12-25",
+    title: "Fixes for Vocabulary and long recordings",
+    changes: [
+      {
+        title:
+          "Vocabulary corrects names written beside Chinese, Japanese or Korean",
+        description:
+          "A misheard word in Latin letters wasn’t replaced when it stood directly beside Chinese, Japanese, Thai or Korean, as in 打開glivox看看. It no longer needs a space.",
+        kind: "fixed",
+      },
+      {
+        title: "Vocabulary looks for the longest match first",
+        description:
+          "If you listed cloud as a misheard form of Claude, Glyvox wrote “Google Claude Run” even when Google Cloud Run was in your Vocabulary too. The longest match now comes first, so Google Cloud Run stays as it is. Vocabulary still doesn’t look at context: if Google Cloud Run isn’t in it, its Cloud is replaced.",
+        kind: "fixed",
+      },
+      {
+        title: "Whole words only in languages such as Russian and Greek",
+        description:
+          "Vocabulary could change part of a longer word, yet miss a word that started with a capital letter. It now replaces only whole words, capitalized or not. If a word has other endings, add those forms to Vocabulary too.",
+        kind: "fixed",
+      },
+      {
+        title: "With timestamps, speech is split at quieter points",
+        description:
+          "With timestamps, speech models on your Mac other than Whisper cut long speech at fixed intervals, even in the middle of a word, which could then be missing or wrong. Glyvox now looks for a quiet point, as it does for dictation. If nobody pauses, a cut can still fall inside a word.",
+        kind: "fixed",
+      },
+      {
+        title: "More time for long recordings on a slower Mac",
+        description:
+          "With Text only, Glyvox transcribes a long recording in parts. Every part had the same time limit, so a slower Mac could run out of time, and Resume started that part over. Longer parts now get more time. A very slow Mac can still run out.",
+        kind: "fixed",
+      },
+      {
+        title: "A long MP3 is no longer mistaken for more than two hours",
+        description:
+          "Some MP3 files don’t state their length. Glyvox went by an estimate and could refuse an ordinary long file. It now works out the exact length first. The limit is still two hours.",
+        kind: "fixed",
+      },
+      {
+        title: "See when OpenRouter may remove your speech model",
+        description:
+          "OpenRouter gives some speech models a date after which it may remove them. After you dictate with one of these, Home, Models and glyvox doctor now show the date, as they already do for refinement models. On December 25, 2026, only fish-audio/transcribe-1 had one: December 31, 2026. If you use it, choose another model by then.",
+        kind: "improved",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-38-7",
     version: "0.38.7",
     date: "2026-12-25",

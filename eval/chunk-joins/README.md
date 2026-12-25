@@ -166,12 +166,9 @@ Measured on 2026-12-25 over the recordings above without the talk (815 s), each 
 Where other people spoke, `prepare_real.py` puts a pause of its own, so real recordings of one person
 may offer fewer long ones.
 
-What a fixed cut costs in words is not measured yet. The cutting rule itself was measured above, so this
-only checks that timed transcripts did not get worse, with a fixed sample: the check recordings alone
-(452 s without the talk), both ways on the same stretches, 525 decodes and 8,127 s of audio. It runs
-with Parakeet v3, which knows only the English and Spanish ones, and SenseVoice, one after the other.
-The Parakeet v3 numbers of 2026-12-25 were measured with its files from 2025-08, not with the ones Glyvox
-downloads now (`docs/local-speech-models.md`):
+**What a fixed cut costs in words.** The cutting rule itself was measured above, so this only checks
+that timed transcripts did not get worse, with a fixed sample: the check recordings alone (452 s without
+the talk), both ways on the same stretches, 525 decodes and 8,127 s of audio, one model after the other:
 
 ```bash
 uv run --with numpy python -I eval/chunk-joins/real.py jobs <work> 25 <work>/fixed.jsonl --rules now,fixed --group check
@@ -181,4 +178,23 @@ uv run --with numpy python -I eval/chunk-joins/real.py score <work> 25 <work>/pa
 ```
 
 `--step 6` on `jobs` and `score` leaves 345 decodes and 5,535 s, should a model need over 20 minutes.
-Compare `now` with `fixed` in both parts: `per_seam` is the difference in errors, with its 95% interval.
+`per_seam` is the difference in errors against `now`, with its 95% interval.
+
+Measured on 2026-12-25 (`results/fixed-words.json`). Parakeet v3 is scored on English and Spanish,
+SenseVoice on English and Chinese, six recordings each. The Parakeet numbers come from its files of
+2025-08, not from the ones Glyvox downloads now (`docs/local-speech-models.md`):
+
+| Model | Compared | Words | Every 25 seconds | Quietest point (now) | Fixed adds per seam |
+|---|---|---|---|---|---|
+| Parakeet v3 | Whole recordings | 1,907 | 182 (9.5%) | 132 (6.9%) | 2.08 (0.12 to 4.61) |
+| Parakeet v3 | 24 s cut in two | 2,146 | 388 (18.1%) | 298 (13.9%) | 2.31 (-2.0 to 7.54) |
+| SenseVoice | Whole recordings | 2,751 | 255 (9.3%) | 237 (8.6%) | 0.53 (0.43 to 0.65) |
+| SenseVoice | 24 s cut in two | 3,490 | 309 (8.9%) | 306 (8.8%) | 0.05 (-0.2 to 0.19) |
+
+- Timed transcripts did not get worse. Whole recordings, which are what the app cuts, came out better in
+  both models.
+- Six recordings a model are few, and starts 4 seconds apart share their sound, so the gain itself is
+  uncertain. Its direction is what this shows.
+- Parakeet decides its totals in a few pieces: with either cut it sometimes drops the start of a piece,
+  or all of it, or writes Spanish as English. One whole recording got clearly worse with the new cut that
+  way (8 to 16 errors in 92 words). The fixed cut lost more words: 120 against 73 in whole recordings.
