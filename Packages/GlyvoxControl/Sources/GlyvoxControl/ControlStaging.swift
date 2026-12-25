@@ -139,17 +139,74 @@ public struct OutputWriter: Sendable {
             try fill(temporary)
         } catch {
             unlink(temporary.path)
-            throw ControlError(.internal, "“\(file.lastPathComponent)” could not be written.",
-                               details: ["path": .string(file.path)])
+            throw Self.failure(Self.systemCode(error), file)
         }
-        let status = renamex_np(temporary.path, file.path, overwrite ? 0 : UInt32(RENAME_EXCL))
-        guard status == 0 else {
-            let code = errno
+        let code = overwrite ? (rename(temporary.path, file.path) == 0 ? 0 : errno) : Self.moveToFreeName(temporary, file)
+        guard code == 0 else {
             unlink(temporary.path)
             if code == EEXIST { throw Self.existing(file) }
-            throw ControlError(.internal, "“\(file.lastPathComponent)” could not be written.",
-                               details: ["path": .string(file.path)])
+            throw Self.failure(code, file)
         }
+    }
+
+    /// Says why a file could not be written and what helps, when the system's answer leaves no doubt.
+    static func failure(_ code: Int32?, _ file: URL,
+                        isMissing: (String) -> Bool = { access($0, F_OK) != 0 && errno == ENOENT }) -> ControlError {
+        let folder = file.deletingLastPathComponent().lastPathComponent
+        let reason: String? = if let disk = missingDisk(file, isMissing: isMissing) {
+            // Making its folder again then fails for want of permission, so the disk comes first.
+            "The disk “\(disk)” is no longer connected. Connect it again, or choose another folder."
+        } else {
+            switch code {
+            case ENOSPC, EDQUOT: "The disk has no room for “\(file.lastPathComponent)”. Free some space, or choose a folder on another disk."
+            case EROFS: "The disk with “\(folder)” is read-only. Choose a folder on another disk."
+            case EACCES, EPERM: "There is no permission to write to “\(folder)”. Allow it in Finder, or in System Settings > Privacy & Security for the app that runs this command, or choose another folder."
+            default: nil
+            }
+        }
+        var error = ControlError(.internal, reason ?? "“\(file.lastPathComponent)” could not be written.", details: ["path": .string(file.path)])
+        error.isLasting = reason != nil
+        return error
+    }
+
+    /// The name of the disk a path under `/Volumes` belongs to, when that disk is gone.
+    private static func missingDisk(_ file: URL, isMissing: (String) -> Bool) -> String? {
+        let parts = file.standardizedFileURL.pathComponents
+        guard parts.count > 3, parts[1].lowercased() == "volumes", isMissing("/Volumes/\(parts[2])") else { return nil }
+        return parts[2]
+    }
+
+    /// The system's own error number behind an error of Foundation or of `FileCloner`.
+    static func systemCode(_ error: any Error) -> Int32? {
+        if case SocketError.system(_, let code) = error { return code }
+        let error = error as NSError
+        if error.domain == NSPOSIXErrorDomain { return Int32(exactly: error.code) }
+        if let cause = error.userInfo[NSUnderlyingErrorKey] as? any Error, let code = systemCode(cause) { return code }
+        guard error.domain == NSCocoaErrorDomain else { return nil }
+        return switch CocoaError.Code(rawValue: error.code) {
+        case .fileWriteOutOfSpace: ENOSPC
+        case .fileWriteVolumeReadOnly: EROFS
+        case .fileWriteNoPermission: EACCES
+        default: nil
+        }
+    }
+
+    /// Gives a finished file its name, or answers `EEXIST` when something has that name. Returns 0 or
+    /// the error. `exclusiveRename` is replaced in tests.
+    static func moveToFreeName(_ temporary: URL, _ file: URL,
+                               exclusiveRename: (String, String) -> Int32 = { renamex_np($0, $1, UInt32(RENAME_EXCL)) }) -> Int32 {
+        if exclusiveRename(temporary.path, file.path) == 0 { return 0 }
+        let code = errno
+        guard code == ENOTSUP || code == EOPNOTSUPP else { return code }
+        // FAT and exFAT disks cannot refuse a rename (AD-408). Creating the file can be refused
+        // everywhere, so an empty one takes the name first and only that one is replaced.
+        let placeholder = open(file.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
+        guard placeholder >= 0 else { return errno }
+        close(placeholder)
+        if rename(temporary.path, file.path) == 0 { return 0 }
+        let failure = errno
+        unlink(file.path)
+        return failure
     }
 
     /// Resolves an artifact's relative name inside the chosen folder, never outside it.

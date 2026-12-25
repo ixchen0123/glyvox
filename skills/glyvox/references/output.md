@@ -80,7 +80,9 @@ Keep output small: `--limit`, `--offset` and `--since` on lists, `--output-dir` 
 - When a result file cannot be written, the transcription itself is finished.
   `details.written` and `details.unwritten` list the files, and `details.next` writes
   them again without another transcription. If a file of the user's has the same name,
-  choose another folder; add `--overwrite` only if they agree.
+  choose another folder; add `--overwrite` only if they agree. When the folder takes no files
+  (full, read-only or disconnected disk, no permission), `details.next` prints the results
+  instead. To get files, solve what the message names, then add `--output-dir`.
 
 ## Files without a result
 

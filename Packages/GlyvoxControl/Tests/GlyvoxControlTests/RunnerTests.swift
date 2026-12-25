@@ -249,6 +249,29 @@ final class RunnerTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("out/a.srt"), encoding: .utf8), "mine")
     }
 
+    /// The command that comes next must work while the folder still takes no files.
+    func testAFolderThatTakesNoFilesIsNotTriedAgain() throws {
+        try Data("a".utf8).write(to: folder.appendingPathComponent("a.mp3"))
+        let out = folder.appendingPathComponent("out")
+        try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        defer { chmod(out.path, 0o700) }
+        // The folder was fine when the job began.
+        let (code, recorder) = run(["transcribe", "a.mp3", "--format", "txt,srt", "--output-dir", "out", "--overwrite", "--json"]) { _ in
+            chmod(out.path, 0o500)
+            return .result(ControlResult(["job": ["id": "j-1"]], artifacts: [ControlArtifact(name: "a.txt", text: "text"),
+                                                                               ControlArtifact(name: "a.srt", text: "times")]))
+        }
+        XCTAssertEqual(code, .failure)
+        let error = recorder.json?["error"]
+        XCTAssertEqual(error?["code"], "internal")
+        let message = error?["message"]?.stringValue ?? ""
+        for words in ["do not run it again", "no permission to write to “out”", "jobs export with --output-dir"] {
+            XCTAssertTrue(message.contains(words), message)
+        }
+        XCTAssertEqual(error?["details"]?["unwritten"]?.arrayValue?.compactMap { $0["code"] }, ["internal", "internal"])
+        XCTAssertEqual(error?["details"]?["next"], "glyvox jobs export j-1 --format txt,srt")
+    }
+
     /// Every result gone is not an empty success: the list says that no file came.
     /// A full disk behind `> file` must not look like success, nor lead to the same work again.
     func testAnAnswerThatCannotBePrintedIsAFailure() throws {

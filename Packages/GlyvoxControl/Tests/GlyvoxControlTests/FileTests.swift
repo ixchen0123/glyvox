@@ -65,6 +65,78 @@ final class FileTests: XCTestCase {
         XCTAssertEqual(try OutputWriter.destination("a/b.txt", in: folder).path, folder.path + "/a/b.txt")
     }
 
+    /// AD-408: FAT and exFAT disks answer ENOTSUP to a rename that must not replace anything, so
+    /// every new result failed there.
+    func testNewResultsReachDisksThatCannotRefuseARename() throws {
+        let unsupported: (String, String) -> Int32 = { _, _ in errno = ENOTSUP; return -1 }
+        let target = folder.appendingPathComponent("out.txt")
+        XCTAssertEqual(OutputWriter.moveToFreeName(try file("pending", "one"), target, exclusiveRename: unsupported), 0)
+        XCTAssertEqual(try String(contentsOf: target, encoding: .utf8), "one")
+
+        // What is already there stays, a link to nowhere included.
+        let link = folder.appendingPathComponent("link")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: folder.appendingPathComponent("gone"))
+        for taken in [target, link] {
+            XCTAssertEqual(OutputWriter.moveToFreeName(try file("pending", "two"), taken, exclusiveRename: unsupported), EEXIST)
+        }
+        XCTAssertEqual(try String(contentsOf: target, encoding: .utf8), "one")
+
+        // A failure leaves no empty file behind, and other errors are not tried again.
+        let new = folder.appendingPathComponent("new.txt")
+        XCTAssertEqual(OutputWriter.moveToFreeName(folder.appendingPathComponent("missing"), new, exclusiveRename: unsupported), ENOENT)
+        XCTAssertEqual(OutputWriter.moveToFreeName(try file("pending"), new) { _, _ in errno = EACCES; return -1 }, EACCES)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: new.path))
+    }
+
+    /// "Could not be written" left people guessing, and a command that would fail again came next.
+    func testAFailedWriteSaysWhyAndWhatHelps() throws {
+        let target = URL(fileURLWithPath: "/Volumes/Stick/out/a.txt")
+        func said(_ code: Int32?, missing: Bool = false) -> ControlError { OutputWriter.failure(code, target) { _ in missing } }
+        for (code, words) in [(ENOSPC, "no room for “a.txt”"), (EDQUOT, "no room"), (EROFS, "“out” is read-only"),
+                              (EACCES, "no permission to write to “out”"), (EPERM, "no permission")] {
+            XCTAssertTrue(said(code).message.contains(words), said(code).message)
+            XCTAssertTrue(said(code).message.contains("hoose a"), "says what helps")
+            XCTAssertTrue(said(code).isLasting)
+        }
+        // A disk that is gone answers with whatever its missing folder causes.
+        for code in [EACCES, ENOENT, nil] {
+            XCTAssertTrue(said(code, missing: true).message.contains("“Stick” is no longer connected"))
+        }
+        for code in [EIO, ENOENT, nil] {
+            XCTAssertEqual(said(code).message, "“a.txt” could not be written.")
+            XCTAssertFalse(said(code).isLasting)
+        }
+        for error in [said(ENOSPC), said(EIO), said(EACCES, missing: true)] {
+            XCTAssertEqual(error.code, .internal)
+            XCTAssertEqual(error.details, ["path": .string(target.path)])
+            XCTAssertEqual(Set(try JSONValue(encoding: error).objectValue?.keys.map { $0 } ?? []), ["code", "message", "details"])
+        }
+        let home = OutputWriter.failure(EIO, URL(fileURLWithPath: "/Users/Shared/a.txt")) { _ in true }
+        XCTAssertEqual(home.message, "“a.txt” could not be written.", "only a path under /Volumes names a disk")
+
+        // What Foundation and the copy really report.
+        let source = try file("source.wav")
+        let locked = folder.appendingPathComponent("locked")
+        try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o500])
+        defer { chmod(locked.path, 0o700) }
+        let writer = OutputWriter(overwrite: false)
+        for write in [{ try writer.write("x", to: locked.appendingPathComponent("a.txt")) },
+                      { try writer.write("x", to: locked.appendingPathComponent("new/a.txt")) },
+                      { try writer.copy(source, to: locked.appendingPathComponent("a.wav")) }] {
+            XCTAssertThrowsError(try write()) {
+                XCTAssertEqual(($0 as? ControlError)?.message.contains("no permission"), true, "\($0)")
+            }
+        }
+        XCTAssertThrowsError(try writer.copy(folder.appendingPathComponent("gone.wav"), to: folder.appendingPathComponent("b.wav"))) {
+            XCTAssertEqual(($0 as? ControlError)?.message, "“b.wav” could not be written.", "the source is what is missing")
+        }
+        for (error, code) in [(CocoaError(.fileWriteOutOfSpace), ENOSPC), (CocoaError(.fileWriteVolumeReadOnly), EROFS),
+                              (CocoaError(.fileWriteUnknown, userInfo: [NSUnderlyingErrorKey: POSIXError(.EDQUOT)]), EDQUOT)] {
+            XCTAssertEqual(OutputWriter.systemCode(error), code)
+        }
+        XCTAssertNil(OutputWriter.systemCode(CocoaError(.fileWriteUnknown)))
+    }
+
     /// Found out before the transcription, not after it was paid for (AD-359).
     func testAFolderThatCannotBeWrittenIsRefusedEarly() throws {
         let inTheWay = try file("results")
