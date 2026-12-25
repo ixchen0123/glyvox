@@ -72,11 +72,16 @@ public protocol StreamingSpeechProvider: Sendable {
     func audioFrame(_ pcm16: Data) -> StreamingFrame
     /// Frames that end the input; the provider then finalizes and finishes.
     func endFrames() -> [StreamingFrame]
+    /// Frames that end the session when nothing more is wanted from it (AD-411), for a provider
+    /// that keeps an unended session open. `endFrames` must end such a session too.
+    func stopFrames() -> [StreamingFrame]
     func makeParser() -> any StreamingParser
 }
 
 extension StreamingSpeechProvider {
     public var sampleRate: Int { 16_000 }
+    /// Closing the connection is enough for most providers.
+    public func stopFrames() -> [StreamingFrame] { [] }
 }
 
 public enum StreamingError: Error, LocalizedError, Equatable {
@@ -96,6 +101,8 @@ public enum StreamingError: Error, LocalizedError, Equatable {
 public enum CloudLiveTranscript {
     /// How long release waits for the provider's final words before transcribing again.
     public static let finishSeconds: Double = 10
+    /// How long a connection may stay open, in the background, to send its stop frames (AD-411).
+    static let stopSeconds: Double = 2
 
     /// 16 kHz mono Float32 as little-endian PCM16 at `rate`.
     static func pcm16(_ samples: [Float], rate: Int = 16_000) -> Data {
@@ -169,28 +176,40 @@ public final class CloudLiveTranscriptSession: LiveTranscriptSession, Sendable {
         var appended = 0
         var published = ""
     }
+    /// The connection and who may still send on it (AD-411).
+    private struct Link {
+        var connection: (any StreamingConnection)?
+        var sender: Task<Void, Error>?
+        /// The end frames are the sender's to send, so the stop frames are not needed.
+        var ended = false
+        /// Nothing but the stop frames is sent any more, and the connection is about to close.
+        var stopping = false
+    }
     private let provider: any StreamingSpeechProvider
     private let audio: AsyncStream<[Float]>.Continuation
     private let state = Mutex(State())
     private let onText: @Sendable (String) -> Void
     private let onIssue: @Sendable (String) -> Void
     private let finishSeconds: Double
+    private let stopSleep: @Sendable (TimeInterval) async throws -> Void
     /// Held while delivering callbacks and while stopping. Recursive so a callback can cancel.
     private let callbackLock = NSRecursiveLock()
     // Guarded by `callbackLock`.
     nonisolated(unsafe) private var stopped = false
     nonisolated(unsafe) private var worker: Task<Transcript?, Never>?
-    private let connection = Mutex<(any StreamingConnection)?>(nil)
+    private let link = Mutex(Link())
 
     public var reusesForTranscript: Bool { provider.matchesBatchModel }
 
     public init(provider: any StreamingSpeechProvider, apiKey: String, connector: @escaping StreamingConnector,
                 finishSeconds: Double = CloudLiveTranscript.finishSeconds,
+                stopSleep: @escaping @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) },
                 onText: @escaping @Sendable (String) -> Void, onIssue: @escaping @Sendable (String) -> Void) {
         self.provider = provider
         self.onText = onText
         self.onIssue = onIssue
         self.finishSeconds = finishSeconds
+        self.stopSleep = stopSleep
         let (stream, continuation) = AsyncStream<[Float]>.makeStream(bufferingPolicy: .unbounded)
         audio = continuation
         let task = Task<Transcript?, Never>(priority: .userInitiated) { [weak self] in
@@ -221,10 +240,41 @@ public final class CloudLiveTranscriptSession: LiveTranscriptSession, Sendable {
         shutDown(task)
     }
 
+    /// Ends the session once, whichever path comes first, without waiting for it.
     private func shutDown(_ task: Task<Transcript?, Never>?) {
+        let stopped = link.withLock { link -> Link? in
+            guard !link.stopping else { return nil }
+            link.stopping = true
+            return link
+        }
         audio.finish()
-        task?.cancel()
-        connection.withLock { $0 }?.close()
+        // Whoever stopped it first closes the connection, which also ends the worker.
+        guard let stopped else { return }
+        guard let connection = stopped.connection else { task?.cancel(); return }
+        close(connection, sender: stopped.sender, worker: task, sendsStop: !stopped.ended)
+    }
+
+    /// Closes at once, or after the provider's stop frames, which are sent in the background
+    /// for at most `stopSeconds`: neither delivery nor the next dictation waits for them.
+    private func close(_ connection: any StreamingConnection, sender: Task<Void, Error>?,
+                       worker: Task<Transcript?, Never>?, sendsStop: Bool) {
+        let end: @Sendable () -> Void = {
+            sender?.cancel()
+            worker?.cancel()
+            connection.close()
+        }
+        let frames = sendsStop ? provider.stopFrames() : []
+        guard !frames.isEmpty else { return end() }
+        let sleep = stopSleep
+        // Nothing is cancelled before the frames are out: that could close the connection first.
+        Task.detached {
+            _ = try? await OperationDeadline.run(seconds: CloudLiveTranscript.stopSeconds, sleep: sleep) {
+                // The sender stops by itself; audio already on its way goes first.
+                _ = await sender?.result
+                for frame in frames { try await connection.send(frame) }
+            }
+            end()
+        }
     }
 
     private func fail(_ error: Error) {
@@ -268,7 +318,7 @@ public final class CloudLiveTranscriptSession: LiveTranscriptSession, Sendable {
             shutDown(task)
             return nil
         }
-        connection.withLock { $0 }?.close()
+        shutDown(nil)
         transcript.latencyMs = Int((ProcessInfo.processInfo.systemUptime - started) * 1000)
         return transcript
     }
@@ -294,14 +344,44 @@ public final class CloudLiveTranscriptSession: LiveTranscriptSession, Sendable {
         }
     }
 
+    /// Sends the recording and then the end frames, or stops between two frames once the
+    /// session is shut down.
+    private func send(_ stream: AsyncStream<[Float]>, on socket: any StreamingConnection) async throws {
+        for await samples in stream {
+            try Task.checkCancellation()
+            guard !link.withLock({ $0.stopping }) else { throw CancellationError() }
+            try await socket.send(provider.audioFrame(CloudLiveTranscript.pcm16(samples, rate: provider.sampleRate)))
+        }
+        try Task.checkCancellation()
+        let ends = link.withLock { link in
+            guard !link.stopping else { return false }
+            link.ended = true
+            return true
+        }
+        guard ends else { throw CancellationError() }
+        for frame in provider.endFrames() { try await socket.send(frame) }
+    }
+
     /// Connects, streams audio until the input ends, and returns the finalized
     /// transcript once the provider finishes; nil on failure or cancellation.
     private func run(stream: AsyncStream<[Float]>, apiKey: String, connector: StreamingConnector) async -> Transcript? {
         let provider = self.provider
         do {
-            let socket = try await connector(try await provider.request(apiKey: apiKey))
-            connection.withLock { $0 = socket }
-            if Task.isCancelled { socket.close(); return nil }
+            let request = try await provider.request(apiKey: apiKey)
+            // Cancelled while the request was prepared: opens no session at all.
+            try Task.checkCancellation()
+            let socket = try await connector(request)
+            let isWanted = link.withLock { link in
+                guard !link.stopping else { return false }
+                link.connection = socket
+                return true
+            }
+            guard isWanted else {
+                close(socket, sender: nil, worker: nil, sendsStop: true)
+                return nil
+            }
+            // `shutDown` follows this cancellation and closes the connection.
+            try Task.checkCancellation()
             let parser = provider.makeParser()
             // Start frames and then audio wait, buffered, until the provider is ready for each.
             while !parser.readyForStart {
@@ -311,15 +391,13 @@ public final class CloudLiveTranscriptSession: LiveTranscriptSession, Sendable {
             while !parser.readyForAudio {
                 try parser.consume(try await receive(from: socket))
             }
-            let sender = Task {
-                for await samples in stream {
-                    try Task.checkCancellation()
-                    try await socket.send(provider.audioFrame(CloudLiveTranscript.pcm16(samples, rate: provider.sampleRate)))
-                }
-                try Task.checkCancellation()
-                for frame in provider.endFrames() { try await socket.send(frame) }
+            let sender = link.withLock { link -> Task<Void, Error>? in
+                guard !link.stopping else { return nil }
+                let sender = Task { try await self.send(stream, on: socket) }
+                link.sender = sender
+                return sender
             }
-            defer { sender.cancel() }
+            guard let sender else { return nil }
             while !parser.finished {
                 try parser.consume(try await receive(from: socket))
                 publish(final: parser.finalText, provisional: parser.provisional)
