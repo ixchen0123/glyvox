@@ -339,10 +339,10 @@ def refinement(s, port):
     s.run("refinement", "models")
     Provider.answer = SAMPLE_REFINED
     try:
-        expect(s.run("refinement", "test", "--text", SAMPLE)["text"] == SAMPLE_REFINED, "refinement test returned something else")
+        expect(s.run("refinement", "test", SAMPLE)["text"] == SAMPLE_REFINED, "refinement test returned something else")
     finally:
         Provider.answer = REFINED
-    lost = s.run("refinement", "test", "--text", SAMPLE, code=1, error="internal")
+    lost = s.run("refinement", "test", SAMPLE, code=1, error="internal")
     expect("left out most of the text" in lost["message"], f"A lost text was not explained: {lost}")
     expect(s.run("refine", "-", "--profile", "Interviews", stdin="um hello there everyone")["text"] == REFINED, "refine returned something else")
     s.run("refinement", "load", code=1, error="unsupported")
