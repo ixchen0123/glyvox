@@ -4,8 +4,15 @@ import Synchronization
 /// Bounds a whole operation, including dependencies that ignore cancellation.
 /// Late results are discarded; the losing task is cancelled, never awaited.
 public enum OperationDeadline {
+    /// Time asleep does not count: work on this Mac stands still meanwhile and goes on afterwards, so
+    /// a limit that ran on would end it the moment the Mac wakes (AD-410). A request to a provider ends
+    /// through `HTTPDeadline`, which does count it, since its connection is gone by then.
+    public static let sleep: @Sendable (TimeInterval) async throws -> Void = {
+        try await Task.sleep(for: .seconds($0), clock: .suspending)
+    }
+
     public static func run<Value: Sendable>(seconds: TimeInterval,
-        sleep: @escaping @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) },
+        sleep: @escaping @Sendable (TimeInterval) async throws -> Void = OperationDeadline.sleep,
         operation: @escaping @Sendable () async throws -> Value) async throws -> Value {
         let race = DeadlineRace<Value>()
         return try await withTaskCancellationHandler {

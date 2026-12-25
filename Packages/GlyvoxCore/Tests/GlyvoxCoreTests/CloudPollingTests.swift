@@ -29,10 +29,12 @@ final class CloudPollingTests: XCTestCase {
     }
 
     /// Runs one transcription. `answer` gets the number of the status check, from 0.
-    private func run(_ provider: Provider, timeout: TimeInterval = 180,
+    /// The Mac sleeps for `nap.seconds` while the request with that number is on its way, or, with
+    /// `nap.wait`, during the wait with that number.
+    private func run(_ provider: Provider, timeout: TimeInterval = 180, nap: Nap? = nil,
                      result: @escaping @Sendable (Int) -> Answer = { _ in .done },
                      answer: @escaping @Sendable (Int) -> Answer) async -> Outcome {
-        let time = ManualTime()
+        let time = ManualTime(nap: nap)
         let checks = Locked<[TimeInterval]>([]), results = Locked(0), posts = Locked(0), deletes = Locked(0)
         PollingURLProtocol.handler = { request in
             let path = request.url!.path
@@ -44,10 +46,14 @@ final class CloudPollingTests: XCTestCase {
             let isResult = path.hasSuffix("/transcript")
             let reply: Answer
             if isResult {
-                reply = result(results.withLock { $0 += 1; return $0 - 1 })
+                let number = results.withLock { $0 += 1; return $0 - 1 }
+                if case .result(number)? = nap?.during { time.sleepThrough() }
+                reply = result(number)
             } else {
                 let elapsed = time.elapsed
-                reply = answer(checks.withLock { $0.append(elapsed); return $0.count - 1 })
+                let number = checks.withLock { $0.append(elapsed); return $0.count - 1 }
+                if case .check(number)? = nap?.during { time.sleepThrough() }
+                reply = answer(number)
             }
             switch reply {
             case .status(let status, let retryAfter):
@@ -273,6 +279,40 @@ final class CloudPollingTests: XCTestCase {
         XCTAssertEqual(media.waits.reduce(0, +), 7200, accuracy: 0.01)
     }
 
+    /// AD-410: the provider goes on while the Mac sleeps, so a job that outlasted the deadline
+    /// asleep is asked about once more, and only that. Nothing is uploaded or created again.
+    func testAJobIsAskedAboutOnceMoreAfterTheMacSlept() async {
+        // Gemini writes the transcript in a request of its own, which the deadline still ends.
+        for provider in Provider.allCases where provider != .gemini {
+            // Those whose first answer comes with the job wait before the first check.
+            let firstWait = provider == .speechmatics || provider == .sonioxMedia ? 0 : 1
+            for during in [Nap.During.check(1), .wait(firstWait)] {
+                let nap = Nap(during: during)
+                // The request under way is lost with its connection; a wait ends without one.
+                let lost = if case .check = during { 1 } else { 0 }
+                let finished = await run(provider, nap: nap) { $0 == 0 ? .working : $0 <= lost ? .offline(.timedOut) : .done }
+                assertSucceeded(finished, provider, "\(during)")
+                XCTAssertEqual(finished.checks.count, 2 + lost, "\(provider) \(during)")
+
+                // The network needs a moment.
+                let offline = await run(provider, nap: nap) { $0 == 0 ? .working : $0 <= lost + 2 ? .offline(.notConnectedToInternet) : .done }
+                assertSucceeded(offline, provider, "\(during) offline")
+                XCTAssertEqual(offline.checks.count, 4 + lost, "\(provider) \(during)")
+
+                let working = await run(provider, nap: nap) { $0 == 0 || $0 > lost ? .working : .offline(.timedOut) }
+                guard case TranscriberError.timedOut? = working.error else { XCTFail("\(provider) \(String(describing: working.error))"); continue }
+                XCTAssertEqual(working.checks.count, 2 + lost, "\(provider) \(during): asked once")
+                XCTAssertEqual(working.posts, posts(provider), "\(provider)")
+                XCTAssertEqual(working.deletes, deletions(provider), "\(provider)")
+            }
+        }
+        for provider in [Provider.speechmatics, .soniox, .sonioxMedia] {
+            let outcome = await run(provider, nap: Nap(during: .result(0)), result: { $0 == 0 ? .offline(.timedOut) : .done }) { _ in .done }
+            assertSucceeded(outcome, provider, "asleep during the download")
+            XCTAssertEqual(outcome.results, 2, "\(provider)")
+        }
+    }
+
     /// AssemblyAI refuses more than 60 checks of one transcript a minute, repeated ones included.
     /// Requests here take no time at all, so a real connection always makes fewer.
     func testChecksStayBelowSixtyAMinuteAndStartCloseTogether() async {
@@ -332,18 +372,31 @@ final class CloudPollingTests: XCTestCase {
     }
 }
 
+/// Three hours asleep, longer than any deadline.
+private struct Nap: Sendable {
+    enum During: Sendable { case check(Int), wait(Int), result(Int) }
+    let during: During
+    static let seconds: TimeInterval = 3 * 60 * 60
+}
+
 /// A clock that jumps to the end of each wait.
 private final class ManualTime: Sendable {
+    private let nap: Nap?
+    private let asleep = Locked<TimeInterval>(0)
+    init(nap: Nap? = nil) { self.nap = nap }
+    func sleepThrough() { asleep.withLock { $0 += Nap.seconds } }
+
     /// 2026-01-01 00:00:00 UTC.
     static let start = Date(timeIntervalSince1970: 1_767_225_600)
     private let state = Locked<[TimeInterval]>([])
 
     var waits: [TimeInterval] { state.value }
-    var elapsed: TimeInterval { state.value.reduce(0, +) }
+    var elapsed: TimeInterval { state.value.reduce(0, +) + asleep.value }
     var clock: CloudSpeechClock {
         .init(now: { Self.start.addingTimeInterval(self.elapsed) }, sleep: { seconds in
             try Task.checkCancellation()
-            self.state.withLock { $0.append(seconds) }
+            let count = self.state.withLock { $0.append(seconds); return $0.count }
+            if case .wait(count - 1)? = self.nap?.during { self.sleepThrough() }
         })
     }
 }

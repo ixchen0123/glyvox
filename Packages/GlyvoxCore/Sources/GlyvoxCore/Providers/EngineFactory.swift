@@ -49,7 +49,7 @@ public actor EngineFactory {
                 refinerBuilder: (@Sendable (LLMConfig) -> (any Refiner)?)? = nil,
                 streamingConnector: @escaping StreamingConnector = CloudLiveTranscript.urlSessionConnector,
                 now: @escaping @Sendable () -> Date = { Date() },
-                sleep: @escaping @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }) {
+                sleep: @escaping @Sendable (TimeInterval) async throws -> Void = OperationDeadline.sleep) {
         self.sleep = sleep
         self.streamingConnector = streamingConnector
         self.transcriberBuilder = transcriberBuilder

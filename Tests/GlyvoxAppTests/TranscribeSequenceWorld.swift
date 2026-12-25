@@ -189,6 +189,7 @@ struct TranscribeViolation: Error {
         case noLeftovers = "No working copy stays behind"
         case oneTranscript = "Trying a recording again makes no second transcript"
         case workEnds = "Work ends"
+        case staysAwake = "The Mac stays awake for work, and only for work"
     }
     let rule: Rule
     let detail: String
@@ -403,6 +404,17 @@ private struct TranscribeRefiner: Refiner {
     }
 }
 
+/// How many holds keep this Mac awake. Nothing here asks macOS.
+@MainActor
+final class AwakeCount {
+    private(set) var holds = 0
+    private(set) var started = 0
+    func hold() -> @MainActor () -> Void {
+        holds += 1; started += 1
+        return { self.holds -= 1 }
+    }
+}
+
 /// One launch of the app on one data folder, wired as `AppContainer` wires it. A crash copies
 /// the folder as it is and opens the copy, so nothing of the old launch reaches the new one.
 @MainActor
@@ -419,6 +431,9 @@ final class TranscribeLaunch {
     let meeting: MeetingController
     let workspace = NotificationCenter()
     let cleanup: DataCleanupCoordinator
+    let awake = AwakeCount()
+    /// The window's runner is only busy with a cleanup, which is no work in Transcribe.
+    private(set) var clearsCopies = false
     private(set) var isSettling = false
     var told: [String] = []
     fileprivate var capture: TranscribeCapture?
@@ -502,6 +517,8 @@ final class TranscribeLaunch {
         meeting.readCallApps = { [] }
         meeting.onBusyChanged = { pipeline.isCapturingMeeting = $0 }
         media.onBusyChanged = { pipeline.isProcessingMedia = $0 }
+        media.keepAwake = { [awake] in awake.hold() }
+        queue.keepAwake = { [awake] in awake.hold() }
         meeting.onUnexpectedStop = { [weak self] in self?.told.append($0) }
         meeting.captureFactory = { [weak self] directory, microphone, onStatus, onFailure in
             guard let self else { throw CancellationError() }
@@ -578,6 +595,9 @@ final class TranscribeLaunch {
             await self.queue.beginDataMaintenance()
             guard !self.pipeline.isBusy || self.pipeline.isMaintainingData, !self.pipeline.isSavingHistory,
                   !self.pipeline.isFinishingDelivery else { throw CleanupError.busy }
+            guard !self.media.isBusy else { throw MediaError.busy }
+            self.clearsCopies = true
+            defer { self.clearsCopies = false }
             try await self.media.prepareCleanup(resuming: self.cleanup.pendingScope != nil)
             try self.pipeline.beginDataMaintenance()
         }, steps: steps, finish: { _ in
@@ -1169,8 +1189,18 @@ final class TranscribeSequenceWorld {
         }
     }
 
+    /// One hold for the window's job and one for the queue, whatever ended the work before (AD-410).
+    private func checkAwake() throws {
+        let window = launch.media.isBusy && !launch.clearsCopies, queued = queue.activity != nil
+        let expected = (window ? 1 : 0) + (queued ? 1 : 0)
+        guard launch.awake.holds == expected else {
+            throw fail(.staysAwake, "\(launch.awake.holds) holds, window job \(window), queue \(queued)")
+        }
+    }
+
     private func check() throws {
         try checkQuitQuestion()
+        try checkAwake()
         let entries = try entries()
         let documents = entries.flatMap(\.documents)
         let assets = Dictionary(uniqueKeysWithValues: entries.compactMap(\.asset).map { ($0.id, $0) })
