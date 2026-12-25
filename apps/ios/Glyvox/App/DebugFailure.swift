@@ -18,6 +18,7 @@ import SwiftUI
 /// `history-closed-kept` adds a recording that waits for a retry, and `files-unreadable` opens profiles
 /// and vocabulary where neither can be read. `model-installed` lists Parakeet as downloaded and in use, or,
 /// with `-GlyvoxConfirm`, unused with the question before its deletion; no file is there.
+/// `unnamed` is no failure: the sample transcript has the title of a recording nobody named (AD-380).
 /// `models-loaded` is no failure: Refinement with a made-up list of models, so Choose is there (AD-375).
 enum DebugFailure: String {
     case start, key, unsaved, refinement, models
@@ -37,6 +38,7 @@ enum DebugFailure: String {
     case keySave = "key-save"
     case keyUnreadable = "key-unreadable"
     case noSpeech = "no-speech"
+    case unnamed
     case ownServer = "own-server"
     case ownServerHere = "own-server-here"
     case ownServerDenied = "own-server-denied"
@@ -99,6 +101,8 @@ enum DebugFailure: String {
             document.words = []
             document.turns = []
             document.transcriptionComplete = true
+        case .unnamed:
+            document.title = MeetingLibraryEntry.defaultTitle(for: .meeting)
         default: break
         }
     }
@@ -184,7 +188,7 @@ enum DebugFailure: String {
             container.settings.llm.model = "sample-model"
         case .historyClosedKept:
             container.dictation.showPreviewKept(seconds: 83, reason: FailureText.reason(URLError(.notConnectedToInternet)))
-        case .key, .historyClosed, .filesUnreadable, .historyRead, .transcriptsRead, .gaps, .transcriptFailed, .noSpeech: break
+        case .key, .historyClosed, .filesUnreadable, .historyRead, .transcriptsRead, .gaps, .transcriptFailed, .noSpeech, .unnamed: break
         }
         guard current != .notAgreed else { return }
         container.consents.debugAgree(to: [OnlineService(container.settings.asr), OnlineService(container.settings.llm)])

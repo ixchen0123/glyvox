@@ -83,7 +83,7 @@ struct TranscribeView: View {
                         ForEach(Array(transcribe.documents.enumerated()), id: \.element.id) { index, document in
                             if index > 0 { RowDivider() }
                             NavigationLink(value: document.id) {
-                                DocumentRow(document: document, status: transcribe.status(of: document),
+                                DocumentRow(document: document, title: transcribe.title(of: document), status: transcribe.status(of: document),
                                             notice: transcribe.notice(for: document))
                             }
                             .buttonStyle(.plain)
@@ -216,6 +216,7 @@ private struct TranscribeOptions: View {
 
 private struct DocumentRow: View {
     let document: TranscriptDocument
+    let title: String
     let status: String
     let notice: TranscriptNotice?
     @Environment(\.dynamicTypeSize) private var textSize
@@ -223,7 +224,7 @@ private struct DocumentRow: View {
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(document.title)
+                Text(title)
                     .font(.body.weight(.semibold))
                     .lineLimit(textSize.isAccessibilitySize ? 3 : 1)
                 Text(verbatim: "\(ClockTime.dayTime(document.createdAt)) · \(status)")
@@ -295,13 +296,13 @@ struct TranscriptDetailView: View {
                     if !document.turns.isEmpty || document.hasGaps {
                         SoftButtonPair {
                             Button {
-                                UIPasteboard.general.string = plainText(document)
+                                UIPasteboard.general.string = transcribe.text(of: document)
                                 copied = true
                             } label: {
                                 Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
                             }
                             .buttonStyle(.soft)
-                            ShareLink(item: plainText(document)) {
+                            ShareLink(item: transcribe.text(of: document)) {
                                 Label("Share", systemImage: "square.and.arrow.up")
                             }
                             .buttonStyle(.soft)
@@ -317,7 +318,7 @@ struct TranscriptDetailView: View {
                     }
                 }
                 if let recording, let url = recording.url {
-                    RecordingSection(recording: recording, url: url, title: document.title)
+                    RecordingSection(recording: recording, url: url, title: transcribe.title(of: document))
                         .disabled(isDeleting)
                 }
                 let passages = document.passages
@@ -367,7 +368,7 @@ struct TranscriptDetailView: View {
         .failureAlert("The transcript could not be deleted.", reason: Binding(
             get: { transcribe.failedDeletion.flatMap { $0.documentID == documentID ? $0.reason : nil } },
             set: { if $0 == nil { transcribe.failedDeletion = nil } }))
-        .navigationTitle(Text(verbatim: document?.title ?? ""))
+        .navigationTitle(Text(verbatim: document.map(transcribe.title) ?? ""))
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Delete this transcript?", isPresented: $confirmsDelete,
                             titleVisibility: .visible) {
@@ -400,10 +401,6 @@ struct TranscriptDetailView: View {
     /// Until the recording is loaded, the question says that it goes too.
     private var deletesRecording: Bool {
         recording.map { $0.url != nil && !$0.isShared } ?? (document?.recordingID != nil)
-    }
-
-    private func plainText(_ document: TranscriptDocument) -> String {
-        (try? TranscriptExport.data(document, format: .txt)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
     }
 }
 

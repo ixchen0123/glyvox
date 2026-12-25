@@ -57,10 +57,51 @@ final class BackgroundTimeTests: XCTestCase {
         }
     }
 
+    /// The keyboard hears that the text is being made as that begins. Said later, it could come after the
+    /// outcome and take its message away (AD-382).
+    func testTheKeyboardHearsAtOnceThatTheTextIsMade() async throws {
+        let kit = try ControllerFixture()
+        defer { kit.remove() }
+
+        do { // A recording, stopped while the text is made
+            kit.controller.debugShowSession(endingAt: Date().addingTimeInterval(300))
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            XCTAssertEqual(kit.store.state.phase, .recording)
+            let stop = Task { await kit.controller.stop() }
+            await kit.processing()
+            XCTAssertEqual(kit.store.state.phase, .processing)
+            for expired in Array(kit.open.values) { expired() }
+            await stop.value
+            XCTAssertNotNil(kit.dictation.kept)
+        }
+
+        do { // Its retry, which also keeps the session open for longer
+            let ends = Date().addingTimeInterval(1)
+            kit.controller.debugShowSession(endingAt: ends)
+            let retry = Task { await kit.controller.retry() }
+            await kit.processing()
+            XCTAssertEqual(kit.store.state.phase, .processing)
+            XCTAssertGreaterThan(try XCTUnwrap(kit.store.state.endsAt), ends)
+            kit.controller.cancel()
+            await retry.value
+        }
+
+        do { // Silence is over at once, and nothing is written after its outcome
+            kit.recorder.level = 0
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            await kit.controller.stop()
+            let said = kit.store.state
+            XCTAssertEqual(said.message, "No sound was heard in this recording.")
+            try await Task.sleep(for: .milliseconds(20))
+            XCTAssertEqual(kit.store.state, said)
+        }
+    }
+
     /// AD-265: the keyboard shows four lines at most. Once a recording that reached its limit is
     /// over, it first says where the words are; Home keeps the whole explanation.
+    /// The one controller test whose settings are a file: there CI read a state that stayed old (AD-382).
     func testAtTheLimitTheKeyboardFirstSaysWhatBecameOfTheWords() async throws {
-        let kit = try ControllerFixture()
+        let kit = try ControllerFixture(settingsOnDisk: true)
         defer { kit.remove() }
         let whole = "Recording stopped after 10:00, the recording limit in Glyvox Settings. Anything you said after that wasn’t recorded."
         let short = "Recording stopped at the 10:00 limit."
@@ -69,7 +110,7 @@ final class BackgroundTimeTests: XCTestCase {
         do { // While the text is made
             kit.controller.start(origin: .keyboard(request: UUID()))
             await kit.until { kit.store.state.phase == .processing }
-            XCTAssertEqual(kit.store.state.message, whole)
+            await kit.expectMessage(whole)
             kit.controller.cancel()
         }
 
@@ -77,11 +118,11 @@ final class BackgroundTimeTests: XCTestCase {
             kit.speech.withLock { $0 = .success("hello") }
             kit.controller.start(origin: .keyboard(request: UUID()))
             await kit.until { kit.store.delivery != nil }
-            XCTAssertEqual(kit.store.state.message, short)
+            await kit.expectMessage(short)
             for expired in Array(kit.open.values) { expired() }
             await kit.until { !kit.copied.isEmpty }
             XCTAssertEqual(kit.copied, ["hello"])
-            XCTAssertEqual(kit.store.state.message, "Dictation copied\n" + short)
+            await kit.expectMessage("Dictation copied\n" + short)
             XCTAssertEqual(kit.controller.notice, whole + "\nDictation copied")
         }
 
@@ -89,7 +130,7 @@ final class BackgroundTimeTests: XCTestCase {
             kit.recorder.level = 0
             kit.controller.start(origin: .keyboard(request: UUID()))
             await kit.until { kit.store.state.message?.contains("No sound") == true }
-            XCTAssertEqual(kit.store.state.message, "No sound was heard in this recording.\n" + short)
+            await kit.expectMessage("No sound was heard in this recording.\n" + short)
             XCTAssertEqual(kit.controller.notice, "No sound was heard in this recording.\n" + whole)
         }
     }
@@ -252,6 +293,96 @@ final class BackgroundTimeTests: XCTestCase {
             XCTAssertNil(kit.dictation.kept)
             XCTAssertEqual(kit.copied.count, before)
             XCTAssertEqual(try kit.saved().count, before)
+        }
+    }
+
+    /// A recording stops a moment after the reason to. Discarded and begun again in between, the new recording goes on (AD-382).
+    func testALateStopNeverEndsTheNextRecording() async throws {
+        let kit = try ControllerFixture()
+        defer { kit.remove() }
+        kit.speech.withLock { $0 = .success("hello") }
+        let reasons: [(String, () -> Void)] = [
+            ("the limit", { kit.dictation.onAutomaticStop?() }),
+            ("the record key", { kit.controller.toggleRecording() }),
+            ("the end of the session", { kit.controller.endSession() }),
+            ("a call", { kit.input.interruptionHandler?(.inputChanged) }),
+        ]
+        for (reason, happens) in reasons {
+            kit.controller.debugShowSession(endingAt: Date().addingTimeInterval(300))
+            kit.controller.start(origin: .app)
+            happens()
+            kit.controller.discardRecording()
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            for _ in 0..<100 { await Task.yield() }
+            XCTAssertEqual(kit.dictation.phase, .recording, reason)
+            XCTAssertTrue(kit.recorder.isRecording, reason)
+            let before = kit.controller.lastResult?.id
+            kit.controller.discardRecording()
+
+            // Without another recording it stops as ever.
+            kit.controller.start(origin: .app)
+            happens()
+            await kit.until { kit.controller.lastResult?.id != before && kit.controller.origin == nil }
+            XCTAssertEqual(kit.controller.lastResult?.final, "hello", reason)
+        }
+    }
+
+    /// Whatever is cancelled, what begins right after it has everything to itself, and only one thing begins (AD-382).
+    func testWhatBeginsRightAfterACancelIsLeftAlone() async throws {
+        let kit = try ControllerFixture()
+        defer { kit.remove() }
+
+        do { // A recording on its way to text, then one from the other place
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            let first = Task { await kit.controller.stop() }
+            await kit.processing()
+            kit.controller.cancel()
+            kit.speech.withLock { $0 = .success("second") }
+            kit.controller.start(origin: .app)
+            await first.value
+            XCTAssertEqual(kit.dictation.phase, .recording)
+            XCTAssertEqual(kit.controller.origin, .app)
+            XCTAssertNil(kit.controller.notice)
+            // The keyboard asks as well: refused, and nothing of the one under way changes.
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            XCTAssertEqual(kit.controller.origin, .app)
+            XCTAssertTrue(kit.recorder.isRecording)
+            await kit.controller.stop()
+            XCTAssertEqual(kit.controller.lastResult?.final, "second")
+            XCTAssertNil(kit.store.delivery)
+            XCTAssertTrue(kit.open.isEmpty)
+        }
+
+        do { // A retry, then the same retry
+            kit.speech.withLock { $0 = .failure(.init()) }
+            kit.controller.start(origin: .app)
+            await kit.controller.stop()
+            XCTAssertNotNil(kit.dictation.kept)
+            kit.speech.withLock { $0 = nil }
+            let first = Task { await kit.controller.retry() }
+            await kit.processing()
+            kit.controller.cancel()
+            kit.speech.withLock { $0 = .success("again") }
+            await kit.controller.retry()
+            await first.value
+            XCTAssertEqual(kit.controller.lastResult?.final, "again")
+            XCTAssertNil(kit.dictation.kept)
+            XCTAssertEqual(kit.dictation.phase, .idle)
+            XCTAssertTrue(kit.open.isEmpty)
+        }
+
+        do { // A start refused while the words of an interrupted recording are made keeps its reason
+            kit.speech.withLock { $0 = nil }
+            kit.controller.start(origin: .app)
+            kit.input.interruptionHandler?(.inputChanged)
+            await kit.processing()
+            kit.controller.start(origin: .app)
+            // Refused before it would open the microphone.
+            kit.controller.otherCaptureActive = { true }
+            kit.controller.startSession()
+            XCTAssertNotNil(kit.controller.interruption)
+            kit.controller.cancel()
+            XCTAssertNil(kit.controller.interruption)
         }
     }
 
@@ -553,13 +684,18 @@ private final class ControllerFixture {
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("background-time-\(UUID().uuidString)")
 
     private let history: HistoryStore?
+    private let shared: SharedSettings
 
-    init(savesHistory: Bool = false) throws {
+    init(savesHistory: Bool = false, settingsOnDisk: Bool = false) throws {
         activity = LiveActivityController(system: activities)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         history = savesHistory ? try HistoryStore(directory: folder) : nil
         // Beside the fixture's data, so removing the folder removes them too.
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        let folder = folder
+        shared = SharedSettings(name: "path", file: folder.appendingPathComponent("preferences.plist")) {
+            settingsOnDisk ? UserDefaults(suiteName: folder.appendingPathComponent("preferences").path) : PhoneScratch.defaults(in: folder)
+        }
+        let defaults = try XCTUnwrap(shared.open())
         store = try XCTUnwrap(KeyboardBridge.Store(defaults: defaults))
         settings = AppSettings(defaults: defaults)
         let mobile = MobileSettings(defaults: defaults)
@@ -591,6 +727,12 @@ private final class ControllerFixture {
 
     /// The texts in History, oldest first.
     func saved() throws -> [String] { try XCTUnwrap(history).recent().map(\.finalText).reversed() }
+
+    /// What the keyboard says now. When it says something else, the failure tells where that came from.
+    func expectMessage(_ expected: String, file: StaticString = #filePath, line: UInt = #line) async {
+        guard store.state.message != expected else { return }
+        XCTFail(await shared.evidence(store.defaults, key: "bridge.state", expected: expected), file: file, line: line)
+    }
 
     /// Waits for what happens without the test, at most 20 seconds.
     func until(_ happened: () -> Bool) async {

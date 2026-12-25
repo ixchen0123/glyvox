@@ -55,7 +55,7 @@ final class TranscribeModelsTests: XCTestCase {
         // Without a History, Transcribe says so and `issue` is never nil.
         let history = try HistoryStore(directory: folder)
         addTeardownBlock { try? history.close(); try? FileManager.default.removeItem(at: folder) }
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        let defaults = PhoneScratch.defaults(in: folder)
         let download = Download()
         let controller = TranscribeController(
             history: history, factory: EngineFactory(status: EngineStatus()), directory: folder, speech: ASRConfig(), defaults: defaults,
