@@ -48,6 +48,29 @@ final class SpokenNumbersTests: XCTestCase {
                          ("пятьдесят процентов", "50"), ("fifty percent", "50")])
     }
 
+    /// "Por ciento" holds a word that is 100 elsewhere. Spanish, French and German also put a space before
+    /// the sign, often one that does not break.
+    func testPercentagesInEveryLanguage() {
+        assertSame([
+            ("cincuenta por ciento", "50 %"), ("cincuenta por ciento", "50\u{A0}%"), ("cincuenta por ciento", "50\u{202F}%"), ("cincuenta por ciento", "50%"),
+            ("50 por ciento", "50 %"), ("cien por ciento", "100 %"), ("dos coma cinco por ciento", "2,5 %"),
+            ("cinquante pour cent", "50\u{A0}%"), ("50 pour cent", "50 %"), ("cent pour cent", "100 %"), ("cinquanta per cento", "50%"), ("sei per cento", "6%"),
+            ("cinquenta por cento", "50%"), ("um por cento", "1%"), ("fifty per cent", "50%"), ("50 per cent", "50%"), ("fünfzig Prozent", "50 %"),
+            ("elf Prozent", "11 %"), ("lima puluh persen", "50%"), ("пятьдесят процентов", "50 %"), ("خمسون بالمئة", "50%"), ("إثنان وعشرون في المئة", "22%"),
+            ("पचास प्रतिशत", "50%"), ("ห้าสิบเปอร์เซ็นต์", "50%"),
+        ])
+        assertDifferent([
+            ("cincuenta por ciento", "80 %"), ("cincuenta por ciento", "50"), ("50 por ciento", "50"), ("cinquante pour cent", "15 %"), ("cinquante pour cent", "50"),
+            ("cinquanta per cento", "80%"), ("50 per cento", "50"), ("cinquenta por cento", "80%"), ("cinquenta por cento", "50"), ("fifty per cent", "15%"),
+            ("fifty per cent", "50"), ("fünfzig Prozent", "15 %"), ("fünfzig Prozent", "50"), ("lima puluh persen", "80%"), ("lima puluh persen", "50"),
+            ("пятьдесят процентов", "80 %"), ("خمسون بالمئة", "80%"), ("إثنان وعشرون بالمئة", "20%"), ("पचास प्रतिशत", "80%"), ("ห้าสิบเปอร์เซ็นต์", "80%"),
+        ])
+        // The same words are 100 where no percentage is meant.
+        assertSame([("cien euros", "100 euros"), ("ciento veinte euros", "120 euros"), ("cent euros", "100 euros"), ("pour cent euros", "pour 100 euros"),
+                    ("cento euro", "100 euro"), ("por ciento veinte euros", "por 120 euros"), ("cem euros", "100 euros")])
+        assertDifferent([("cien euros", "10 euros"), ("cent euros", "1000 euros"), ("cento euro", "10 euro")])
+    }
+
     func testAMissingDigitIsAlwaysFound() {
         assertDifferent([("零九一二三四五六七八", "091234567"), ("零九一二三四五六七八", "912345678"), ("三千五百", "350"), ("一萬兩千三百元", "123,000 元"),
                          ("さんじゅう", "3"), ("三千五百円", "3,050円"), ("삼십", "3"), ("삼만 오천 원", "3,500원"), ("пять тысяч рублей", "500 рублей")])
@@ -58,7 +81,7 @@ final class SpokenNumbersTests: XCTestCase {
             ("三點半開會", "3:30 開會。"), ("下午三點半開會", "15:30 開會。"), ("下午三點半開會", "3:30 PM 開會。"), ("下午三點開會", "3 PM開會。"), ("三點十五分出發", "3:15 出發"), ("十點零五", "10:05"),
             ("早上八點到下午五點", "08:00–17:00"), ("下午三到五點", "下午 3–5 點"), ("凌晨十二點半", "00:30"),
             ("さんじはんに", "3:30に"), ("午後三時半", "15:30"), ("午後三時半", "午后三时半"), ("ごごさんじ", "15:00"),
-            ("회의는 세 시 반에 시작해요", "회의는 3시 30분에 시작해요."), ("오후 세 시 반", "15:30"),
+            ("회의는 세 시 반에 시작해요", "회의는 3시 30분에 시작해요."), ("오후 세 시 반", "15:30"), ("さんじさんじゅっぷん", "3:30"), ("しちじ", "7:00"), ("तीन बजकर तीस मिनट", "3:30"),
             ("в три тридцать", "в 3:30"), ("в три часа дня", "в 15:00"), ("three thirty", "3:30"),
         ])
         // Half an hour, an hour, and morning for afternoon.
@@ -74,6 +97,8 @@ final class SpokenNumbersTests: XCTestCase {
         assertSame([
             ("會議改到十二月二十五號", "會議改到 12/25。"), ("二零二六年十二月二十五號", "2026/12/25"), ("二零二六年十二月二十五日", "2026-12-25"),
             ("十二月二十五日に", "12/25に"), ("십이월 이십오일", "12/25"), ("이월 이십일에", "2월 20일에"), ("이천이십육년 십이월 이십오일", "2026년 12월 25일"),
+            ("にせんにじゅうろくねんじゅうにがつにじゅうごにち", "2026/12/25"),
+            ("الخامس والعشرون من ديسمبر ألفين وستة وعشرين", "2026/12/25"), ("पच्चीस दिसंबर दो हज़ार छब्बीस", "25/12/2026"),
             ("двадцать пятое декабря", "25 декабря"), ("двадцать пятое декабря", "25.12"),
         ])
         assertDifferent([
@@ -89,6 +114,15 @@ final class SpokenNumbersTests: XCTestCase {
             ("いちど見てください", "一度見てください。"), ("さんせいです", "賛成です。"), ("이 사람이 이 일을 했어요", "이 사람이 이 일을 했어요."),
             ("семья приехала в пятницу", "Семья приехала в пятницу."), ("четверть часа", "четверть часа"), ("i am at three", "I am at 3."),
         ])
+    }
+
+    /// Kana that only begins like a number is given up at once, however long it is.
+    func testALongRunOfKanaIsReadQuickly() {
+        let start = ContinuousClock.now
+        for syllables in ["さん", "にじゅう", "さんじ", "せん", "にん", "にまん"] {
+            XCTAssertTrue(SpokenNumbers.amounts(in: String(repeating: syllables, count: 300) + "ねこ").isEmpty, syllables)
+        }
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(20))
     }
 
     /// What cannot be read stays flagged: an approximate amount is not an exact one.
