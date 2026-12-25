@@ -43,10 +43,11 @@ final class PartialFile: Sendable {
         }
     }
 
-    /// Deletes partials nobody continued for `days`. Run at launch.
+    /// Deletes partials nobody continued for `days`, and what an interrupted exchange of model
+    /// files left. Run at launch.
     static func removeStale(in folder: URL, days: Double = 7, now: Date = Date()) {
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-        for file in files where file.pathExtension == "partial" {
+        for file in files where ["partial", ModelFileUpdate.exchangeExtension].contains(file.pathExtension) {
             guard let changed = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
                   now.timeIntervalSince(changed) > days * 86_400 else { continue }
             remove(folder.appendingPathComponent(file.lastPathComponent))

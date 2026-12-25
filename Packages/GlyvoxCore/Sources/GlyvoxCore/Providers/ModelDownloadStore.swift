@@ -14,6 +14,8 @@ public final class ModelDownloadStore {
         public var cancelling = false
         /// The user stopped it, which is not a failure.
         public var isCancelled = false
+        /// Newer files for a model that is installed and keeps working whatever happens to them.
+        public var isUpdate = false
         public var failure: String? { isCancelled ? nil : error }
         /// Nothing arrived for ten seconds. Shorter gaps are not worth mentioning.
         public var isStalled = false
@@ -32,6 +34,7 @@ public final class ModelDownloadStore {
     @ObservationIgnored private let sleep: @Sendable (Double) async throws -> Void
     @ObservationIgnored private let download: @Sendable (ASRConfig, @escaping ModelDownloader.ProgressHandler) async throws -> Void
     @ObservationIgnored private let downloadBackup: @Sendable (ASRConfig, @escaping ModelDownloader.ProgressHandler) async throws -> Void
+    @ObservationIgnored private let downloadNewer: @Sendable (ASRConfig, @escaping ModelDownloader.Exchange, @escaping ModelDownloader.ProgressHandler) async throws -> Void
     @ObservationIgnored private let installed: @Sendable (ASRConfig) -> Bool
     @ObservationIgnored private let remove: @Sendable (ASRConfig) throws -> Void
 
@@ -41,6 +44,9 @@ public final class ModelDownloadStore {
         },
         downloadBackup: @escaping @Sendable (ASRConfig, @escaping ModelDownloader.ProgressHandler) async throws -> Void = { config, progress in
             try await ModelDownloader.shared.download(config, fromBackup: true, progress: progress)
+        },
+        downloadNewer: @escaping @Sendable (ASRConfig, @escaping ModelDownloader.Exchange, @escaping ModelDownloader.ProgressHandler) async throws -> Void = { config, exchange, progress in
+            try await ModelDownloader.shared.downloadNewerFiles(config, exchange: exchange, progress: progress)
         },
         installed: @escaping @Sendable (ASRConfig) -> Bool = { LocalModels.isInstalled($0) },
         now: @escaping @Sendable () -> Double = { ProcessInfo.processInfo.systemUptime },
@@ -52,6 +58,7 @@ public final class ModelDownloadStore {
         self.sleep = sleep
         self.download = download
         self.downloadBackup = downloadBackup
+        self.downloadNewer = downloadNewer
         self.installed = installed
     }
 
@@ -65,21 +72,33 @@ public final class ModelDownloadStore {
         jobs[config.engineID] = Job(progress: progress, isStalled: isStalled, secondsRemaining: secondsRemaining, token: UUID())
     }
 
-    public func setPreviewFailure(_ error: any Error, for config: ASRConfig) {
+    public func setPreviewFailure(_ error: any Error, isUpdate: Bool = false, for config: ASRConfig) {
         guard tasks[config.engineID] == nil else { return }
-        end(config.engineID, with: error, cancelled: error is CancellationError, token: UUID())
+        end(config.engineID, with: error, cancelled: error is CancellationError, isUpdate: isUpdate, token: UUID())
     }
     #endif
 
     /// `fromBackup` skips a source the user was just told cannot be reached.
     public func start(_ config: ASRConfig, fromBackup: Bool = false, onComplete: @escaping @MainActor () -> Void = {}) {
+        // The copy on the backup has its own size, known before it answers.
+        run(config, total: fromBackup ? ModelDownloader.backupBytes(for: config) : nil,
+            transfer: fromBackup ? downloadBackup : download, onComplete: onComplete)
+    }
+
+    /// Downloads newer files for an installed model; `exchange` says when they may take the place
+    /// of the ones in use. The model works all the time, so a failure is told only beside it.
+    public func update(_ config: ASRConfig, exchange: @escaping ModelDownloader.Exchange) {
+        let transfer = downloadNewer
+        run(config, isUpdate: true, transfer: { try await transfer($0, exchange, $1) }, onComplete: {})
+    }
+
+    private func run(_ config: ASRConfig, total: Int64? = nil, isUpdate: Bool = false,
+                     transfer: @escaping @Sendable (ASRConfig, @escaping ModelDownloader.ProgressHandler) async throws -> Void,
+                     onComplete: @escaping @MainActor () -> Void) {
         let id = config.engineID
         guard tasks[id] == nil else { return }
         let token = UUID()
-        // The copy on the backup has its own size, known before it answers.
-        let total = fromBackup ? ModelDownloader.backupBytes(for: config) : nil
-        jobs[id] = Job(progress: .init(.preparing, received: 0, total: total, name: ""), token: token)
-        let transfer = fromBackup ? downloadBackup : download
+        jobs[id] = Job(progress: .init(.preparing, received: 0, total: total, name: ""), isUpdate: isUpdate, token: token)
         unseenFailures.remove(id)
         rates[id] = DownloadRate(now: now())
         tasks[id] = Task { [self] in
@@ -102,29 +121,29 @@ public final class ModelDownloadStore {
                 await receiver.value
                 try Task.checkCancellation()
                 guard installed(config) else { throw ModelDownloader.DownloadError.incomplete }
-                jobs[id] = Job(progress: nil, token: token)
+                jobs[id] = Job(progress: nil, isUpdate: isUpdate, token: token)
                 onInstalled(config)
                 onComplete()
             } catch {
                 let cancelled = Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled
                 continuation.finish()
                 await receiver.value
-                end(id, with: error, cancelled: cancelled, token: token)
+                end(id, with: error, cancelled: cancelled, isUpdate: isUpdate, token: token)
             }
         }
     }
 
-    private func end(_ id: String, with error: any Error, cancelled: Bool, token: UUID) {
+    private func end(_ id: String, with error: any Error, cancelled: Bool, isUpdate: Bool = false, token: UUID) {
         let message = if cancelled {
             String(localized: "Download cancelled. Retry to resume.", bundle: .module)
         } else if case ModelDownloader.DownloadError.offline = error, (jobs[id]?.progress?.receivedBytes ?? 0) == 0 {
             // Nothing arrived, so there is no progress to keep.
             String(localized: "You’re offline.", bundle: .module)
         } else { FailureText.reason(error is URLError ? ModelDownloader.DownloadError.incomplete : error) }
-        let isUnreachable = if case ModelDownloader.DownloadError.unreachable = error { !cancelled } else { false }
+        let isUnreachable = if case ModelDownloader.DownloadError.unreachable = error { !cancelled && !isUpdate } else { false }
         jobs[id] = Job(progress: nil, error: message, canRetry: (error as? ModelDownloader.DownloadError)?.retryCanHelp ?? true,
-                       isSourceUnreachable: isUnreachable, isCancelled: cancelled, token: token)
-        if !cancelled { unseenFailures.insert(id) }
+                       isSourceUnreachable: isUnreachable, isCancelled: cancelled, isUpdate: isUpdate, token: token)
+        if !cancelled, !isUpdate { unseenFailures.insert(id) }
     }
 
     /// Call from a page that shows every download's failure.

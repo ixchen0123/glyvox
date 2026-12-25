@@ -182,8 +182,8 @@ in each of six languages (sherpa-onnx 2.0.4, CPU), word error rate fell from 6.9
 to 5.35%: English 7.22 to 5.74, French 7.66 to 5.84, German 6.79 to 5.13, Spanish
 4.30 to 3.89, Portuguese 5.78 to 4.99, Russian 10.68 to 6.91. Decoding was no slower.
 An installed copy of the older files stays installed and keeps working: installation
-checks look for the files, not their digests. Deleting and downloading the model
-again brings the new ones.
+checks look for the files, not their digests. Models offers the new ones instead (see
+Newer files for an installed model).
 
 Networks that block Hugging Face could still reach GitHub, so SenseVoice, SenseVoice
 Cantonese, FireRedASR2 and Haas-ja keep their old release archive as a backup
@@ -205,6 +205,35 @@ A complete file that differs from its pin fails with `checksumMismatch` and is n
 installed. That failure repeats, so its message, first-run setup and the `glyvox`
 command point to another model or an update instead of a retry
 (`DownloadError.retryCanHelp`). An interrupted transfer still offers one.
+
+### Newer files for an installed model
+
+A line under an installed model offers its newer files with their size (AD-402). Only the
+person's press downloads them, and Home, setup and `glyvox doctor` say nothing: the older
+files keep working, so nothing needs repair.
+
+- `SherpaTranscriber.Model.olderFile` names one file and its exact older size. Only Parakeet
+  has one: `encoder.int8.onnx` with 652,184,281 bytes; the pinned one has 653,312,901.
+  `ModelFileUpdate(of:)` reads that size once, off the main actor, with the installed state.
+  Any other size, or a file that cannot be read, offers nothing.
+- Add an `olderFile` only when a pin moves to files that Glyvox measured to make fewer
+  mistakes, with the source of that measurement. Models downloaded before their source was
+  pinned at all (Qwen3-ASR, Whisper, Cohere Transcribe 2B MLX and SpeakerKit) may differ too,
+  but nothing measured says the pinned files are better.
+- `ModelDownloader.downloadNewerFiles` never marks the installed folder as unfinished. The new
+  files stay among the partials until all have passed their checks, so the disk holds both
+  versions for a while. Cancelling, a failure or a full disk leaves the installed copy as it
+  was, and the next attempt continues.
+- `AppContainer.downloadNewerFiles(of:)` waits until no dictation, recording, transcription or
+  cleanup runs. `EngineFactory.exchangeFiles` then unloads the model inside its lease and swaps
+  the two folders in one step (`renamex_np`, `RENAME_SWAP`), so no load finds files of both
+  versions. A model that was in memory and is still the chosen one is loaded again.
+- `ModelDownloadStore.Job.isUpdate` keeps a stopped update apart from a model that is missing:
+  no failed state on Home, in setup or in the sidebar, and no other model suggested.
+- In the command, `models list` has `updateAvailable` and `models download <id> --update` asks
+  for the files.
+
+`GLYVOX_RENDER_NEWER_FILES=offer|offline|refused` renders the line in Models.
 
 ### Interrupted downloads
 

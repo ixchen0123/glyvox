@@ -270,6 +270,11 @@ transcript has unsaved changes: the app now keeps those changes when its editor 
 - `models download --use` says in `notice` why a finished download did not become the
   default: another model was chosen meanwhile, or it lacks the current speech language.
   A download stopped in the app answers `cancelled`.
+- `updateAvailable` in `models list` is true when an installed model has newer files that made
+  fewer mistakes in Glyvox's tests. `models download <id> --update` replaces them; without the
+  option an installed model is left alone and `notice` names the size. The installed files stay
+  until the newer ones are complete and no dictation or transcription runs, also after a
+  failure or a cancellation. `doctor` does not report it, since the model works.
 - `rules add` changes the rule an app or family already has; `replaced` names its former
   profile. `profiles delete` previews `wasActive` and `shortcuts` beside `rules`.
 - A transcript with changes in the app that are not saved is left alone:

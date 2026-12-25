@@ -49,7 +49,7 @@ enum ModelHandlers {
         container.queueUses { selects(choice, $0) }
     }
 
-    private struct Files { var installed: Bool; var bytes: Int? }
+    private struct Files { var installed: Bool; var bytes: Int?; var update: ModelFileUpdate? }
 
     /// Installed state and size on disk, read off the main actor.
     private static func files(_ choices: [Choice]) async -> [Files] {
@@ -57,7 +57,7 @@ enum ModelHandlers {
         return await Task.detached {
             configs.map { config in
                 guard let config, LocalModels.isInstalled(config) else { return Files(installed: false, bytes: nil) }
-                return Files(installed: true, bytes: LocalModels.folder(for: config).map(size))
+                return Files(installed: true, bytes: LocalModels.folder(for: config).map(size), update: ModelFileUpdate(of: config))
             }
         }.value
     }
@@ -84,6 +84,7 @@ enum ModelHandlers {
             "id": .string(choice.id), "name": .string(config.displayName),
             "location": .string(local ? "local" : "cloud"), "provider": .string(config.kind.rawValue),
             "installed": local ? .bool(files.installed) : .null,
+            "updateAvailable": local ? .bool(files.update != nil) : .null,
             "loaded": local ? .bool(container.engineStatus.state(for: config.engineID) == .ready) : .null,
             "downloading": .bool(container.downloads.jobs[config.engineID]?.progress != nil),
             "inUse": .bool(isUsed(choice, container)), "pinned": .bool(container.settings.pinnedSpeechModels.contains(choice.id)),
@@ -152,7 +153,9 @@ enum ModelHandlers {
         let container = context.container, arguments = context.arguments
         let query = try arguments.required("model")
         if ControlMatch.key(query) == speakers {
-            guard !arguments.has("language"), !arguments.flag("use") else { throw ControlError.invalid("speakers takes neither --use nor --language.") }
+            guard !arguments.has("language"), !arguments.flag("use"), !arguments.flag("update") else {
+                throw ControlError.invalid("speakers takes none of --use, --language and --update.")
+            }
             return try await downloadSpeakers(context)
         }
         var choice = try resolve(query, container)
@@ -170,12 +173,18 @@ enum ModelHandlers {
         if isApple, !LocalModels.isInstalled(choice.config) {
             throw ControlError(.unsupported, "Apple Speech needs macOS 26 or later.")
         }
-        let installed = await files([choice])[0].installed
+        let files = await files([choice])[0], updates = arguments.flag("update"), name = choice.config.displayName
+        if updates {
+            guard !isApple else { throw ControlError.invalid("macOS updates Apple Speech by itself.") }
+            guard files.installed else {
+                throw ControlError(.setupRequired, "“\(name)” is not installed.", next: "glyvox models download \(choice.id)")
+            }
+        }
         let chosen = arguments.flag("use") ? container.settings.noteSpeechChoice() : nil
         var notice: String?
-        if isApple || !installed {
+        if isApple || !files.installed || updates && files.update != nil {
             let config = choice.config
-            container.downloads.start(config)
+            if updates { container.downloadNewerFiles(of: config) } else { container.downloads.start(config) }
             let follow = Task { @MainActor () throws -> String? in
                 try await wait(for: config, in: container, report: context)
                 return finish(choice, chosen: chosen, container)
@@ -191,6 +200,11 @@ enum ModelHandlers {
             }
         } else {
             notice = finish(choice, chosen: chosen, container)
+            // Never downloaded without being asked for: a script that only makes sure of a model stays quick.
+            let update = files.update.map { "A newer version of \(name) made fewer mistakes in Glyvox’s tests (\($0.sizeLabel)). To download it: glyvox models download \(choice.id) --update" }
+                ?? (updates ? "Glyvox has no newer version of \(name)." : nil)
+            notice = [notice, update].compactMap { $0 }.joined(separator: " ")
+            if notice?.isEmpty == true { notice = nil }
         }
         var outcome = await result(choice, context)
         if let notice {
@@ -203,15 +217,20 @@ enum ModelHandlers {
     /// Follows one download in the app's own list until it ends.
     private static func wait(for config: ASRConfig, in container: AppContainer, report context: ControlContext) async throws {
         let id = config.engineID
-        var cancelling = false
+        var cancelling = false, isWaiting = false
         while let job = container.downloads.jobs[id] {
             cancelling = cancelling || job.cancelling
             guard let progress = job.progress else {
                 guard let problem = job.error else { return }
+                let again = "glyvox models download \(SpeechModelResolver.id(of: config))" + (job.isUpdate ? " --update" : "")
+                let kept = job.isUpdate ? " The installed version keeps working." : ""
                 // Stopped in Models or by another command, which may be over between two looks.
-                if cancelling || job.isCancelled { throw ControlError(.cancelled, "The download was cancelled.", next: "glyvox models download \(SpeechModelResolver.id(of: config))") }
-                throw ControlError(.internal, "The download failed: \(problem)",
-                                   next: job.canRetry ? "glyvox models download \(SpeechModelResolver.id(of: config))" : "glyvox models list")
+                if cancelling || job.isCancelled { throw ControlError(.cancelled, "The download was cancelled.\(kept)", next: again) }
+                throw ControlError(.internal, "The download failed: \(problem)\(kept)", next: job.canRetry ? again : "glyvox models list")
+            }
+            if progress.phase == .waiting, !isWaiting {
+                isWaiting = true
+                context.progress("Downloaded. Waiting until Glyvox is idle to install it")
             }
             context.progress(fraction: progress.fraction)
             try? await Task.sleep(for: .milliseconds(250))

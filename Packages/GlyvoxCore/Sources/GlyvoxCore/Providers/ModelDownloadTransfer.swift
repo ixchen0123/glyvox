@@ -70,6 +70,32 @@ enum ModelDownloadTransfer {
         }
     }
 
+    /// Every file, verified and still among the partials, for a caller that puts them in place
+    /// together. A failure keeps what arrived. The caller closes the partials.
+    static func obtain(_ files: [File], context: Context, progress: @escaping ModelDownloader.ProgressHandler) async throws -> [PartialFile] {
+        let total = files.reduce(0) { $0 + $1.size }
+        let remaining = { files.reduce(Int64(0)) { $0 + $1.size - PartialFile.savedBytes(of: $1.sha256, size: $1.size, in: context.partials) } }
+        var parts: [PartialFile] = []
+        do {
+            try await context.checkingSpace(for: remaining) {
+                var completed: Int64 = 0
+                var responded = false
+                for file in files {
+                    try Task.checkCancellation()
+                    let before = completed
+                    completed += file.size
+                    parts.append(try await obtain(file, context: context, responded: &responded) { phase, bytes in
+                        progress(.init(phase, received: before + bytes, total: total, name: file.name))
+                    })
+                }
+            }
+        } catch {
+            for part in parts { part.close(keeping: true) }
+            throw error
+        }
+        return parts
+    }
+
     /// Downloads `file` or continues it, and returns the verified bytes. Tries again by itself
     /// after a dropped connection; `hasBackup` gives up at once on a source that never answered.
     static func obtain(_ file: File, context: Context, hasBackup: Bool = false, responded: inout Bool,

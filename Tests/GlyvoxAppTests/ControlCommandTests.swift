@@ -1,6 +1,7 @@
 import Foundation
 import GlyvoxControl
 @testable import GlyvoxCore
+import Synchronization
 import XCTest
 
 /// What the commands change and refuse, checked against the app's own stores.
@@ -186,6 +187,55 @@ final class ControlCommandTests: ControlTestCase {
         let test = await error("models test", ["model": .string(cloud)])
         XCTAssertEqual(test?.code, .setupRequired)
         XCTAssertEqual(test?.next, "glyvox keys set asr.deepgram")
+    }
+
+    /// AD-402: newer files are offered and never downloaded without being asked for.
+    func testNewerFilesOfAnInstalledModelNeedTheirOwnOption() async throws {
+        fixture.tearDown()
+        let asked = Mutex(0), fails = Mutex(true)
+        fixture = IsolatedContainer(downloads: ModelDownloadStore(
+            download: { _, _ in XCTFail("The model is installed") },
+            downloadNewer: { config, exchange, _ in
+                asked.withLock { $0 += 1 }
+                if fails.withLock({ $0 }) { throw ModelDownloader.DownloadError.offline }
+                try await exchange { try SetupMac.install(config) }
+            }))
+        container.settings.commandLineEnabled = true
+        let restore = TestScratch.useModels(in: fixture.root.appendingPathComponent("models"))
+        defer {
+            container.downloads.cancelAll()
+            restore()
+        }
+        let config = ASRConfig(kind: .parakeet), id = "sherpa:parakeet"
+        let missing = await error("models download", ["model": .string(id), "update": true])
+        XCTAssertEqual(missing?.code, .setupRequired)
+        XCTAssertEqual(missing?.next, "glyvox models download \(id)")
+
+        try SetupMac.install(config)
+        let current = try await data("models download", ["model": .string(id), "update": true])
+        XCTAssertEqual(current["model"]?["updateAvailable"], false)
+        XCTAssertEqual(current["notice"]?.stringValue?.contains("no newer version"), true)
+
+        // The size alone tells the older encoder. Nothing is written, so it takes no space.
+        let encoder = LocalModels.sherpaFolder(for: .parakeet).appendingPathComponent("encoder.int8.onnx")
+        let handle = try FileHandle(forWritingTo: encoder)
+        try handle.truncate(atOffset: 652_184_281)
+        try handle.close()
+        let offered = try await data("models download", ["model": .string(id)])
+        XCTAssertEqual(offered["model"]?["updateAvailable"], true)
+        XCTAssertEqual(offered["notice"]?.stringValue?.contains("glyvox models download \(id) --update"), true)
+        XCTAssertEqual(asked.withLock { $0 }, 0)
+
+        let stopped = await error("models download", ["model": .string(id), "update": true])
+        XCTAssertEqual(stopped?.message.contains("The installed version keeps working."), true)
+        XCTAssertEqual(stopped?.next, "glyvox models download \(id) --update")
+        XCTAssertTrue(LocalModels.isInstalled(config))
+
+        fails.withLock { $0 = false }
+        let updated = try await data("models download", ["model": .string(id), "update": true])
+        XCTAssertEqual(updated["model"]?["updateAvailable"], false)
+        XCTAssertNil(updated["notice"])
+        XCTAssertEqual(asked.withLock { $0 }, 2)
     }
 
     /// AD-347: a download with --use once replaced whatever setup or Models was still downloading.

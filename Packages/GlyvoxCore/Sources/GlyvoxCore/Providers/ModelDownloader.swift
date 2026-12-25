@@ -41,6 +41,8 @@ public actor ModelDownloader {
             /// The bytes received before could not be used, so the count starts again.
             case restarting
             case verifying, unpacking
+            /// Complete, but the files it replaces are in use.
+            case waiting
         }
         public var phase = Phase.downloading
         /// Nil means the current stage has no measurable total, never an invented zero percent.
@@ -65,6 +67,7 @@ public actor ModelDownloader {
             case .restarting: String(localized: "Incomplete file. Starting over…", bundle: .module)
             case .verifying: String(localized: "Verifying…", bundle: .module)
             case .unpacking: String(localized: "Unpacking…", bundle: .module)
+            case .waiting: String(localized: "Downloaded. Installs when Glyvox is idle…", bundle: .module, comment: "Newer files of an installed speech model wait for the end of a dictation or transcription")
             }
             self.init(fraction: measured ? total.map { Double(received) / Double($0) } : nil, currentFile: label,
                       receivedBytes: received, totalBytes: total)
@@ -210,6 +213,27 @@ public actor ModelDownloader {
         }
     }
 
+    /// Runs its argument once nothing reads the files of a model. The argument puts new files in
+    /// place, or throws and changes nothing.
+    public typealias Exchange = @Sendable (@escaping @Sendable () throws -> Void) async throws -> Void
+
+    /// Replaces an installed model with its newer files (`ModelFileUpdate`); no-op without any.
+    /// The installed copy is never marked unfinished and stays usable until every new file has
+    /// arrived and passed its check. Stopping at any point keeps both it and the bytes received.
+    public func downloadNewerFiles(_ config: ASRConfig, exchange: @escaping Exchange, progress: @escaping ProgressHandler) async throws {
+        try await exclusive("install:\(config.engineID)") {
+            guard ModelFileUpdate(of: config) != nil, let model = Self.sherpaModel(config.kind),
+                  case .files(let artifact) = model.source else { return }
+            let folder = LocalModels.sherpaFolder(for: model), context = context
+            let files = try artifact.transferFiles(into: folder), total = files.reduce(0) { $0 + $1.size }
+            progress(.preparing)
+            let parts = try await ModelDownloadTransfer.obtain(files, context: context, progress: progress)
+            defer { for part in parts { part.close(keeping: true) } }
+            progress(Progress(.waiting, received: total, total: total, name: ""))
+            try await exchange { try ModelFileUpdate.exchange(parts, for: model, at: folder, partials: context.partials) }
+        }
+    }
+
     // MARK: Unfinished downloads
 
     /// How much of the model `config` selects is on disk, or nil when nothing is. Reads
@@ -284,7 +308,7 @@ public actor ModelDownloader {
     /// Size of the model's copy on a second source, or nil when it has only one.
     public static func backupBytes(for config: ASRConfig) -> Int64? { sherpaModel(config.kind)?.fallbackArchive?.bytes }
 
-    private static func sherpaModel(_ kind: ASRProviderKind) -> SherpaTranscriber.Model? {
+    static func sherpaModel(_ kind: ASRProviderKind) -> SherpaTranscriber.Model? {
         switch kind {
         case .orukeet: .orukeet
         case .haasJa: .haasJa
