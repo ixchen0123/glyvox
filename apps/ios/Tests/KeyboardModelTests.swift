@@ -146,7 +146,7 @@ final class KeyboardModelTests: XCTestCase {
                 let request = try XCTUnwrap(kit.store.request)
                 kit.show(.processing, kept: true)
                 kit.model.leave()
-                XCTAssertFalse(kit.posted.contains(.cancel), "only a recording ends with its field")
+                XCTAssertFalse(kit.posted.contains(.stop), "the app is at work on it already")
                 kit.field = FixtureField()
                 kit.deliver("Retried text.", to: request.id)
                 XCTAssertEqual(kit.field.typed, "")
@@ -162,6 +162,90 @@ final class KeyboardModelTests: XCTestCase {
                 kit.deliver("Retried text.", to: try XCTUnwrap(kit.store.request).id)
                 XCTAssertEqual(kit.field.typed, "Retried text.")
             }
+        }
+    }
+
+    /// A keyboard that goes away, for a call or by accident, ends its recording and never discards
+    /// it, and leaves none behind that nobody would stop. Its text types nowhere afterwards (AD-367).
+    func testAKeyboardThatGoesAwayEndsItsRecording() async throws {
+        do { // Recording
+            let kit = try KeyboardFixture()
+            defer { kit.remove() }
+            kit.show(.ready)
+            kit.model.microphoneTapped()
+            let left = try XCTUnwrap(kit.store.request)
+            kit.show(.recording)
+            kit.model.leave()
+            XCTAssertEqual(kit.posted, [.start, .stop])
+            kit.model.leave()
+            XCTAssertEqual(kit.posted, [.start, .stop], "said once")
+
+            // Open again, in another field, with the text under way and then with a new recording
+            kit.field = FixtureField()
+            kit.show(.processing)
+            kit.deliver("Old text.", to: left.id)
+            XCTAssertEqual(kit.field.typed, "")
+            XCTAssertNil(kit.store.receipt)
+            kit.show(.ready)
+            kit.model.microphoneTapped()
+            let next = try XCTUnwrap(kit.store.request)
+            kit.deliver("Old text.", to: left.id)
+            XCTAssertEqual(kit.field.typed, "")
+            kit.deliver("New text.", to: next.id)
+            XCTAssertEqual(kit.field.typed, "New text.")
+        }
+
+        do { // Just pressed: the app has not answered, and finds no request when it does
+            let kit = try KeyboardFixture(answerTimeout: .milliseconds(20))
+            defer { kit.remove() }
+            kit.show(.ready)
+            kit.model.microphoneTapped()
+            kit.model.leave()
+            XCTAssertNil(kit.store.request)
+            XCTAssertEqual(kit.posted, [.start, .stop])
+            // A slow Mac only makes this wait longer; it cannot fail a correct model.
+            try await Task.sleep(for: .milliseconds(200))
+            XCTAssertNil(kit.model.message, "nothing waits for an answer any more")
+        }
+
+        do { // Just pressed: the app records already, but the keyboard has not heard of it
+            let kit = try KeyboardFixture()
+            defer { kit.remove() }
+            kit.show(.ready)
+            kit.model.microphoneTapped()
+            kit.write(.recording)
+            kit.model.leave()
+            XCTAssertEqual(kit.posted, [.start, .stop])
+        }
+
+        do { // The keyboard had given up on an app that may still answer
+            let kit = try KeyboardFixture(answerTimeout: .milliseconds(20))
+            defer { kit.remove() }
+            kit.show(.ready)
+            kit.model.microphoneTapped()
+            try await kit.untilDimmed()
+            kit.model.leave()
+            XCTAssertNil(kit.store.request)
+            XCTAssertEqual(kit.posted, [.start, .stop])
+        }
+
+        do { // Another keyboard asked meanwhile: its request stays
+            let kit = try KeyboardFixture()
+            defer { kit.remove() }
+            kit.show(.ready)
+            kit.model.microphoneTapped()
+            let other = KeyboardBridge.Request(id: UUID(), createdAt: Date())
+            kit.store.request = other
+            kit.model.leave()
+            XCTAssertEqual(kit.store.request?.id, other.id)
+        }
+
+        do { // A recording this keyboard did not ask for goes on
+            let kit = try KeyboardFixture()
+            defer { kit.remove() }
+            kit.show(.recording)
+            kit.model.leave()
+            XCTAssertTrue(kit.posted.isEmpty)
         }
     }
 

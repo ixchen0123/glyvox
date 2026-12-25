@@ -202,11 +202,17 @@ final class KeyboardModel {
         return field != requestField
     }
 
-    /// Leaving the field cancels a recording made for it.
+    /// The keyboard went away, perhaps for a call or by accident, so what was said is never dropped:
+    /// the recording made for this field ends and the app copies its text, since nothing here takes
+    /// it any more. A request the app has not answered is withdrawn, so no recording begins that
+    /// nobody would stop; if it began already, the stop ends it.
     func leave() {
-        guard request != nil else { return }
-        if case .recording = mode { post(.cancel) }
-        request = nil
+        guard let request else { return }
+        self.request = nil
+        startTimeout?.cancel()
+        guard mode != .processing else { return }
+        if store?.request?.id == request.id { store?.request = nil }
+        post(.stop)
     }
 
     private func insertDeliveryIfOurs(_ store: KeyboardBridge.Store) {

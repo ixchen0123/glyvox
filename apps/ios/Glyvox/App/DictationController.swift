@@ -83,7 +83,6 @@ final class DictationController {
         }
         listener.observe(.start) { [weak self] in self?.keyboardAskedToStart() }
         listener.observe(.stop) { [weak self] in Task { await self?.stop() } }
-        listener.observe(.cancel) { [weak self] in self?.cancel() }
         listener.observe(.retry) { [weak self] in self?.keyboardAskedToRetry() }
         listener.observe(.consumed) { [weak self] in self?.keyboardConsumed() }
         // A new process has no input open: any session from before is over.
@@ -119,6 +118,7 @@ final class DictationController {
         stopPlayback()
         do {
             try dictation.start()
+            stopWaitingForReceipt()
             self.origin = origin
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             if isSessionActive { extendSession() }
@@ -151,6 +151,7 @@ final class DictationController {
     /// where a new recording from `origin` would go.
     func retry(origin: Origin = .app) async {
         guard dictation.phase == .idle, dictation.kept != nil else { return }
+        stopWaitingForReceipt()
         let current = UUID()
         attempt = current
         self.origin = origin
@@ -306,7 +307,8 @@ final class DictationController {
         publish(message: message)
     }
 
-    private func keyboardAskedToStart() {
+    func keyboardAskedToStart() {
+        // The keyboard went away before the app got to it.
         guard let request = store?.request else { return }
         guard isSessionActive, recorder.isInputRunning else {
             publish(message: String(localized: "Start a keyboard session in Glyvox first."))
@@ -368,6 +370,8 @@ final class DictationController {
             } else {
                 copy(result.final)
                 dictation.record(result, delivery: .copied)
+                // Unless something new began meanwhile, which has Home to itself.
+                if dictation.phase == .idle { notice = Self.lines(notice, String(localized: "Dictation copied")) }
                 let copied = Self.keyboardMessage(String(localized: "Dictation copied"), stopped: dictation.limitStop, interruption: interruption)
                 publish(message: copied)
                 return copied
@@ -401,6 +405,14 @@ final class DictationController {
                 self?.resolveReceipt(id: id, receipt: nil)
             }
         }
+    }
+
+    /// Something new begins while the last text still waits for its keyboard. Only one wait fits
+    /// here, so that text is settled now: inserted if the keyboard said so, otherwise copied.
+    private func stopWaitingForReceipt() {
+        guard let waiter = receiptWaiter else { return }
+        let receipt = store?.receipt
+        resolveReceipt(id: waiter.id, receipt: receipt?.id == waiter.id ? receipt : nil)
     }
 
     private func keyboardConsumed() {
