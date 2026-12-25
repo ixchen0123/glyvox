@@ -25,6 +25,13 @@ final class PhoneFailureTests: XCTestCase {
                        "Recording didn’t start. Choose a speech model in Glyvox Settings → Speech model.")
         XCTAssertEqual(PhoneFailure.recordingStart(MeetingError.diskSpaceToStart(500_000_000)),
                        "Recording didn’t start. Your iPhone is almost out of storage. Free up space until 500 MB is available, then try again.")
+        // Nothing was recorded, so nothing is there to recover (AD-352). The Mac's sentences for these say how.
+        XCTAssertEqual(PhoneFailure.recordingStart(MeetingError.storage),
+                       "Recording didn’t start. The audio could not be written. Check that your iPhone has free storage, then try again.")
+        XCTAssertEqual(PhoneFailure.recordingStart(MeetingError.diskSpace),
+                       "Recording didn’t start. Your iPhone is almost out of storage. Free up space, then try again.")
+        XCTAssertEqual(PhoneFailure.recordingStart(MeetingError.invalidClock),
+                       "Recording didn’t start. The microphone sent audio Glyvox couldn’t use. Record again.")
         // A full iPhone ends the recording and keeps it from being saved; once is enough.
         let kept = "The recording isn’t saved yet. Glyvox still has it and will try again the next time you open the app."
         let full = kept + " Your iPhone is almost out of storage. Free up space, then try again."

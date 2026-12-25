@@ -2206,13 +2206,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请先在“主页”重试或丢弃等待重试的录音，再关闭并重新打开 Glyvox。"
+            "value" : "请先在“主页”重试或丢弃待处理的录音，再关闭并重新打开 Glyvox。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請先到「首頁」重試或捨棄等待重試的錄音，再關閉並重新打開 Glyvox。"
+            "value" : "請先到「首頁」重試或捨棄待處理的錄音，再關閉並重新打開 Glyvox。"
           }
         }
       }
