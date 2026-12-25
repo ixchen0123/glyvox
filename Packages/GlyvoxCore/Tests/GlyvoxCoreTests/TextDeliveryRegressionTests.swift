@@ -1449,7 +1449,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
     func testPracticeWithoutWordsSaysWhyAndKeepsNothing() async throws {
         let unheard = "No speech was recognized. Try again, a little closer to the microphone."
         let silent = "No sound was heard from System Default. Check that it isn’t muted, or choose another microphone."
-        let cases: [(seconds: Int, amplitude: Float, message: String)] = [(1, 0.1, unheard), (4, 0.1, unheard), (1, 0, unheard), (4, 0, silent)]
+        let cases: [(seconds: Int, amplitude: Float, message: String)] = [(2, 0.1, unheard), (4, 0.1, unheard), (2, 0, unheard), (4, 0, silent)]
         for (seconds, amplitude, message) in cases {
             let label = "\(seconds) s at \(amplitude)"
             let fixture = try RetryDeliveryFixture(caretless: false, bundleID: try XCTUnwrap(Bundle.main.bundleIdentifier), speech: [.text("")])
@@ -1466,6 +1466,65 @@ final class TextDeliveryRegressionTests: XCTestCase {
             XCTAssertTrue(practice.received.isEmpty, label)
             XCTAssertEqual(fixture.delivered, 0, label)
             fixture.settings.endOnboardingPractice()
+        }
+    }
+
+    /// AD-369: someone new taps the shortcut or lets go at once. Practice says how their own
+    /// shortcut works, and an ordinary dictation that short stays quiet (AD-266).
+    func testPracticeThatEndsTooEarlySaysHowTheShortcutWorks() async throws {
+        let hold = "Keep holding while you speak, then let go when you’re done."
+        let toggle = "Speak first, then press the shortcut again when you’re done."
+        for (behavior, message) in [(HotkeyBehavior.hold, hold), (.toggle, toggle)] {
+            for practices in [true, false] {
+                // Nil lets go before the microphone has opened; 0.2 s is below the shortest recording.
+                for seconds in [nil, 0.2, 1] as [Double?] {
+                    let label = "\(behavior), practice \(practices), \(seconds.map { "\($0) s" } ?? "before capture")"
+                    let fixture = try RetryDeliveryFixture(caretless: false, bundleID: try XCTUnwrap(Bundle.main.bundleIdentifier), speech: [.text("")])
+                    defer { fixture.close() }
+                    fixture.settings.hotkeyBehavior = behavior
+                    let practice = PracticeEditor()
+                    fixture.pipeline.practiceTarget = practice
+                    if practices { fixture.settings.beginOnboardingPractice() }
+                    if let seconds {
+                        fixture.recorder.samples = [Float](repeating: 0.1, count: Int(seconds * 16_000))
+                        try await fixture.record()
+                        try await fixture.waitUntilFinished()
+                    } else if behavior == .hold {
+                        fixture.pipeline.startRecording()
+                        fixture.pipeline.stopAndProcess()
+                    } else {
+                        fixture.pipeline.toggle()
+                        fixture.pipeline.toggle()
+                    }
+                    XCTAssertEqual(fixture.pipeline.state, practices ? .failed(message) : .idle, label)
+                    XCTAssertEqual(fixture.pipeline.lastIssue, practices ? message : nil, label)
+                    XCTAssertFalse(fixture.pipeline.isBusy, label)
+                    XCTAssertFalse(fixture.pipeline.hasRecoverableRecording, label)
+                    XCTAssertTrue(practice.received.isEmpty, label)
+                    fixture.settings.endOnboardingPractice()
+                }
+            }
+        }
+    }
+
+    /// Escape is not a release, and the lock ends a recording for its own reason.
+    func testPracticeBlamesNoReleaseThatWasNotOne() async throws {
+        let fixture = try RetryDeliveryFixture(caretless: false, bundleID: try XCTUnwrap(Bundle.main.bundleIdentifier), speech: [.text("")])
+        defer { fixture.close() }
+        let practice = PracticeEditor()
+        fixture.pipeline.practiceTarget = practice
+        fixture.settings.beginOnboardingPractice()
+        defer { fixture.settings.endOnboardingPractice() }
+        fixture.pipeline.startRecording()
+        fixture.pipeline.cancel()
+        XCTAssertEqual(fixture.pipeline.state, .idle)
+        for seconds in [0.2, 1] {
+            fixture.recorder.samples = [Float](repeating: 0.1, count: Int(seconds * 16_000))
+            fixture.pipeline.startRecording()
+            try await waitUntil("recording starts") { fixture.pipeline.isRecording }
+            fixture.pipeline.personLeft()
+            try await fixture.waitUntilFinished()
+            XCTAssertFalse(fixture.pipeline.lastIssue?.contains("Keep holding") == true, "\(seconds) s")
         }
     }
 
