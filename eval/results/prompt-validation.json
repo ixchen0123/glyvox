@@ -4,26 +4,26 @@
  "model_instance": "google/gemma-4-26b-a4b",
  "datasets": {
   "correction_cases.json": {
-   "candidate": "p22-20261220-gemma-correction.json",
-   "candidate_sha256": "03c25e23ad7573ede028b59b8bb41d5fee958b0cac454703f9473d2e692ff51c",
+   "candidate": "p22-20261225-gemma-correction.json",
+   "candidate_sha256": "bfb7947e91c9d2e876108a6eafb5cf376d21baa8679398b9db5cfc69a4a2b499",
    "baseline": "p19-20261214-gemma-correction.json",
    "baseline_sha256": "f3fbb5ea569df5bf4d0883f7fc4da825b09ab097e2b16a76d53a208390579664"
   },
   "holdout_cases.json": {
-   "candidate": "p22-20261220-gemma-holdout.json",
-   "candidate_sha256": "a1632b311ee61511a7bf67fec8b04f5bc8e2522f69346d5e7f91485a49307f06",
+   "candidate": "p22-20261225-gemma-holdout.json",
+   "candidate_sha256": "ee1e691607dbf9987079507e975130ed7377a80300c534a4ee93d65dc422957e",
    "baseline": "p19-20261219-gemma-holdout.json",
    "baseline_sha256": "e2e3e7f79f488911ee791b9cc7fe77614887998b4a2ce9843736b479cc4c4667"
   },
   "context_correction_cases.json": {
-   "candidate": "p22-20261220-gemma-context.json",
-   "candidate_sha256": "723797d85a6967d3ecdbc99d46ff6855fd71ee997141489ff7fa5b6382fcbbec",
+   "candidate": "p22-20261225-gemma-context.json",
+   "candidate_sha256": "e558e94e77f5062281ed95bb3b938090cb71e2725fa38c0805bd0b5212464b6c",
    "baseline": "p19-20261214-gemma-context.json",
    "baseline_sha256": "7d3a1caf06bbe6a499bd4c2964793069e6ce3743138cb064a8d3d97d84d49eeb"
   },
   "multilingual_cases.json": {
-   "candidate": "p22-20261220-gemma-multilingual.json",
-   "candidate_sha256": "537375d25695ad5b12cb94df51b6d5113833265e275719b95465c70b78a266d6",
+   "candidate": "p22-20261225-gemma-multilingual.json",
+   "candidate_sha256": "5af9406e167f0a3478b82cc68a25b6731bb6a2599e63b34650565f30f2aec6a0",
    "baseline": "p19-20261214-gemma-multilingual.json",
    "baseline_sha256": "260945b9f750cf06920f99f67985885ebab5129bca7d63613e4a952f9bcaa834"
   }
