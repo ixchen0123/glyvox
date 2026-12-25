@@ -3,6 +3,26 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-38-7": {
+    title: "取消录音改为按住 Esc",
+    changes: [
+      {
+        title: "短按 Esc，不会再丢弃录音",
+        description:
+          "不用按住快捷键录音时，现在要按住 Esc 才会取消。只按一下时，录音窗口会提醒你。",
+      },
+      {
+        title: "数字只是换了写法时，更少误判",
+        description:
+          "润色可能会把“百分之五十”写成 50%。使用“粘贴后发送”或“粘贴前确认”时，Glyvox 以前可能把它当成不同的数字，因此没有发送，或要你先确认。现在会比较数字的意思，不看写法。另外，只说电话号码、百分比、时间或电子邮件地址时，以前可能会粘贴原始文本，而不是润色结果，现在这种情况更少了。有些日期、时间和单位仍然可能误判，数字被改错时也不是每次都能发现。",
+      },
+      {
+        title: "检查润色有没有漏掉大部分内容",
+        description:
+          "润色模型可能会把一长段话缩成一两句。使用没有改过指令的“整理”模式时，Glyvox 发现这种情况就会改用原始文本，并告诉你。它无法每次都发现。",
+      },
+    ],
+  },
   "0-38-6": {
     title: "说的话没有录到时，Glyvox 会告诉你",
     changes: [

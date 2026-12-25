@@ -5,6 +5,26 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-38-7": {
+    title: "取消錄音改為按住 Esc",
+    changes: [
+      {
+        title: "短按 Esc，不會再丟掉錄音",
+        description:
+          "不用按住快速鍵錄音時，現在要按住 Esc 才會取消。只按一下時，錄音視窗會提醒你。",
+      },
+      {
+        title: "數字只是換了寫法時，更少誤判",
+        description:
+          "潤稿可能會把「百分之五十」寫成 50%。使用「貼上後送出」或「貼上前確認」時，Glyvox 以前可能把它當成不同的數字，因此沒有送出，或要你先確認。現在會比對數字的意思，不看寫法。另外，只說電話號碼、百分比、時間或電子郵件地址時，以前可能會貼上原始文字，而不是潤稿結果，現在比較少發生。有些日期、時間和單位仍然可能誤判，數字被改錯時也不是每次都能發現。",
+      },
+      {
+        title: "檢查潤稿有沒有漏掉大部分內容",
+        description:
+          "潤稿模型可能會把一長段話縮成一兩句。使用沒有改過指示的「整理」模式時，Glyvox 發現這種情況就會改用原始文字，並告訴你。它無法每次都發現。",
+      },
+    ],
+  },
   "0-38-6": {
     title: "說的話沒有錄到時，Glyvox 會告訴你",
     changes: [
