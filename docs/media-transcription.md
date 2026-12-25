@@ -44,6 +44,10 @@ the transcript editor show the same line.
   must decode exactly one audio track. Multiple-track files are rejected with an
   instruction to export the desired track separately.
 - Both source duration and decoded audio must be positive and at most two hours.
+  Glyvox reads the file once for its exact length, since AVFoundation otherwise guesses
+  it for an MP3 or AAC file that does not state one (AD-397). An MP4, M4A or MOV file cut
+  off before the end of its audio is refused as incomplete. A cut-off MP3, WAV, FLAC or
+  AAC file is still imported up to where it ends, without a sign.
   The decoder writes a managed 16 kHz mono, 16-bit PCM WAV through bounded buffers.
   It does not play the source or modify the original file.
 - `RecordingAsset.source == .imported` keeps this WAV independent of dictation's

@@ -102,6 +102,7 @@ enum CommandFailure {
                 ControlError(.unsupported, "This transcription uses a model Glyvox no longer supports. Transcribe the recording again.",
                              next: "glyvox models list")
             case .invalidAudio: ControlError(.unsupported, "This file has no audio Glyvox can read. Use WAV, M4A, MP3, MP4 or MOV.")
+            case .incomplete: ControlError(.unsupported, "Part of this file is missing. Get a new copy of it and try again.")
             case .multipleTracks: ControlError(.unsupported, "This file has several audio tracks. Export the one you want as its own file.")
             case .tooLong: ControlError(.unsupported, "Files can be up to two hours long. Split this one first.")
             case .noSpeakerActivity:

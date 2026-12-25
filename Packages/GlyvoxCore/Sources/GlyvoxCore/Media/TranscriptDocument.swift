@@ -464,7 +464,7 @@ public enum SpeakerReconciliation {
 }
 
 public enum MediaError: String, Codable, LocalizedError {
-    case invalidAudio, multipleTracks, tooLong, unavailable, conflict, busy, missingSpeakerModel, insufficientMemory, unsupportedModel, noSpeakerActivity, emptySummary, summaryIncludesReasoning
+    case invalidAudio, incomplete, multipleTracks, tooLong, unavailable, conflict, busy, missingSpeakerModel, insufficientMemory, unsupportedModel, noSpeakerActivity, emptySummary, summaryIncludesReasoning
     public var errorDescription: String? {
         switch self {
         case .emptySummary: return String(localized: "The refinement provider returned an empty summary. Try again or choose another template.", bundle: .module)
@@ -472,6 +472,7 @@ public enum MediaError: String, Codable, LocalizedError {
         case .noSpeakerActivity: return String(localized: "No speech regions were identified. Choose Without Speakers to transcribe the full recording.", bundle: .module)
         case .unsupportedModel: return String(localized: "This saved transcription uses an unsupported model. Start a new transcription with a model listed in Transcribe.", bundle: .module)
         case .invalidAudio: return String(localized: "This file has no decodable audio. Try a WAV, M4A, MP3, MP4 or MOV file.", bundle: .module)
+        case .incomplete: return String(localized: "Part of this file is missing. Get a new copy and try again.", bundle: .module)
         case .multipleTracks: return String(localized: "This file contains multiple audio tracks. Export the track you want as a separate audio file, then import it.", bundle: .module)
         case .tooLong: return String(localized: "Media files can be up to two hours long. Split this recording before importing it.", bundle: .module)
         case .unavailable: return String(localized: "The recording or document is no longer available.", bundle: .module)

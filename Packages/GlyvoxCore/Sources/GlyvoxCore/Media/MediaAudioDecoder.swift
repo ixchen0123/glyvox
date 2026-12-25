@@ -13,12 +13,19 @@ public enum MediaAudioDecoder {
     private static func decode(_ source: URL, to destination: URL) async throws -> Double {
         let accessed = source.startAccessingSecurityScopedResource()
         defer { if accessed { source.stopAccessingSecurityScopedResource() } }
-        let asset = AVURLAsset(url: source)
+        // Without this key a file that does not state its length gets one guessed from its first moments:
+        // an ordinary 80-minute MP3 was refused as over two hours (AD-397). It reads the file once.
+        let asset = AVURLAsset(url: source, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
         let duration: Double
-        do { duration = try await asset.load(.duration).seconds } catch let error as CancellationError { throw error } catch {
+        do {
+            // Cancelling the task alone would wait for the end of the file.
+            duration = try await withTaskCancellationHandler { try await asset.load(.duration).seconds } onCancel: { asset.cancelLoading() }
+        } catch {
+            try Task.checkCancellation()
             // AVFoundation only says that it cannot open the file.
             throw MediaError.invalidAudio
         }
+        try Task.checkCancellation()
         guard duration.isFinite, duration > 0 else { throw MediaError.invalidAudio }
         guard duration <= MediaConfiguration.maximumDuration else { throw MediaError.tooLong }
         let tracks = try await asset.loadTracks(withMediaType: .audio)
@@ -63,6 +70,8 @@ public enum MediaAudioDecoder {
             return Double(frames) / 16_000
         } catch {
             reader.cancelReading()
+            // An MP4 cut off by an unfinished download still lists the missing part. AVFoundation says "Invalid sample cursor".
+            if (error as? AVError)?.code == .invalidSampleCursor { throw MediaError.incomplete }
             throw error
         }
     }
