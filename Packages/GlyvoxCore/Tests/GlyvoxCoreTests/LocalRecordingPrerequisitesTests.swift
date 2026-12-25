@@ -56,15 +56,16 @@ final class LocalRecordingPrerequisitesTests: XCTestCase {
     /// AD-407: the person is about to speak, so a silent system gets two seconds and not ten.
     func testAppleSpeechWithoutAnAnswerHoldsUpTheMicrophoneOnlyBriefly() async throws {
         let (system, timer, checks) = (StalledSystem(), ManualTimer(), Locked(0))
-        let (installs, isOnline) = (Locked(0), Locked(false))
+        let (installs, isOnline, installed) = (Locked(0), Locked(false), Locked(false))
         defer { system.release("") }
         let fixture = try StartupFixture(apple: {
             AppleSpeechTranscriber(locale: $0, sleep: timer.sleep, isInstalled: {
                 if checks.withLock({ $0 += 1; return $0 }) == 1 { _ = await system.answer() }
-                return isOnline.value && installs.value > 0
+                return installed.value
             }, installer: {
                 installs.withLock { $0 += 1 }
                 if !isOnline.value { throw URLError(.notConnectedToInternet) }
+                installed.value = true
             }, recognizer: { _ in Transcript(text: "Kept words", engine: "apple-speech:en-US", latencyMs: 0) })
         })
         defer { fixture.cleanUp() }
