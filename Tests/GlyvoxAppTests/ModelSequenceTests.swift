@@ -128,6 +128,8 @@ final class ModelSequenceTests: XCTestCase {
         await assertHolds(older + [.download(.cohere), .transcribe(.cohere), .update, .loadAnswers(works: true), .speechAnswers], reaches: .updateWaited)
         // A stopped load can still read the files.
         await assertHolds([.installOlder, .stubborn(true), .choose(.parakeet), .unload, .update, .loadAnswers(works: true)], reaches: .updateWaited)
+        // Chosen before its older files are there, as after a reset.
+        await assertHolds([.download(.parakeet), .resetData, .installOlder, .loadAnswers(works: true), .update, .loadAnswers(works: true)], reaches: .updated)
         // Loading when the newer files arrive.
         await assertHolds([.installOlder, .choose(.parakeet), .update, .loadAnswers(works: true), .loadAnswers(works: true)], reaches: .updated)
     }

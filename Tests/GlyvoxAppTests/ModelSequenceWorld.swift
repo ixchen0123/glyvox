@@ -476,7 +476,11 @@ final class ModelSequenceWorld {
             guard !container.downloads.isBusy, !isBusy else { return }
             try await reset()
         case .relaunch: try await relaunch()
-        case .installOlder: guard try installOlder() else { return }
+        case .installOlder:
+            guard try installOlder() else { return }
+            // An earlier version left these files, before this copy opened. One that has already
+            // looked for them and said so opens again, since nothing outside the app adds a model.
+            if case .failed = state(.parakeet) { try await relaunch() }
         case .update:
             guard isOlder, job(.parakeet)?.progress == nil else { return }
             noteDownload(.parakeet)
