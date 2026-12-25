@@ -1,7 +1,8 @@
 # Data cleanup and reset
 
 Settings has four independent actions with a native confirmation. A preview
-shows record counts and estimated managed bytes before confirmation. A failed
+shows how many dictations, transcripts (every version) and recordings there are and
+the estimated managed bytes before confirmation. A failed
 preview retries the preview, never the deletion. Cancel is the default action.
 Shortening dictation retention also asks before removing older audio.
 The audio size is everything audio cleanup deletes: saved recordings, unfinished

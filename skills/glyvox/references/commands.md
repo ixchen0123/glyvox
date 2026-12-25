@@ -1091,7 +1091,7 @@ Report what a cleanup would remove.
 
 - `<scope>`: What to clean up. Required.
 
-Returns `scope, items[]: kind, count, bytes, countsAvailable, notice`
+Returns `scope, items[]: kind, count, bytes, dictations, transcripts; countsAvailable, notice`
 
 ### `glyvox cleanup request <scope>`
 

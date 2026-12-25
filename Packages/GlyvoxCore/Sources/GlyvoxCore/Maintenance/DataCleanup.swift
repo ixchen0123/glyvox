@@ -26,13 +26,18 @@ public enum DataCleanupScope: String, Codable, CaseIterable, Identifiable, Senda
 }
 
 public struct CleanupPreview: Sendable {
-    public var historyCount: Int
+    public var dictationCount: Int
+    /// Every transcript of a recording in Transcribe, also an earlier version or an unfinished one.
+    public var transcriptCount: Int
     public var recordingCount: Int
     public var audioBytes: Int64
     public var managedBytes: Int64
     public var countsAvailable: Bool
-    public init(historyCount: Int, recordingCount: Int, audioBytes: Int64, managedBytes: Int64, countsAvailable: Bool = true) {
-        self.historyCount = historyCount; self.recordingCount = recordingCount
+    /// What Remove History deletes: both together.
+    public var historyCount: Int { dictationCount + transcriptCount }
+    public init(dictationCount: Int, transcriptCount: Int, recordingCount: Int, audioBytes: Int64, managedBytes: Int64,
+                countsAvailable: Bool = true) {
+        self.dictationCount = dictationCount; self.transcriptCount = transcriptCount; self.recordingCount = recordingCount
         self.audioBytes = audioBytes; self.managedBytes = managedBytes; self.countsAvailable = countsAvailable
     }
 }

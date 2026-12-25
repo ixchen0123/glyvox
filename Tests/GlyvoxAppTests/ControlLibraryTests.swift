@@ -862,13 +862,17 @@ final class ControlLibraryTests: XCTestCase {
     }
 
     func testCleanupOnlyCountsAndAsks() async throws {
-        _ = try history.saveRecording(samples: Self.samples)
+        let asset = try history.saveRecording(samples: Self.samples)
+        _ = try history.createDocument(asset: asset, title: "Weekly", configuration: MediaConfiguration())
         let preview = try await run("cleanup preview", ["scope": "history-and-audio"]).data
         XCTAssertEqual(preview["countsAvailable"], true)
         XCTAssertEqual(preview["notice"], .null)
         let items = preview["items"]?.arrayValue
         XCTAssertEqual(items?.compactMap { $0.objectValue?["kind"] }, ["history", "audio"])
         XCTAssertEqual(items?.last?.objectValue?["count"], 1)
+        XCTAssertEqual(items?.first?.objectValue?["count"], 1)
+        XCTAssertEqual(items?.first?.objectValue?["dictations"], 0)
+        XCTAssertEqual(items?.first?.objectValue?["transcripts"], 1)
         let requested = try await run("cleanup request", ["scope": "audio"]).data
         XCTAssertEqual(requested["requested"], true)
         XCTAssertEqual(container.navigation.requestedCleanup, .audio)

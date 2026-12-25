@@ -2629,6 +2629,34 @@
         }
       }
     },
+    "%lld saved transcripts." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld transcripciones guardadas."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存された文字起こし %lld 件。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 份已保存的转录文本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 份已儲存的逐字稿。"
+          }
+        }
+      }
+    },
     "%lld setup steps need attention" : {
       "localizations" : {
         "es" : {
@@ -3033,6 +3061,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 筆已儲存的聽寫。"
+          }
+        }
+      }
+    },
+    "1 saved transcript." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 transcripción guardada."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存された文字起こし 1 件。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 份已保存的转录文本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 份已儲存的逐字稿。"
           }
         }
       }
@@ -23306,6 +23362,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有符合「%@」的錄音。"
+          }
+        }
+      }
+    },
+    "No saved dictations or transcripts." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay dictados ni transcripciones guardados."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存された音声入力や文字起こしはありません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有已保存的听写或转录文本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有已儲存的聽寫或逐字稿。"
           }
         }
       }

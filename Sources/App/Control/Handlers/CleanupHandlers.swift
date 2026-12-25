@@ -20,7 +20,11 @@ enum CleanupHandlers {
         let notice = counted ? nil : "The history could not be read, so its entries are not counted. Reset App still removes them."
         if let notice { context.notice(notice) }
         var items: [JSONValue] = []
-        if scope.removesHistory { items.append(["kind": "history", "count": counted ? .int(preview.historyCount) : .null, "bytes": .null]) }
+        if scope.removesHistory {
+            items.append(["kind": "history", "count": counted ? .int(preview.historyCount) : .null, "bytes": .null,
+                          "dictations": counted ? .int(preview.dictationCount) : .null,
+                          "transcripts": counted ? .int(preview.transcriptCount) : .null])
+        }
         if scope.removesAudio {
             items.append(["kind": "audio", "count": counted ? .int(preview.recordingCount) : .null, "bytes": .int(Int(preview.audioBytes))])
         }

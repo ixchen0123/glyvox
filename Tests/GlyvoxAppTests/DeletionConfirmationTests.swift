@@ -114,13 +114,29 @@ final class DeletionConfirmationTests: XCTestCase {
     /// Remove History says that recordings stay, and most people keep none.
     func testRemoveHistorySaysWhenNoRecordingStays() {
         func note(_ scope: DataCleanupScope, recordings: Int, counted: Bool = true) -> String? {
-            CleanupPreview(historyCount: 3, recordingCount: recordings, audioBytes: 0, managedBytes: 0, countsAvailable: counted)
+            CleanupPreview(dictationCount: 3, transcriptCount: 0, recordingCount: recordings, audioBytes: 0, managedBytes: 0, countsAvailable: counted)
                 .missingRecordingsNote(for: scope)
         }
         XCTAssertEqual(note(.history, recordings: 0), String(localized: "No saved recordings."))
         XCTAssertNil(note(.history, recordings: 1))
         XCTAssertNil(note(.history, recordings: 0, counted: false), "Nothing was counted")
         for scope in [DataCleanupScope.audio, .historyAndAudio, .reset] { XCTAssertNil(note(scope, recordings: 0)) }
+    }
+
+    /// Transcripts were counted as saved dictations (AD-365).
+    func testRemoveHistoryCountsDictationsAndTranscriptsApart() throws {
+        func counts(_ dictations: Int, _ transcripts: Int) -> String {
+            CleanupPreview(dictationCount: dictations, transcriptCount: transcripts, recordingCount: 0, audioBytes: 0, managedBytes: 0).historyCounts
+        }
+        XCTAssertEqual(counts(0, 0), String(localized: "No saved dictations or transcripts."))
+        XCTAssertEqual(counts(1, 0), String(localized: "1 saved dictation."))
+        XCTAssertEqual(counts(0, 1), String(localized: "1 saved transcript."))
+        XCTAssertEqual(counts(2, 3), FailureText.sentences(String(localized: "\(2) saved dictations."), String(localized: "\(3) saved transcripts.")))
+
+        let asset = try history.saveRecording(samples: Self.samples)
+        for _ in 1...2 { _ = try history.createDocument(asset: asset, title: "Weekly", configuration: MediaConfiguration()) }
+        let preview = try history.cleanupPreview()
+        XCTAssertEqual([preview.dictationCount, preview.transcriptCount, preview.historyCount, preview.recordingCount], [0, 2, 2, 1])
     }
 
     func testRemovingTheOnlyCopyOfAQueuedTranscriptNeverSaysItIsKept() {

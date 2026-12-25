@@ -28,6 +28,8 @@ With `--json`, stdout holds exactly one object:
   `glyvox dictate last` before you do anything with the text, and check `createdAt`: the
   dictation may still be on its way.
 - `countsAvailable: false` from `cleanup preview` means that the counts are unknown, not zero.
+  Its `history` item counts dictations and transcripts together; name them apart with
+  `dictations` and `transcripts`.
 - `gaps` in a job's item or a transcript lists speech the model could not transcribe,
   as `start` and `end` in seconds; it is absent when there is none. The text and the
   txt and JSON files mark those places, VTT names them in a comment and SRT leaves
