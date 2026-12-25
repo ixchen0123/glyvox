@@ -453,7 +453,10 @@ final class KeyboardMarksTests: XCTestCase {
         XCTAssertEqual(Set(KeyboardMarks.rows.values.joined().joined()), Set(KeyboardMarks.names.keys))
         for language in Self.languages {
             let bundle = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)), language)
-            let names = KeyboardMarks.names.values.map { bundle.localizedString(forKey: $0.key, value: "missing", table: nil) }
+            // English is the source language: its built table leaves these names out and the app shows the key.
+            let names = KeyboardMarks.names.values.map {
+                bundle.localizedString(forKey: $0.key, value: language == "en" ? $0.key : "missing", table: nil)
+            }
             XCTAssertFalse(names.contains("missing"), language)
             XCTAssertEqual(Set(names).count, names.count, "\(language) tells every mark apart")
         }
