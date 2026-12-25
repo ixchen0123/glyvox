@@ -181,7 +181,8 @@ uv run --with numpy python -I eval/chunk-joins/real.py score <work> 25 <work>/pa
 `per_seam` is the difference in errors against `now`, with its 95% interval.
 
 Measured on 2026-12-25 (`results/fixed-words.json`). Parakeet v3 is scored on English and Spanish,
-SenseVoice on English and Chinese, six recordings each:
+SenseVoice on English and Chinese, six recordings each. The Parakeet numbers come from its files of
+2025-08, not from the ones Glyvox downloads now (`docs/local-speech-models.md`):
 
 | Model | Compared | Words | Every 25 seconds | Quietest point (now) | Fixed adds per seam |
 |---|---|---|---|---|---|

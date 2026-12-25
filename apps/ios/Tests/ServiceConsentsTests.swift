@@ -12,7 +12,7 @@ final class ServiceConsentsTests: XCTestCase {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("consents-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         // Beside the fixture's data, so removing the folder removes them too.
-        defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        defaults = PhoneScratch.defaults(in: folder)
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: folder) }
 

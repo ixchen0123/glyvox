@@ -137,7 +137,7 @@ comparative observations rather than an isolated microbenchmark.
 
 Run the Debug executable with `GLYVOX_RENDER_HISTORY_COUNT=2000` and
 `GLYVOX_RENDER_VERIFY_NAVIGATION=1`, followed by
-`--render-window history /tmp/glyvox-history-check`. Fixtures use temporary
+`--e2e-local /tmp/glyvox-history-data --render-window history /tmp/glyvox-history-check`. Fixtures use temporary
 databases. Checks cover pagination across day boundaries, search, deletion,
 visible-ID lookup, multilingual text, six-line truncation, expansion and cache
 invalidation, real native selection and expansion after view recreation.
@@ -183,3 +183,35 @@ before the migration left behind. Debug build, Apple silicon, 2026-12-24, one ru
 | Later open | 0.5 ms |
 | Counting every older row in the background | 3.1 s |
 | Slowest of 15 saves made while it counted | 1.4 ms |
+
+## Searching (AD-395)
+
+Every search compares words through `TextSearch`: case, accents and full or half width
+make no difference, and every other character stands for itself. `HistoryStore` registers
+it with SQLite as `textMatches(text, query)` when it opens the database, so a search still
+filters before it pages, and neither the schema nor a migration changes. SQLite's `LIKE`,
+used before, ignores case only for English letters and treats `%` and `_` as wildcards.
+
+The system's own comparison took 110 to 590 ms for 10,000 dictations of 1,000 characters,
+where `LIKE` took 32 to 63 ms. `TextSearch` therefore scans the UTF-8 bytes itself wherever
+each scalar is one letter, and asks the system only for text with combining marks, ß,
+ligatures, joined emoji or similar.
+
+A search that finds nothing reads every text and is the slowest case. Ten thousand
+dictations, a standalone optimized program with an in-memory database, Apple silicon,
+2026-12-25, the better of two runs:
+
+| Text | 160 characters, before | 160 characters, after | 1,000 characters, before | 1,000 characters, after |
+|---|---|---|---|---|
+| English | 13 ms | 18 ms | 31 ms | 63 ms |
+| Spanish | 13 ms | 21 ms | 34 ms | 76 ms |
+| Chinese | 15 ms | 25 ms | 55 ms | 102 ms |
+| Japanese | 15 ms | 29 ms | 53 ms | 126 ms |
+| Russian | 16 ms | 22 ms | 52 ms | 82 ms |
+| German with ß | 13 ms | 70 ms | 37 ms | 357 ms |
+| Hindi | 16 ms | 156 ms | 49 ms | 1,012 ms |
+
+A word that occurs often stops after one page and takes under 1 ms either way. The first
+search builds the letter table once, in about 6 ms.
+`HistoryMaintenanceBenchmarkTests.testSearchWithLargeHistory` measures the same through
+`HistoryStore`.

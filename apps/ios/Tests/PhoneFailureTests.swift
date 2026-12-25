@@ -56,7 +56,7 @@ final class PhoneFailureTests: XCTestCase {
         for name in ["history.sqlite", "profiles.json", "dictionary.json"] {
             try FileManager.default.createDirectory(at: folder.appendingPathComponent(name), withIntermediateDirectories: true)
         }
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        let defaults = PhoneScratch.defaults(in: folder)
         let container = MobileContainer(defaults: defaults, directory: folder)
         XCTAssertNil(container.history)
         XCTAssertTrue(container.profiles.unreadableOriginal)
@@ -95,7 +95,7 @@ final class PhoneFailureTests: XCTestCase {
         ProfileStore(directory: earlier).setActive(RefinementProfile.conciseID)
         DictionaryStore(directory: earlier).add(spelling: "Glyvox")
         for file in files { try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true) }
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        let defaults = PhoneScratch.defaults(in: folder)
         let container = MobileContainer(defaults: defaults, directory: folder)
         let profiles = container.profiles, dictionary = container.dictionary
 

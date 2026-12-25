@@ -136,6 +136,89 @@ final class CancelKeyWindowTests: XCTestCase {
         XCTAssertNil(keyboard.escape)
     }
 
+    /// The app's own wiring for a shortcut that is held to talk (AD-399): Dictation, Edit and a profile.
+    func testEscWithAHeldShortcutReachesThePipeline() async throws {
+        let keyboard = Keyboard(), sleeper = Sleeper()
+        let fixture = IsolatedContainer(hotkeys: keyboard.system)
+        defer { fixture.tearDown() }
+        let container = fixture.container, pipeline = container.pipeline, settings = container.settings
+        pipeline.clock.sleep = { try? await sleeper.wait($0) }
+        defer { sleeper.finish() }
+        container.wirePipelineStateChanges()
+        func enter(_ state: PipelineState) { pipeline.state = state; pipeline.onStateChange?(state) }
+        let control = Hotkey.maskControl, option = Hotkey.maskAlternate
+        settings.hotkey = .optionSpace
+        settings.editHotkey = Hotkey(keyCode: 14, modifiers: control | option)
+        settings.profileHotkeys = [ProfileHotkey(profileID: container.profiles.profiles[0].id, hotkey: Hotkey(keyCode: 14, modifiers: control))]
+        container.hotkeys.apply(settings.hotkey)
+        container.hotkeys.applyExtras(container.extraHotkeyBindings)
+
+        for (shortcut, modifiers) in [(Hotkey.optionSpace, option), (settings.editHotkey!, control | option), (settings.profileHotkeys[0].hotkey!, control)] {
+            let escape = Hotkey(keyCode: 53, modifiers: modifiers)
+            try keyboard.press(true, shortcut)
+            XCTAssertNil(keyboard.ids[escape], "Nothing records yet")
+            enter(.recording)
+            XCTAssertEqual(keyboard.escapes, [.escape, escape])
+            try keyboard.press(true, escape)
+            XCTAssertTrue(pipeline.showsCancelHint)
+            try keyboard.press(false, escape)
+            XCTAssertTrue(pipeline.isRecording)
+
+            // The shortcut is let go while Esc is down, and the hold goes on for the same dictation.
+            try keyboard.press(true, escape)
+            try await sleeper.expect(DictationPipeline.cancelHoldSeconds)
+            try keyboard.press(false, shortcut)
+            XCTAssertEqual(keyboard.escapes, [.escape, escape])
+            sleeper.finish()
+            try await sleeper.expect(DictationPipeline.cancelSettleSeconds)
+            sleeper.finish()
+            let deadline = Date().addingTimeInterval(10)
+            while pipeline.isRecording, Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+            XCTAssertEqual(pipeline.state, .idle)
+            try keyboard.press(false, escape)
+            XCTAssertEqual(keyboard.escapes, [])
+        }
+
+        // In Toggle the shortcut comes up before anyone needs Esc.
+        settings.hotkeyBehavior = .toggle
+        try keyboard.press(true, .optionSpace)
+        enter(.recording)
+        XCTAssertEqual(keyboard.escapes, [.escape])
+        try keyboard.press(false, .optionSpace)
+        enter(.idle)
+        XCTAssertEqual(keyboard.escapes, [])
+    }
+
+    /// Settings and setup name Esc only where it works, and a shortcut of the person's own comes first.
+    func testEscIsOfferedOnlyWhereItCancels() throws {
+        let keyboard = Keyboard()
+        let fixture = IsolatedContainer(hotkeys: keyboard.system)
+        defer { fixture.tearDown() }
+        let container = fixture.container, settings = container.settings
+        XCTAssertTrue(container.escapeCancelsDictation, "⌃⌥, the default")
+        let command = Hotkey(keyCode: 14, modifiers: Hotkey.maskCommand | Hotkey.maskShift)
+        for shortcut in [command, Hotkey(keyCode: 54, isModifierOnly: true), Hotkey(keyCode: 63, isModifierOnly: true)] {
+            settings.hotkey = shortcut
+            settings.hotkeyBehavior = .hold
+            XCTAssertFalse(container.escapeCancelsDictation, shortcut.displayString)
+            settings.hotkeyBehavior = .toggle
+            XCTAssertTrue(container.escapeCancelsDictation, shortcut.displayString)
+        }
+        settings.hotkeyBehavior = .hold
+        settings.hotkey = .controlOption
+        settings.editHotkey = Hotkey(keyCode: 53, modifiers: Hotkey.maskControl | Hotkey.maskAlternate)
+        XCTAssertFalse(container.escapeCancelsDictation)
+
+        // VoiceOver jumps to the top of the app with ⌃⌥⇧Esc.
+        settings.editHotkey = nil
+        settings.hotkey = Hotkey(keyCode: 0, modifiers: Hotkey.maskControl | Hotkey.maskAlternate | Hotkey.maskShift, isModifierOnly: true)
+        XCTAssertTrue(container.escapeCancelsDictation)
+        keyboard.voiceOverIsOn = true
+        XCTAssertFalse(container.escapeCancelsDictation)
+        settings.hotkey = .controlOption
+        XCTAssertTrue(container.escapeCancelsDictation)
+    }
+
     /// Sleeps until the test says so.
     @MainActor
     private final class Sleeper {
@@ -201,20 +284,24 @@ final class CancelKeyWindowTests: XCTestCase {
     /// What macOS would do with the registered Esc.
     @MainActor
     private final class Keyboard {
-        private(set) var escape: UInt32?
+        private(set) var ids: [Hotkey: UInt32] = [:]
+        var voiceOverIsOn = false
+        var escape: UInt32? { ids[.escape] }
+        /// Every combination with Esc that is registered.
+        var escapes: Set<Hotkey> { Set(ids.keys.filter { $0.keyCode == Hotkey.escape.keyCode }) }
 
         var system: HotkeySystem {
             var system = HotkeySystem.inert
             system.notifications = NotificationCenter()
             system.registerHotKey = { hotkey, id in
-                guard hotkey == .escape else { return {} }
-                self.escape = id
-                return { MainActor.assumeIsolated { self.escape = nil } }
+                self.ids[hotkey] = id
+                return { MainActor.assumeIsolated { if self.ids[hotkey] == id { self.ids[hotkey] = nil } } }
             }
+            system.voiceOverIsOn = { self.voiceOverIsOn }
             return system
         }
-        func press(_ down: Bool) throws {
-            CarbonHotkey.receive(id: try XCTUnwrap(escape), pressed: down)
+        func press(_ down: Bool, _ hotkey: Hotkey = .escape) throws {
+            CarbonHotkey.receive(id: try XCTUnwrap(ids[hotkey]), pressed: down)
         }
     }
 }

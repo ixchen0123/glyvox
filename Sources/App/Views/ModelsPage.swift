@@ -158,8 +158,7 @@ struct ModelsPage: View {
     }
 
     private func matches(_ values: [String]) -> Bool {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        return q.isEmpty || values.contains { $0.localizedCaseInsensitiveContains(q) }
+        TextSearch(query).map { values.contains(where: $0.matches) } ?? true
     }
 
     var body: some View {
@@ -201,7 +200,7 @@ struct ModelsPage: View {
                             openRouterRefreshID = UUID()
                         }
                     }
-                    if !RenderMode.excludesCredentials {
+                    if RenderMode.offersKeyedProviders {
                         SoftPicker("Speech model location", selection: $category, width: 140) {
                             ForEach(Category.allCases) { Text($0.title).tag($0) }
                         }
@@ -230,7 +229,7 @@ struct ModelsPage: View {
             .task(id: container.downloads.jobs.keys.sorted()) { await refreshInstalled() }
             .onChange(of: container.downloads.unseenFailures, initial: true) { _, _ in container.downloads.markFailuresSeen() }
 
-            if !RenderMode.excludesCredentials { customSpeechSettings }
+            if RenderMode.offersKeyedProviders { customSpeechSettings }
 
             PageSection("Speech options") {
                 SettingsCard {
@@ -243,7 +242,7 @@ struct ModelsPage: View {
                     get: { settings.llm.kind },
                     set: { settings.llm.select($0) }
                 ), width: 200) {
-                    ForEach(LLMProviderKind.allCases.filter { !RenderMode.excludesCredentials || !$0.requiresKey }) { kind in
+                    ForEach(LLMProviderKind.allCases.filter { RenderMode.offersKeyedProviders || !$0.requiresKey }) { kind in
                         Text(kind.title).tag(kind)
                     }
                 }
@@ -280,7 +279,7 @@ struct ModelsPage: View {
         .sheet(item: $infoSheet) { ModelInfoSheet(info: $0) }
         .onAppear {
             if !initialized {
-                if RenderMode.isActive, !RenderMode.excludesCredentials,
+                if RenderMode.offersKeyedProviders,
                    let value = RenderMode.value("FILTER").flatMap(Category.init(rawValue:)) {
                     category = value
                 }

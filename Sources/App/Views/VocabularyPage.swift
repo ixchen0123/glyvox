@@ -98,9 +98,8 @@ struct VocabularyPage: View {
                 }
             }
         }
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        if q.isEmpty { return out }
-        return out.filter { $0.term.lowercased().contains(q) || ($0.alias?.lowercased().contains(q) ?? false) }
+        guard let search = TextSearch(query) else { return out }
+        return out.filter { search.matches($0.term) || $0.alias.map(search.matches) == true }
     }
 
     private var drafts: EditingDrafts { container.navigation.drafts }

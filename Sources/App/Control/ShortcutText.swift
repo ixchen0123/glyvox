@@ -22,10 +22,6 @@ enum ShortcutText {
     ]
     private static let codes: [String: UInt16] = Dictionary(
         (0...127).map { (name(of: $0), $0) }, uniquingKeysWith: { first, _ in first })
-    /// macOS reports fn with these keys, so the recorder stores it too.
-    private static let functionKeys: Set<UInt16> = [
-        122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111, 115, 116, 117, 119, 121, 123, 124, 125, 126,
-    ]
 
     private static func name(of code: UInt16) -> String {
         let cap = Hotkey.keyName(code)
@@ -36,7 +32,7 @@ enum ShortcutText {
         if hotkey.isModifierOnly, hotkey.modifiers == 0 {
             return sides.first { $0.code == hotkey.keyCode }?.name ?? name(of: hotkey.keyCode)
         }
-        let implied = !hotkey.isModifierOnly && functionKeys.contains(hotkey.keyCode) ? Hotkey.maskSecondaryFn : 0
+        let implied = !hotkey.isModifierOnly && Hotkey.functionKeys.contains(hotkey.keyCode) ? Hotkey.maskSecondaryFn : 0
         let held = modifiers.filter { hotkey.modifiers & ~implied & $0.flag != 0 }.map(\.name)
         return (held + (hotkey.isModifierOnly ? [] : [name(of: hotkey.keyCode)])).joined(separator: "+")
     }
@@ -66,7 +62,7 @@ enum ShortcutText {
             }
             return Hotkey(keyCode: 0, modifiers: flags, isModifierOnly: true)
         }
-        if functionKeys.contains(key) { flags |= Hotkey.maskSecondaryFn }
+        if Hotkey.functionKeys.contains(key) { flags |= Hotkey.maskSecondaryFn }
         guard flags & ~Hotkey.maskShift != 0 else {
             throw .invalid(key == Hotkey.escape.keyCode && flags == 0 ? "Holding Escape cancels a recording."
                            : "“\(text)” would stop that key from typing. Add control, option or command.")

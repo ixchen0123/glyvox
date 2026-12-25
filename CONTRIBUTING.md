@@ -138,7 +138,7 @@ Run the script tests that match your change:
 | Website (`apps/marketing`) | `pnpm check:marketing` and `pnpm build:marketing`, then look at desktop and mobile widths |
 
 Interface changes need a look at the real result. Debug builds render pages
-into PNG files with isolated, disposable data:
+into PNG files with isolated, disposable data, and refuse to start without `--e2e-local`:
 
 ```sh
 APP="<path to Glyvox Debug.app>/Contents/MacOS/Glyvox Debug"

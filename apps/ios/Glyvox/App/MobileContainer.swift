@@ -76,7 +76,7 @@ final class MobileContainer {
         controller = DictationController(dictation: dictation, recorder: recorder, settings: settings,
                                          mobile: mobile, factory: factory)
         transcribe = TranscribeController(history: history, factory: factory, directory: directory, speech: settings.asr,
-                                          defaults: defaults)
+                                          dictionary: { [dictionary] in dictionary.entries }, defaults: defaults)
         #if DEBUG
         player = DebugLaunch.sampleData ? RecordingPlayer { _ in DebugLaunch.SilentTransport() } : RecordingPlayer()
         #else

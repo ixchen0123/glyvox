@@ -131,6 +131,9 @@ enum TranscriptionHandlers {
             if let notice = isEmpty(document) ? noWords : item.notice {
                 context.report(ControlEvent(event: "notice", message: "\(item.name): \(notice)", data: ["job": .string(job.id), "item": .string(item.id)]))
             }
+            if let notice = TranscriptOutput.unmarkedGaps(document, options: output) {
+                context.report(ControlEvent(event: "notice", message: "\(item.name): \(notice)", data: ["job": .string(job.id), "item": .string(item.id)]))
+            }
             artifacts += try TranscriptOutput.artifacts(document, name: outputName(item, used: &used), options: output)
         }
         for item in job.items where item.state == .failed {

@@ -118,6 +118,28 @@ final class ModelSequenceTests: XCTestCase {
         }
     }
 
+    /// AD-402: newer files never touch a model that is loaded, loading or dictating, and whatever
+    /// stops them leaves the older ones as they were.
+    func testNewerFilesReplaceOnlyAModelNothingUses() async {
+        let older: [ModelStep] = [.installOlder, .choose(.parakeet), .loadAnswers(works: true)]
+        await assertHolds(older + [.update, .loadAnswers(works: true)], reaches: .updated)
+        await assertHolds(older + [.dictate, .update, .speechAnswers, .loadAnswers(works: true)], reaches: .updateWaited)
+        await assertHolds(older + [.dictate, .update, .cancel(.parakeet), .speechAnswers, .update], reaches: .updateStopped)
+        await assertHolds(older + [.download(.cohere), .transcribe(.cohere), .update, .loadAnswers(works: true), .speechAnswers], reaches: .updateWaited)
+        // A stopped load can still read the files.
+        await assertHolds([.installOlder, .stubborn(true), .choose(.parakeet), .unload, .update, .loadAnswers(works: true)], reaches: .updateWaited)
+        // Chosen before its older files are there, as after a reset.
+        await assertHolds([.download(.parakeet), .resetData, .installOlder, .loadAnswers(works: true), .update, .loadAnswers(works: true)], reaches: .updated)
+        // Loading when the newer files arrive.
+        await assertHolds([.installOlder, .choose(.parakeet), .update, .loadAnswers(works: true), .loadAnswers(works: true)], reaches: .updated)
+    }
+
+    func testStoppedNewerFilesContinueLater() async {
+        await assertHolds([.installOlder, .network(.drops), .update, .relaunch, .network(.works), .update], reaches: .updated)
+        await assertHolds([.installOlder, .network(.waits), .update, .cancel(.parakeet), .network(.works), .update], reaches: .updateStopped)
+        await assertHolds([.installOlder, .network(.offline), .update, .delete(.parakeet), .network(.works), .download(.parakeet)], reaches: .updateStopped)
+    }
+
     func testAResetWaitsForASpeakerModelDownload() async {
         await inWorld { try await $0.assertResetWaitsForTheSpeakerModel() }
     }
@@ -218,7 +240,7 @@ struct ModelSequenceGenerator {
         return choices[choices.count - 1].1
     }
 
-    private mutating func model() -> ModelStep.Model { ModelStep.Model.allCases[Int(next() % 4)] }
+    private mutating func model() -> ModelStep.Model { ModelStep.Model.allCases[Int(next() % UInt64(ModelStep.Model.allCases.count))] }
 
     /// Steps come in short scenes, since a purely random order rarely gets a model installed.
     static func steps(seed: UInt64) -> [ModelStep] {
@@ -238,7 +260,7 @@ struct ModelSequenceGenerator {
 
     private mutating func scene() -> [ModelStep] {
         let a = model(), b = model()
-        switch pick([(4, 0), (3, 1), (4, 2), (3, 3), (3, 4), (2, 5), (2, 6), (2, 7), (3, 8)]) {
+        switch pick([(4, 0), (3, 1), (4, 2), (3, 3), (3, 4), (2, 5), (2, 6), (2, 7), (3, 8), (3, 9), (2, 10)]) {
         case 0:
             // A download that waits, stops or fails, and one that continues it.
             return [.network(pick([(3, .waits), (1, .offline), (3, .drops)])), next() % 3 == 0 ? .downloadChosen : .download(a),
@@ -253,6 +275,15 @@ struct ModelSequenceGenerator {
             // Two downloads at once: the one asked for last counts, whichever ends first.
             return [.network(.waits), .download(a), .download(b), pick([(3, .arrive(a)), (1, .arrive(b)), (1, .cancel(b)), (1, .choose(model()))]),
                     answer(), .arrive(b), .arrive(a), .network(.works), answer()]
+        case 9:
+            // Newer files that stop on the way, and the attempt that continues them.
+            return [.delete(.parakeet), .installOlder, .network(pick([(3, .works), (2, .waits), (1, .offline), (2, .drops)])), .update,
+                    pick([(2, .cancel(.parakeet)), (1, .relaunch), (1, .choose(.parakeet)), (1, .delete(.parakeet)), (1, .download(b))]),
+                    answer(), .network(.works), .update, answer()]
+        case 10:
+            // Newer files that arrive while the older ones are in use.
+            return [.delete(.parakeet), .installOlder, .choose(.parakeet), answer(), next() % 2 == 0 ? .dictate : .transcribe(a), .update,
+                    interruption(), .speechAnswers, answer(), answer()]
         case 6: return [.bindProfile(a), answer(), .download(b), .switchProfile, answer(), .switchProfile]
         default: return [.load, .wait(minutes: 3), .load, answer(), answer()]
         }
@@ -261,7 +292,7 @@ struct ModelSequenceGenerator {
     private mutating func answer() -> ModelStep { .loadAnswers(works: next() % 6 != 0) }
 
     private mutating func interruption() -> ModelStep {
-        switch next() % 19 {
+        switch next() % 21 {
         case 0: .choose(model())
         case 1: .bindProfile(next() % 2 == 0 ? nil : model())
         case 2: .switchProfile
@@ -280,6 +311,8 @@ struct ModelSequenceGenerator {
         case 15: .idleCheck
         case 16: .memoryPressure
         case 17: .arrive(model())
+        case 18: .update
+        case 19: .installOlder
         default: next() % 3 == 0 ? .resetData : .relaunch
         }
     }

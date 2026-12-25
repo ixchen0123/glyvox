@@ -137,6 +137,106 @@ final class MediaDictationTests: XCTestCase {
         XCTAssertEqual(saved.originalText, "这个")
     }
 
+    /// AD-394: names saved in Vocabulary were right in dictation and wrong in subtitles.
+    func testTimedTranscriptsUseVocabularyAndKeepTheOriginal() async throws {
+        let (root, _, history) = try fixture()
+        var entries = [DictionaryEntry(term: "Glyvox", aliases: ["glide vox"]), DictionaryEntry(term: "數據庫", aliases: ["數據褲"])]
+        let runner = MediaJobRunner(history: history, directory: root,
+            factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in XCTFail(); return nil }),
+            credentialReader: { _ in XCTFail(); return nil },
+            windowDecoder: { _, offset, _ in
+                // The name is split over two words, and the Chinese one only fits once it is converted.
+                return [.init(start: offset, end: offset + 1, text: "glide"), .init(start: offset + 1, end: offset + 2, text: " vox 数据裤")]
+            }, speakerDecoder: { _, _ in [] }, chineseScript: { .traditional }, dictionary: { entries })
+        let asset = try history.saveRecording(samples: Array(repeating: 0.125, count: 40 * 16_000), source: .meeting)
+        runner.transcribeRecording(asset, configuration: .init(identifySpeakers: false), title: "Meeting")
+        // A change after the start belongs to the next transcription.
+        entries = []
+        let first = try await wait(runner)
+        XCTAssertNil(runner.issue)
+        func trimmed(_ texts: [String]) -> [String] { texts.map { $0.trimmingCharacters(in: .whitespaces) } }
+        XCTAssertEqual(trimmed(first.turns.map(\.text)), ["Glyvox 數據庫", "Glyvox 數據庫"])
+        XCTAssertEqual(trimmed(first.turns.map(\.originalText)), ["glide vox 数据裤", "glide vox 数据裤"])
+        XCTAssertEqual(first.words.map(\.text).joined(), first.turns.map(\.originalText).joined())
+        for format in [TranscriptExport.Format.txt, .srt, .vtt] {
+            let edited = String(decoding: try TranscriptExport.data(first, format: format), as: UTF8.self)
+            XCTAssertTrue(edited.contains("Glyvox 數據庫"), edited)
+            XCTAssertFalse(edited.contains("glide"), edited)
+            let original = String(decoding: try TranscriptExport.data(first, format: format, original: true), as: UTF8.self)
+            XCTAssertTrue(original.contains("glide vox 数据裤"), original)
+        }
+        XCTAssertTrue(first.textForCopy(original: false).contains("Glyvox"))
+        XCTAssertTrue(MeetingSummaryPrompt.sections(for: first).joined().contains("Glyvox"))
+
+        // The next one has no vocabulary, and the finished one stays as it was.
+        runner.transcribeRecording(asset, configuration: .init(identifySpeakers: false), title: "Meeting")
+        let second = try await wait(runner)
+        XCTAssertEqual(trimmed(second.turns.map(\.text)), ["glide vox 數據褲", "glide vox 數據褲"])
+        XCTAssertEqual(try history.document(id: first.id), first)
+    }
+
+    /// Reading the file takes a while, and Vocabulary can change meanwhile.
+    func testAnImportedFileUsesTheVocabularyOfItsStart() async throws {
+        let (root, _, history) = try fixture()
+        let source = root.appendingPathComponent("source.wav")
+        try WAVEncoder.encode(samples: Array(repeating: 0.125, count: 2 * 16_000)).write(to: source)
+        let entries = Locked([DictionaryEntry(term: "Glyvox", aliases: ["glide vox"])])
+        let runner = MediaJobRunner(history: history, directory: root,
+            factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in XCTFail(); return nil }),
+            credentialReader: { _ in XCTFail(); return nil },
+            windowDecoder: { _, offset, _ in [.init(start: offset, end: offset + 1, text: "glide vox")] },
+            speakerDecoder: { _, _ in [] }, dictionary: { entries.value })
+        runner.importFile(source, configuration: .init(identifySpeakers: false))
+        XCTAssertTrue(runner.isImporting)
+        entries.value = []
+        let first = try await wait(runner)
+        XCTAssertEqual(first.text.trimmingCharacters(in: .whitespaces), "Glyvox", runner.issue ?? "")
+        XCTAssertEqual(first.originalText.trimmingCharacters(in: .whitespaces), "glide vox")
+
+        // Nothing of the last job is left for the next one.
+        runner.importFile(source, configuration: .init(identifySpeakers: false))
+        entries.value = [DictionaryEntry(term: "Glyvox", aliases: ["glide vox"])]
+        let second = try await wait(runner)
+        XCTAssertEqual(second.text.trimmingCharacters(in: .whitespaces), "glide vox", runner.issue ?? "")
+    }
+
+    func testAResumedTranscriptUsesTheVocabularyOfNowThroughout() async throws {
+        let (root, _, history) = try fixture()
+        let asset = try history.saveRecording(samples: Array(repeating: 0.125, count: 3 * 16_000), source: .meeting)
+        // It paused while Vocabulary had another spelling.
+        var paused = try history.createDocument(asset: asset, title: "Meeting", configuration: .init(identifySpeakers: false))
+        paused.stage = .paused
+        paused.completedSeconds = 1
+        paused.words = [.init(start: 0, end: 1, text: "Ask glide vox")]
+        paused.rebuildTurns()
+        paused.turns[0].editedText = "Ask Glidevox"
+        paused = try history.updateDocument(paused)
+        let entries = Locked([DictionaryEntry(term: "Glyvox", aliases: ["glide vox"])])
+        let runner = MediaJobRunner(history: history, directory: root,
+            factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in XCTFail(); return nil }),
+            windowDecoder: { _, _, _ in [.init(start: 2.8, end: 3, text: "glide vox again")] },
+            speakerDecoder: { _, _ in [] }, dictionary: { entries.value })
+        runner.resume(id: paused.id)
+        entries.value = []
+        let done = try await wait(runner)
+        XCTAssertEqual(done.stage, .completed, runner.issue ?? "")
+        XCTAssertEqual(done.turns.map(\.text).joined(separator: " ").split(separator: " "), ["Ask", "Glyvox", "Glyvox", "again"])
+        XCTAssertEqual(done.words.map(\.start), [0, 2.8])
+    }
+
+    func testAProvidersTimedTranscriptUsesVocabulary() async throws {
+        let (root, _, history) = try fixture()
+        let runner = MediaJobRunner(history: history, directory: root,
+            factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in XCTFail(); return nil }),
+            credentialReader: { _ in XCTFail(); return nil }, dictionary: { [.init(term: "Glyvox", aliases: ["glide vox"])] })
+        runner.cloudTranscriber = { _, _, _ in [.init(start: 0, end: 0.5, text: "Open"), .init(start: 0.5, end: 1, text: " glide vox")] }
+        let asset = try history.saveRecording(samples: Array(repeating: 0.125, count: 16_000), source: .meeting)
+        runner.transcribeRecording(asset, configuration: .init(engine: .soniox, identifySpeakers: false), title: "Meeting")
+        let done = try await wait(runner)
+        XCTAssertEqual(done.text, "Open Glyvox", runner.issue ?? "")
+        XCTAssertEqual(done.originalText, "Open glide vox")
+    }
+
     func testMissingAudioLeavesCheckpointIntactAndRestoredFileResumesAtSavedOffset() async throws {
         let (root, _, history) = try fixture()
         let asset = try history.saveRecording(samples: Array(repeating: 0.125, count: 32_000), source: .meeting)

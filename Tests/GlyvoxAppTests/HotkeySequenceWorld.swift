@@ -182,6 +182,8 @@ final class HotkeySequenceWorld {
     // Glyvox, wired as in `AppContainer.registerHotkeys`.
     private enum Dictation { case idle, recording, processing }
     private var dictation = Dictation.idle
+    var isRecording: Bool { dictation == .recording }
+    var isIdle: Bool { dictation == .idle }
     /// The shortcuts that began a recording, in order.
     private(set) var began: [Shortcut] = []
     private var startedBy: Shortcut?, startedByToggle = false
@@ -204,6 +206,7 @@ final class HotkeySequenceWorld {
     /// The Mac slept or showed another user since the last state change, which ends listening to Esc.
     private var hasLeft = false
     private var escHold: Int?
+    private var escBeganWhileHolding = false
     /// macOS gave Glyvox a press of Esc that the main thread has not heard of yet.
     private var escapeWaits = false
     /// When a press last meant to stop a recording, which it does without the trigger delay.
@@ -214,7 +217,9 @@ final class HotkeySequenceWorld {
     private var broken: HotkeyViolation?
 
     private(set) var acted: [String: Int] = [:]
-    enum Situation: String, CaseIterable { case delayedStart, shortPress, heldThroughStop, secondShortcut, refused, missedRelease, delayedWhileProcessing, startedAfterProcessing, startedAfterMessage, escTapped, escHeld, escHeldPastTheEnd }
+    enum Situation: String, CaseIterable { case delayedStart, shortPress, heldThroughStop, secondShortcut, refused, missedRelease, delayedWhileProcessing, startedAfterProcessing, startedAfterMessage, escTapped, escHeld, escHeldPastTheEnd,
+        // Esc went down while the shortcut that records was held (AD-399).
+        escTappedWhileHolding, escHeldWhileHolding, escHeldAfterLettingGo }
     private(set) var reached: Set<Situation> = []
 
     init() {
@@ -359,7 +364,7 @@ final class HotkeySequenceWorld {
                 // Esc is given up while it is held when the person leaves, which `announce` notes, and in
                 // one more case, a known limit: a busy main thread hears that the recording ended before it
                 // hears of the press. The app then gets the rest of that press, never its beginning.
-                guard hotkey == .escape else { self.interruptHolds(); return }
+                guard hotkey.keyCode == Hotkey.escape.keyCode else { self.interruptHolds(); return }
                 if self.escapeWaits, let index = self.holds.lastIndex(where: { $0.key == .escape && $0.up == nil }) { self.holds[index].interrupted = true }
             }
         }
@@ -449,7 +454,7 @@ final class HotkeySequenceWorld {
         carbonDown.insert(id)
         heldBack.insert(sequence)
         if let index = holds.firstIndex(where: { $0.downs.contains(sequence) }) { holds[index].becameShortcut = true }
-        let isEscape = registered[id] == .escape
+        let isEscape = code == Hotkey.escape.keyCode
         if isEscape { escapeWaits = true }
         onMainNow { [weak self] in
             if isEscape { self?.escapeWaits = false }
@@ -543,12 +548,21 @@ final class HotkeySequenceWorld {
         // `DictationPipeline` measures the hold; here it is only as long as that.
         escape.onPress = { [weak self] in
             guard let self, dictation == .recording else { return }
+            if escHold != nil { fail(.oneAction, "one press of Esc counted twice") }
+            escBeganWhileHolding = service.heldShortcut != nil
             escHold = addClock(DictationPipeline.cancelHoldSeconds + DictationPipeline.cancelSettleSeconds, false) { [weak self] in Self.here { self?.finishEscHold() } }
         }
         escape.onRelease = { [weak self] in
-            if self?.endEscHold() == true { self?.reached.insert(.escTapped) }
+            guard let self, endEscHold() else { return }
+            reached.insert(.escTapped)
+            if escBeganWhileHolding { reached.insert(.escTappedWhileHolding) }
         }
         escape.onInterruption = { [weak self] in _ = self?.endEscHold() }
+        // As in `AppContainer.wirePipelineStateChanges`.
+        service.onHoldChange = { [weak self] in
+            guard let self else { return }
+            escape.hold(toggles ? nil : service.heldShortcut.flatMap { self.cancelKey($0) })
+        }
     }
 
     @discardableResult
@@ -563,6 +577,7 @@ final class HotkeySequenceWorld {
         escHold = nil
         guard escape.isDown, dictation != .idle else { return }
         reached.insert(dictation == .recording ? .escHeld : .escHeldPastTheEnd)
+        if escBeganWhileHolding { reached.insert(service.heldShortcut != nil ? .escHeldWhileHolding : .escHeldAfterLettingGo) }
         dictation = .idle
         startedBy = nil
         changed()
@@ -634,7 +649,11 @@ final class HotkeySequenceWorld {
         service.updateDelay(cancelPending: dictation == .recording)
         // As in `AppContainer.updateEscapeKey`.
         hasLeft = false
-        escape.listen(dictation == .recording)
+        escape.listen(dictation == .recording, isRecording: dictation == .recording)
+    }
+
+    private func cancelKey(_ shortcut: Hotkey) -> Hotkey? {
+        service.cancelKey(whileHolding: shortcut, among: ([main] + extras).map(\.hotkey))
     }
 
     private func isHeld(_ shortcut: Shortcut) -> Bool {
@@ -800,8 +819,18 @@ final class HotkeySequenceWorld {
         let takesEsc = registered.values.contains(.escape)
         if takesEsc, dictation != .recording, !held.contains(.escape) { throw HotkeyViolation(rule: .escape, detail: "it is still registered") }
         if !takesEsc, dictation == .recording, !hasLeft { throw HotkeyViolation(rule: .escape, detail: "a recording does not listen to it") }
+        // With the modifiers of a held shortcut, only while that one records (AD-399).
+        let combinations = registered.values.filter { $0.keyCode == Hotkey.escape.keyCode && $0 != .escape }
+        let holding = dictation == .recording && !toggles ? service.heldShortcut : nil
+        let expected = holding.flatMap { cancelKey($0) }
+        if !escape.isDown, !held.contains(.escape), let extra = combinations.first(where: { $0 != expected }) {
+            throw HotkeyViolation(rule: .escape, detail: "\(extra.displayString) is still registered")
+        }
+        if let expected, !hasLeft, !escape.isDown, !combinations.contains(expected) {
+            throw HotkeyViolation(rule: .escape, detail: "\(expected.displayString) does not cancel while its shortcut is held")
+        }
         if service.suspended || service.rehearsing {
-            guard taps.isEmpty, registered.values.allSatisfy({ $0 == .escape }) else { throw HotkeyViolation(rule: .letsGo, detail: "\(taps.count) monitors and \(registered.count) shortcuts stay") }
+            guard taps.isEmpty, registered.values.allSatisfy({ $0.keyCode == Hotkey.escape.keyCode }) else { throw HotkeyViolation(rule: .letsGo, detail: "\(taps.count) monitors and \(registered.count) shortcuts stay") }
         }
         let monitored = taps.allSatisfy(\.isEnabled) && access == .full && !secure && !isUnchecked
         if let startedBy, dictation == .recording, !startedByToggle, !isHeld(startedBy), monitored || finished {

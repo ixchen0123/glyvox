@@ -23,7 +23,7 @@ enum SettingsSearchVerification {
         let suite = "glyvox.settings-search.\(UUID().uuidString)"
         let defaults = DebugScratch.defaults(suite)
         defer { DebugScratch.removeDefaults(suite) }
-        let container = AppContainer(settings: AppSettings(defaults: defaults), dataDirectory: LocalE2E.directory)
+        let container = AppContainer(settings: AppSettings(defaults: defaults), dataDirectory: LocalE2E.directory.appendingPathComponent("settings-search"))
         container.microphones.useRenderDevices([
             Microphone(id: 100, uid: "search-fixture", name: "Fixture Microphone")
         ], systemDefaultID: 100)
@@ -191,6 +191,15 @@ enum SettingsSearchVerification {
             precondition(!container.settings.livePreviewEnabled)
             query("timer position", title: "Timer position", file: "conditional-timer")
             precondition(!container.settings.hudTimer.isEnabled)
+            // Esc cannot cancel while ⇧⌘E is held to talk, so the row is hidden until someone looks for it.
+            let shortcut = container.settings.hotkey
+            let savedShortcut = defaults.data(forKey: "settings.hotkey")
+            container.settings.hotkey = Hotkey(keyCode: 14, modifiers: Hotkey.maskCommand | Hotkey.maskShift)
+            query("cancel recording", title: "Cancel recording", file: "conditional-cancel")
+            precondition(!container.escapeCancelsDictation && search.matches.first?.detail == "Choose Toggle")
+            container.settings.hotkey = shortcut
+            // Putting it back saves it; what was saved before, or nothing, is what searching must leave.
+            defaults.set(savedShortcut, forKey: "settings.hotkey")
             query("light app icon", title: "Light app icon", file: "app-icon")
             query("disco", title: "Disco", file: "disco")
             precondition(!container.settings.hudDiscoEnabled, "Finding Disco must not enable it")

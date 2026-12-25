@@ -458,6 +458,7 @@ struct HotkeySystem: Sendable {
     var makeTap: @MainActor @Sendable (HotkeyInput) -> (any HotkeyTap)?
     /// Returns what ends the registration, or nil when macOS refuses it.
     var registerHotKey: @MainActor @Sendable (Hotkey, _ id: UInt32) -> Cancel?
+    var voiceOverIsOn: @MainActor @Sendable () -> Bool = { false }
 
     static let live = HotkeySystem(
         now: { ProcessInfo.processInfo.systemUptime },
@@ -477,7 +478,8 @@ struct HotkeySystem: Sendable {
         },
         post: { HotkeyInput.post($0, proxy: $1, target: $2) },
         makeTap: { SystemHotkeyTap($0) },
-        registerHotKey: { CarbonHotkey.registerWithSystem($0, id: $1) })
+        registerHotKey: { CarbonHotkey.registerWithSystem($0, id: $1) },
+        voiceOverIsOn: { NSWorkspace.shared.isVoiceOverEnabled })
 
     #if DEBUG
     /// Asks macOS for nothing: every shortcut counts as registered and no key ever arrives.

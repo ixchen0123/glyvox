@@ -130,9 +130,26 @@ remote catalog discovery and key-requiring provider actions are disabled or hidd
 Recording preflight also uses a nil credential reader and rejects unsupported
 providers before checking live permissions/devices. Automatic updater startup is skipped.
 
+A Debug tool started without `--e2e-local <disposable-dir>` prints the reason and exits with
+status 64 before it opens any data (AD-401, `DebugLaunch`). This holds for `--render-window`,
+`--render-hud`, `--render-profile-states`, `--preview-profiles`, every other `--e2e-` argument and
+`GLYVOX_SELFTEST`. `GLYVOX_RENDER_SAMPLE_DATA=1` is no substitute: it only chooses what a page
+shows. The folder must not be Glyvox's own data folder.
+Two self-tests use your own data, say so when they start, and refuse `--e2e-local`:
+
+- `GLYVOX_SELFTEST=connections` checks the API keys saved in the Keychain, one per provider.
+- `GLYVOX_SELFTEST=llm` sends one sample to the refinement provider chosen in Settings, with its
+  saved key and the active profile.
+
+Neither starts shortcuts, cleanup or a dictation, and neither adds to History.
+
+Pictures of a page show the choices that need a key, such as the cloud list on `models`
+(`GLYVOX_RENDER_FILTER=cloud`), as people see them; no key is read and no cloud provider is asked. Isolated
+sessions and the checks that press controls still leave them out.
+
 For GUI automation, copy the Debug app and give that copy a bundle identifier
 ending in `.e2e`, preserving the approved development signing identity. Such a
-bundle exits with status 64 if relaunched without `--e2e-local`; it must never fall
+bundle also exits with status 64 if relaunched without `--e2e-local`; it must never fall
 back to normal user data after a crash. Check the fixture process before each UI
 operation because browser/computer-control tools may relaunch an exited app.
 Add `--e2e-first-run` to exercise normal window selection. An empty directory
@@ -210,13 +227,12 @@ English copy: on a Mac set to another language, add
 `GLYVOX_RENDER_CONFIRM` also saves the question macOS draws over a page, as
 `<page>-confirm-<appearance>.png`: `delete`, `reset` or `resetAll` with `profiles`,
 and a cleanup scope (`history`, `audio`, `historyAndAudio`, `reset`) with
-`configuration`. It needs `--e2e-local` or sample data, shows the window briefly
-and answers nothing.
-`GLYVOX_RENDER_UNSAVED=1` with `--e2e-local` leaves text that cannot be saved as it is on
+`configuration`. It shows the window briefly and answers nothing.
+`GLYVOX_RENDER_UNSAVED=1` leaves text that cannot be saved as it is on
 `profiles`, `base-prompt`, `language-notes` or `vocabulary`, with the reason beside it.
 With `GLYVOX_RENDER_MEDIA=1` it leaves changes to a transcript on `meetings` and `media-editor`,
 one of which was also made elsewhere.
-`GLYVOX_RENDER_SHORT_WORD=1` with `--e2e-local` types a misheard word on `vocabulary` that is too
+`GLYVOX_RENDER_SHORT_WORD=1` types a misheard word on `vocabulary` that is too
 short to be replaced, with the sentence that says so. Leave `GLYVOX_RENDER_UNSAVED` out: its reason would take that place.
 `GLYVOX_RENDER_OPENROUTER_DATE=<yyyy-MM-dd>` with `GLYVOX_RENDER_LLM=openRouter` and
 `GLYVOX_RENDER_MODEL=<id>` shows OpenRouter's date for that model on `home` and `refinement`;

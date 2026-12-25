@@ -56,6 +56,8 @@ final class DictationController {
     /// The recording or retry in progress. A cancelled one that returns late must
     /// not touch the origin or notice of what the user started since.
     @ObservationIgnored private var attempt = UUID()
+    /// The latest recording that began, for a stop that comes a moment after its reason (`stopSoon`).
+    @ObservationIgnored private var recording = UUID()
     @ObservationIgnored private var receiptWaiter: (id: UUID, continuation: CheckedContinuation<KeyboardBridge.Receipt?, Never>)?
 
     private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "dictation-controller")
@@ -75,14 +77,14 @@ final class DictationController {
         self.mobile = mobile
         self.factory = factory
         self.backgroundTime = backgroundTime
-        dictation.onAutomaticStop = { [weak self] in
-            Task { await self?.stop() }
-        }
+        dictation.onAutomaticStop = { [weak self] in self?.stopSoon() }
+        dictation.onProcessing = { [weak self] in self?.processingBegan() }
         recorder.interruptionHandler = { [weak self] cause in
-            Task { @MainActor in self?.interrupted(by: cause) }
+            // On the main queue already. Later, it could end a recording that began since (AD-382).
+            MainActor.assumeIsolated { self?.interrupted(by: cause) }
         }
         listener.observe(.start) { [weak self] in self?.keyboardAskedToStart() }
-        listener.observe(.stop) { [weak self] in Task { await self?.stop() } }
+        listener.observe(.stop) { [weak self] in self?.stopSoon() }
         listener.observe(.discard) { [weak self] in self?.discardRecording() }
         listener.observe(.retry) { [weak self] in self?.keyboardAskedToRetry() }
         listener.observe(.consumed) { [weak self] in self?.keyboardConsumed() }
@@ -102,7 +104,7 @@ final class DictationController {
 
     func toggleRecording() {
         if isRecording {
-            Task { await stop() }
+            stopSoon()
         } else if dictation.phase == .idle {
             start(origin: .app)
         }
@@ -110,7 +112,8 @@ final class DictationController {
 
     func start(origin: Origin) {
         notice = nil
-        interruption = nil
+        // Refused while another is under way, it leaves that one its reason.
+        if dictation.phase == .idle { interruption = nil }
         guard !otherCaptureActive() else {
             notice = String(localized: "Finish the Transcribe recording first.")
             publish(message: notice)
@@ -120,6 +123,7 @@ final class DictationController {
         do {
             try dictation.start()
             stopWaitingForReceipt()
+            recording = UUID()
             self.origin = origin
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             if isSessionActive { extendSession() }
@@ -132,6 +136,16 @@ final class DictationController {
         }
     }
 
+    /// Stops the recording in progress from where nothing can wait for it. Other work may run first: when
+    /// this recording was discarded and another began meanwhile, the new one goes on (AD-382).
+    private func stopSoon() {
+        let current = recording
+        Task {
+            guard recording == current else { return }
+            await stop()
+        }
+    }
+
     func stop() async {
         guard dictation.phase == .recording, let origin else { return }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -141,7 +155,6 @@ final class DictationController {
         // Held until the text is delivered, whether the app is in the background already
         // or leaves the screen on the way.
         await backgroundTime.hold(current, expired: { [weak self] in self?.ranOutOfTime(current) }) {
-            publishSoon()
             let result = await dictation.stop()
             guard attempt == current else { return }
             await finish(result, origin: origin, keptNow: dictation.kept?.id != waiting)
@@ -159,7 +172,6 @@ final class DictationController {
         notice = nil
         interruption = nil
         await backgroundTime.hold(current, expired: { [weak self] in self?.ranOutOfTime(current) }) {
-            publishSoon(extendingSession: true)
             let result = await dictation.retry()
             guard attempt == current else { return }
             await finish(result, origin: origin, keptNow: result == nil)
@@ -261,7 +273,7 @@ final class DictationController {
         interruption = stopped
         notice = stopped.notice
         // A call or Siri took the input; process what was captured.
-        Task { await stop() }
+        stopSoon()
         sessionEndsAt = nil
         sessionTask?.cancel()
     }
@@ -271,7 +283,7 @@ final class DictationController {
     /// Opens the input in standby so the Glyvox keyboard can record from any app.
     func startSession() {
         notice = nil
-        interruption = nil
+        if dictation.phase == .idle { interruption = nil }
         guard !otherCaptureActive() else {
             notice = String(localized: "Finish the Transcribe recording first.")
             return
@@ -308,7 +320,7 @@ final class DictationController {
         if dictation.phase == .recording {
             // The input closes with the recording; `stop` asks for time of its own and says what follows.
             recorder.endStandby()
-            Task { await stop() }
+            stopSoon()
             Self.log.notice("keyboard session ended while recording")
             return
         }
@@ -509,14 +521,10 @@ final class DictationController {
         }
     }
 
-    /// Processing starts inside `stop()` and `retry()`; publish once the phase has moved,
-    /// so the keyboard never sees it ready again in between.
-    private func publishSoon(extendingSession: Bool = false) {
-        Task { [weak self] in
-            await Task.yield()
-            guard let self else { return }
-            if extendingSession, self.isSessionActive { self.extendSession() } else { self.publish() }
-        }
+    /// Said at once, so the keyboard never sees it ready again in between. Said later, it could come after
+    /// the outcome of a short recording and take its message away (AD-382).
+    private func processingBegan() {
+        if dictation.isRetrying, isSessionActive { extendSession() } else { publish() }
     }
 
     #if DEBUG

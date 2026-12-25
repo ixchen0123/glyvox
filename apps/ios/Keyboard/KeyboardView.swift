@@ -323,13 +323,16 @@ private enum NumberKeys {
 private struct KeyText: View {
     let text: String
     init(_ text: String) { self.text = text }
+    private var isPair: Bool { text.count > 1 }
 
     var body: some View {
         Text(verbatim: text)
             .font(.title3)
             .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            .padding(.horizontal, 1)
+            // The Chinese dash is two characters without any space of their own: it needs more room to stay off
+            // the edges, and at the largest size on a narrow iPhone less than a third of its width is left.
+            .minimumScaleFactor(isPair ? 0.2 : 0.5)
+            .padding(.horizontal, isPair ? 3 : 1)
     }
 }
 

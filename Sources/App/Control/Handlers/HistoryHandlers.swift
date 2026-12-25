@@ -109,7 +109,10 @@ enum HistoryHandlers {
             guard let id = record.id else { continue }
             let recording = record.recordingID
             let hasAudio = recording != nil || record.audioFilename != nil
-            if audioOnly, recording == nil { continue }
+            if audioOnly, recording == nil {
+                deletion.hasNoAudio(String(id))
+                continue
+            }
             if !context.isDryRun {
                 try await deletion.step(["id": .string(String(id))],
                                         remaining: records[index...].compactMap { $0.id.map { String($0) } } + bareIDs) {

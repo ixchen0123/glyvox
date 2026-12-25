@@ -3320,6 +3320,35 @@
         }
       }
     },
+    "A newer version made fewer mistakes in Glyvox’s tests (%@)." : {
+      "comment" : "Under an installed speech model: a better version can be downloaded; the size in parentheses",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una versión más reciente cometió menos errores en las pruebas de Glyvox (%@)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいバージョンは、Glyvox のテストで誤りが少なくなりました（%@）。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新版本在 Glyvox 的测试中错误更少（%@）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新版本在 Glyvox 的測試中錯誤較少（%@）。"
+          }
+        }
+      }
+    },
     "About %lld hr left" : {
       "localizations" : {
         "es" : {
@@ -4050,6 +4079,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇其他模型"
+          }
+        }
+      }
+    },
+    "Choose Toggle" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige “Alternar”"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「切り替え」を選択してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择“切换”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請選擇「切換」"
           }
         }
       }
@@ -13298,6 +13355,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請先下載"
+          }
+        }
+      }
+    },
+    "Download newer version of %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descargar la versión más reciente de %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の新しいバージョンをダウンロード"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载“%@”的新版本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載「%@」的新版本"
           }
         }
       }
@@ -36787,6 +36872,34 @@
         }
       }
     },
+    "The newer version can’t be downloaded now. The version you have keeps working." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La versión más reciente no se puede descargar ahora. La versión que tienes sigue funcionando."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいバージョンは現在ダウンロードできません。現在のバージョンは引き続き使えます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法下载新版本。现有版本仍可正常使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫時無法下載新版本。現有版本仍可正常使用。"
+          }
+        }
+      }
+    },
     "The provider’s replacement, %@, is already in Models." : {
       "localizations" : {
         "es" : {
@@ -36979,6 +37092,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "逐字稿會保留在「記錄」中。此動作無法復原。"
+          }
+        }
+      }
+    },
+    "The version you have keeps working." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La versión que tienes sigue funcionando."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在のバージョンは引き続き使えます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现有版本仍可正常使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現有版本仍可正常使用。"
           }
         }
       }

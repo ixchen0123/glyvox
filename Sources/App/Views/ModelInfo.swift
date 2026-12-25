@@ -154,9 +154,8 @@ struct ModelInfoSheet: View {
     private static let shadowRoom: CGFloat = 12
 
     private var filtered: [Language] {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty else { return languages }
-        return languages.filter { $0.name.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        guard let search = TextSearch(query) else { return languages }
+        return languages.filter { search.matches($0.name) }
     }
 
     var body: some View {

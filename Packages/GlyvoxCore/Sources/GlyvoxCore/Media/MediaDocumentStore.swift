@@ -41,8 +41,8 @@ extension HistoryStore {
     /// The same page with the number of transcripts it leaves out because this version cannot read them.
     public func documentPage(limit: Int = 200, offset: Int = 0, query: String = "") throws -> (documents: [TranscriptDocument], unreadable: Int) {
         try dbQueue.read { db in
-            let rows = try Row.fetchAll(db, sql: "SELECT payload, recordingID FROM mediaDocument WHERE title LIKE ? OR text LIKE ? ORDER BY createdAt DESC, id DESC LIMIT ? OFFSET ?",
-                             arguments: ["%\(query)%", "%\(query)%", limit, offset])
+            let rows = try Row.fetchAll(db, sql: "SELECT payload, recordingID FROM mediaDocument WHERE textMatches(title, ?) OR textMatches(text, ?) ORDER BY createdAt DESC, id DESC LIMIT ? OFFSET ?",
+                             arguments: [query, query, limit, offset])
             let documents = rows.compactMap(Self.readableDocument)
             return (documents, rows.count - documents.count)
         }
@@ -189,15 +189,14 @@ extension HistoryStore {
     /// A single SQL order/cursor across both kinds. Documents never masquerade as dictations.
     public func historyItems(limit: Int = 200, offset: Int = 0, query: String = "") throws -> [HistoryItem] {
         try dbQueue.read { db in
-            let pattern = "%\(query)%"
             let rows = try Row.fetchAll(db, sql: """
                 SELECT 'dictation' AS kind, CAST(id AS TEXT) AS itemID, createdAt FROM dictation
-                WHERE rawTranscript LIKE ? OR finalText LIKE ? OR appName LIKE ?
+                WHERE textMatches(rawTranscript, ?) OR textMatches(finalText, ?) OR textMatches(appName, ?)
                 UNION ALL
                 SELECT 'document' AS kind, id AS itemID, createdAt FROM mediaDocument
-                WHERE title LIKE ? OR text LIKE ?
+                WHERE textMatches(title, ?) OR textMatches(text, ?)
                 ORDER BY createdAt DESC, itemID DESC LIMIT ? OFFSET ?
-                """, arguments: [pattern, pattern, pattern, pattern, pattern, limit, offset])
+                """, arguments: [query, query, query, query, query, limit, offset])
             return try rows.map { row in
                 let id: String = row["itemID"]
                 let record = row["kind"] as String == "dictation" ? try DictationRecord.fetchOne(db, key: Int64(id)) : nil

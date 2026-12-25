@@ -44,6 +44,18 @@ final class ModelDownloadStateTests: XCTestCase {
         XCTAssertEqual(state(saved: 0.5), .failed(Failure.checksumMismatch.localizedDescription, canRetry: false))
     }
 
+    /// AD-402: a model whose newer files stopped is neither failed nor missing.
+    func testStoppedNewerFilesNeverMakeAnInstalledModelLookBroken() {
+        let store = ModelDownloadStore(), config = ASRConfig(kind: .parakeet)
+        for failure in [Failure.offline, .checksumMismatch, .unreachable] {
+            store.setPreviewFailure(failure, isUpdate: true, for: config)
+            XCTAssertNil(ModelDownloadState(store.jobs[config.engineID], saved: nil))
+            XCTAssertEqual(store.jobs[config.engineID]?.isSourceUnreachable, false, "No other model is suggested in its place")
+            XCTAssertEqual(store.jobs[config.engineID]?.failure?.isEmpty, false, "Models still says why")
+            XCTAssertTrue(store.unseenFailures.isEmpty)
+        }
+    }
+
     /// The main button must not repeat a download that cannot succeed.
     func testARefusedModelWaitsForAnotherChoice() throws {
         let isolated = IsolatedContainer()

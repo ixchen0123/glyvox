@@ -148,7 +148,9 @@ public enum ReviewMarks {
             var reasons = Set<ReviewMark.Reason>()
             if oldNumbers != newNumbers { reasons.insert(.number) }
             // 下午的會議三點 → 上午的會議三點: the hour is written alike, so the changed word is marked.
-            if let spoken = spokenHalves.first(where: { NSIntersectionRange($0.range, source).length > 0 }),
+            // 저녁 일곱 시 and 오후 7시 are one time.
+            if !numbers.added.isEmpty || !numbers.missing.isEmpty,
+               let spoken = spokenHalves.first(where: { NSIntersectionRange($0.range, source).length > 0 }),
                let written = writtenHalves.first(where: { NSIntersectionRange($0.range, target).length > 0 }),
                spoken.hour != written.hour { reasons.insert(.number) }
             var negations = negationMarkers(in: before)
@@ -385,7 +387,7 @@ public enum ReviewMarks {
         let explaining = Set(numbers.pairs.filter { index, _ in
             !numbers.final[index].isSpelled && !names.contains { NSIntersectionRange($0, numbers.final[index].range).length > 0 }
         }.values)
-        let old = numbers.raw.indices.filter { !numbers.raw[$0].isSpelled || numbers.raw[$0].isWord || explaining.contains($0) || numbers.isMissing($0) }
+        let old = numbers.raw.indices.filter { !numbers.repeated.contains($0) }.filter { !numbers.raw[$0].isSpelled || numbers.raw[$0].isWord || explaining.contains($0) || numbers.isMissing($0) }
         let new = numbers.final.indices.filter { index in
             let amount = numbers.final[index]
             return !amount.isSpelled || amount.isWord || numbers.isAdded(index) || numbers.pairs[index].map { !numbers.raw[$0].isSpelled } == true
@@ -414,7 +416,9 @@ public enum ReviewMarks {
                 }))
     }
 
-    private static func key(_ amount: SpokenNumbers.Amount) -> String { "#" + amount.readings.sorted().joined(separator: "|") }
+    private static func key(_ amount: SpokenNumbers.Amount) -> String {
+        "#" + amount.readings.sorted().joined(separator: "|") + (amount.magnitude.map { "×\($0)" } ?? "") + (amount.isAbout ? "~" : "")
+    }
 
     private static func identifierRanges(in text: String) -> [NSRange] {
         let ns = text as NSString

@@ -7,7 +7,7 @@ import XCTest
 /// One thing a person, the network, a model or macOS does. `ModelSequenceTests` runs them in
 /// random orders; a failure prints them as code.
 enum ModelStep: Equatable, Sendable, CustomStringConvertible {
-    enum Model: Int, CaseIterable, Sendable { case qwen, cohere, whisper, turbo }
+    enum Model: Int, CaseIterable, Sendable { case qwen, cohere, whisper, turbo, parakeet }
     enum Network: String, CaseIterable, Sendable { case works, waits, offline, drops }
 
     case choose(Model)
@@ -25,11 +25,13 @@ enum ModelStep: Equatable, Sendable, CustomStringConvertible {
     case wait(minutes: Double)
     case idleCheck, memoryPressure
     case resetData, relaunch
+    /// Parakeet as it was installed before its files changed, and its newer files (AD-402).
+    case installOlder, update
 
     /// Every kind of step, by its name in code.
     static let names = ["choose", "bindProfile", "switchProfile", "download", "downloadChosen", "cancel", "delete", "network", "arrive",
                         "load", "unload", "loadFromCommand", "loadAnswers", "stubborn", "dictate", "transcribe", "speechAnswers",
-                        "wait", "idleCheck", "memoryPressure", "resetData", "relaunch"]
+                        "wait", "idleCheck", "memoryPressure", "resetData", "relaunch", "installOlder", "update"]
     var name: String { String(description.dropFirst().prefix { $0 != "(" }) }
 
     var description: String {
@@ -56,13 +58,16 @@ enum ModelStep: Equatable, Sendable, CustomStringConvertible {
         case .memoryPressure: ".memoryPressure"
         case .resetData: ".resetData"
         case .relaunch: ".relaunch"
+        case .installOlder: ".installOlder"
+        case .update: ".update"
         }
     }
 }
 
 struct ModelViolation: Error, CustomStringConvertible {
     enum Rule: String, CaseIterable {
-        case filesInUseStay = "The files of a model that loads, waits or transcribes are never deleted"
+        case filesInUseStay = "The files of a model that loads, waits or transcribes are never deleted or replaced"
+        case versionsStayApart = "An installed model has all of its older files or all of its newer ones"
         case unfinishedIsNeverUsed = "An unfinished download never counts as a usable model"
         case installedStays = "An installed model goes only when a person deletes it"
         case choiceStays = "A late download or load never replaces a newer choice"
@@ -122,6 +127,8 @@ final class ModelSequenceEngine: Transcriber {
     private let loads: ModelGate, speech: ModelGate
     private let isStubborn: @Sendable () -> Bool, pause: @Sendable () -> Duration?
     let phase = Mutex(Phase.empty)
+    /// The folder this copy was loaded from. Newer files come in a folder of their own.
+    let folder = Mutex<Int?>(nil)
     let isTranscribing = Atomic(false)
 
     init(_ config: ASRConfig, loads: ModelGate, speech: ModelGate, isStubborn: @escaping @Sendable () -> Bool,
@@ -140,6 +147,7 @@ final class ModelSequenceEngine: Transcriber {
         guard current != .ready else { return }
         // Every real engine asks this before it opens a file.
         guard LocalModels.isInstalled(config) else { throw TranscriberError.modelNotDownloaded }
+        folder.withLock { $0 = Self.folderNumber(of: config) }
         phase.withLock { $0 = .loading }
         do {
             guard try await loads.wait(stubborn: isStubborn()) else { throw TranscriberError.invalidResponse }
@@ -151,6 +159,10 @@ final class ModelSequenceEngine: Transcriber {
     }
 
     func unload() async { phase.withLock { $0 = .empty } }
+
+    static func folderNumber(of config: ASRConfig) -> Int? {
+        LocalModels.folder(for: config).flatMap { try? FileManager.default.attributesOfItem(atPath: $0.path)[.systemFileNumber] as? Int }
+    }
 
     func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         guard current == .ready else { throw TranscriberError.modelNotDownloaded }
@@ -270,10 +282,11 @@ final class ModelSequenceWorld {
         case switchedByDownload, newerChoiceKept, earlierDownloadFirst, loadStopping, chosenWhileStopping, loadTimedOut
         case deleted, deletedFromMemory, deletionRefused, dictated, transcribedWithAnother
         case finishedWhileBusy, unloadedIdle, unloadedUnderPressure, reset, relaunchedUnfinished
+        case updated, updateStopped, updateWaited
     }
 
     private static let entries: [Model: ModelEntry] = {
-        let ids: [Model: String] = [.qwen: "qwen3:1.7b", .cohere: "cohere"]
+        let ids: [Model: String] = [.qwen: "qwen3:1.7b", .cohere: "cohere", .parakeet: "sherpa:parakeet"]
         return Dictionary(uniqueKeysWithValues: Model.allCases.map { model in
             let entry = ModelCatalogue.entries.first { entry in
                 if let id = ids[model] { return entry.id == id }
@@ -305,6 +318,8 @@ final class ModelSequenceWorld {
     private var asked: Set<Model> = []
     /// Deleted since their last download.
     private var removed: Set<Model> = []
+    /// Parakeet's older files are installed.
+    private var hasOlder = false
     private var work: Task<Void, Never>?
     private var workModel: Model?
     private var workIsDictation = false
@@ -331,10 +346,11 @@ final class ModelSequenceWorld {
     }
 
     private func open(choosing config: ASRConfig) {
-        let server = server, clock = clock, loads = loads, speech = speech, memory = memory
+        let clock = clock, loads = loads, speech = speech, memory = memory
         let downloader = makeDownloader()
         let store = ModelDownloadStore(download: { try await downloader.download($0, progress: $1) },
                                        downloadBackup: { try await downloader.download($0, fromBackup: true, progress: $1) },
+                                       downloadNewer: { try await downloader.downloadNewerFiles($0, exchange: $1, progress: $2) },
                                        now: { clock.seconds }, sleep: { _ in try await clock.sleep(.infinity) })
         isolated = IsolatedContainer(downloads: store, modelDownloader: downloader) { status in
             EngineFactory(status: status, credentialReader: { _ in nil }, transcriberBuilder: { config in
@@ -460,8 +476,42 @@ final class ModelSequenceWorld {
             guard !container.downloads.isBusy, !isBusy else { return }
             try await reset()
         case .relaunch: try await relaunch()
+        case .installOlder:
+            guard try installOlder() else { return }
+            // An earlier version left these files, before this copy opened. One that has already
+            // looked for them and said so opens again, since nothing outside the app adds a model.
+            if case .failed = state(.parakeet) { try await relaunch() }
+        case .update:
+            guard isOlder, job(.parakeet)?.progress == nil else { return }
+            noteDownload(.parakeet)
+            container.downloadNewerFiles(of: config(.parakeet), checkingEvery: .milliseconds(1))
         }
         acted[step.name, default: 0] += 1
+    }
+
+    private var isOlder: Bool { ModelFileUpdate(of: config(.parakeet)) != nil }
+
+    /// Only where nothing of the model is on disk, as before its files changed.
+    private func installOlder() throws -> Bool {
+        let config = config(.parakeet), folder = LocalModels.folder(for: config)!
+        guard job(.parakeet)?.progress == nil, !FileManager.default.fileExists(atPath: folder.path),
+              ModelDownloader.savedFraction(of: config) == nil else { return false }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for file in try ModelDownloader.files(for: config) { try Self.olderBytes.write(to: file.destination) }
+        // Its size alone tells the older encoder. Nothing is written, so it takes no space.
+        let encoder = try FileHandle(forWritingTo: folder.appendingPathComponent("encoder.int8.onnx"))
+        try encoder.truncate(atOffset: 652_184_281)
+        try encoder.close()
+        removed.remove(.parakeet)
+        return true
+    }
+
+    private static let olderBytes = Data("older".utf8)
+
+    private func olderFilesAreWhole() throws -> Bool {
+        try ModelDownloader.files(for: config(.parakeet)).allSatisfy { file in
+            file.name == "encoder.int8.onnx" || (try? Data(contentsOf: file.destination)) == Self.olderBytes
+        }
     }
 
     private func choose(_ model: Model) {
@@ -655,7 +705,12 @@ final class ModelSequenceWorld {
     /// Everything that can go on by itself has: a transfer waits for the network, a load or a
     /// decode for its answer.
     private var isSettled: Bool {
-        if container.downloads.isBusy, server.waiting != running || server.network.withLock({ $0 }) != .waits { return false }
+        // Newer files that have arrived wait until nothing needs the older ones.
+        let complete = container.downloads.jobs.values.count { $0.progress?.phase == .waiting }
+        let isNeeded = isBusy || container.engineStatus.hasPendingLoad(for: config(.parakeet).engineID)
+            || Model.allCases.contains { state($0) == .loading }
+        if complete > 0, !isNeeded { return false }
+        if running > complete, server.waiting != running - complete || server.network.withLock({ $0 }) != .waits { return false }
         let isLoading = Model.allCases.contains { container.engineStatus.hasPendingLoad(for: config($0).engineID) }
         if isLoading, loads.count == 0 { return false }
         // The state changes first, and the engine reads its files before it waits for an answer.
@@ -703,6 +758,8 @@ final class ModelSequenceWorld {
         let live = live, status = container.engineStatus
         for engine in live {
             try require(LocalModels.isInstalled(engine.config), .filesInUseStay, "\(engine.id) is \(engine.current) without its files")
+            try require(engine.folder.withLock { $0 } == ModelSequenceEngine.folderNumber(of: engine.config), .filesInUseStay,
+                        "\(engine.id) is \(engine.current), but its files were replaced")
         }
         let resident = live.filter { $0.current == .ready }
         try require(resident.count <= 1, .oneModel, resident.map(\.id).joined(separator: ", "))
@@ -713,7 +770,7 @@ final class ModelSequenceWorld {
             if now {
                 let isNew = installed.insert(model).inserted
                 // `isInstalled` looks at every file each time; its content is read once.
-                if isNew { try require(hasEveryFile(model), .unfinishedIsNeverUsed, "\(model) counts as installed without all its files") }
+                if isNew, !(model == .parakeet && isOlder) { try require(hasEveryFile(model), .unfinishedIsNeverUsed, "\(model) counts as installed without all its files") }
                 if isNew, job != nil {
                     reached.insert(.downloadFinished)
                     if isBusy { reached.insert(.finishedWhileBusy) }
@@ -743,11 +800,27 @@ final class ModelSequenceWorld {
             try require(state(workModel) == .ready, .dictationKeepsModel, "\(workModel) is \(state(workModel)) during its dictation")
         }
         try checkChoice()
+        try checkVersions()
         try checkFiles()
         // Two models can share a file; the second download then writes its own copy from the start.
         let restarts = server.takeRestarts()
         try require(restarts.isEmpty || downloadsTogether, .downloadsContinue, restarts.joined(separator: ", "))
         downloadsTogether = running > 1
+    }
+
+    private func checkVersions() throws {
+        let job = job(.parakeet), isOlder = isOlder
+        if isOlder {
+            try require(try olderFilesAreWhole(), .versionsStayApart, "Some of the older files are gone")
+            if job?.progress?.phase == .waiting { reached.insert(.updateWaited) }
+            if job?.isUpdate == true, job?.error != nil { reached.insert(.updateStopped) }
+        } else if isInstalled(.parakeet) {
+            try require(hasEveryFile(.parakeet), .versionsStayApart, "The files belong to two versions")
+            if hasOlder, !removed.contains(.parakeet), job?.isUpdate == true { reached.insert(.updated) }
+        }
+        hasOlder = isOlder
+        try require(container.downloads.unseenFailures.allSatisfy { container.downloads.jobs[$0]?.isUpdate != true },
+                    .failuresAreTrue, "A working model is announced as not downloaded")
     }
 
     private func checkChoice() throws {
@@ -791,7 +864,8 @@ final class ModelSequenceWorld {
         let tokenizer = files(under: LocalModels.whisperTokenizerFolder)
         try require(whisper || tokenizer.isEmpty, .noStrayFiles, "The Whisper tokenizer stayed without a Whisper model")
         let unfinished = folders.filter { !isInstalled($0) }
-        let known = Set(unfinished.flatMap { (try? ModelDownloader.files(for: config($0))) ?? [] }.map { $0.sha256 + ".partial" })
+        // Newer files that stopped on the way continue later, beside the installed ones.
+        let known = Set((unfinished + (isOlder ? [.parakeet] : [])).flatMap { (try? ModelDownloader.files(for: config($0))) ?? [] }.map { $0.sha256 + ".partial" })
         let partials = files(under: LocalModels.partialsFolder).map { URL(fileURLWithPath: $0).lastPathComponent }
         for partial in partials {
             try require(known.contains(partial), .noStrayFiles, "\(partial) belongs to no unfinished download")
@@ -811,6 +885,14 @@ final class ModelSequenceWorld {
             if let job = job(model), job.progress != nil { throw ModelViolation(rule: .workEnds, detail: "\(model) is still downloading") }
             if state(model) == .loading || container.engineStatus.hasPendingLoad(for: config(model).engineID) {
                 throw ModelViolation(rule: .workEnds, detail: "\(model) is still loading")
+            }
+        }
+        if isOlder {
+            try await run(.update)
+            try await answerEverything()
+            try check()
+            guard !isOlder else {
+                throw ModelViolation(rule: .retryWorks, detail: "The newer files did not arrive: \(job(.parakeet)?.error ?? "no reason")")
             }
         }
         for model in Model.allCases where !isInstalled(model) {

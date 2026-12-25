@@ -11,6 +11,8 @@ import os
 @Observable
 final class TranscribeController {
     private(set) var documents: [TranscriptDocument] = []
+    /// What people read for the transcripts whose saved title is the fixed English one (AD-380).
+    private var shownTitles: [String: String] = [:]
     /// Saved transcripts this version cannot read. They stay as they are, and the list says so (AD-321).
     private(set) var unreadableTranscripts = 0
     /// Recordings without a transcript, measured when Settings opens (AD-320).
@@ -92,6 +94,7 @@ final class TranscribeController {
     }
 
     @ObservationIgnored private let speakerModel: SpeakerModel
+    @ObservationIgnored private let recordingTitles: RecordingTitle
     @ObservationIgnored private(set) var speakerDownloadTask: Task<Void, Never>?
 
     typealias RecordingFactory = (URL, @escaping @Sendable (String, any Error) -> Void) throws -> MicrophoneRecording
@@ -99,10 +102,12 @@ final class TranscribeController {
     /// Tests pass a recorder that plays samples, a disk that fails and an online service that answers
     /// when told to; nothing opens a microphone or a connection then.
     init(history: HistoryStore?, factory: EngineFactory, directory: URL, speech: ASRConfig,
+         dictionary: @escaping @MainActor () -> [DictionaryEntry] = { [] },
          defaults: UserDefaults = .standard, runner: MediaJobRunner? = nil, recorder: any AudioRecording = TranscribeController.microphone(),
          requestMicrophone: @escaping () async -> Bool = { await AudioRecorder.requestMicrophoneAccess() },
          makeRecording: @escaping RecordingFactory = { try MicrophoneRecording(directory: $0, onFailure: $1) },
-         activity: LiveActivityController = .shared, speakerModel: SpeakerModel = SpeakerModel()) {
+         activity: LiveActivityController = .shared, speakerModel: SpeakerModel = SpeakerModel(),
+         recordingTitles: RecordingTitle = .localized) {
         self.history = history
         self.defaults = defaults
         self.recorder = recorder
@@ -110,11 +115,12 @@ final class TranscribeController {
         self.makeRecording = makeRecording
         self.activity = activity
         self.speakerModel = speakerModel
+        self.recordingTitles = recordingTitles
         speakerModelInstalled = speakerModel.isInstalled()
         MediaJobRunner.removeLeftovers(in: directory)
         try? FileManager.default.removeItem(at: Self.imports)
         draftsDirectory = directory.appendingPathComponent("MeetingDrafts", isDirectory: true)
-        self.runner = runner ?? history.map { MediaJobRunner(history: $0, directory: directory, factory: factory) }
+        self.runner = runner ?? history.map { MediaJobRunner(history: $0, directory: directory, factory: factory, dictionary: dictionary) }
         if let data = defaults.data(forKey: Self.configurationKey),
            let saved = try? JSONDecoder().decode(MediaConfiguration.self, from: data) {
             configuration = saved
@@ -159,16 +165,41 @@ final class TranscribeController {
             #if DEBUG
             if DebugFailure.current == .transcriptsRead, !documents.isEmpty { throw DebugFailure.missingFile }
             #endif
-            let page = try await Task.detached(priority: .userInitiated) { try history.documentPage(limit: 200) }.value
+            let titles = recordingTitles
+            let (page, shown) = try await Task.detached(priority: .userInitiated) {
+                var page = try history.documentPage(limit: 200)
+                #if DEBUG
+                DebugFailure.change(&page.documents)
+                #endif
+                return (page, Self.shownTitles(of: page.documents, in: history, titles))
+            }.value
             documents = page.documents
-            #if DEBUG
-            DebugFailure.change(&documents)
-            #endif
+            shownTitles = shown
             unreadableTranscripts = page.unreadable
             listIssue = nil
         } catch {
             listIssue = PhoneFailure.transcripts(error)
         }
+    }
+
+    /// Only a title that may be the fixed English one needs its recording, which says whether it was
+    /// imported from a file of that name.
+    private nonisolated static func shownTitles(of documents: [TranscriptDocument], in history: HistoryStore,
+                                                _ titles: RecordingTitle) -> [String: String] {
+        var shown: [String: String] = [:]
+        for document in documents where titles.text(document.title, asset: nil) != document.title {
+            let asset = document.recordingID.flatMap { try? history.recording(id: $0) }
+            shown[document.id] = titles.text(document.title, asset: asset)
+        }
+        return shown
+    }
+
+    /// The transcript's title as people read, share and hear it. The saved one stays as it is.
+    func title(of document: TranscriptDocument) -> String { shownTitles[document.id] ?? document.title }
+
+    /// What Copy and Share hand over: the title, then who said what.
+    func text(of document: TranscriptDocument) -> String {
+        (try? TranscriptExport.data(document, format: .txt, title: title(of: document))).flatMap { String(data: $0, encoding: .utf8) } ?? ""
     }
 
     #if DEBUG

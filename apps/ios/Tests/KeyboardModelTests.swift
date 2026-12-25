@@ -596,7 +596,7 @@ private final class KeyboardFixture {
 
     init(answerTimeout: Duration = .seconds(60), cancelTimeout: Duration = .seconds(60), cancelWaits: Bool = false, interfaceLanguage: String = "en") throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        let defaults = PhoneScratch.defaults(in: folder)
         let store = try XCTUnwrap(KeyboardBridge.Store(defaults: defaults))
         self.store = store
         model = KeyboardModel(proxy: { [weak self] in self?.field }, hasFullAccess: { [weak self] in self?.allowsFullAccess == true }, nextKeyboard: {},

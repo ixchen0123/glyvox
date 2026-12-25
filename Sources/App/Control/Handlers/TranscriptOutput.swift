@@ -56,6 +56,12 @@ enum TranscriptOutput {
         return .array(gaps.map { ["start": .number($0.start), "end": .number($0.end)] })
     }
 
+    /// SRT has no comments, so the file itself cannot say that speech is missing.
+    static func unmarkedGaps(_ document: TranscriptDocument, options: Options) -> String? {
+        guard options.formats.contains(.srt), let gaps = document.gaps, !gaps.isEmpty else { return nil }
+        return "The SRT file has no mark where speech could not be transcribed: \(gaps.map(\.timeRange).joined(separator: ", "))."
+    }
+
     /// The title as a file name: no folders, hidden names or control characters.
     static func fileName(_ title: String, fallback: String = "transcript") -> String {
         let cleaned = String(title.map { character in

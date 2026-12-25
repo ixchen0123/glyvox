@@ -94,6 +94,17 @@ extension SherpaTranscriber {
                            bytes: bytes, sha256: sha256)
         }
 
+        /// The file that shows an installed copy is the one pinned before, by its size alone. Only
+        /// where the current files measured better (AD-402): 6.94% to 5.35% word errors over six
+        /// languages for Parakeet, whose older encoder dates from 2025-08. No other sherpa-onnx
+        /// model was ever pinned to different files.
+        var olderFile: (name: String, bytes: Int64)? {
+            switch self {
+            case .parakeet: return ("encoder.int8.onnx", 652_184_281)
+            case .senseVoice, .senseVoiceMultilingual, .fireRed, .orukeet, .haasJa: return nil
+            }
+        }
+
         /// Exact bytes a complete download from the main source transfers.
         var downloadBytes: Int64 {
             switch source {

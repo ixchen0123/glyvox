@@ -111,7 +111,8 @@ then run the rest.
 
 2. **Add names and terms** the speech model would miss, when you know them:
    `glyvox dictionary add "Kestrel" --misheard "kestral,castrol"`. The dictionary
-   applies to the whole app.
+   applies to the whole app, also to subtitles and transcripts with times. Add names
+   before you transcribe: finished transcripts do not change.
 
 3. **Choose the language.** Glyvox uses the app's speech language
    (`glyvox settings get speech.language`) unless you say otherwise. When the
@@ -191,6 +192,7 @@ hours. The job list still shows the file names for 30 days, or until
 | Text cleaned up the way Glyvox does it | `refine --profile Clean` with the text on stdin |
 | A different profile in some apps | `rules add --app com.apple.mail --profile Email`, then `rules enable` |
 | A better or smaller speech model | `models list --json` (see `recommended`), `models download <id>` |
+| Newer files for an installed model | `updateAvailable` in `models list --json`; ask before `models download <id> --update`, a large download |
 | Another refinement model | `refinement models <provider>`, `refinement set --provider … --model …`, `refinement test` |
 | Any other setting | `settings describe <word>`, then `settings set <key> <value>` |
 

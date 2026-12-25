@@ -932,6 +932,8 @@ struct ModelRow: View {
     @State private var installed = false
     /// How much of an unfinished download is on disk.
     @State private var saved: Double?
+    /// Better files than the installed ones, if any.
+    @State private var newerFiles: ModelFileUpdate?
     @State private var checkingInstallation = true
     @State private var hovering = false
     @State private var confirmDelete = false
@@ -1023,6 +1025,13 @@ struct ModelRow: View {
                     .padding(.leading, ModelRowLayout.textStart)
                     .accessibilityIdentifier("models.language-block.\(entry.id)")
             }
+            // A job without an error is running, or has just replaced the files.
+            if installed, let newerFiles, updateJob == nil || updateJob?.error != nil {
+                ModelNewerFilesRow(title: entry.title, update: newerFiles, job: updateJob) {
+                    container.downloadNewerFiles(of: entryConfig)
+                }
+                .padding(.leading, ModelRowLayout.textStart)
+            }
             // A profile with its own model keeps it, so "Use" would change nothing.
             if download?.isFailed == true, container.profiles.activeProfile.speechModel == nil,
                let host = ModelDownloadAlternative.host(among: listed(), selected: settings.asr, in: container.downloads),
@@ -1045,16 +1054,33 @@ struct ModelRow: View {
             checkingInstallation = true
             let config = entryConfig, downloading = progress != nil
             if downloading { saved = nil }
-            let result = await Task.detached(priority: .utility) { () -> (installed: Bool, saved: Double?) in
+            let result = await Task.detached(priority: .utility) { () -> (installed: Bool, saved: Double?, newerFiles: ModelFileUpdate?) in
                 let installed = LocalModels.isInstalled(config)
-                return (installed, installed || downloading ? nil : ModelDownloader.savedFraction(of: config))
+                return (installed, installed || downloading ? nil : ModelDownloader.savedFraction(of: config), ModelFileUpdate(of: config))
             }.value
             guard !Task.isCancelled else { return }
-            (installed, saved) = result
+            (installed, saved, newerFiles) = result
+            #if DEBUG
+            if let stage = RenderMode.value("NEWER_FILES") { previewNewerFiles(stage) }
+            #endif
             if !installed, !downloading, RenderMode.value("DOWNLOAD") != nil { saved = 0.42 }
             checkingInstallation = false
         }
     }
+
+    private var updateJob: ModelDownloadStore.Job? {
+        container.downloads.jobs[entryConfig.engineID].flatMap { $0.isUpdate ? $0 : nil }
+    }
+
+    #if DEBUG
+    /// `GLYVOX_RENDER_NEWER_FILES=offer|offline|refused`: Parakeet as if its older files were installed.
+    private func previewNewerFiles(_ stage: String) {
+        guard entryConfig.kind == .parakeet else { return }
+        (installed, newerFiles) = (true, ModelFileUpdate(bytes: 671_607_391))
+        if stage == "offline" { container.downloads.setPreviewFailure(ModelDownloader.DownloadError.offline, isUpdate: true, for: entryConfig) }
+        if stage == "refused" { container.downloads.setPreviewFailure(ModelDownloader.DownloadError.checksumMismatch, isUpdate: true, for: entryConfig) }
+    }
+    #endif
 
     private var showsLiveText: Bool { ModelSpeechPreview.showsLiveText(entryConfig) }
 

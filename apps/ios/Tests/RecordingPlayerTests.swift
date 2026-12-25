@@ -86,7 +86,7 @@ final class RecordingPlayerTests: XCTestCase {
     /// Settings without a speech model, so dictation is refused before any microphone could open.
     func testDictationStopsPlayback() async throws {
         let folder = try folder()
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        let defaults = PhoneScratch.defaults(in: folder)
         let container = MobileContainer(defaults: defaults, directory: folder)
         container.settings.asr.select(.openAI)
         try XCTSkipIf(container.dictation.readinessIssue() == nil, "Never open a microphone in a test")

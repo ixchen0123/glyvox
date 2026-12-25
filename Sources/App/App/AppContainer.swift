@@ -35,15 +35,17 @@ final class AppContainer {
 
     static let shared: AppContainer = {
         #if DEBUG
-        // UI automation may relaunch a crashed copied bundle without its arguments.
-        // Such a launch must stop before opening the user's real preferences/data.
-        if Bundle.main.bundleIdentifier?.hasSuffix(".e2e") == true, !LocalE2E.isActive {
-            print("E2E bundle requires --e2e-local; refusing normal startup")
+        // Nothing before this opens the person's preferences or data (AD-401).
+        return DebugLaunch.open(refuse: { reason in
+            DebugLaunch.say(reason)
             exit(64)
-        }
-        if LocalE2E.isActive { return LocalE2E.makeContainer() }
-        #endif
+        }, make: {
+            if LocalE2E.isActive { return LocalE2E.makeContainer() }
+            return DebugLaunch.isPreviewHost() ? PreviewData.container : AppContainer()
+        })
+        #else
         return AppContainer()
+        #endif
     }()
     nonisolated static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "app")
 
@@ -315,14 +317,16 @@ final class AppContainer {
         }
         let media = MediaJobRunner(history: history, directory: dataDirectory, factory: factory,
                                    credentialReader: credentialReader, remoteCleanup: mediaRemoteCleanup,
-                                   chineseScript: { [settings] in settings.asr.chineseScript })
+                                   chineseScript: { [settings] in settings.asr.chineseScript },
+                                   dictionary: { [dictionary] in dictionary.entries })
         media.onBusyChanged = { [weak self] busy in
             self?.pipeline.isProcessingMedia = busy
             self?.refreshModelBusyState()
         }
         media.onChange = { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
         let runner = MediaJobRunner(history: history, directory: dataDirectory, factory: factory,
-                                    credentialReader: credentialReader, remoteCleanup: mediaRemoteCleanup)
+                                    credentialReader: credentialReader, remoteCleanup: mediaRemoteCleanup,
+                                    dictionary: { [dictionary] in dictionary.entries })
         let queue = TranscriptionQueue(history: history, directory: dataDirectory, runner: runner,
             resolve: { try await pipeline.mediaRequest(for: $0) }, allowed: { pipeline.allowsQueuedMedia })
         queue.onChange = { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
@@ -503,6 +507,12 @@ final class AppContainer {
         escapeKey.onPress = { [weak self] in self?.pipeline.pressCancelKey() }
         escapeKey.onRelease = { [weak self] in self?.pipeline.releaseCancelKey() }
         escapeKey.onInterruption = { [weak self] in self?.pipeline.interruptCancelKey() }
+        // Someone who holds the shortcut to talk presses Esc together with its modifiers (AD-399).
+        hotkeys.onHoldChange = { [weak self] in
+            guard let self else { return }
+            let held = self.settings.hotkeyBehavior == .hold ? self.hotkeys.heldShortcut : nil
+            self.escapeKey.hold(held.flatMap { self.cancelKey(whileHolding: $0) })
+        }
         pipeline.cancelKeyIsDown = { [weak self] in self?.escapeKey.isDown == true }
         pipeline.onCancelHintChange = { [weak self] in self?.indicator?.cancelHintChanged() }
         // A recording request is busy before its first state change: between the
@@ -557,7 +567,19 @@ final class AppContainer {
 
     /// Esc cancels only while recording or waiting to send, so it never steals Esc elsewhere.
     private func updateEscapeKey() {
-        escapeKey.listen(pipeline.state == .recording || pipeline.isSendPending)
+        let isRecording = pipeline.state == .recording
+        escapeKey.listen(isRecording || pipeline.isSendPending, isRecording: isRecording)
+    }
+
+    private var shortcuts: [Hotkey] { [settings.hotkey] + extraHotkeyBindings.map(\.hotkey) }
+
+    private func cancelKey(whileHolding shortcut: Hotkey) -> Hotkey? {
+        hotkeys.cancelKey(whileHolding: shortcut, among: shortcuts)
+    }
+
+    /// Whether holding Esc cancels what the dictation shortcut records, for the rows that say so.
+    var escapeCancelsDictation: Bool {
+        settings.hotkeyBehavior == .toggle || cancelKey(whileHolding: settings.hotkey) != nil
     }
 
     /// Background intents can arrive during launch. Wait for the delegate's normal
@@ -913,6 +935,7 @@ final class AppContainer {
             _ = self?.settings.editHotkey
         }) { [weak self] in
             guard let self else { return }
+            self.escapeKey.yield(to: self.shortcuts)
             self.hotkeys.applyExtras(self.extraHotkeyBindings)
             self.hotkeys.apply(self.settings.hotkey, triggerDelayMilliseconds: self.settings.triggerDelayMilliseconds)
         }

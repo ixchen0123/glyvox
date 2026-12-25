@@ -12,8 +12,9 @@ enum ModelDownloadState: Equatable {
     init?(_ job: ModelDownloadStore.Job?, saved: Double?) {
         if let job, job.progress != nil {
             self = .active(job)
-        } else if let failure = job?.failure {
-            self = .failed(failure, canRetry: job?.canRetry ?? true)
+        } else if let job, !job.isUpdate, let failure = job.failure {
+            // A model whose newer files stopped still works; Models says so in a line of its own.
+            self = .failed(failure, canRetry: job.canRetry)
         } else if let saved {
             self = .paused(saved)
         } else {

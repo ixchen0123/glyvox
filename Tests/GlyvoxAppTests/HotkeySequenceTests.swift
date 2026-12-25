@@ -215,6 +215,157 @@ final class HotkeySequenceTests: XCTestCase {
         assertHolds([.down(.control), .down(.option), .stallMain(true), .letGo, .down(.escape)])
     }
 
+    /// Esc arrives together with the modifiers of the shortcut that is held to talk, which macOS treats
+    /// as other keys than Esc alone (AD-399). A tap changes nothing, a full hold cancels.
+    func testEscWorksWhileTheShortcutIsHeld() throws {
+        for shortcut in HotkeyStep.Shortcut.allCases {
+            for isExtra in [false, true] {
+                let other = HotkeyStep.Shortcut.fnSpace == shortcut ? HotkeyStep.Shortcut.rightOption : .fnSpace
+                let setUp: [HotkeyStep] = isExtra ? [.shortcut(other), .extras([shortcut])] : [.shortcut(shortcut)]
+                for delay in [0, 200] {
+                    let press = setUp + [.delay(ms: delay)] + shortcut.keys.map(HotkeyStep.down) + [.wait(ms: 700)]
+                    for (held, situation) in [(300, HotkeySequenceWorld.Situation.escTappedWhileHolding), (900, .escHeldWhileHolding)] {
+                        let steps = press + [.down(.escape), .repeats, .wait(ms: held), .repeats, .up(.escape), .wait(ms: 900)]
+                        assertHolds(steps + [.letGo, .down(.escape), .up(.escape)])
+                        let world = HotkeySequenceWorld()
+                        defer { world.close() }
+                        for step in steps { try world.run(step) }
+                        // fn cannot be registered, so the app in front gets Esc as before.
+                        XCTAssertEqual(world.reached.intersection([.escTappedWhileHolding, .escHeldWhileHolding, .escHeldAfterLettingGo]),
+                                       shortcut == .fnSpace ? [] : [situation], "\(shortcut), delay \(delay)")
+                        XCTAssertEqual(world.isRecording, shortcut == .fnSpace || situation == .escTappedWhileHolding, "\(shortcut), delay \(delay)")
+                    }
+                }
+            }
+        }
+    }
+
+    /// The recording ends with the shortcut, but Esc went down for it (AD-384): still held after 0.8
+    /// seconds it cancels that dictation, let go earlier it cancels nothing. Until it comes up the app
+    /// in front gets none of it.
+    func testLettingGoOfTheShortcutFirstKeepsTheHoldOfEsc() throws {
+        for shortcut in HotkeyStep.Shortcut.allCases where shortcut != .fnSpace {
+            for (held, cancels) in [(300, false), (900, true)] {
+                let steps: [HotkeyStep] = [.shortcut(shortcut)] + shortcut.keys.map(HotkeyStep.down) + [.wait(ms: 700), .down(.escape), .wait(ms: 100)]
+                    + shortcut.keys.map(HotkeyStep.up) + [.wait(ms: held), .repeats, .up(.escape)]
+                assertHolds(steps + [.down(.escape), .up(.escape)])
+                let world = HotkeySequenceWorld()
+                defer { world.close() }
+                for step in steps { try world.run(step) }
+                XCTAssertEqual(world.reached.contains(.escHeldAfterLettingGo), cancels, "\(shortcut)")
+                XCTAssertEqual(world.isIdle, cancels, "\(shortcut)")
+                XCTAssertFalse(world.reached.contains(.escHeldWhileHolding))
+            }
+        }
+    }
+
+    /// Whoever leaves the Mac, changes the shortcut or lets go gets Esc back at once.
+    func testEscWithTheShortcutEndsWithTheRecording() {
+        let recording: [HotkeyStep] = [.down(.control), .down(.option), .wait(ms: 300)]
+        for end: HotkeyStep in [.sleep, .switchUser, .shortcut(.rightOption), .toggles(true), .recorder(true), .practice(true), .quit] {
+            assertHolds(recording + [end, .down(.escape), .up(.escape)])
+            assertHolds(recording + [.down(.escape), .wait(ms: 200), end, .wait(ms: 700), .up(.escape), .down(.escape), .up(.escape)])
+        }
+        // The shortcut comes up in the same busy moment in which Esc goes down.
+        assertHolds(recording + [.stallMain(true), .up(.option), .down(.escape)])
+        assertHolds(recording + [.stallMain(true), .down(.escape), .up(.option), .wait(ms: 900), .stallMain(false), .up(.escape)])
+    }
+
+    /// macOS may report the key once more when the modifiers come up. It is one press, and it ends
+    /// when either of the two reports that the key came up.
+    func testBothKindsOfEscMakeOnePress() {
+        var system = HotkeySystem.inert
+        let registered = RegisteredIDs()
+        system.registerHotKey = { hotkey, id in
+            XCTAssertNil(registered.ids[hotkey], "macOS refuses the same keys twice")
+            registered.ids[hotkey] = id
+            return { MainActor.assumeIsolated { registered.ids[hotkey] = nil } }
+        }
+        let together = Hotkey(keyCode: 53, modifiers: Hotkey.maskControl | Hotkey.maskAlternate)
+        func receive(_ hotkey: Hotkey, _ pressed: Bool) { CarbonHotkey.receive(id: registered.ids[hotkey] ?? 0, pressed: pressed) }
+        let escape = EscapeKey(system: system)
+        var heard: [String] = []
+        escape.onPress = { heard.append("press") }
+        escape.onRelease = { heard.append("release") }
+        escape.onInterruption = { heard.append("interruption") }
+
+        escape.hold(.escape)
+        escape.listen(true, isRecording: true)
+        XCTAssertEqual(Set(registered.ids.keys), [.escape], "F5 has no modifiers")
+        escape.listen(false)
+        escape.hold(together)
+        XCTAssertEqual(registered.ids.count, 0, "Nothing records")
+        escape.listen(true)
+        XCTAssertEqual(Set(registered.ids.keys), [.escape], "A text that waits to be sent needs Esc alone")
+        escape.listen(true, isRecording: true)
+        XCTAssertEqual(Set(registered.ids.keys), [.escape, together])
+
+        for (first, second) in [(together, Hotkey.escape), (Hotkey.escape, together)] {
+            for last in [first, second] {
+                heard = []
+                receive(first, true)
+                receive(second, true)
+                XCTAssertTrue(escape.isDown)
+                XCTAssertEqual(heard, ["press"])
+                receive(last, false)
+                XCTAssertFalse(escape.isDown)
+                receive(last == first ? second : first, false)
+                XCTAssertEqual(heard, ["press", "release"])
+            }
+        }
+
+        // The shortcut is let go and the recording ends while Esc is down: both stay until it comes up.
+        heard = []
+        receive(together, true)
+        escape.hold(nil)
+        escape.listen(false)
+        XCTAssertEqual(Set(registered.ids.keys), [.escape, together])
+        receive(together, false)
+        XCTAssertEqual(registered.ids.count, 0)
+        XCTAssertEqual(heard, ["press", "release"])
+
+        // Leaving ends the press once, whichever began it.
+        for key in [together, Hotkey.escape] {
+            heard = []
+            escape.hold(together)
+            escape.listen(true, isRecording: true)
+            receive(key, true)
+            escape.leave()
+            XCTAssertEqual(heard, ["press", "interruption"])
+            XCTAssertEqual(registered.ids.count, 0)
+        }
+
+        // A shortcut the person sets to the same keys gets them at once.
+        heard = []
+        escape.listen(true, isRecording: true)
+        receive(together, true)
+        escape.yield(to: [.controlOption, together])
+        XCTAssertEqual(Set(registered.ids.keys), [.escape])
+        XCTAssertEqual(heard, ["press", "interruption"])
+        escape.leave()
+    }
+
+    /// macOS 15.0 refuses ⌥ with Esc. Esc alone goes on working and nothing else changes.
+    func testARefusedRegistrationLeavesEscAlone() {
+        var system = HotkeySystem.inert
+        let registered = RegisteredIDs()
+        system.registerHotKey = { hotkey, id in
+            guard hotkey == .escape else { return nil }
+            registered.ids[hotkey] = id
+            return {}
+        }
+        let escape = EscapeKey(system: system)
+        var heard: [String] = []
+        escape.onPress = { heard.append("press") }
+        escape.onRelease = { heard.append("release") }
+        escape.hold(Hotkey(keyCode: 53, modifiers: Hotkey.maskAlternate))
+        escape.listen(true, isRecording: true)
+        CarbonHotkey.receive(id: registered.ids[.escape] ?? 0, pressed: true)
+        CarbonHotkey.receive(id: registered.ids[.escape] ?? 0, pressed: false)
+        XCTAssertEqual(heard, ["press", "release"])
+        escape.leave()
+    }
+
     /// Leaving is no release: nobody can say whether Esc is still held.
     func testLeavingInterruptsAHeldEsc() {
         var system = HotkeySystem.inert
@@ -261,6 +412,8 @@ final class HotkeySequenceTests: XCTestCase {
 
     @MainActor
     private final class RegisteredID { var id: UInt32 = 0 }
+    @MainActor
+    private final class RegisteredIDs { var ids: [Hotkey: UInt32] = [:] }
 
     // MARK: - Running
 
@@ -361,6 +514,7 @@ struct HotkeySequenceGenerator {
 
     private mutating func scene(_ shortcut: HotkeyStep.Shortcut) -> [HotkeyStep] {
         if chance(12) { return escape(shortcut) }
+        if chance(12) { return escapeWhileHolding(shortcut) }
         var keys = shortcut.keys
         // Modifiers go down in any order, the key last.
         if keys.count > 2 || shortcut.hotkey.isModifierOnly, chance(50) { keys.swapAt(0, 1 % keys.count) }
@@ -396,6 +550,19 @@ struct HotkeySequenceGenerator {
         default: [.repeats]
         }
         return [.processed, .toggles(true)] + press + [.down(.escape), held] + middle + [held, .up(.escape), .processed]
+    }
+
+    /// Esc while the shortcut is held to talk, let go in either order (AD-399).
+    private mutating func escapeWhileHolding(_ shortcut: HotkeyStep.Shortcut) -> [HotkeyStep] {
+        let held = HotkeyStep.wait(ms: any([50, 300, 900]))
+        let middle: [HotkeyStep] = switch next() % 5 {
+        case 0: [.up(any(shortcut.keys))]
+        case 1: shortcut.keys.map(HotkeyStep.up)
+        case 2: [any([.sleep, .switchUser, .processed, .stallMain(true)])]
+        default: [.repeats]
+        }
+        return [.processed, .toggles(false)] + shortcut.keys.map(HotkeyStep.down) + [.wait(ms: 700), .down(.escape), held] + middle
+            + [held, .up(.escape), .stallMain(false), .letGo, .processed]
     }
 
     private mutating func interruption() -> HotkeyStep {
