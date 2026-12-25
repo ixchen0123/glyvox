@@ -38,12 +38,18 @@ enum PhoneFailure {
         UntilReopened(what: String(localized: "Files and recordings can’t be transcribed because History could not be opened."))
     }
 
-    static var profilesUnreadable: UntilReopened {
-        UntilReopened(what: String(localized: "Your profiles could not be read, so changes aren’t saved. The saved file is unchanged."))
+    /// The page offers Reload beside these, so neither asks to close Glyvox (AD-370). `again` once
+    /// reading the file another time did not help, so the button visibly did something.
+    static func profilesUnreadable(again: Bool) -> String {
+        unreadable(String(localized: "Your profiles could not be read, so changes aren’t saved. The saved file is unchanged."), again: again)
     }
 
-    static var vocabularyUnreadable: UntilReopened {
-        UntilReopened(what: String(localized: "Your vocabulary could not be read, so changes aren’t saved. The saved file is unchanged."))
+    static func vocabularyUnreadable(again: Bool) -> String {
+        unreadable(String(localized: "Your vocabulary could not be read, so changes aren’t saved. The saved file is unchanged."), again: again)
+    }
+
+    private static func unreadable(_ what: String, again: Bool) -> String {
+        again ? FailureText.sentences(String(localized: "The file still can’t be read."), what) : what
     }
 
     static func historyRead(_ error: any Error) -> String {

@@ -6,7 +6,6 @@ import SwiftUI
 struct ProfilesView: View {
     @Environment(ProfileStore.self) private var profiles
     @Environment(AppSettings.self) private var settings
-    @Environment(MobileDictation.self) private var dictation
 
     var body: some View {
         SoftPage {
@@ -21,7 +20,7 @@ struct ProfilesView: View {
                 }
             }
             if profiles.unreadableOriginal {
-                SoftCard { StorageNotice(message: PhoneFailure.profilesUnreadable.text(keepsRecording: dictation.kept != nil)) }
+                SoftCard { UnreadableNotice(message: PhoneFailure.profilesUnreadable, reload: { profiles.reload(replacingChanges: $0) }) }
             } else if let error = profiles.persistenceError {
                 SoftCard { StorageNotice(message: error, retry: profiles.retrySave) }
             }
@@ -64,14 +63,13 @@ struct ProfilesView: View {
 /// applied last, after refinement, as on the Mac.
 struct VocabularyView: View {
     @Environment(DictionaryStore.self) private var dictionary
-    @Environment(MobileDictation.self) private var dictation
     @State private var editing: DictionaryEntry?
     @State private var adding = false
 
     var body: some View {
         List {
             if dictionary.unreadableOriginal {
-                Section { StorageNotice(message: PhoneFailure.vocabularyUnreadable.text(keepsRecording: dictation.kept != nil)) }
+                Section { UnreadableNotice(message: PhoneFailure.vocabularyUnreadable, reload: { dictionary.reload(replacingChanges: $0) }) }
             } else if let error = dictionary.persistenceError {
                 Section { StorageNotice(message: error, retry: dictionary.retrySave) }
             }
@@ -104,7 +102,8 @@ struct VocabularyView: View {
         .scrollContentBackground(.hidden)
         .background(MobileTheme.background.ignoresSafeArea())
         .overlay {
-            if dictionary.entries.isEmpty {
+            // An unread file may hold terms.
+            if dictionary.entries.isEmpty, !dictionary.unreadableOriginal {
                 ContentUnavailableView("No Terms", systemImage: "character.book.closed",
                                        description: Text("Add names and terms Glyvox should always spell your way."))
             }
@@ -134,13 +133,43 @@ struct VocabularyView: View {
 private struct StorageNotice: View {
     let message: String
     var action: LocalizedStringKey = "Retry Saving"
-    /// Nil when nothing on this page can change it.
-    var retry: (() -> Void)?
+    let retry: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(message).font(.footnote).foregroundStyle(.secondary)
-            if let retry { Button(action, action: retry).frame(minHeight: MobileTheme.touchTarget) }
+            Button(action, action: retry).frame(minHeight: MobileTheme.touchTarget)
+        }
+    }
+}
+
+/// The saved file could not be read, so nothing is written over it. Reload reads it again and asks
+/// first when that would replace changes made meanwhile, as on the Mac (AD-358, AD-370).
+private struct UnreadableNotice: View {
+    /// Given whether reading it again has just failed.
+    let message: (Bool) -> String
+    /// Called with true once replacing the changes was confirmed.
+    let reload: (Bool) -> FileReload
+    @State private var failedAgain = false
+    @State private var confirming = false
+
+    var body: some View {
+        StorageNotice(message: message(failedAgain), action: "Reload") { read(replacingChanges: false) }
+            .confirmationDialog("Replace your changes with the saved file?", isPresented: $confirming, titleVisibility: .visible) {
+                Button("Replace Changes", role: .destructive) { read(replacingChanges: true) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The file can be read again. Loading it replaces the changes made here since Glyvox opened.")
+            }
+    }
+
+    private func read(replacingChanges: Bool) {
+        switch reload(replacingChanges) {
+        case .done: break
+        case .wouldReplaceChanges: confirming = true
+        case .stillUnreadable:
+            failedAgain = true
+            AccessibilityNotification.Announcement(message(true)).post()
         }
     }
 }
