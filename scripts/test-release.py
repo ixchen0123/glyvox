@@ -1320,10 +1320,11 @@ class DisposableSettingsTests(unittest.TestCase):
     """AD-302: a named UserDefaults suite leaves a file in ~/Library/Preferences for good."""
     ROOT = Path(__file__).resolve().parents[1]
     # The only places that may open settings by name, with the argument each passes: an absolute path in
-    # a folder that is deleted, or settings the app really shares. Tests use TestScratch.defaults and
-    # Debug tools DebugScratch.defaults.
+    # a folder that is deleted, or settings the app really shares. Tests use TestScratch.defaults, the
+    # iPhone app's PhoneScratch.defaults and Debug tools DebugScratch.defaults.
     ALLOWED = {
-        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/TestScratch.swift': ('file.path', 'TestScratch.domain("in-memory")'),
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/TestScratch.swift': ('file.path',),
+        'Packages/GlyvoxCore/Tests/GlyvoxCoreTests/MemoryDefaults.swift': ('unwritten',),
         'Sources/App/Debug/DebugScratch.swift': ('file.path',),
         'Sources/App/Debug/LocalE2E.swift': ('ControlTarget.isolatedPreferences(directory.path)',),
         'Sources/App/Views/OnboardingSteps.swift': ('"com.apple.HIToolbox"',),

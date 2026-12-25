@@ -255,6 +255,96 @@ final class BackgroundTimeTests: XCTestCase {
         }
     }
 
+    /// A recording stops a moment after the reason to. Discarded and begun again in between, the new recording goes on (AD-382).
+    func testALateStopNeverEndsTheNextRecording() async throws {
+        let kit = try ControllerFixture()
+        defer { kit.remove() }
+        kit.speech.withLock { $0 = .success("hello") }
+        let reasons: [(String, () -> Void)] = [
+            ("the limit", { kit.dictation.onAutomaticStop?() }),
+            ("the record key", { kit.controller.toggleRecording() }),
+            ("the end of the session", { kit.controller.endSession() }),
+            ("a call", { kit.input.interruptionHandler?(.inputChanged) }),
+        ]
+        for (reason, happens) in reasons {
+            kit.controller.debugShowSession(endingAt: Date().addingTimeInterval(300))
+            kit.controller.start(origin: .app)
+            happens()
+            kit.controller.discardRecording()
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            for _ in 0..<100 { await Task.yield() }
+            XCTAssertEqual(kit.dictation.phase, .recording, reason)
+            XCTAssertTrue(kit.recorder.isRecording, reason)
+            let before = kit.controller.lastResult?.id
+            kit.controller.discardRecording()
+
+            // Without another recording it stops as ever.
+            kit.controller.start(origin: .app)
+            happens()
+            await kit.until { kit.controller.lastResult?.id != before && kit.controller.origin == nil }
+            XCTAssertEqual(kit.controller.lastResult?.final, "hello", reason)
+        }
+    }
+
+    /// Whatever is cancelled, what begins right after it has everything to itself, and only one thing begins (AD-382).
+    func testWhatBeginsRightAfterACancelIsLeftAlone() async throws {
+        let kit = try ControllerFixture()
+        defer { kit.remove() }
+
+        do { // A recording on its way to text, then one from the other place
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            let first = Task { await kit.controller.stop() }
+            await kit.processing()
+            kit.controller.cancel()
+            kit.speech.withLock { $0 = .success("second") }
+            kit.controller.start(origin: .app)
+            await first.value
+            XCTAssertEqual(kit.dictation.phase, .recording)
+            XCTAssertEqual(kit.controller.origin, .app)
+            XCTAssertNil(kit.controller.notice)
+            // The keyboard asks as well: refused, and nothing of the one under way changes.
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            XCTAssertEqual(kit.controller.origin, .app)
+            XCTAssertTrue(kit.recorder.isRecording)
+            await kit.controller.stop()
+            XCTAssertEqual(kit.controller.lastResult?.final, "second")
+            XCTAssertNil(kit.store.delivery)
+            XCTAssertTrue(kit.open.isEmpty)
+        }
+
+        do { // A retry, then the same retry
+            kit.speech.withLock { $0 = .failure(.init()) }
+            kit.controller.start(origin: .app)
+            await kit.controller.stop()
+            XCTAssertNotNil(kit.dictation.kept)
+            kit.speech.withLock { $0 = nil }
+            let first = Task { await kit.controller.retry() }
+            await kit.processing()
+            kit.controller.cancel()
+            kit.speech.withLock { $0 = .success("again") }
+            await kit.controller.retry()
+            await first.value
+            XCTAssertEqual(kit.controller.lastResult?.final, "again")
+            XCTAssertNil(kit.dictation.kept)
+            XCTAssertEqual(kit.dictation.phase, .idle)
+            XCTAssertTrue(kit.open.isEmpty)
+        }
+
+        do { // A start refused while the words of an interrupted recording are made keeps its reason
+            kit.speech.withLock { $0 = nil }
+            kit.controller.start(origin: .app)
+            kit.input.interruptionHandler?(.inputChanged)
+            await kit.processing()
+            kit.controller.start(origin: .app)
+            // Refused before it would open the microphone.
+            kit.controller.otherCaptureActive = { true }
+            kit.controller.startSession()
+            XCTAssertNotNil(kit.controller.interruption)
+            kit.controller.cancel()
+            XCTAssertNil(kit.controller.interruption)
+        }
+    }
+
     /// End Session during a recording stops it like any other, and its text follows (AD-367).
     func testEndingTheSessionKeepsWhatWasSaid() async throws {
         let kit = try ControllerFixture(savesHistory: true)
@@ -559,7 +649,7 @@ private final class ControllerFixture {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         history = savesHistory ? try HistoryStore(directory: folder) : nil
         // Beside the fixture's data, so removing the folder removes them too.
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        let defaults = PhoneScratch.defaults(in: folder)
         store = try XCTUnwrap(KeyboardBridge.Store(defaults: defaults))
         settings = AppSettings(defaults: defaults)
         let mobile = MobileSettings(defaults: defaults)

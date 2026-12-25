@@ -14,7 +14,7 @@ final class AudioRetentionTests: XCTestCase {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Glyvox-Retention-\(UUID())")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
-        defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        defaults = PhoneScratch.defaults(in: folder)
         prepare(defaults)
         container = MobileContainer(defaults: defaults, directory: folder)
         history = try XCTUnwrap(container.history)

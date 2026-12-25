@@ -11,7 +11,7 @@ final class ModelRetirementTests: XCTestCase {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("glyvox-retirement-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        let defaults = PhoneScratch.defaults(in: folder)
         return (AppSettings(defaults: defaults), ProfileStore(directory: folder))
     }
 

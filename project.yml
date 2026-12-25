@@ -151,6 +151,8 @@ targets:
       # Shared with the core tests: where disposable test files go, and a Mac with few threads.
       - path: Packages/GlyvoxCore/Tests/GlyvoxCoreTests/TestScratch.swift
         group: Tests/GlyvoxAppTests
+      - path: Packages/GlyvoxCore/Tests/GlyvoxCoreTests/MemoryDefaults.swift
+        group: Tests/GlyvoxAppTests
       - path: Packages/GlyvoxCore/Tests/GlyvoxCoreTests/FewThreads.swift
         group: Tests/GlyvoxAppTests
     dependencies:

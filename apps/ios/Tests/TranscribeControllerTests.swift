@@ -72,7 +72,7 @@ final class TranscribeControllerTests: XCTestCase {
         init(_ folder: URL, history: HistoryStore? = nil, service: Service? = nil) throws {
             let history = try history ?? HistoryStore(directory: folder)
             self.history = history
-            let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+            let defaults = PhoneScratch.defaults(in: folder)
             weak var launch: Launch?
             let clock = clock, factory = EngineFactory(status: EngineStatus())
             var cleanup: MediaJobRunner.RemoteCleanup?
@@ -191,7 +191,7 @@ final class TranscribeControllerTests: XCTestCase {
         _ = try MeetingAudioWriter(directory: drafts, microphone: true)
         // A third was saved, but the app closed before it was listed.
         let unlisted = try first.history.saveRecording(samples: Array(repeating: 0.5, count: 16_000))
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        let defaults = PhoneScratch.defaults(in: folder)
         defaults.set([unlisted.id], forKey: "ios.transcribe.unlistedRecordings")
 
         let next = try Launch(folder, history: first.history)
@@ -260,7 +260,7 @@ final class TranscribeControllerTests: XCTestCase {
         // Left by earlier deletions: counted, and deleted only when asked. One still to be listed is not among them.
         let left = try history.saveRecording(samples: Array(repeating: 0.5, count: 16_000), source: .meeting)
         let waiting = try history.saveRecording(samples: Array(repeating: 0.5, count: 16_000), source: .meeting)
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        let defaults = PhoneScratch.defaults(in: folder)
         defaults.set([waiting.id], forKey: "ios.transcribe.unlistedRecordings")
         await controller.measureUnusedRecordings()
         XCTAssertEqual(controller.unusedRecordings.ids, [left.id])
@@ -507,7 +507,7 @@ final class TranscribeControllerTests: XCTestCase {
     /// AD-344: options saved by 0.37 chose Soniox without naming a model, and used v5.
     func testSavedSonioxOptionsKeepTheModelTheyUsed() throws {
         let folder = try folder()
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        let defaults = PhoneScratch.defaults(in: folder)
         let history = try HistoryStore(directory: folder)
         func controller(_ speech: ASRConfig) -> TranscribeController {
             TranscribeController(history: history, factory: EngineFactory(status: EngineStatus()), directory: folder, speech: speech,

@@ -15,7 +15,7 @@ final class ModelRemovalTests: XCTestCase {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Glyvox-Removal-\(UUID())")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        let defaults = PhoneScratch.defaults(in: folder)
         container = MobileContainer(defaults: defaults, directory: folder)
         container.settings.asr = small.asr
         container.transcribe.configuration = base
