@@ -13,8 +13,6 @@ enum KeyboardBridge {
         case start = "com.ixchen.glyvox.keyboard.start"
         /// Keyboard → app: stop recording and process it.
         case stop = "com.ixchen.glyvox.keyboard.stop"
-        /// Keyboard → app: discard the recording.
-        case cancel = "com.ixchen.glyvox.keyboard.cancel"
         /// Keyboard → app: transcribe the kept recording again for the current request.
         case retry = "com.ixchen.glyvox.keyboard.retry"
         /// Keyboard → app: the delivery was inserted (see `receipt`).

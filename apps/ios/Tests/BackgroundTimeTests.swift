@@ -82,7 +82,7 @@ final class BackgroundTimeTests: XCTestCase {
             await kit.until { !kit.copied.isEmpty }
             XCTAssertEqual(kit.copied, ["hello"])
             XCTAssertEqual(kit.store.state.message, "Dictation copied\n" + short)
-            XCTAssertEqual(kit.controller.notice, whole)
+            XCTAssertEqual(kit.controller.notice, whole + "\nDictation copied")
         }
 
         do { // Nothing was heard
@@ -124,7 +124,7 @@ final class BackgroundTimeTests: XCTestCase {
             XCTAssertEqual(kit.copied, ["hello"])
             XCTAssertEqual(kit.store.state.message, "Dictation copied\n" + short)
             XCTAssertEqual(kit.store.state.phase, .off)
-            XCTAssertEqual(kit.controller.notice, whole)
+            XCTAssertEqual(kit.controller.notice, whole + "\nDictation copied")
         }
 
         do { // On Home, by a microphone that gives nothing any more
@@ -184,6 +184,99 @@ final class BackgroundTimeTests: XCTestCase {
             XCTAssertEqual(kit.copied.count, copied + 1)
             XCTAssertEqual(kit.store.state.message, "Dictation copied\nThe keyboard session ended because the microphone stopped working.")
         }
+    }
+
+    /// The keyboard went away and stopped its recording: nobody takes the text, so it is copied and
+    /// saved, and both places say so (AD-367).
+    func testARecordingWhoseKeyboardWentAwayIsCopiedAndSaved() async throws {
+        let kit = try ControllerFixture(savesHistory: true)
+        defer { kit.remove() }
+        kit.speech.withLock { $0 = .success("hello") }
+        let short = "Recording stopped because a call, Siri or another app took the microphone."
+
+        do { // Its request was withdrawn before the app got to it
+            kit.controller.keyboardAskedToStart()
+            XCTAssertEqual(kit.dictation.phase, .idle)
+            XCTAssertFalse(kit.recorder.isRecording)
+            XCTAssertNil(kit.store.state.message)
+        }
+
+        do { // Recording
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            let stop = Task { await kit.controller.stop() }
+            await kit.until { kit.store.delivery != nil }
+            for expired in Array(kit.open.values) { expired() }
+            await stop.value
+            XCTAssertEqual(kit.copied, ["hello"])
+            XCTAssertEqual(kit.store.state.message, "Dictation copied")
+            XCTAssertEqual(kit.controller.notice, "Dictation copied")
+            XCTAssertNil(kit.store.delivery)
+            XCTAssertEqual(try kit.saved(), ["hello"])
+        }
+
+        do { // Together with the call that closed it, whichever comes first
+            for callFirst in [true, false] {
+                let before = kit.copied.count
+                kit.controller.start(origin: .keyboard(request: UUID()))
+                if callFirst {
+                    kit.input.interruptionHandler?(.inputChanged)
+                    await kit.until { kit.controller.interruption != nil }
+                }
+                async let first: Void = kit.controller.stop()
+                async let second: Void = kit.controller.stop()
+                if !callFirst { kit.input.interruptionHandler?(.inputChanged) }
+                await kit.until { kit.store.delivery != nil }
+                for expired in Array(kit.open.values) { expired() }
+                _ = await (first, second)
+                await kit.until { kit.copied.count > before }
+                XCTAssertEqual(kit.copied.count, before + 1)
+                XCTAssertEqual(try kit.saved().count, before + 1)
+                if callFirst { XCTAssertEqual(kit.store.state.message, "Dictation copied\n" + short) }
+                XCTAssertTrue(kit.open.isEmpty)
+            }
+        }
+
+        do { // Too short, without words: quiet, as an accidental tap
+            let before = kit.copied.count
+            kit.recorder.level = 0
+            kit.recorder.seconds = 1
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            await kit.controller.stop()
+            XCTAssertNil(kit.store.state.message)
+            XCTAssertNil(kit.controller.notice)
+            // Longer silence only says so (AD-266).
+            kit.recorder.seconds = 10
+            kit.controller.start(origin: .keyboard(request: UUID()))
+            await kit.controller.stop()
+            XCTAssertEqual(kit.store.state.message, "No sound was heard in this recording.")
+            XCTAssertNil(kit.dictation.kept)
+            XCTAssertEqual(kit.copied.count, before)
+            XCTAssertEqual(try kit.saved().count, before)
+        }
+    }
+
+    /// The next recording may be over before the last text's keyboard had its time to answer.
+    func testTheNextRecordingNeverLosesTheTextStillWaitingForItsKeyboard() async throws {
+        let kit = try ControllerFixture(savesHistory: true)
+        defer { kit.remove() }
+        kit.speech.withLock { $0 = .success("first") }
+        kit.controller.start(origin: .keyboard(request: UUID()))
+        let first = Task { await kit.controller.stop() }
+        await kit.until { kit.store.delivery != nil }
+
+        kit.speech.withLock { $0 = .success("second") }
+        kit.controller.start(origin: .keyboard(request: UUID()))
+        await first.value
+        XCTAssertEqual(kit.copied, ["first"])
+        XCTAssertEqual(kit.dictation.phase, .recording)
+        XCTAssertNil(kit.controller.notice, "Home belongs to the new recording")
+
+        let second = Task { await kit.controller.stop() }
+        await kit.until { kit.store.delivery?.text == "second" }
+        for expired in Array(kit.open.values) { expired() }
+        await second.value
+        XCTAssertEqual(kit.copied, ["first", "second"])
+        XCTAssertEqual(try kit.saved(), ["first", "second"])
     }
 
     /// Without History, a retried text is only on Home, which says so beside its Copy button.
@@ -323,9 +416,12 @@ private final class ControllerFixture {
     let activity: LiveActivityController
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("background-time-\(UUID().uuidString)")
 
-    init() throws {
+    private let history: HistoryStore?
+
+    init(savesHistory: Bool = false) throws {
         activity = LiveActivityController(system: activities)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        history = savesHistory ? try HistoryStore(directory: folder) : nil
         // Beside the fixture's data, so removing the folder removes them too.
         let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
         store = try XCTUnwrap(KeyboardBridge.Store(defaults: defaults))
@@ -338,7 +434,7 @@ private final class ControllerFixture {
         let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in nil }, agreed: { _ in agrees.withLock { $0 } },
                                     transcriberBuilder: { ScriptedSpeech(id: $0.engineID, script: speech) })
         dictation = MobileDictation(settings: settings, profiles: ProfileStore(directory: folder),
-                                    dictionary: DictionaryStore(directory: folder), factory: factory, history: nil,
+                                    dictionary: DictionaryStore(directory: folder), factory: factory, history: history,
                                     recorder: recorder, environment: {
             RecordingPrerequisites.Environment(
                 microphoneAuthorized: true, accessibilityAuthorized: false,
@@ -356,6 +452,9 @@ private final class ControllerFixture {
                                          mobile: mobile, factory: factory, backgroundTime: time, activity: activity, store: store,
                                          copy: { [unowned self] in copied.append($0) })
     }
+
+    /// The texts in History, oldest first.
+    func saved() throws -> [String] { try XCTUnwrap(history).recent().map(\.finalText).reversed() }
 
     /// Waits for what happens without the test, at most 20 seconds.
     func until(_ happened: () -> Bool) async {
@@ -390,7 +489,8 @@ private final class FixtureRecorder: AudioRecording, @unchecked Sendable {
     var levelHandler: (@Sendable (Float) -> Void)?
     var interruptionHandler: (@Sendable (AudioRecorderError) -> Void)?
     var level: Float = 0.1
+    var seconds = 10
     func start(microphone: MicrophonePreference) throws { isRecording = true }
-    func stop() -> [Float] { isRecording = false; return [Float](repeating: level, count: 16_000 * 10) }
+    func stop() -> [Float] { isRecording = false; return [Float](repeating: level, count: 16_000 * seconds) }
     func cancel() { isRecording = false }
 }

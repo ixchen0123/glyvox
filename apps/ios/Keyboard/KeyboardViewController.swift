@@ -36,7 +36,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        // A recording requested here must not finish into another app's field.
+        // A recording requested here ends, and its text must not land in another app's field.
         model?.leave()
     }
 }
