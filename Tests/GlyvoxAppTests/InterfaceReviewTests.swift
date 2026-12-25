@@ -37,8 +37,7 @@ final class InterfaceReviewTests: XCTestCase {
         var body: some View { SidebarView(openMicrophone: {}, overlayFocus: $overlay, total: total) }
     }
 
-    /// The sidebar followed only a save it could see beginning and ending, so its total stayed at 0
-    /// until the next dictation when History opened later (AD-354).
+    /// The sidebar follows `historyRevision` alone, so every way History changes has to raise it (AD-354).
     func testTheSidebarCountsTheWordsWheneverHistoryChanges() async throws {
         let files = FileManager.default
         let fixture = IsolatedContainer(seed: { data in
