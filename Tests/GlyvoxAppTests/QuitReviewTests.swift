@@ -117,6 +117,78 @@ final class QuitReviewTests: XCTestCase {
         XCTAssertEqual(pending(), [.keptRecordings])
     }
 
+    /// Everything that Transcribe does was called processing whose audio is kept, also a file that
+    /// Glyvox did not hold yet, a summary, a model download and a recording that had not begun (AD-358).
+    @MainActor func testTheQuestionNamesWhatTranscribeIsDoing() async throws {
+        let isolated = IsolatedContainer()
+        defer { isolated.tearDown() }
+        let app = isolated.container
+        func pending() -> Set<QuitReview.Work> { QuitReview.pending(in: app) }
+        let media = try XCTUnwrap(app.media)
+        media.importFile(isolated.root.appendingPathComponent("missing.wav"), configuration: MediaConfiguration())
+        XCTAssertEqual(pending(), [.importing])
+        XCTAssertTrue(QuitReview(work: [.media], wait: .initial).covers(pending()), "stopping it loses nothing")
+        let deadline = Date().addingTimeInterval(20)
+        while media.isBusy, Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertFalse(media.isImporting)
+        XCTAssertEqual(pending(), [])
+
+        app.isInstallingMediaModels = true
+        XCTAssertTrue(app.pipeline.isProcessingMedia, "Dictation still waits for it")
+        XCTAssertEqual(pending(), [.downloads])
+        app.isInstallingMediaModels = false
+        XCTAssertEqual(pending(), [])
+        XCTAssertFalse(app.pipeline.isProcessingMedia)
+
+        // Quitting cancels a recording that is only starting; one that runs is saved.
+        let meeting = try XCTUnwrap(app.meeting)
+        for reaches in [MeetingController.State.starting, .recording] {
+            let begins = reaches == .recording
+            meeting.captureFactory = { directory, microphone, _, _ in try StartingCapture(directory: directory, microphone: microphone, begins: begins) }
+            meeting.start(applicationID: nil, microphoneID: nil, microphone: false)
+            if reaches == .recording { try await meeting.started() }
+            XCTAssertEqual(meeting.state, reaches)
+            XCTAssertEqual(pending(), reaches == .starting ? [] : [.meeting])
+            await meeting.prepareForQuit()
+            XCTAssertFalse(meeting.isBusy)
+        }
+        XCTAssertEqual(try app.history?.meetings().count, 1)
+    }
+
+    /// A file that could not be read is nobody's change (AD-358).
+    @MainActor func testAFileThatCouldNotBeReadIsNoUnsavedChange() async throws {
+        var files: [URL] = []
+        let isolated = IsolatedContainer(seed: { data in
+            try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+            files = ["profiles.json", "dictionary.json"].map(data.appendingPathComponent)
+            let store = ProfileStore(directory: data), words = DictionaryStore(directory: data)
+            store.setBaseRules("Saved before.")
+            words.add(DictionaryEntry(term: "Glyvox"))
+            for file in files { try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path) }
+        })
+        defer { isolated.tearDown() }
+        let app = isolated.container
+        XCTAssertTrue(app.profiles.unreadableOriginal && app.dictionary.unreadableOriginal)
+        XCTAssertEqual(QuitReview.pending(in: app), [])
+        XCTAssertEqual(GeneralHandlers.unsaved(app), [])
+        func data() -> ReadinessChecks.Check? { ReadinessChecks(container: app).all.first { $0.id == "data" } }
+        XCTAssertEqual(data()?.state, .problem)
+        XCTAssertEqual(data()?.next, "glyvox doctor --retry")
+
+        app.dictionary.add(DictionaryEntry(term: "Added"))
+        XCTAssertEqual(QuitReview.pending(in: app), [.unsavedChanges])
+        XCTAssertEqual(GeneralHandlers.unsaved(app), ["dictionary"])
+        XCTAssertEqual(data()?.next, "Vocabulary > Reload", "Only a person may replace the change")
+        for file in files { try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path) }
+        XCTAssertEqual(app.profiles.reload(), .done)
+        XCTAssertEqual(app.dictionary.reload(), .wouldReplaceChanges)
+        XCTAssertEqual(app.dictionary.reload(replacingChanges: true), .done)
+        XCTAssertEqual(app.profiles.baseRules, "Saved before.")
+        XCTAssertEqual(app.dictionary.entries.map(\.term), ["Glyvox"])
+        XCTAssertEqual(QuitReview.pending(in: app), [])
+        XCTAssertEqual(data()?.state, .ok)
+    }
+
     func testTheQuestionListsOnlyWhatIsThereAndDiscardsOnlyWhatIsLost() {
         let unsaved = "If you quit now, unsaved dictations will be lost. Keep Glyvox open to retry saving them in History."
         let speech = "The dictation in progress is not text yet. If you quit now, it will be lost."
@@ -125,6 +197,8 @@ final class QuitReviewTests: XCTestCase {
         let text = "The dictation in progress is already text. If you quit now, Glyvox saves it in History first."
         let recording = "Glyvox will stop and save the recording before quitting. If saving fails, captured audio remains available for recovery in Transcribe."
         let media = "Processing of a recording or file will stop. Its audio is kept, and you can continue later."
+        let importing = "The file you are adding is not in Glyvox yet. If you quit now, add it again later. The original file does not change."
+        let summary = "The summary in progress will stop, and you can create it again later. The transcript is unchanged."
         let downloads = "Model downloads will stop. What is already downloaded is kept, and you can continue later."
         let cases: [(Set<QuitReview.Work>, QuitReview.Wait, [String], String)] = [
             ([.speech], .initial, [speech], "Quit and Discard"),
@@ -137,6 +211,9 @@ final class QuitReviewTests: XCTestCase {
             ([.keptRecordings], .initial, [kept], "Quit and Discard"),
             ([.unsavedChanges], .initial, [changes], "Quit and Discard"),
             ([.media], .initial, [media], "Quit Glyvox"),
+            ([.importing], .initial, [importing], "Quit Glyvox"),
+            ([.summary], .initial, [summary], "Quit Glyvox"),
+            ([.importing, .downloads], .initial, [importing, downloads], "Quit Glyvox"),
             ([.downloads], .initial, [downloads], "Quit Glyvox"),
             ([.downloads], .timedOut, [downloads], "Quit Glyvox"),
             ([.meeting], .initial, [recording], "Save Recording and Quit"),
@@ -343,4 +420,24 @@ final class QuitReviewTests: XCTestCase {
         XCTAssertEqual(other.quitTitle, String(localized: "Quit and Discard"))
         XCTAssertFalse(QuitReview(work: [], wait: .initial).shouldConfirm)
     }
+}
+
+/// Starts only when told to, and then records one second.
+private actor StartingCapture: MeetingCapturing {
+    nonisolated let id: String
+    private let writer: MeetingAudioWriter
+    private let begins: Bool
+
+    init(directory: URL, microphone: Bool, begins: Bool) throws {
+        writer = try MeetingAudioWriter(directory: directory, microphone: microphone)
+        id = writer.id
+        self.begins = begins
+    }
+
+    func start(applicationID: Int32?, microphoneID: String?, includeMicrophone: Bool, microphoneChannel: Int?) async throws {
+        guard begins else { return try await Task.sleep(for: .seconds(600)) }
+        try writer.append([Float](repeating: 0.2, count: 16_000), track: .system, at: 0)
+    }
+
+    func stop(reason: String?) async throws -> MeetingDraft { try writer.finish(reason: reason) }
 }

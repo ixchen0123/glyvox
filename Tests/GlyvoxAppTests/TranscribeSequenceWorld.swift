@@ -598,6 +598,7 @@ final class TranscribeSequenceWorld {
         case cleanupCut = "cleanup cut short", quitWhileWorking = "quit while working", crashedWhileWorking = "crashed while working"
         case dayPassed = "day passed", audioMissing = "audio missing"
         case copyListed = "copy left to the list", copyRemained = "finished, copy not deleted"
+        case askedWhileAdding = "quit question while adding a file", askedWhileSummarizing = "quit question while summarizing"
         case jobCancelled = "job cancelled", jobResumed = "job resumed", jobRetried = "job retried", jobRemoved = "job removed"
     }
 
@@ -764,6 +765,7 @@ final class TranscribeSequenceWorld {
             let url = root.appendingPathComponent("original-\(lastNumber + 1).wav")
             try newSound().write(to: url)
             launch.media.importFile(url, configuration: configuration(mode), dictation: dictation(mode))
+            try checkQuitQuestion()
         case .transcribe(let pick, let mode):
             guard !pipeline.isBusy, let asset = try choose(pick, from: recordings().filter { !isQueued($0) }) else { return skip() }
             launch.media.transcribeRecording(asset, configuration: configuration(mode), dictation: dictation(mode))
@@ -1147,7 +1149,26 @@ final class TranscribeSequenceWorld {
 
     private func fail(_ rule: TranscribeViolation.Rule, _ detail: String) -> TranscribeViolation { .init(rule: rule, detail: detail + "\n  " + state) }
 
+    /// What quitting would say now: only audio that Glyvox holds can be kept (AD-358).
+    private func checkQuitQuestion() throws {
+        guard launch.media.isBusy else { return }
+        let work = QuitReview.work(of: launch.media)
+        if launch.media.isImporting != (work == .importing) || launch.media.isSummarizing != (work == .summary) {
+            throw fail(.messagesAreTrue, "Quitting speaks of \(work)")
+        }
+        switch work {
+        case .importing:
+            if launch.media.document != nil { throw fail(.messagesAreTrue, "The file is in Glyvox already") }
+            reached.insert(.askedWhileAdding)
+        case .summary: reached.insert(.askedWhileSummarizing)
+        default:
+            // A recording is there before its transcript.
+            if launch.media.document == nil, try recordings().isEmpty { throw fail(.messagesAreTrue, "Quitting promises to keep audio that is not there") }
+        }
+    }
+
     private func check() throws {
+        try checkQuitQuestion()
         let entries = try entries()
         let documents = entries.flatMap(\.documents)
         let assets = Dictionary(uniqueKeysWithValues: entries.compactMap(\.asset).map { ($0.id, $0) })

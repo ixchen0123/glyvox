@@ -51,6 +51,15 @@ struct ReadinessChecks {
         if container.cleanup.blocksWork {
             return Check(id: "data", state: .problem, message: "A data cleanup has not finished.", next: "Settings > Data & reset")
         }
+        let blocked = [container.profiles.unreadableOriginal ? "profiles" : nil, container.dictionary.unreadableOriginal ? "vocabulary" : nil].compactMap(\.self)
+        if !blocked.isEmpty {
+            // Reading a file again replaces what was changed meanwhile, which only the person may decide (AD-358).
+            let asks = container.profiles.unreadableOriginal && container.profiles.hasUnsavedChanges ? "Profiles"
+                : container.dictionary.unreadableOriginal && container.dictionary.hasUnsavedChanges ? "Vocabulary" : nil
+            return Check(id: "data", state: .problem,
+                         message: "Could not be read, so nothing is saved over it: \(blocked.joined(separator: ", ")). Check the data folder's permissions.",
+                         next: asks.map { "\($0) > Reload" } ?? "glyvox doctor --retry")
+        }
         let unsaved = GeneralHandlers.unsaved(container)
         if !unsaved.isEmpty {
             return Check(id: "data", state: .problem, message: "Not saved to disk: \(unsaved.joined(separator: ", ")). Check free space and folder access.",

@@ -260,6 +260,12 @@ final class AppContainer {
         }
     }
 
+    /// The sheet that sets up a transcription downloads its models. Nothing is transcribed, but
+    /// dictation and other downloads wait for it all the same (AD-358).
+    var isInstallingMediaModels = false {
+        didSet { pipeline.isProcessingMedia = isInstallingMediaModels }
+    }
+
     /// Makes what Transcribe works with, once: at launch, or as soon as History opens later, whichever
     /// way that happens (AD-345). It starts nothing; `startHistoryWork` does.
     private func setUpTranscription(with history: HistoryStore) {

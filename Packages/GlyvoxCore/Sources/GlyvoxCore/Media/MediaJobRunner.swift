@@ -19,6 +19,8 @@ public final class MediaJobRunner {
     }
     /// Activity labels are localized; compare the job kind instead.
     public private(set) var isSummarizing = false
+    /// The file is still being read: neither its audio nor a transcript is kept yet (AD-358).
+    public private(set) var isImporting = false
     public private(set) var progress: Double?
     /// Nil until this run has measured its speed, and while a later stage of
     /// unknown length (refinement, speaker detection) still follows.
@@ -93,7 +95,7 @@ public final class MediaJobRunner {
     public func clearIssue() { issue = nil }
     public func importFile(_ url: URL, configuration: MediaConfiguration, dictation: MediaDictationRequest? = nil, title: String? = nil) {
         guard !isBusy else { return }
-        begin()
+        begin(); isImporting = true
         let script = chineseScript()
         task = Task {
             defer { end() }
@@ -111,6 +113,7 @@ public final class MediaJobRunner {
                 let asset = try await Task.detached { try history.importRecording(from: normalized) }.value
                 do {
                     document = try history.createDocument(asset: asset, title: title ?? url.deletingPathExtension().lastPathComponent, configuration: configuration)
+                    isImporting = false
                 } catch {
                     // The original is unchanged. A copy without its document would only take up space.
                     try? history.deleteRecording(id: asset.id)
@@ -215,11 +218,11 @@ public final class MediaJobRunner {
     private func begin() {
         runID = UUID(); pace = TranscriptionPace(); secondsRemaining = nil
         activityLabel = String(localized: "Preparing Media", bundle: .module)
-        isSummarizing = false; isRefining = false
+        isSummarizing = false; isRefining = false; isImporting = false
         document = nil; issue = nil; progress = nil; outcome = nil
         isBusy = true; onBusyChanged?(true)
     }
-    private func end() { if outcome == nil { outcome = .completed }; isRefining = false; isBusy = false; progress = nil; secondsRemaining = nil; task = nil; onBusyChanged?(false); onChange?() }
+    private func end() { if outcome == nil { outcome = .completed }; isRefining = false; isImporting = false; isBusy = false; progress = nil; secondsRemaining = nil; task = nil; onBusyChanged?(false); onChange?() }
     private func persist(_ edit: (inout TranscriptDocument) -> Void) async throws {
         guard var current = document else { throw MediaError.unavailable }
         edit(&current)

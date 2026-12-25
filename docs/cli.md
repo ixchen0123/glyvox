@@ -198,7 +198,9 @@ written to a temporary sibling and renamed; an existing file is refused unless
   `refinement-retirement` says the same of the refinement model, while the chosen
   profile or an app rule refines.
 - `status` reports anything that could not be saved and `doctor --retry` tries
-  again. `doctor` also names a profiles or vocabulary file that could not be read
+  again. It also reads a profiles or vocabulary file again that could not be read,
+  unless that would replace changes made since: then `next` names the page whose
+  Reload button asks first. `doctor` also names a profiles or vocabulary file that could not be read
   and was kept under another name. After Reset App every other command answers
   `busy` until Glyvox is opened again. A setting that applies at the next launch
   says `restartRequired`.

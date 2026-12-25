@@ -66,6 +66,10 @@ final class FailureTextTests: XCTestCase {
         XCTAssertEqual(MeetingError.notStarted(system), "Recording couldn’t start. Try again. (Device lost)")
         XCTAssertEqual(MeetingError.notStarted(NSError(domain: stream, code: -3801)), MeetingError.permission.localizedDescription)
         XCTAssertEqual(MeetingError.notStarted(MeetingError.sourceGone), MeetingError.sourceGone.localizedDescription)
+        // Nothing was recorded, so there is no audio to recover (AD-358).
+        for error in [MeetingError.storage, .invalidClock, .diskSpace] {
+            XCTAssertEqual(MeetingError.notStarted(error), "Recording couldn’t start. Try again.", "\(error)")
+        }
         let space = MeetingError.notStarted(MeetingError.diskSpaceToStart(2_000_000_000))
         XCTAssertEqual(space, "Recording didn’t start because disk space is low. Free up space until 2 GB is available, then try again.")
 

@@ -341,13 +341,13 @@ public final class TextInserter {
     private static var keptDraft: InsertionResult {
         InsertionResult(method: .clipboardOnly,
             notice: refusedPasteNotice,
-            detail: String(localized: "Destination changed.", bundle: .module))
+            detail: String(localized: "Destination changed.", bundle: .module), pointsToHistory: true)
     }
 
     private static var clipboardChanged: InsertionResult {
         InsertionResult(method: .clipboardOnly,
             notice: String(localized: "Not pasted: the clipboard changed. Copy your text from History.", bundle: .module),
-            failure: .clipboard)
+            failure: .clipboard, pointsToHistory: true)
     }
 
     private func matchesReview(_ target: InsertionTarget) -> Bool {
@@ -859,7 +859,7 @@ public final class TextInserter {
             Self.log.error("insert: clipboard write failed; paste not posted")
             return InsertionResult(method: .clipboardOnly,
                 notice: String(localized: "Couldn’t copy or paste. Copy your text from History.", bundle: .module),
-                failure: .clipboard)
+                failure: .clipboard, pointsToHistory: true)
         }
         let ourChange = pasteboard.changeCount
         guard pasteboard.string(forType: .string) == text, pasteboard.changeCount == ourChange else {
@@ -880,7 +880,7 @@ public final class TextInserter {
                 if pasteboard.changeCount == ourChange { restore(pasteboard, items: saved) }
                 return InsertionResult(method: .clipboardOnly,
                     notice: String(localized: "Couldn’t copy or paste. Copy your text from History.", bundle: .module),
-                    failure: .pasteNotPosted)
+                    failure: .pasteNotPosted, pointsToHistory: true)
             }
             return InsertionResult(method: .clipboardOnly, notice: Self.copiedNotice,
                                    detail: String(localized: "Couldn't paste.", bundle: .module), failure: .pasteNotPosted)
@@ -927,7 +927,7 @@ public final class TextInserter {
                 guard kept else {
                     return InsertionResult(method: .clipboardOnly,
                         notice: String(localized: "Paste couldn’t be confirmed, and the clipboard changed. If the text is missing, copy it from History.", bundle: .module),
-                        failure: reason)
+                        failure: reason, pointsToHistory: true)
                 }
                 if reviewedTarget != nil {
                     // A slow receiver may still read the paste. Give it the
@@ -938,7 +938,7 @@ public final class TextInserter {
                                              waitsForReceiver: true)
                     return InsertionResult(method: .clipboardOnly,
                         notice: String(localized: "Paste couldn’t be confirmed. If the text is missing, copy it from History.", bundle: .module),
-                        detail: String(localized: "Paste couldn't be confirmed.", bundle: .module), failure: reason)
+                        detail: String(localized: "Paste couldn't be confirmed.", bundle: .module), failure: reason, pointsToHistory: true)
                 }
                 return InsertionResult(method: .clipboardOnly, notice: Self.unconfirmedNotice,
                                        detail: String(localized: "Paste couldn't be confirmed.", bundle: .module), failure: reason)
@@ -1029,7 +1029,7 @@ public final class TextInserter {
         guard environment.pasteboard.setString(text, forType: .string),
               environment.pasteboard.string(forType: .string) == text else {
             return InsertionResult(method: .clipboardOnly, notice: String(localized: "Couldn’t copy. Copy your text from History.", bundle: .module),
-                                   failure: failure ?? .clipboard)
+                                   failure: failure ?? .clipboard, pointsToHistory: true)
         }
         return InsertionResult(method: .clipboardOnly, notice: notice, noticeRequiresAttention: requiresAttention, detail: detail,
                                failure: failure)

@@ -39,8 +39,8 @@ enum GeneralHandlers {
     /// What is in use but not on disk.
     static func unsaved(_ container: AppContainer) -> [String] {
         var names: [String] = []
-        if container.profiles.persistenceError != nil { names.append("profiles") }
-        if container.dictionary.persistenceError != nil { names.append("dictionary") }
+        if container.profiles.hasUnsavedChanges { names.append("profiles") }
+        if container.dictionary.hasUnsavedChanges { names.append("dictionary") }
         if container.pipeline.hasUnsavedDictations || container.pipeline.historyStorageError != nil { names.append("history") }
         return names
     }

@@ -19,7 +19,8 @@ enum SequenceStep: Equatable, CustomStringConvertible {
     // The microphone.
     case room(silent: Bool), cutsOut(Double), interrupt, microphone(works: Bool)
     // Apps: 0 and 1 show their caret, 2 draws its own text, 3 has no text field.
-    case leave, arrive(Int), type, pastes(arrive: Bool), userCopies
+    // `replacesClipboard` is another app that copies something as soon as ⌘V is posted.
+    case leave, arrive(Int), type, pastes(arrive: Bool), userCopies, replacesClipboard(Bool)
     // The Mac is locked, sleeps or shows another user until it wakes to the person. `command` is
     // Apple Shortcuts or `glyvox` starting a dictation meanwhile.
     case sleeps, wakes, command
@@ -49,6 +50,7 @@ enum SequenceStep: Equatable, CustomStringConvertible {
         case .type: ".type"
         case .pastes(let arrive): ".pastes(arrive: \(arrive))"
         case .userCopies: ".userCopies"
+        case .replacesClipboard(let on): ".replacesClipboard(\(on))"
         case .sleeps: ".sleeps"
         case .wakes: ".wakes"
         case .command: ".command"
@@ -78,7 +80,7 @@ enum SequenceStep: Equatable, CustomStringConvertible {
 extension SequenceStep {
     /// What a batch of sequences has to do at least once.
     enum Kind: String, CaseIterable {
-        case press, release, toggle, cancel, shift, wait, room, cutsOut, interrupt, microphone, leave, arrive, type, pastes, userCopies, sleeps, wakes, command
+        case press, release, toggle, cancel, shift, wait, room, cutsOut, interrupt, microphone, leave, arrive, type, pastes, userCopies, replacesClipboard, sleeps, wakes, command
         case unload, loadReady, loadFails, speechWords, speechNothing, speechFails, refinementWords, refinementFails, refinementTimesOut, stubborn
         case refines, outputCursor, outputCopy, outputScript, outputFile, outputs, sendsWithShift, history, historySlow, saveAgain
         case retryNewest, retryOldest, discardNewest, discardOldest, removeHistory, removeAudio, removeBoth, copyLast, review, closeReview, quit
@@ -101,6 +103,7 @@ extension SequenceStep {
         case .type: .type
         case .pastes: .pastes
         case .userCopies: .userCopies
+        case .replacesClipboard: .replacesClipboard
         case .sleeps: .sleeps
         case .wakes: .wakes
         case .command: .command
@@ -397,6 +400,8 @@ final class SequenceDesktop {
                   Place(603, "dev.zed.Zed", showsCaret: false), Place(604, "test.sequence.viewer", showsCaret: false)]
     var front: Int? = 0
     var pastesArrive = true
+    /// Another app copies something as soon as ⌘V is posted.
+    var replacesClipboard = false
     var isAway = false
     /// Keys posted while the lock screen was in front.
     private(set) var postedAway = 0
@@ -450,6 +455,7 @@ final class SequenceDesktop {
             if self.isAway { self.postedAway += 1 }
             guard let front = self.front, let text = self.clipboard.string(forType: .string) else { return true }
             self.posted.append((front, text))
+            if self.replacesClipboard { self.copy() }
             guard self.pastesArrive else { return true }
             self.pasted.append((front, text))
             let caret = self.places[front].caret
@@ -481,7 +487,7 @@ final class PipelineSequenceWorld {
         case refined, refinementFailed, modelFailedToLoad, pressedReturn
         case stoppedAtLimit, missedAudio, interrupted, releasedWhileStarting, noWords
         case keptForRetry, keptThree, retried, reviewed, savedAfterRemoval
-        case unsaved, savedLater, recordedWhileSaving, waitedForClipboard
+        case unsaved, unsavedAndNowhereElse, savedLater, recordedWhileSaving, waitedForClipboard
         case cancelledStarting, cancelledRecording, cancelledRecognizing, cancelledRefining, cancelledWaiting, cancelledSend
         case leftStarting, leftRecording, leftProcessing, leftSending, copiedAway, pressedAway
         case quitIdle, quitStarting, quitRecording, quitRecognizing, quitRefining, quitDelivering
@@ -611,8 +617,10 @@ final class PipelineSequenceWorld {
     }
 
     private func noteMessage(_ text: String) {
-        // A longer version of the same message replaces it.
-        if let unread, clock.now - unread.since < 5, !text.contains(unread.text) {
+        // A longer version of the same message replaces it, and so does the news that a text said
+        // to be in History could not be saved there.
+        let isCorrection = unread.map { Self.pointsToHistory($0.text) && Self.saysUnsaved(text) } ?? false
+        if let unread, clock.now - unread.since < 5, !text.contains(unread.text), !isCorrection {
             replaced = "“\(unread.text)” was replaced after \(clock.now - unread.since) s by “\(text)”"
         }
         unread = (text, clock.now)
@@ -650,6 +658,7 @@ final class PipelineSequenceWorld {
         if let replaced { throw SequenceViolation(rule: .messagesCanBeRead, detail: replaced) }
         defer { unchecked = [] }
         for message in unchecked { try checkGuidance(message.text, message.records) }
+        try checkWhatStaysOnScreen()
         do { try check() } catch {
             // Give a slow machine one more chance before calling anything lost.
             try await Task.sleep(for: .milliseconds(80))
@@ -682,6 +691,7 @@ final class PipelineSequenceWorld {
         case .arrive(let place): desktop.front != place
         case .type: desktop.front.map { desktop.places[$0].showsCaret } == true
         case .pastes(let arrive): arrive != desktop.pastesArrive
+        case .replacesClipboard(let on): on != desktop.replacesClipboard
         case .sleeps: !desktop.isAway
         case .wakes: desktop.isAway
         case .command: desktop.isAway && !pipeline.isRecording
@@ -724,7 +734,7 @@ final class PipelineSequenceWorld {
 
     private static func happensByItself(_ step: SequenceStep) -> Bool {
         switch step {
-        case .wait, .sleeps, .wakes, .command, .load, .speech, .refinement, .history, .historySlow, .outputs, .pastes, .microphone, .room, .stubborn: true
+        case .wait, .sleeps, .wakes, .command, .load, .speech, .refinement, .history, .historySlow, .outputs, .pastes, .replacesClipboard, .microphone, .room, .stubborn: true
         default: false
         }
     }
@@ -785,6 +795,7 @@ final class PipelineSequenceWorld {
         case .arrive(let place): desktop.front = place
         case .type: desktop.type()
         case .pastes(let arrive): desktop.pastesArrive = arrive
+        case .replacesClipboard(let on): desktop.replacesClipboard = on
         case .userCopies: desktop.copy()
         case .sleeps:
             desktop.isAway = true
@@ -1144,6 +1155,7 @@ final class PipelineSequenceWorld {
         note(.savedAfterRemoval, recordings.contains { number, recording in recording.isRemoved && rows.contains { $0.rawTranscript.contains(SequenceWords.marker(number)) } })
         note(.savedLater, reached.contains(.unsaved) && unsaved.isEmpty && historyWorks.value && !rows.isEmpty)
         note(.unsaved, !unsaved.isEmpty && pipeline.historyStorageError != nil)
+        note(.unsavedAndNowhereElse, pipeline.historyStorageError != nil && pipeline.unsavedHistory.contains { $0.record.error.map(Self.pointsToHistory) == true })
         note(.recordedWhileSaving, pipeline.isRecording && pipeline.isFinishingDelivery)
         note(.waitedForClipboard, pipeline.deliveryAwaitingClipboard)
     }
@@ -1177,12 +1189,27 @@ final class PipelineSequenceWorld {
         ((try? history.recent(limit: 500)) ?? []).map { ($0, true) } + pipeline.unsavedHistory.map { ($0.record, false) }
     }
 
+    private static func pointsToHistory(_ text: String) -> Bool { text.contains("from History") || text.contains("See History") }
+    private static func saysUnsaved(_ text: String) -> Bool { text.contains("could not be saved in History") }
+
+    /// Until saving has finished, a message may expect that it works. After that it must be true (AD-358).
+    private func checkWhatStaysOnScreen() throws {
+        guard let unread, !pipeline.isFinishingDelivery, let line = unread.text.components(separatedBy: "\n").first(where: Self.pointsToHistory) else { return }
+        if !savedOrWaiting().contains(where: { $0.isSaved && $0.record.rawTranscript == pipeline.lastOutcome?.raw }) {
+            throw SequenceViolation(rule: .guidanceIsTrue, detail: "“\(line)” is still on screen, but the text is not there")
+        }
+    }
+
     /// A message without a time is about the newest dictation; one with a time about the
     /// dictation History lists at that time.
     private func checkGuidance(_ message: String, _ records: [(record: DictationRecord, isSaved: Bool)]) throws {
         var time: (hour: Int, minute: Int)?
+        var pointsToHistory = false, saysUnsaved = false
         for line in message.components(separatedBy: "\n") {
-            if let named = line.firstMatch(of: #/^Earlier dictation \((\d+):(\d+)\): /#) { time = Int(named.1).flatMap { hour in Int(named.2).map { (hour, $0) } } }
+            if let named = line.firstMatch(of: #/^Earlier dictation \((\d+):(\d+)\): /#) { time = Int(named.1).flatMap { hour in Int(named.2).map { (hour, $0) } }; (pointsToHistory, saysUnsaved) = (false, false) }
+            pointsToHistory = pointsToHistory || Self.pointsToHistory(line)
+            saysUnsaved = saysUnsaved || Self.saysUnsaved(line)
+            if pointsToHistory, saysUnsaved { throw SequenceViolation(rule: .guidanceIsTrue, detail: "“\(message)” sends people to a text that it says is not saved") }
             let isKept = line.contains("kept in History"), isCopied = line.contains("Copy it from Home"), isRetried = line.contains("Choose Retry Saving on Home")
             guard isKept || isCopied || isRetried else { continue }
             let meant = records.filter { item in

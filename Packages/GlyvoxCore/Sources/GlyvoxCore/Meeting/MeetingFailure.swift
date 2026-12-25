@@ -5,10 +5,16 @@ import ScreenCaptureKit
 /// What a failure means at each step of a recording (AD-310). The same error can come from
 /// macOS, the file reader or a full disk, and only the step knows whether audio exists.
 public extension MeetingError {
+    static var didNotStart: String { String(localized: "Recording couldn’t start. Try again.", bundle: .module) }
+
     /// Nothing was recorded.
     static func notStarted(_ error: any Error) -> String {
         if isDeclined(error) { return MeetingError.permission.localizedDescription }
-        return told(error, as: String(localized: "Recording couldn’t start. Try again.", bundle: .module))
+        switch error {
+        // These say how to recover the audio of a recording that ran (AD-358).
+        case MeetingError.storage, MeetingError.invalidClock, MeetingError.diskSpace: return didNotStart
+        default: return told(error, as: didNotStart)
+        }
     }
 
     /// The captured audio stays in Transcribe until it is recovered.

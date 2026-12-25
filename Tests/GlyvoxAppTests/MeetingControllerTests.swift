@@ -86,6 +86,28 @@ final class MeetingControllerTests: XCTestCase {
         do { try await broken.started(); XCTFail("A failed start reported recording") } catch {}
         XCTAssertEqual(broken.issue, "Recording couldn’t start. Try again. (Stream failed)")
 
+        // Nothing was recorded, so nothing can be recovered either (AD-358).
+        let staging = root.appendingPathComponent("MeetingStaging")
+        try? FileManager.default.removeItem(at: staging)
+        try Data("in the way".utf8).write(to: staging)
+        let homeless = controller()
+        homeless.start(applicationID: nil, microphoneID: nil, microphone: true)
+        do { try await homeless.started(); XCTFail("A failed start reported recording") }
+        catch { XCTAssertEqual(error.localizedDescription, "Recording couldn’t start. Try again.") }
+        XCTAssertEqual(homeless.issue, "Recording couldn’t start. Try again.")
+        try FileManager.default.removeItem(at: staging)
+
+        // macOS ended the capture before the first sound arrived.
+        failCapture = nil
+        let interrupted = controller(waits: true)
+        interrupted.start(applicationID: nil, microphoneID: nil, microphone: true)
+        while failCapture == nil { await Task.yield() }
+        XCTAssertEqual(interrupted.state, .starting)
+        failCapture?("Recording stopped because macOS ended the audio capture. What was recorded is saved in Transcribe.")
+        try await waitUntilIdle(interrupted)
+        XCTAssertEqual(interrupted.issue, "Recording couldn’t start. Try again.")
+        XCTAssertTrue(try MeetingAudioStore.drafts(in: root).isEmpty)
+
         let abandoned = controller(waits: true)
         abandoned.start(applicationID: nil, microphoneID: nil, microphone: true)
         let command = Task { try await abandoned.started() }

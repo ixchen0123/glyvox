@@ -16199,6 +16199,34 @@
         }
       }
     },
+    "Reload" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a cargar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再読み込み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新加载"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新載入"
+          }
+        }
+      }
+    },
     "Removing login item" : {
       "localizations" : {
         "es" : {
@@ -16251,6 +16279,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新打開 Glyvox"
+          }
+        }
+      }
+    },
+    "Replace Changes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reemplazar cambios"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更を置き換える"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "替换更改"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取代變更"
+          }
+        }
+      }
+    },
+    "Replace your changes with the saved file?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Reemplazar tus cambios con el archivo guardado?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更を保存済みのファイルで置き換えますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要用已保存的文件替换你的更改吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要用已儲存的檔案取代你的變更嗎？"
           }
         }
       }
@@ -16620,6 +16704,62 @@
         }
       }
     },
+    "The file can be read again. Loading it replaces the changes made here since Glyvox opened." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo ya se puede leer. Al cargarlo, se reemplazan los cambios hechos aquí desde que se abrió Glyvox."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルを再び読み込めるようになりました。読み込むと、Glyvox を開いてからここで行った変更は置き換えられます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件现在可以读取了。加载后，会替换自打开 Glyvox 以来在这里所做的更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案現在可以讀取了。載入後，會取代 Glyvox 打開後在這裡所做的變更。"
+          }
+        }
+      }
+    },
+    "The file you are adding is not in Glyvox yet. If you quit now, add it again later. The original file does not change." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo que estás añadiendo todavía no está en Glyvox. Si sales ahora, añádelo de nuevo más tarde. El archivo original no cambia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加中のファイルは、まだ Glyvox に保存されていません。今すぐ終了した場合は、あとでもう一度追加してください。元のファイルは変更されません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在添加的文件还没有存入 Glyvox。如果现在退出，请之后重新添加。原始文件不会改变。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加入的檔案還沒存進 Glyvox，現在結束的話，之後要重新加入。原始檔案不會改變。"
+          }
+        }
+      }
+    },
     "The next download starts over." : {
       "localizations" : {
         "es" : {
@@ -16756,6 +16896,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你編輯期間，已儲存的「%@」有了改動。儲存會蓋過這些改動。"
+          }
+        }
+      }
+    },
+    "The summary in progress will stop, and you can create it again later. The transcript is unchanged." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El resumen en curso se detendrá y podrás volver a crearlo más tarde. La transcripción no cambia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作成中の要約は中止されます。あとでもう一度作成できます。文字起こしは変更されません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在生成的摘要将会停止，之后可以重新生成。转录文本不会更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在產生的摘要會停止，之後可以重新產生。逐字稿不會變更。"
           }
         }
       }
