@@ -27,6 +27,14 @@ final class LoginItemTests: XCTestCase {
         }
     }
 
+    /// AD-369: the row said only what turning it on does, so a new user met a shortcut that did
+    /// nothing after a restart. Setup and Settings share this line.
+    func testTheRowSaysWhatHappensWhenItIsOff() {
+        XCTAssertEqual(LoginItemRow.detail(for: nil), "When off, open Glyvox after each restart to use your shortcut")
+        let issues: [LoginItem.Issue] = [.needsApproval, .notInstalled, .failed]
+        XCTAssertEqual(Set(issues.map { LoginItemRow.detail(for: $0) }).count, 3, "A problem still comes first")
+    }
+
     private let refused = NSError(domain: "SMAppServiceErrorDomain", code: 1)
 
     func testIsolatedContainersNeverReachTheSystem() throws {

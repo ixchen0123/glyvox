@@ -664,6 +664,9 @@ struct OnboardingDoneStep: View {
             Text("Click where you want to type, then use your shortcut.")
                 .appFont(.body).multilineTextAlignment(.center)
                 .accessibilityIdentifier("onboarding.ready-instruction")
+            Text("After you close this window, Glyvox stays in the menu bar.")
+                .supportingText().multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         OnboardingRefinementChoice(finish: finish)
         SettingsCard {

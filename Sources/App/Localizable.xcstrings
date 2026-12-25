@@ -3376,6 +3376,34 @@
         }
       }
     },
+    "After you close this window, Glyvox stays in the menu bar." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando cierres esta ventana, Glyvox seguirá en la barra de menús."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このウインドウを閉じても、Glyvox はメニューバーに残ります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭这个窗口后，Glyvox 会留在菜单栏。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關掉這個視窗後，Glyvox 會留在選單列。"
+          }
+        }
+      }
+    },
     "AI apps confirmed: %lld of %lld" : {
       "localizations" : {
         "en" : {
@@ -18022,34 +18050,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用"
-          }
-        }
-      }
-    },
-    "Waits in the menu bar for your shortcut, without opening a window" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Glyvox espera tu atajo en la barra de menús, sin abrir ninguna ventana"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ウインドウを開かず、メニューバーでショートカットを待ちます"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在菜单栏等候你的快捷键，不会打开窗口"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在選單列等候你的快速鍵，不會打開視窗"
           }
         }
       }
@@ -39618,6 +39618,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "WER 是字詞錯誤率；越低越好。"
+          }
+        }
+      }
+    },
+    "When off, open Glyvox after each restart to use your shortcut" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si está desactivado, abre Glyvox después de cada reinicio para usar tu atajo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフの場合、再起動するたびに Glyvox を開くとショートカットを使えます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭时，每次重新开机后要先打开 Glyvox，快捷键才有反应"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒開啟的話，每次重新開機後要先打開 Glyvox，快速鍵才有反應"
           }
         }
       }
