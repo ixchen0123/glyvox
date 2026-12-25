@@ -255,6 +255,72 @@ final class BackgroundTimeTests: XCTestCase {
         }
     }
 
+    /// End Session during a recording stops it like any other, and its text follows (AD-367).
+    func testEndingTheSessionKeepsWhatWasSaid() async throws {
+        let kit = try ControllerFixture(savesHistory: true)
+        defer { kit.remove() }
+        kit.speech.withLock { $0 = .success("hello") }
+        func startInSession(_ origin: DictationController.Origin) {
+            kit.controller.debugShowSession(endingAt: Date().addingTimeInterval(300))
+            kit.controller.start(origin: origin)
+            XCTAssertTrue(kit.controller.isSessionActive)
+        }
+
+        do { // Of the keyboard: offered to it first, then copied
+            let request = UUID()
+            startInSession(.keyboard(request: request))
+            kit.controller.endSession()
+            XCTAssertFalse(kit.controller.isSessionActive)
+            await kit.until { kit.store.delivery != nil }
+            XCTAssertEqual(kit.store.delivery?.requestID, request)
+            XCTAssertEqual(kit.requested, 1, "one grant of background time")
+            for expired in Array(kit.open.values) { expired() }
+            await kit.until { !kit.copied.isEmpty && kit.open.isEmpty }
+            XCTAssertEqual(kit.copied, ["hello"])
+            XCTAssertEqual(try kit.saved(), ["hello"])
+            XCTAssertEqual(kit.store.state.message, "Dictation copied")
+        }
+
+        do { // Of Home
+            startInSession(.app)
+            kit.controller.endSession()
+            await kit.until { kit.controller.origin == nil && kit.open.isEmpty }
+            XCTAssertEqual(try kit.saved(), ["hello", "hello"])
+        }
+
+        do { // Too short, without words
+            kit.recorder.level = 0
+            kit.recorder.seconds = 1
+            startInSession(.app)
+            kit.controller.endSession()
+            await kit.until { kit.controller.origin == nil && kit.open.isEmpty }
+            XCTAssertNil(kit.controller.notice)
+            XCTAssertNil(kit.dictation.kept)
+            XCTAssertEqual(try kit.saved().count, 2)
+        }
+    }
+
+    /// The session that was ended never opens again by itself, whatever becomes of its recording.
+    func testASessionEndedDuringARecordingStaysOver() async throws {
+        let kit = try ControllerFixture()
+        defer { kit.remove() }
+        for outcome in [Result<String, FixtureFailure>.success("hello"), .failure(.init())] {
+            kit.speech.withLock { $0 = outcome }
+            kit.controller.debugShowSession(endingAt: Date().addingTimeInterval(300))
+            kit.controller.start(origin: .app)
+            kit.controller.endSession()
+            await kit.until { kit.controller.origin == nil && kit.open.isEmpty }
+            XCTAssertEqual(kit.dictation.phase, .idle)
+            XCTAssertFalse(kit.controller.isSessionActive)
+            await kit.until { kit.store.state.phase == .off }
+            XCTAssertEqual(kit.store.state.phase, .off)
+            XCTAssertNil(kit.store.state.endsAt)
+            XCTAssertFalse(kit.recorder.isRecording)
+            XCTAssertFalse(kit.input.isInputRunning)
+        }
+        XCTAssertNotNil(kit.dictation.kept, "a failed one waits, as after any stop")
+    }
+
     /// The next recording may be over before the last text's keyboard had its time to answer.
     func testTheNextRecordingNeverLosesTheTextStillWaitingForItsKeyboard() async throws {
         let kit = try ControllerFixture(savesHistory: true)

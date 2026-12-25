@@ -249,6 +249,22 @@ final class KeyboardModelTests: XCTestCase {
         }
     }
 
+    /// The session was ended during the recording, and the keyboard is still open in its field.
+    func testTextOfARecordingThatEndedWithItsSessionStillArrives() throws {
+        let kit = try KeyboardFixture()
+        defer { kit.remove() }
+        kit.show(.ready)
+        kit.model.microphoneTapped()
+        let request = try XCTUnwrap(kit.store.request)
+        kit.show(.recording)
+        kit.store.state = KeyboardBridge.State(phase: .processing, endsAt: nil, recordingStartedAt: nil, message: nil, updatedAt: Date())
+        kit.model.refresh()
+        XCTAssertNil(kit.model.message, "nothing is lost")
+        kit.deliver("Last words.", to: request.id)
+        XCTAssertEqual(kit.field.typed, "Last words.")
+        XCTAssertEqual(kit.store.receipt?.confirmed, true)
+    }
+
     func testAnAnswerEndsTheWaitAlsoWhenTheRetryFailsAtOnce() async throws {
         let kit = try KeyboardFixture(answerTimeout: .milliseconds(20))
         defer { kit.remove() }

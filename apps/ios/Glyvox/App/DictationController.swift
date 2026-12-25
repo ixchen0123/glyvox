@@ -218,7 +218,8 @@ final class DictationController {
         publish(message: Self.keyboardMessage(dictation.lastError, stopped: stopped, interruption: interruption))
     }
 
-    /// Discards the recording in progress, or stops a retry whose recording then stays.
+    /// Stops a retry, whose recording then stays. Nothing calls it during a recording: that would
+    /// discard what was said.
     func cancel() {
         backgroundTime.end(attempt)
         attempt = UUID()
@@ -280,11 +281,19 @@ final class DictationController {
         Self.log.notice("keyboard session started minutes=\(self.mobile.sessionMinutes)")
     }
 
+    /// Ends the keyboard session. A recording in progress ends as if it had been stopped, and its
+    /// text follows; the session stays over.
     func endSession(message: String? = nil) {
         sessionTask?.cancel()
         sessionTask = nil
         sessionEndsAt = nil
-        if dictation.phase == .recording { dictation.cancel(); origin = nil }
+        if dictation.phase == .recording {
+            // The input closes with the recording; `stop` asks for time of its own and says what follows.
+            recorder.endStandby()
+            Task { await stop() }
+            Self.log.notice("keyboard session ended while recording")
+            return
+        }
         if dictation.isBusy {
             // The input kept the app running so far; what is left needs time of its own.
             let current = attempt
