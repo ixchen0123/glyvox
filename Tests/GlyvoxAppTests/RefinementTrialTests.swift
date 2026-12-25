@@ -127,7 +127,7 @@ final class OnboardingRefinementTrialTests: XCTestCase {
         for (violation, did) in reasons {
             let error = RefinementRun.rejection(violation, LLMConfig(kind: .claudeCode))
             XCTAssertEqual(error.code, .internal)
-            XCTAssertEqual(error.message, "Claude Code \(did), so the result was discarded.")
+            XCTAssertEqual(error.message, "\(RefinementNames.name(.claudeCode)) \(did), so the result was discarded.")
         }
     }
 }

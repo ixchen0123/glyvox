@@ -204,6 +204,8 @@ final class HotkeySequenceWorld {
     /// The Mac slept or showed another user since the last state change, which ends listening to Esc.
     private var hasLeft = false
     private var escHold: Int?
+    /// macOS gave Glyvox a press of Esc that the main thread has not heard of yet.
+    private var escapeWaits = false
     /// When a press last meant to stop a recording, which it does without the trigger delay.
     private var recordingSince = Double.infinity, recordingUntil = -Double.infinity
     /// What the shortcut that now waits out its trigger delay has waited through.
@@ -353,8 +355,12 @@ final class HotkeySequenceWorld {
         return { [weak self] in
             MainActor.assumeIsolated {
                 self?.registered[id] = nil
-                // Esc is given up while it is held only when the person leaves, which `announce` notes.
-                if self?.carbonDown.remove(id) != nil, hotkey != .escape { self?.interruptHolds() }
+                guard let self, carbonDown.remove(id) != nil else { return }
+                // Esc is given up while it is held when the person leaves, which `announce` notes, and in
+                // one more case, a known limit: a busy main thread hears that the recording ended before it
+                // hears of the press. The app then gets the rest of that press, never its beginning.
+                guard hotkey == .escape else { interruptHolds(); return }
+                if escapeWaits, let index = holds.lastIndex(where: { $0.key == .escape && $0.up == nil }) { holds[index].interrupted = true }
             }
         }
     }
@@ -443,7 +449,12 @@ final class HotkeySequenceWorld {
         carbonDown.insert(id)
         heldBack.insert(sequence)
         if let index = holds.firstIndex(where: { $0.downs.contains(sequence) }) { holds[index].becameShortcut = true }
-        onMainNow { CarbonHotkey.receive(id: id, pressed: true) }
+        let isEscape = registered[id] == .escape
+        if isEscape { escapeWaits = true }
+        onMainNow { [weak self] in
+            if isEscape { self?.escapeWaits = false }
+            CarbonHotkey.receive(id: id, pressed: true)
+        }
         return true
     }
 

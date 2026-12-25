@@ -211,6 +211,8 @@ final class HotkeySequenceTests: XCTestCase {
             XCTAssertEqual(world.reached.intersection([.escTapped, .escHeld, .escHeldPastTheEnd]), [situation])
         }
         assertHolds(recording + [.down(.escape), .wait(ms: 200), .sleep, .down(.escape), .up(.escape)])
+        // The recording ends in the same busy moment in which Esc goes down.
+        assertHolds([.down(.control), .down(.option), .stallMain(true), .letGo, .down(.escape)])
     }
 
     /// Leaving is no release: nobody can say whether Esc is still held.
