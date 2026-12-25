@@ -193,6 +193,12 @@ request runs after release, so the provider bills both. Groq, OpenRouter and cus
 endpoints have no real-time API in Glyvox. Each adapter cites the provider page
 and check date it follows.
 
+A provider that keeps an unended session open declares `stopFrames` (AD-411). They are sent
+once on every path that closes the connection, in the background for at most two seconds,
+and not when the end frames were sent. Only AssemblyAI needs one, `Terminate`: it bills the
+time a session is open, for up to three hours. Its `inactivity_timeout` is 30 seconds, for
+when that message cannot reach it.
+
 Live text runs the model beside the one that transcribes the recording:
 
 | Recording's model | Live text | Becomes the transcript |
@@ -399,6 +405,12 @@ deadline ends at once with the provider's reason. Other statuses, such as 401 or
 fail at once. It sends only GET: uploads and job creation are never repeated, since a
 repeat could be billed twice. One read may take 20 seconds (120 in Transcribe), so a
 silently dropped connection leaves time for another.
+
+When a read fails after the deadline and no answer came for more than 10 seconds, the job is
+asked about once more, with one more read's time for the network to come back, and a
+finished result is fetched (AD-410). That is meant for a Mac that slept, but a network that
+stalled while it was awake looks the same and may lead to the same extra question. It only
+reads: nothing is uploaded or created again, and a job still running fails as before.
 
 Checks start 0.5 seconds apart, then 1 second after ten checks and 2 seconds after
 twenty. Repeated checks follow the same spacing, so no minute holds more than 43;

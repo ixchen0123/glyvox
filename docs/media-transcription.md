@@ -142,6 +142,11 @@ Each local window, including a language-lock retry, has a 180-second deadline
 including queueing and the existing 120-second model load limit. A timeout leaves
 the last complete checkpoint available for Resume and discards late results.
 
+While an import, a transcription, a summary or the queue works, Glyvox holds off idle
+system sleep, on battery too (AD-410). Displays still go dark, and closing the lid or
+choosing Sleep still works. The queue lets go while it waits for a dictation. Limits on
+local work do not count time asleep, so it goes on after the Mac wakes.
+
 Settings → Experimental features → Identify speakers is off by default.
 It exposes a separate, initially off choice on timed imports and recordings
 (local and Soniox). Off suppresses speaker downloads and new speaker analysis.
@@ -327,7 +332,11 @@ file, then creates an asynchronous job with the captured language and optional
 speaker identification.
 
 The document saves returned file and job IDs before the next request. Resume
-reuses those IDs instead of uploading again. Soniox returns the whole text at once, and
+reuses those IDs instead of uploading again. A job that Soniox reports as failed, no longer
+has, or whose text it has removed is replaced by one new job on the same upload (AD-412):
+once for each Resume, and only after `cloud-copies.json` names the old job or Soniox
+deleted it. The recording is uploaded again only when Soniox no longer has it or could not
+read it. A timeout, a lost connection, a rate limit or a refused key keeps the job. Soniox returns the whole text at once, and
 one save stores it as a completed transcript. Only then does `CloudCopies` take over the
 IDs, and they leave the document once `cloud-copies.json` names them, so a crash in between
 deletes a copy twice at worst. Nothing that happens to the copy changes the transcript

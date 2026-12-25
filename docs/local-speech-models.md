@@ -307,12 +307,21 @@ bounds every wait for it (AD-407):
 |---|---|---|
 | Finishing live text after release | 10 s plus a tenth of the recording | The whole recording is transcribed again |
 | A whole transcription | 60 s plus the length of the recording | It fails, and the audio is kept for retry |
-| Whether the language is installed | 10 s | It counts as installed; transcribing checks again and gives the reason |
+| Whether the language is installed | 10 s; 2 s before the microphone opens | It counts as installed; transcribing checks again and gives the reason |
+| Which languages there are | 5 s | The transcription setup keeps the list it has; a command gives the reason |
 
 `OperationDeadline` lets go at once and drops a late answer, so the engine lease is free for a
-retry or another model. Every transcription has an analyzer of its own, so nothing has to be
-retired as a stopped model load is. Time asleep does not count. Installing a language is a
-download and has no limit here.
+retry or another model. Loading or using another model asks Apple Speech nothing: the system
+keeps its model, so there is nothing to unload. Every transcription has an analyzer of its
+own, so nothing has to be retired as a stopped model load is. Time asleep does not count.
+
+On a Mac a recording never downloads a language, neither in dictation nor in Transcribe. It
+fails with the message for a model that is not downloaded, and dictation keeps the audio.
+Choosing Apple Speech or another language for it, Load Model on Home, Download in the
+transcription setup, Install Language for live text, and `glyvox models load` or `download`
+install it. None of these limits applies to that download; where it runs as a model load, the
+120 seconds of a load do. iPhone has no other place for it and still installs the language
+when it is first needed.
 
 The numbers are estimates from one Mac, not measurements of a slow one: finishing took 0.04 to
 0.12 s for a few seconds of speech and 0.76 s for 85 s. Carried on in a straight line, ten
