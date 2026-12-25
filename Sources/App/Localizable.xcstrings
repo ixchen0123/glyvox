@@ -1986,70 +1986,70 @@
         }
       }
     },
-    "%@. Streams audio to %@ while you speak, then sends the recording again for the transcript, so it’s billed twice." : {
+    "%@. Streams audio to %@ while you speak, even if you then cancel; the recording is sent again for the transcript, so it’s billed twice." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@. Streams audio to %2$@ while you speak, then sends the recording again for the transcript, so it’s billed twice."
+            "value" : "%1$@. Streams audio to %2$@ while you speak, even if you then cancel; the recording is sent again for the transcript, so it’s billed twice."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@. Envía el audio a %2$@ mientras hablas y después vuelve a enviar la grabación para la transcripción, así que se cobra dos veces."
+            "value" : "%1$@. Envía el audio a %2$@ mientras hablas, aunque después canceles; al terminar vuelve a enviar la grabación para la transcripción, así que se cobra dos veces."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@。話している間に音声を %2$@ へ送信し、文字起こしのために録音をもう一度送信するため、料金が 2 回かかります。"
+            "value" : "%1$@。話している間に音声を %2$@ へ送信します。あとでキャンセルしても同じです。文字起こしのために録音をもう一度送信するため、料金が 2 回かかります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@。说话时会把音频实时发送到 %2$@，之后再发送一次录音以获得转录文本，因此会计费两次。"
+            "value" : "%1$@。说话时会把音频实时发送到 %2$@，即使之后取消也一样；完成后会再发送一次录音以获得转录文本，因此会计费两次。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@。說話時會把音訊串流到 %2$@，之後再傳送一次錄音以取得逐字稿，因此會計費兩次。"
+            "value" : "%1$@。說話時會把音訊串流到 %2$@，即使之後取消也一樣；完成後會再傳送一次錄音以取得逐字稿，因此會計費兩次。"
           }
         }
       }
     },
-    "%@. Streams audio to %@ while you speak; live text becomes the transcript." : {
+    "%@. Streams audio to %@ while you speak, even if you then cancel; live text becomes the transcript." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@. Streams audio to %2$@ while you speak; live text becomes the transcript."
+            "value" : "%1$@. Streams audio to %2$@ while you speak, even if you then cancel; live text becomes the transcript."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@. Envía el audio a %2$@ mientras hablas; el texto en directo pasa a ser la transcripción."
+            "value" : "%1$@. Envía el audio a %2$@ mientras hablas, aunque después canceles; el texto en directo pasa a ser la transcripción."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@。話している間に音声を %2$@ へ送信し、ライブテキストがそのまま文字起こしになります。"
+            "value" : "%1$@。話している間に音声を %2$@ へ送信します。あとでキャンセルしても同じです。ライブテキストがそのまま文字起こしになります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@。说话时会把音频实时发送到 %2$@，实时文字会直接成为转录文本。"
+            "value" : "%1$@。说话时会把音频实时发送到 %2$@，即使之后取消也一样；实时文字会直接成为转录文本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@。說話時會把音訊串流到 %2$@，即時文字直接成為逐字稿。"
+            "value" : "%1$@。說話時會把音訊串流到 %2$@，即使之後取消也一樣；即時文字直接成為逐字稿。"
           }
         }
       }
@@ -33017,30 +33017,30 @@
         }
       }
     },
-    "Sends window title, nearby text and selection to AI. Skips password fields and managers." : {
+    "Sends AI the app, website, window title, nearby and selected text, and recent names and terms; doesn’t read password fields or managers." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envía a la IA el título de la ventana, el texto cercano y la selección. Omite los campos de contraseña y los gestores de contraseñas."
+            "value" : "Envía a la IA la app, el sitio web, el título de la ventana, el texto cercano y el seleccionado, y nombres y términos recientes; no lee los campos ni los gestores de contraseñas."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ウインドウのタイトル、周辺のテキスト、選択範囲を AI に送信します。パスワード欄とパスワード管理アプリは除外されます。"
+            "value" : "アプリ名、サイト、ウインドウのタイトル、周辺と選択中のテキスト、最近入力した名前や用語を AI に送信します。パスワード欄と管理アプリは読み取りません。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "会将窗口标题、附近的文本和所选内容发送给 AI。会跳过密码字段和密码管理器。"
+            "value" : "会将 App 名称、网站、窗口标题、附近的文本、所选内容，以及最近听写的名称和术语发送给 AI；不会读取密码字段和密码管理器。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "會將視窗標題、鄰近文字與選取內容傳送給 AI。會略過密碼欄位與密碼管理工具。"
+            "value" : "會將 App 名稱、網站、視窗標題、鄰近文字、選取內容，以及最近聽寫的名稱與術語傳送給 AI；不會讀取密碼欄位與密碼管理工具。"
           }
         }
       }
