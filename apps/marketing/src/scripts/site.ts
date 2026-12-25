@@ -1,4 +1,4 @@
-// The header on every page: the appearance key and the phone menu.
+// Every page: the appearance key, the phone menu and links to a question.
 //
 // The page follows the system's appearance until the visitor chooses. The
 // choice stays in this browser (localStorage "theme"), and Layout.astro applies
@@ -29,5 +29,17 @@ menu?.addEventListener("click", (event) => {
   if (event.target instanceof Element && event.target.closest("a"))
     menu.hidePopover?.();
 });
+
+// A link to a question (ui/Disclosure.astro) opens it. Without JavaScript the
+// page still goes there and the question stays closed. This counts nothing:
+// growth.ts counts only a press.
+const openLinked = () => {
+  const question = document
+    .getElementById(location.hash.slice(1))
+    ?.closest("details");
+  if (question) question.open = true;
+};
+openLinked();
+addEventListener("hashchange", openLinked);
 
 export {};

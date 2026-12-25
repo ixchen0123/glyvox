@@ -3,10 +3,15 @@ import { downloadPath } from "../../lib/growth";
 import GuideSection from "../../components/GuideSection.astro";
 import Button from "../../components/ui/Button.astro";
 import Disclosure from "../../components/ui/Disclosure.astro";
+import {
+  callRecordingChecked,
+  callRecordingHelp,
+} from "../../data/call-recording";
 import { license, siteLinks } from "../../data/site";
 import { href, localizedPath, type Locale } from "../../i18n";
 
 const locale: Locale = "zh-cn";
+const help = callRecordingHelp(locale);
 ---
 
 <GuideSection id="install" title="安装 Glyvox">
@@ -123,6 +128,11 @@ const locale: Locale = "zh-cn";
         Glyvox。可以在边栏的麦克风按钮、菜单栏或“设置” ▸
         “麦克风”中选择输入设备。
       </p>
+      <p>
+        Glyvox
+        一次只能录一段听写。上一段还在处理时，按快捷键不会开始录下一段。从
+        0.38.6 起，录音窗口这时会显示“没有在录音”，可以重说时也会告诉你。
+      </p>
     </Disclosure>
     <Disclosure summary="fn 键不能当快捷键">
       <p>
@@ -185,6 +195,25 @@ const locale: Locale = "zh-cn";
       <p>
         Mac 锁定、进入睡眠或切换用户时，听写也会停止。Glyvox
         仍会把你说过的话转成文字，但不会替你发送。
+      </p>
+    </Disclosure>
+    <Disclosure id="call-recording" summary="通话录音里只有我的声音">
+      <p>
+        在 FaceTime 通话中，或在 Mac 上接听 iPhone
+        来电时，“录制音频”可能录不到对方的声音，选择“所有
+        App”也一样。你的麦克风仍然能录到。其他录音 App 在 macOS 27.2.1 和 27.3
+        上有这样的反馈，更早的版本也可能录不到。
+      </p>
+      <p>
+        在 macOS 26 或更高版本上，一对一的音频通话可以改用 FaceTime
+        通话或“电话”里的“通话录音”，部分地区和语言不提供。双方都会听到正在录音的提示，录音和文字会保存到“备忘录”。步骤请看
+        Apple 的 <a href={help.faceTime}>FaceTime 通话说明</a>和
+        <a href={help.phone}>“电话”说明</a>。
+      </p>
+      <p>
+        在同样的反馈中，其他 App 的通话，例如 WhatsApp、Zoom 和浏览器中的 Google
+        Meet，双方都能录到。查询日期：
+        <time datetime={callRecordingChecked}>{callRecordingChecked}</time>。
       </p>
     </Disclosure>
     <Disclosure summary="第一次听写要等一分钟">

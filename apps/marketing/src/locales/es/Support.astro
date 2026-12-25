@@ -3,10 +3,15 @@ import { downloadPath } from "../../lib/growth";
 import GuideSection from "../../components/GuideSection.astro";
 import Button from "../../components/ui/Button.astro";
 import Disclosure from "../../components/ui/Disclosure.astro";
+import {
+  callRecordingChecked,
+  callRecordingHelp,
+} from "../../data/call-recording";
 import { license, siteLinks } from "../../data/site";
 import { href, localizedPath, type Locale } from "../../i18n";
 
 const locale: Locale = "es";
+const help = callRecordingHelp(locale);
 ---
 
 <GuideSection id="install" title="Instalar Glyvox">
@@ -150,6 +155,12 @@ const locale: Locale = "es";
         Micrófono. Elige la entrada con el botón del micrófono de la barra
         lateral, en la barra de menús o en Ajustes ▸ Micrófono.
       </p>
+      <p>
+        Glyvox graba un solo dictado a la vez. Mientras procesa el anterior,
+        pulsar el atajo no inicia otro. Desde la 0.38.6, la ventana de grabación
+        muestra entonces «No se graba», y Glyvox te dice cuándo puedes
+        repetirlo.
+      </p>
     </Disclosure>
     <Disclosure summary="La tecla fn no funciona como atajo">
       <p>
@@ -228,6 +239,33 @@ const locale: Locale = "es";
         Un dictado también se detiene cuando el Mac se bloquea, entra en reposo
         o cambia de usuario. Glyvox transcribe lo que dijiste hasta entonces,
         pero no lo envía por ti.
+      </p>
+    </Disclosure>
+    <Disclosure
+      id="call-recording"
+      summary="En la grabación de una llamada solo se oye mi voz"
+    >
+      <p>
+        En una llamada de FaceTime, o en una llamada del iPhone que contestas en
+        el Mac, es posible que «Grabar audio» no grabe a la otra persona, aunque
+        elijas «Todas las apps». Tu micrófono sí se graba. Hay informes de esto
+        en otras apps de grabación con macOS 27.2.1 y 27.3. También puede
+        ocurrir en versiones anteriores.
+      </p>
+      <p>
+        Con macOS 26 o posterior, en una llamada de audio entre dos personas
+        puedes usar «Grabación de llamada» en FaceTime o Teléfono. No está
+        disponible en todas las regiones ni idiomas. Las dos personas oyen un
+        aviso de que la llamada se graba, y la grabación y su transcripción se
+        guardan en Notas. Consulta los pasos de Apple para{" "}
+        <a href={help.faceTime}>FaceTime</a> y <a href={help.phone}>Teléfono</a>
+        .
+      </p>
+      <p>
+        En esos mismos informes, las llamadas de otras apps, como WhatsApp, Zoom
+        o Google Meet en un navegador, se grabaron con las dos personas.
+        Comprobado el{" "}
+        <time datetime={callRecordingChecked}>{callRecordingChecked}</time>.
       </p>
     </Disclosure>
     <Disclosure summary="El primer dictado tarda un minuto">

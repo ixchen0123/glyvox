@@ -131,7 +131,9 @@
         "0-38-1",
         "0-38-2",
         "0-38-3",
-        "0-38-4"
+        "0-38-4",
+        "0-38-5",
+        "0-38-6"
       ],
       "counted": {
         "visit": 1,
@@ -318,6 +320,7 @@
         "install",
         "permissions",
         "dictation",
+        "call-recording",
         "models",
         "command-line",
         "updates",

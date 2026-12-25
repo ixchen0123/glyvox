@@ -49,7 +49,7 @@ public actor GGUFTranscriber: Transcriber {
         let native = try await loadedModel()
         let started = Date()
         let readsWords = readsWords
-        let recovery = LocalASRRecovery(skipsSilence: true, marksGaps: hints.marksGaps, hearsBlanksAgain: hints.hearsBlanksAgain)
+        let recovery = LocalASRRecovery(skipsSilence: true, marksGaps: hints.marksGaps)
         var tokens: [WordConfidence.Token] = []
         let text = try await AudioChunker.transcribeAsync(samples, maxSeconds: native.windowSeconds) { window in
             try await recovery.decodeAsync(window, using: { part in

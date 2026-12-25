@@ -3,10 +3,15 @@ import { downloadPath } from "../../lib/growth";
 import GuideSection from "../../components/GuideSection.astro";
 import Button from "../../components/ui/Button.astro";
 import Disclosure from "../../components/ui/Disclosure.astro";
+import {
+  callRecordingChecked,
+  callRecordingHelp,
+} from "../../data/call-recording";
 import { license, siteLinks } from "../../data/site";
 import { href, localizedPath, type Locale } from "../../i18n";
 
 const locale: Locale = "en";
+const help = callRecordingHelp(locale);
 ---
 
 <GuideSection id="install" title="Installing Glyvox">
@@ -139,6 +144,12 @@ const locale: Locale = "en";
         input from the microphone button in the sidebar, the menu bar, or
         Settings ▸ Microphone.
       </p>
+      <p>
+        Glyvox records one dictation at a time. While it is still processing the
+        last one, pressing the shortcut doesn’t start another. From 0.38.6, the
+        recording window then shows “Not recording”, and Glyvox tells you when
+        you can say it again.
+      </p>
     </Disclosure>
     <Disclosure summary="The fn key doesn’t work as a shortcut">
       <p>
@@ -215,6 +226,29 @@ const locale: Locale = "en";
         A dictation also stops when your Mac is locked, goes to sleep or
         switches users. Glyvox still transcribes what you said until then, but
         doesn’t send it for you.
+      </p>
+    </Disclosure>
+    <Disclosure
+      id="call-recording"
+      summary="A call recording has only my voice"
+    >
+      <p>
+        In a FaceTime call, or an iPhone call you answer on your Mac, Record
+        Audio may miss the other person, even with All Apps. Your microphone is
+        still recorded. Other recording apps have reports of this on macOS
+        27.2.1 and 27.3. It may happen on earlier versions too.
+      </p>
+      <p>
+        On macOS 26 or later, for a one-to-one audio call, you can use Call
+        Recording in FaceTime or Phone. Some regions and languages don’t have
+        it. Both of you hear that the call is being recorded, and Notes keeps
+        the recording and its transcript. See Apple’s steps for{" "}
+        <a href={help.faceTime}>FaceTime</a> and <a href={help.phone}>Phone</a>.
+      </p>
+      <p>
+        In the same reports, calls in other apps, such as WhatsApp, Zoom and
+        Google Meet in a browser, were recorded with both people. Checked{" "}
+        <time datetime={callRecordingChecked}>{callRecordingChecked}</time>.
       </p>
     </Disclosure>
     <Disclosure summary="The first dictation takes a minute">
