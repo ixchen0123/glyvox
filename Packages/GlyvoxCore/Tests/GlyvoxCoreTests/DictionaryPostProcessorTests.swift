@@ -136,6 +136,20 @@ final class DictionaryPostProcessorTests: XCTestCase {
         XCTAssertEqual(replaced("성공", [DictionaryEntry(term: "송", aliases: ["성"])]), "성공")
     }
 
+    /// Chinese and Japanese put no space around a name in another script, and Korean attaches
+    /// particles to it, so vocabulary did nothing there.
+    func testANameNeedsNoSpaceBesideChineseJapaneseOrKorean() {
+        let entries = [DictionaryEntry(term: "Glyvox", aliases: ["glivox", "глювокс"]), DictionaryEntry(term: "C++", aliases: ["c plus plus"])]
+        for (text, expected) in [
+            ("打開glivox看看，用c plus plus寫", "打開Glyvox看看，用C++寫"), ("glivoxを開く", "Glyvoxを開く"), ("เปิดglivoxแล้ว", "เปิดGlyvoxแล้ว"),
+            ("glivox를 열어, 새glivox에서", "Glyvox를 열어, 새Glyvox에서"), ("用глювокс寫", "用Glyvox寫"),
+            // Letters and numbers of its own kind still belong to the word.
+            ("myglivox看, glivox2號, 第3glivox", "myglivox看, glivox2號, 第3glivox"),
+        ] {
+            XCTAssertEqual(replaced(text, entries), expected)
+        }
+    }
+
     func testSignsAtTheEdgeOfASpelling() {
         let entries = [DictionaryEntry(term: "C++", aliases: ["c plus plus"]), DictionaryEntry(term: ".NET", aliases: ["dot net"]),
                        DictionaryEntry(term: "@glyvox", aliases: ["at glyvox"]), DictionaryEntry(term: "🙂", aliases: ["smiley"])]

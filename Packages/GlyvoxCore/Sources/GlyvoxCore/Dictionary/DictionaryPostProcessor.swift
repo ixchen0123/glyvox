@@ -7,18 +7,19 @@ import Foundation
 ///
 /// Scripts written with spaces match whole words in any case, unless the entry
 /// says otherwise. Korean attaches particles, so only the start of its words
-/// counts. Scripts written without spaces match literally.
+/// counts. Scripts written without spaces match literally, and a name in another
+/// script needs no space beside them: "打開glivox看看", "glivox를".
 public enum DictionaryPostProcessor {
 
     public static func apply(_ text: String, entries: [DictionaryEntry]) -> String {
         let spellings = Spellings(entries)
         guard !spellings.isEmpty, !text.isEmpty else { return text }
-        let characters = Array(text), folded = characters.map(fold), isWord = characters.map(isWordPart)
+        let characters = Array(text), folded = characters.map(fold), neighbors = characters.map(Neighbor.init)
 
         var found: [Match] = []
         for start in characters.indices {
             for spelling in spellings.starting(with: folded[start])
-            where spelling.matches(characters, folded: folded, isWord: isWord, at: start) {
+            where spelling.matches(characters, folded: folded, neighbors: neighbors, at: start) {
                 found.append(Match(range: start..<start + spelling.characters.count, spelling: spelling))
             }
         }
@@ -65,6 +66,17 @@ public enum DictionaryPostProcessor {
         }
     }
 
+    /// What a character beside a spelling says about where the word ends.
+    private enum Neighbor {
+        case letter, hangul, other
+
+        init(_ character: Character) {
+            guard isWordPart(character), let scalar = character.unicodeScalars.first,
+                  !AudioChunker.isUnspacedScript(scalar) else { self = .other; return }
+            self = isHangul(scalar) ? .hangul : .letter
+        }
+    }
+
     /// A preferred spelling or an alias, and what takes its place.
     private struct Spelling {
         let characters: [Character]
@@ -74,7 +86,7 @@ public enum DictionaryPostProcessor {
         /// The place in the list, which decides between entries with the same alias.
         let order: Int
         let caseSensitive: Bool
-        private let matchesCase: Bool, checksStart: Bool, checksEnd: Bool
+        private let matchesCase: Bool, checksStart: Bool, checksEnd: Bool, startsKorean: Bool
 
         init(_ text: String, for term: String, isPreferred: Bool, order: Int, caseSensitive: Bool) {
             let script = Script(text)
@@ -83,12 +95,15 @@ public enum DictionaryPostProcessor {
             self.caseSensitive = caseSensitive
             matchesCase = caseSensitive || script == .unspaced
             checksStart = script != .unspaced && isWordEdge(characters[0])
+            startsKorean = Neighbor(characters[0]) == .hangul
             checksEnd = script == .spaced && isWordEdge(characters[characters.count - 1])
         }
 
-        func matches(_ text: [Character], folded other: [String], isWord: [Bool], at start: Int) -> Bool {
+        func matches(_ text: [Character], folded other: [String], neighbors: [Neighbor], at start: Int) -> Bool {
             let end = start + characters.count
-            if end > text.count || checksStart && start > 0 && isWord[start - 1] || checksEnd && end < text.count && isWord[end] { return false }
+            guard end <= text.count else { return false }
+            if checksStart, start > 0, neighbors[start - 1] == .letter || startsKorean && neighbors[start - 1] == .hangul { return false }
+            if checksEnd, end < text.count, neighbors[end] == .letter { return false }
             return matchesCase ? text[start..<end].elementsEqual(characters) : other[start..<end].elementsEqual(folded)
         }
     }
