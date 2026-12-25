@@ -171,7 +171,8 @@ and keeps waiting, within the 1.5-second capture deadline, for its field and
 caret. Native editors also get a readiness wait when they reject that web
 attribute, but once their caretless focus stays unchanged for 250 ms capture
 accepts the app-level target so recording is not delayed. Such a target can only
-be confirmed for apps that expose a caret. Only editors that draw their own text,
+be confirmed for apps that expose a caret, or in a web area read as described below. Only
+Google's hidden input, also below, and editors that draw their own text,
 listed once in `TextInserter.selfDrawingEditorBundlePrefixes`, report their paste
 as sent unverified; any other caretless app keeps the transcript on the clipboard
 with a recovery notice. Terminal and iTerm2 publish a caret and go through every

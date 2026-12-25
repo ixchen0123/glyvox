@@ -1310,7 +1310,16 @@ and Local releases below.
   Capture reads that field's web classes once, and only the exact class
   `xterm-helper-textarea` counts (`InsertionTarget.isXtermInput`), never the app, whose
   editor is still read back. An edit in any of them still reports the missing confirmation.
-  JetBrains terminals have no such sign and keep the notice. Never probe editor
+  JetBrains terminals have no such sign and keep the notice.
+  Google Docs, Slides and Sheets keep the focus in a hidden input that never shows a paste, with
+  or without a caret, so that paste is sent unverified; a Sheets cell being edited is read back
+  (`InsertionTarget.googleInput`). Only Google's two exact IDs count, never the browser, address
+  or a label. In Docs and Slides the ID is usually on an element beside the input: look only in a
+  parent `AXWebArea` of at most four children, within 200 ms. Never name Google Slides on the
+  website or in release notes before a real paste there. A caretless `AXWebArea`, such as a message body in Mail, is read
+  through text markers (`bodyReadBack`, at most 50,000 characters and 200 ms), never logged or
+  saved. Only words gained in one place of the same focused body confirm the paste: a page without
+  a focused field looks the same and ignores it (AD-373). Never probe editor
   compatibility with an AX text write; both saved insertion methods use paste.
   Read application and system-wide focus with matching process ownership. When
   Electron has not exposed its editor, request `AXManualAccessibility` and await
@@ -2201,6 +2210,9 @@ scripts and docs cite.
   Glyvox only announces a cloud model's retirement (AD-269); it never blocks or hides the model
   or picks another. `SpeechModelRetirement.all` and, for refinement, `RefinementModelRetirement.all`
   (AD-342) alone hold the dates: check them against their sources before each release. A new default never changes an earlier saved choice.
+  OpenRouter's own dates (`OpenRouterDates`) never come from those tables. OpenRouter is asked without a
+  key, at most once a day per model and only after a dictation it refined was delivered; the text says
+  only that it may remove the model.
   A model its provider replaces by itself is explained only in Models and `glyvox doctor`,
   never on Home; Glyvox accepts the announced replacement (AD-283). `RefinementModelRetirement` takes
   Google's replacements from `GeminiModelID.routed`; update both together. Home mentions a refinement
@@ -2343,7 +2355,8 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
   work chat, personal messaging) wins over a rule; a web app needs its own rule. Add a
   bundle ID only with a source, and its copy in `eval/speed/speedlib.py`. An app without
   a send is explained once per launch; known browsers, email and chat apps never are. Email
-  never sends; editors and terminals that cannot confirm send only with a Shift lock and
+  never sends, nor does a paste into Google's editors or a caretless web area
+  (`InsertionResult.allowsReturn`); editors and terminals that cannot confirm send only with a Shift lock and
   `sendsWhenUnconfirmed`, an xterm.js terminal once its paste's receiver window ends;
   retries, edits, practice and a recording stopped at its limit never send. The cancel
   window counts from the release and overlaps processing (1 s Shift, 0.5 s
