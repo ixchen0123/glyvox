@@ -10,7 +10,7 @@ struct SettingsView: View {
 
     @State private var path: [Destination] = []
 
-    enum Destination: Hashable { case speech, refinement, keyboardSetup }
+    enum Destination: Hashable { case speech, refinement, keyboardSetup, about }
 
     private static func sessionLength(_ minutes: Int) -> String {
         Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide))
@@ -97,7 +97,7 @@ struct SettingsView: View {
                     UnusedRecordingsRow()
                 }
                 SoftSection(title: "About") {
-                    NavigationLink { AboutView() } label: {
+                    NavigationLink(value: Destination.about) {
                         SettingLink(title: "About Glyvox", value: Bundle.main.shortVersion)
                     }
                     .buttonStyle(.plain)
@@ -116,6 +116,7 @@ struct SettingsView: View {
                 case .speech: SpeechModelsView()
                 case .refinement: RefinementSettingsView()
                 case .keyboardSetup: KeyboardSetupView()
+                case .about: AboutView()
                 }
             }
         }
@@ -125,6 +126,7 @@ struct SettingsView: View {
             case "speech": path = [.speech]
             case "refinement": path = [.refinement]
             case "keyboard-setup": path = [.keyboardSetup]
+            case "about": path = [.about]
             default: break
             }
         }
@@ -278,6 +280,13 @@ struct AboutView: View {
                     Text(Bundle.main.shortVersion).foregroundStyle(.secondary)
                 }
             }
+            SoftCard {
+                WebLink(title: "Privacy Policy", destination: GlyvoxLinks.privacy())
+                RowDivider()
+                WebLink(title: "Support", destination: GlyvoxLinks.support())
+                RowDivider()
+                WebLink(title: "Source Code", destination: GlyvoxLinks.sourceCode)
+            }
             if let url = Bundle.main.url(forResource: "Acknowledgements", withExtension: "txt") {
                 NavigationLink { AcknowledgementsView(url: url) } label: {
                     SettingLink(title: "Acknowledgements", value: "")
@@ -288,6 +297,28 @@ struct AboutView: View {
         }
         .navigationTitle("About")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A row that opens a web page in the browser.
+private struct WebLink: View {
+    let title: LocalizedStringKey
+    let destination: URL
+
+    var body: some View {
+        Link(destination: destination) {
+            HStack(spacing: 8) {
+                Text(title).foregroundStyle(.primary)
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.up.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: MobileTheme.touchTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 

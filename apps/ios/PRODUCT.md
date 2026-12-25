@@ -41,6 +41,7 @@ Implemented behavior only; release and verification status live in the vault.
 | Saved audio | Keep recordings (Off, 1, 7 or 30 days, forever) is applied to dictation audio at launch, on return to the app and when it changes, with a question before a shorter limit, or before a first choice that would delete recordings. Without a saved choice nothing expires. Recordings without a transcript, left by older versions, are counted in Settings and deleted only there |
 | Failures | Each says what happened, whether the text or audio is safe, then the next step by this app's page names (Glyvox Settings → Speech model); the system's own words come last. A dictation missing from History says so on its card, and a History that did not open says so in History and Transcribe; profiles or vocabulary that could not be read say so on their pages |
 | Onboarding | Welcome, microphone, speech, keyboard; can be skipped |
+| About | Version, third-party notices, and links to the privacy policy and support in the interface language and to the source code |
 | Languages | English, Spanish, Japanese, Simplified and Traditional Chinese |
 
 ## Not in this version
