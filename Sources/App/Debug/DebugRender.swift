@@ -188,6 +188,13 @@ enum DebugRender {
         if let pins = env["GLYVOX_RENDER_PINNED_MODELS"], !usesSharedSettings || LocalE2E.isActive {
             container.settings.pinnedSpeechModels = Set(pins.split(separator: ",").map(String.init))
         }
+        // OpenRouter's date for `GLYVOX_RENDER_MODEL` (AD-342), as if it had answered.
+        if let day = env["GLYVOX_RENDER_OPENROUTER_DATE"], !usesSharedSettings {
+            guard let lastDay = try? Date.ISO8601FormatStyle.iso8601.year().month().day().parse(day) else {
+                preconditionFailure("GLYVOX_RENDER_OPENROUTER_DATE takes a day such as 2030-01-15, not \(day)")
+            }
+            container.settings.openRouterDates.setPreview(lastDay: lastDay, for: container.settings.llm.model)
+        }
         // Text that is not saved yet, with the reason beside it (AD-326): profiles, base-prompt,
         // language-notes and vocabulary.
         if LocalE2E.isActive, env["GLYVOX_RENDER_UNSAVED"] == "1" { PreviewData.leaveUnsaved(on: pageName, in: container) }

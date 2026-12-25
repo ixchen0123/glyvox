@@ -77,6 +77,11 @@ public final class OpenRouterDates {
         if let data = try? JSONEncoder().encode(answers) { defaults.set(data, forKey: Self.key) }
     }
 
+    #if DEBUG
+    /// Isolated UI render data; asks nothing and saves nothing.
+    public func setPreview(lastDay: Date, for model: String) { answers[model] = Answer(lastDay: lastDay, askedAt: now()) }
+    #endif
+
     /// A clock set back must not stop the questions until it catches up.
     private static func isWithin(_ seconds: TimeInterval, of earlier: Date?, at now: Date) -> Bool {
         earlier.map { (0..<seconds).contains(now.timeIntervalSince($0)) } ?? false
