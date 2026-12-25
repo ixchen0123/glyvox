@@ -89,7 +89,7 @@ actor EngineFactory {
         pressurePasses.append(minimumIdleSeconds)
         return MemoryPressureUnload(skippedBusy: pressureLeaseBusy)
     }
-    func prepare(_ config: ASRConfig) async throws { prepared.append(config.engineID) }
+    func prepare(_ config: ASRConfig, installsLanguage: Bool = false) async throws { prepared.append(config.engineID) }
     func unloadAll() async { unloadCount += 1 }
     func setIdleUnloadMinutes(_ minutes: Int) async {}
 }

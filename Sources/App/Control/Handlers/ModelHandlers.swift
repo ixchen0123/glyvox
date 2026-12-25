@@ -342,7 +342,7 @@ enum ModelHandlers {
         try await checkInstalled(choice)
         guard !container.models.dictationBusy else { throw ControlError(.busy, "Glyvox is transcribing. Try again when it is done.") }
         context.progress("Loading \(choice.config.displayName)")
-        do { try await container.factory.prepare(choice.config) } catch is CancellationError { throw CancellationError() } catch {
+        do { try await container.factory.prepare(choice.config, installsLanguage: true) } catch is CancellationError { throw CancellationError() } catch {
             throw ControlError(.internal, "The model did not load: \(error.localizedDescription)", next: "glyvox doctor")
         }
         return await result(choice, context)

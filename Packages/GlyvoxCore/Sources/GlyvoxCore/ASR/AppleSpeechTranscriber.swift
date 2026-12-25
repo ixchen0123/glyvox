@@ -2,8 +2,8 @@ import AVFoundation
 import Foundation
 import Speech
 
-/// macOS 26 SpeechAnalyzer. No download of our own: Apple installs the
-/// language asset on first use. Fast, on the Neural Engine, supports zh_TW.
+/// macOS 26 SpeechAnalyzer. No download of our own: the system installs the language, when
+/// `installsWhenNeeded` allows. Fast, on the Neural Engine, supports zh_TW.
 public actor AppleSpeechTranscriber: Transcriber {
     public nonisolated let id: String
     public nonisolated var holdsModel: Bool { false }
@@ -33,6 +33,17 @@ public actor AppleSpeechTranscriber: Transcriber {
         self.isInstalled = isInstalled
         self.recognizer = recognizer
         self.id = "apple-speech:\(locale)"
+    }
+
+    /// Whether dictating and transcribing may install a missing language. Only on iPhone, which has
+    /// no other place for it. On a Mac choosing or loading the model does, never a recording
+    /// (AD-407): a check that took too long must not turn into a download.
+    static var installsWhenNeeded: Bool {
+        #if os(iOS)
+        true
+        #else
+        false
+        #endif
     }
 
     public static var isAvailable: Bool {
@@ -135,6 +146,7 @@ public actor AppleSpeechTranscriber: Transcriber {
                                             attributeOptions: readsConfidence ? preset.attributeOptions.union([.transcriptionConfidence, .audioTimeRange])
                                                                 : preset.attributeOptions)
         guard await AssetInventory.status(forModules: [transcriber]) == .installed else {
+            guard Self.installsWhenNeeded else { throw TranscriberError.modelNotDownloaded }
             throw TranscriberError.providerFailure("Apple Speech", String(localized: "The language for Apple Speech isn't installed. Connect to the internet, then retry to install it.", bundle: .module))
         }
         try Task.checkCancellation()

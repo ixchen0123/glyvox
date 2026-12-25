@@ -139,7 +139,7 @@ final class ModelLifecycle {
         let config = speechConfig
         guard config.kind.isLocal else { return unloadSpeechModels() }
         speechLoadTask = Task {
-            do { try await factory.prepare(config) }
+            do { try await factory.prepare(config, installsLanguage: true) }
             catch { Self.log.error("speech load failed: \(LogText.code(error), privacy: .public)") }
             // A pressure pass that found this load holding the lease runs now.
             if !dictationBusy && !llmStopping { memoryPressure?.resumeDeferred() }

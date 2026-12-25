@@ -306,7 +306,7 @@ final class DictationController {
         if speech.kind.isLocal {
             // Load the model while the user switches apps, not after they speak.
             let factory = self.factory
-            Task.detached(priority: .utility) { try? await factory.prepare(speech) }
+            Task.detached(priority: .utility) { try? await factory.prepare(speech, installsLanguage: true) }
         }
         Self.log.notice("keyboard session started minutes=\(self.mobile.sessionMinutes)")
     }

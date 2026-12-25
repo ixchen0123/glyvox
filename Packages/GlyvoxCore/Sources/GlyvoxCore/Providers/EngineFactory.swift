@@ -172,10 +172,6 @@ public actor EngineFactory {
         guard samples.contains(where: { $0 != 0 }) else { return [] }
         try await waitForRetirement(of: config.engineID)
         return try await serialize {
-            // Media setup owns explicit installation, including Apple's language assets.
-            if config.kind == .apple, !(await self.transcriber(for: config).isReady()) {
-                throw TranscriberError.modelNotDownloaded
-            }
             let engine = try await self.prepareExclusive(config, for: .media)
             try Task.checkCancellation()
             await self.markUsed(engine.id)
@@ -282,14 +278,16 @@ public actor EngineFactory {
 
     /// Loads the engine for `config`, reports progress on `status`, and
     /// unloads every other cached engine so only one model sits in memory.
-    public func prepare(_ config: ASRConfig) async throws {
+    /// `installsLanguage` is for a person who chose or loads the model: only then may Apple Speech
+    /// download its language on a Mac.
+    public func prepare(_ config: ASRConfig, installsLanguage: Bool = false) async throws {
         if try await waitForRetirement(of: config.engineID) {
             // A dictation with another model began meanwhile. Loading this one would take that
             // model out of memory; this one loads when it is needed.
             let pinned = activePinnedEngineIDs()
             guard pinned.isEmpty || pinned.contains(config.engineID) else { throw CancellationError() }
         }
-        _ = try await serialize { try await self.prepareExclusive(config, for: .loading) }
+        _ = try await serialize { try await self.prepareExclusive(config, for: installsLanguage ? .installing : .loading) }
     }
 
     /// A load that was cancelled or took too long can still run in native code. The same model
@@ -444,7 +442,8 @@ public actor EngineFactory {
     var pendingRequests: (inLease: Int, waiting: Int) { (leaseOperations, retirementWaiters.values.reduce(0, +)) }
 
     /// What an engine is needed for. `loading` is ahead of the speech, so nobody should wait long.
-    private enum Need { case loading, transcribing, media }
+    /// `installing` may download the language of Apple Speech, and `media` never does: its setup asks first.
+    private enum Need { case installing, loading, transcribing, media }
 
     private func prepareExclusive(_ config: ASRConfig, for need: Need, onPreparing: (@Sendable () async -> Void)? = nil) async throws -> any Transcriber {
         try Task.checkCancellation()
@@ -460,6 +459,11 @@ public actor EngineFactory {
             let date = now()
             await MainActor.run { status.set(engine.id, .ready, at: date) }
             return engine
+        }
+        if config.kind == .apple, need != .installing, need == .media || !AppleSpeechTranscriber.installsWhenNeeded {
+            let error = TranscriberError.modelNotDownloaded
+            await MainActor.run { status.set(engine.id, .failed(error.localizedDescription)) }
+            throw error
         }
         await onPreparing?()
         try Task.checkCancellation()

@@ -55,9 +55,14 @@ final class LocalRecordingPrerequisitesTests: XCTestCase {
 
     /// AD-407: the person is about to speak, so a silent system gets two seconds and not ten.
     func testAppleSpeechWithoutAnAnswerHoldsUpTheMicrophoneOnlyBriefly() async throws {
-        let (system, timer) = (StalledSystem(), ManualTimer())
+        let (system, timer, checks) = (StalledSystem(), ManualTimer(), Locked(0))
         defer { system.release("") }
-        let fixture = try StartupFixture(apple: { AppleSpeechTranscriber(locale: $0, sleep: timer.sleep, isInstalled: { _ = await system.answer(); return false }) })
+        let fixture = try StartupFixture(apple: {
+            AppleSpeechTranscriber(locale: $0, sleep: timer.sleep, isInstalled: {
+                if checks.withLock({ $0 += 1; return $0 }) == 1 { _ = await system.answer() }
+                return false
+            })
+        })
         defer { fixture.cleanUp() }
         let start = Task { try await fixture.pipeline.startFromAutomation() }
         try await waitUntil("The check and its limit started") { system.isWaiting && timer.isWaiting }
@@ -67,6 +72,15 @@ final class LocalRecordingPrerequisitesTests: XCTestCase {
         XCTAssertEqual(timer.requested, [2])
         XCTAssertEqual(fixture.recorder.starts, 1)
         XCTAssertTrue(fixture.pipeline.isRecording)
+
+        // The language was missing after all. The recording is kept, and nothing is downloaded for it.
+        timer.reset()
+        fixture.recorder.captured = [Float](repeating: 0.125, count: 16_000)
+        fixture.pipeline.stopAndProcess()
+        try await waitUntil("The recording is kept") { fixture.pipeline.pendingRecordings.count == 1 }
+        let missing = try XCTUnwrap(TranscriberError.modelNotDownloaded.errorDescription)
+        XCTAssertTrue(fixture.pipeline.lastIssue?.contains(missing) == true, fixture.pipeline.lastIssue ?? "No issue")
+        XCTAssertEqual(checks.value, 2)
     }
 
     func testReleaseSetupChangeOrLoadFailureDuringLoadingNeverOpensTheMicrophone() async throws {
@@ -299,10 +313,11 @@ private actor StartupSpeech: Transcriber {
 /// it never touches its fields or handlers from another thread.
 private final class LocalPrerequisiteRecorder: AudioRecording, @unchecked Sendable {
     var starts = 0
+    var captured: [Float] = []
     var isRecording = false
     var levelHandler: (@Sendable (Float) -> Void)?
     var interruptionHandler: (@Sendable (AudioRecorderError) -> Void)?
     func start(microphone: MicrophonePreference) throws { starts += 1; isRecording = true }
-    func stop() -> [Float] { isRecording = false; return [] }
+    func stop() -> [Float] { isRecording = false; return captured }
     func cancel() { isRecording = false }
 }

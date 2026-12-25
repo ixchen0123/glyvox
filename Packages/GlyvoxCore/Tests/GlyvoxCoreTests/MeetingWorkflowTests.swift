@@ -547,6 +547,25 @@ final class MeetingWorkflowTests: XCTestCase {
             XCTAssertEqual(prepared, 0)
         }
 
+        do { // OnlyChoosingOrLoadingAppleSpeechInstallsItsLanguage
+            let speech = SegmentSpeech(ready: false)
+            let engine = factory(speech), apple = ASRConfig(kind: .apple, appleLocale: "en-US")
+            for attempt in [{ _ = try await engine.transcribe([0.1], hints: .init(), config: apple) },
+                            { try await engine.prepare(apple) }] as [() async throws -> Void] {
+                do {
+                    try await attempt()
+                    XCTFail("A recording must not download a language")
+                } catch TranscriberError.modelNotDownloaded { }
+            }
+            let before = await speech.prepares
+            XCTAssertEqual(before, 0)
+            try await engine.prepare(apple, installsLanguage: true)
+            let after = await speech.prepares
+            XCTAssertEqual(after, 1)
+            let text = try await engine.transcribe([0.1], hints: .init(), config: apple).text
+            XCTAssertEqual(text, "segment1")
+        }
+
         do { // SilentMediaDoesNotInventTextButQuietSpeechStillRuns
             let speech = SegmentSpeech(ready: false)
             let engine = factory(speech)
