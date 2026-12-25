@@ -792,11 +792,11 @@ final class TranscribeSequenceWorld {
             guard let asset = try choose(pick, from: recordings().filter { !isQueued($0) }) else { return skip() }
             if (try? queue.submit([.recording(id: asset.id, name: "Recording")], options: options(mode, keep: .all))) != nil { usedAgain.insert(asset.id) }
         case .cancelJob(let pick): if let job = choose(pick, from: queue.jobs.filter { !$0.isFinished }) { try? queue.cancel(jobID: job.id); reached.insert(.jobCancelled) } else { skip() }
-        case .resumeJob(let pick): if let job = choose(pick, from: queue.jobs.filter { $0.count(.cancelled) > 0 }) { try? queue.resume(jobID: job.id); reached.insert(.jobResumed) } else { skip() }
+        case .resumeJob(let pick): if let job = choose(pick, from: queue.jobs.filter { $0.count(.cancelled) > 0 }) { _ = try? queue.resume(jobID: job.id); reached.insert(.jobResumed) } else { skip() }
         case .retryJob(let pick):
-            if let job = choose(pick, from: queue.jobs.filter { $0.count(.failed) > 0 }) { try? queue.retry(jobID: job.id); reached.insert(.jobRetried) } else { skip() }
+            if let job = choose(pick, from: queue.jobs.filter { $0.count(.failed) > 0 }) { _ = try? queue.retry(jobID: job.id); reached.insert(.jobRetried) } else { skip() }
         case .retryWithoutSpeakers(let pick):
-            if let job = choose(pick, from: queue.jobs.filter { $0.count(.failed) > 0 }) { try? queue.retry(jobID: job.id, withoutSpeakers: true) } else { skip() }
+            if let job = choose(pick, from: queue.jobs.filter { $0.count(.failed) > 0 }) { _ = try? queue.retry(jobID: job.id, withoutSpeakers: true) } else { skip() }
         case .removeJob(let pick):
             guard let job = choose(pick, from: queue.jobs.filter(\.isFinished)) else { return skip() }
             mayBeMissing.insert(job.id)
@@ -1417,8 +1417,8 @@ final class TranscribeSequenceWorld {
             }.map(\.id)
             // Its setup may have changed: then it starts over, and `check` sees only the new transcript.
             discardable.formUnion(job.items.filter { $0.state != .done }.compactMap(\.documentID))
-            if job.count(.failed) > 0 { try? queue.retry(jobID: job.id) }
-            if job.count(.cancelled) > 0 { try? queue.resume(jobID: job.id) }
+            if job.count(.failed) > 0 { _ = try? queue.retry(jobID: job.id) }
+            if job.count(.cancelled) > 0 { _ = try? queue.resume(jobID: job.id) }
             for _ in 0..<20 where queue.remainingCount > 0 { try await run(.wait(4)) }
             if let item = queue.job(job.id)?.items.first(where: { ids.contains($0.id) && $0.state != .done }) {
                 throw fail(.continues, "\(item.name) cannot be finished")

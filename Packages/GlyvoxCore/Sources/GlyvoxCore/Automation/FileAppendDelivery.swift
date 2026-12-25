@@ -196,7 +196,7 @@ final class FileWrite: Sendable {
     func giveUp() {
         if answer(.failure(FileAppendDelivery.Failure.busy), beforeWriting: true) { return coordinator.cancel() }
         Task {
-            try await Task.sleep(for: .seconds(1))
+            try? await Task.sleep(for: .seconds(1))
             answer(.failure(FileAppendDelivery.Failure.uncertain))
         }
     }
