@@ -53,11 +53,14 @@ public final class TranscriptionQueue {
     @ObservationIgnored private let runner: MediaJobRunner
     @ObservationIgnored private let resolve: @MainActor (TranscriptionJobOptions) async throws -> MediaRequest
     @ObservationIgnored private let allowed: @MainActor () -> Bool
+    @ObservationIgnored private let awaitsAnswer: @MainActor () -> Bool
     @ObservationIgnored private let resumeDelay: Duration
     @ObservationIgnored private let now: @Sendable () -> Date
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
 
-    private enum Stop { case user, yield }
+    /// `answer` waits for a section that its online service already has, and is saved (AD-423). The
+    /// other two end the file at once, also during that wait.
+    private enum Stop { case user, yield, answer }
     @ObservationIgnored private var stop: Stop?
     @ObservationIgnored private var started = false
     @ObservationIgnored private var loaded = false
@@ -82,13 +85,16 @@ public final class TranscriptionQueue {
     private static let log = Logger(subsystem: "com.ixchen.glyvox", category: "queue")
 
     /// `resumeDelay` keeps two dictations in a row from reloading the batch's
-    /// model in between.
+    /// model in between. `awaitsAnswer` is false while whatever closes `allowed` needs the queue to
+    /// stop at once; a dictation or a recording does not.
     public init(history: HistoryStore, directory: URL, runner: MediaJobRunner,
                 resolve: @escaping @MainActor (TranscriptionJobOptions) async throws -> MediaRequest,
-                allowed: @escaping @MainActor () -> Bool, resumeDelay: Duration = .seconds(3),
+                allowed: @escaping @MainActor () -> Bool, awaitsAnswer: @escaping @MainActor () -> Bool = { true },
+                resumeDelay: Duration = .seconds(3),
                 now: @escaping @Sendable () -> Date = { Date() },
                 sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.history = history; self.runner = runner; self.resolve = resolve; self.allowed = allowed
+        self.awaitsAnswer = awaitsAnswer
         self.resumeDelay = resumeDelay; self.now = now; self.sleep = sleep
         self.directory = directory
         file = directory.appendingPathComponent("transcription-queue.json")
@@ -132,7 +138,7 @@ public final class TranscriptionQueue {
     /// Quitting waits for this before models unload and History closes.
     public func suspendWork() async {
         suspensions += 1
-        yield()
+        stopAtOnce()
         await pump?.value
         // The last chance before quitting: a file that finished while the list could not be
         // saved would otherwise be transcribed again.
@@ -163,7 +169,7 @@ public final class TranscriptionQueue {
     /// this does not nest: an interrupted cleanup prepares again before it resumes.
     public func beginDataMaintenance() async {
         isMaintainingData = true
-        yield()
+        stopAtOnce()
         await pump?.value
     }
 
@@ -339,15 +345,26 @@ public final class TranscriptionQueue {
     }
 
     private func yield() {
+        guard awaitsAnswer() else { return stopAtOnce() }
         resumption?.cancel(); resumption = nil
         guard running != nil, stop == nil else { return }
+        stop = runner.pauseAfterAnswer() ? .answer : .yield
+    }
+
+    /// Stops the current file at its last checkpoint, whatever it waits for.
+    private func stopAtOnce() {
+        resumption?.cancel(); resumption = nil
+        guard running != nil, stop == nil || stop == .answer else { return }
         stop = .yield
         runner.cancel()
     }
 
     /// Follows `allowed` through whatever observable state it reads.
     private func watch() {
-        let open = withObservationTracking { allowed() } onChange: { [weak self] in
+        let open = withObservationTracking {
+            _ = awaitsAnswer()
+            return allowed()
+        } onChange: { [weak self] in
             Task { @MainActor in self?.watch() }
         }
         guard open else { yield(); return }
@@ -382,14 +399,22 @@ public final class TranscriptionQueue {
             case .completed:
                 guard let document = runner.document else { throw MediaError.unavailable }
                 try finish(job, item, document)
-            case .failed(let error): throw error
+            case .failed(let error):
+                // It failed before anything could stop it, even when the queue was told to stop while
+                // that was saved. Sending the audio again by itself could be charged again (AD-423).
+                guard stop != .user else { return interrupted(job, item) }
+                failed(job, item, error)
             case .cancelled, nil: interrupted(job, item)
             }
         } catch {
-            guard stop == nil else { return interrupted(job, item) }
-            edit(job.id, item.id) { $0.state = .failed; $0.error = TranscriptionItemError(error); $0.finishedAt = now() }
-            persist()
+            guard stop == nil || stop == .answer else { return interrupted(job, item) }
+            failed(job, item, error)
         }
+    }
+
+    private func failed(_ job: TranscriptionJob, _ item: TranscriptionItem, _ error: any Error) {
+        edit(job.id, item.id) { $0.state = .failed; $0.error = TranscriptionItemError(error); $0.finishedAt = now() }
+        persist()
     }
 
     /// Starts the runner, or returns a transcript that was already complete.
@@ -445,7 +470,8 @@ public final class TranscriptionQueue {
     private func interrupted(_ job: TranscriptionJob, _ item: TranscriptionItem) {
         guard stop == .user else {
             edit(job.id, item.id) { $0.state = .paused }
-            backsOff = stop == nil
+            // The dictation may be over by the time the answer is here, and another may follow it.
+            backsOff = stop == nil || stop == .answer
             persist()
             return
         }

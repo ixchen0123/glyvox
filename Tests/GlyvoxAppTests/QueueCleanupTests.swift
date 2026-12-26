@@ -28,6 +28,10 @@ final class QueueCleanupTests: XCTestCase {
         let engine: Engine
         func prepare() async throws {}
         func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
+            // As `TranscriptionHTTP.upload` does once everything was sent.
+            let uploads = SpeechUploads.current, request = try uploads?.begin()
+            defer { if let request { uploads?.ended(request) } }
+            if let request { uploads?.sent(request) }
             engine.calls.withLock { $0 += 1 }
             do {
                 while engine.held.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(5)) }
@@ -297,6 +301,43 @@ final class QueueCleanupTests: XCTestCase {
         await container.finishShutdown()
         XCTAssertTrue(engine.hasEnded.withLock { $0 })
         XCTAssertFalse(try states(job.id).contains { $0.isFinished }, "The next launch goes on with it")
+    }
+
+    /// AD-423: a service that has a whole section may finish it beside a recording or a dictation.
+    /// Quitting, a cleanup and Reset end that wait at once.
+    func testQuittingAndCleanupEndTheWaitForAService() async throws {
+        let scopes: [DataCleanupScope?] = [nil, .history, .audio, .reset]
+        for (index, scope) in scopes.enumerated() {
+            open()
+            engine.hasEnded.withLock { $0 = false }
+            engine.lettingGo.withLock { $0 = { [engine] in engine.hasEnded.withLock { $0 = true } } }
+            let job = try await startBatch()
+            container.pipeline.isCapturingMeeting = true
+            try await Task.sleep(for: .milliseconds(50))
+            XCTAssertEqual(try states(job.id), [.running, .queued], "The service may finish")
+            XCTAssertFalse(engine.hasEnded.withLock { $0 })
+            container.pipeline.isCapturingMeeting = false
+
+            // Without an end, the calls below would wait for the service.
+            let watchdog = Task { [engine] in
+                try await Task.sleep(for: .seconds(20))
+                engine.held.withLock { $0 = false }
+            }
+            if let scope {
+                await container.performCleanup(scope)
+                XCTAssertEqual(container.cleanup.finishedScope, scope, container.cleanup.error ?? "")
+            } else {
+                container.beginShutdown()
+                await container.finishShutdown()
+            }
+            watchdog.cancel()
+            XCTAssertTrue(engine.hasEnded.withLock { $0 }, String(describing: scope))
+            if index < scopes.count - 1 {
+                engine.held.withLock { $0 = false }
+                await container.mediaQueue?.suspendWork()
+                fixture.tearDown()
+            }
+        }
     }
 
     /// A normal quit leaves the window's transcription paused, not cut off.

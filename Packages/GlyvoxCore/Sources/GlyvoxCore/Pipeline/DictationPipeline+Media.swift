@@ -86,7 +86,11 @@ extension DictationPipeline {
             if snapshot.asr.kind == .apple, !(await factory.transcriber(for: snapshot.asr).isReady()) {
                 throw TranscriberError.modelNotDownloaded
             }
-            return try await worker().recognizeMedia(samples, snapshot: snapshot)
+            guard snapshot.asr.kind == .openAICompatible else {
+                return try await worker().recognizeMedia(samples, snapshot: snapshot)
+            }
+            // The person's own server may be the one the dictation needs, so it is never left at work (AD-423).
+            return try await SpeechUploads.$current.withValue(nil) { try await worker().recognizeMedia(samples, snapshot: snapshot) }
         }, refine: { try await worker().refineMedia($0, snapshot: snapshot) })
     }
 
@@ -97,10 +101,15 @@ extension DictationPipeline {
         let token = generation
         reviewGeneration = token
         set(.transcribing)
+        // A dictation began while the service works: it needs the refinement model for itself.
+        SpeechUploads.current?.whenHeld { [weak self] in
+            Task { @MainActor in self?.discardRefinementPreparation(for: token) }
+        }
         let transcript = await transcribe(samples, context: .empty, target: nil, token: token, snapshot: snapshot, reviewOnly: true)
         guard let transcript, !Task.isCancelled else {
             discardRefinementPreparation(for: token)
             try Task.checkCancellation()
+            if SpeechUploads.current?.hasRefused == true { throw CancellationError() }
             throw MediaDictationFailure(message: lastIssue ?? TranscriberError.timedOut.localizedDescription)
         }
         refinementPreparation?.prefixTask?.cancel()

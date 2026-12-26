@@ -340,7 +340,8 @@ final class AppContainer {
                                     credentialReader: credentialReader, remoteCleanup: mediaRemoteCleanup,
                                     dictionary: { [dictionary] in dictionary.entries })
         let queue = TranscriptionQueue(history: history, directory: dataDirectory, runner: runner,
-            resolve: { try await pipeline.mediaRequest(for: $0) }, allowed: { pipeline.allowsQueuedMedia })
+            resolve: { try await pipeline.mediaRequest(for: $0) }, allowed: { pipeline.allowsQueuedMedia },
+            awaitsAnswer: { !pipeline.isProcessingMedia && !pipeline.isMaintainingData })
         queue.keepAwake = { [weak self] in self?.keepAwake() ?? {} }
         queue.onChange = { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
         let meeting = MeetingController(directory: dataDirectory, history: history,

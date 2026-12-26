@@ -30,11 +30,15 @@ enum CloudSpeechTime {
 /// the session's own delegate, since a task's delegate only takes the calls it implements.
 final class UploadWatch: NSObject, URLSessionTaskDelegate, Sendable {
     private let state = Mutex(false)
+    private let onComplete: @Sendable () -> Void
     var isComplete: Bool { state.withLock { $0 } }
+
+    init(onComplete: @escaping @Sendable () -> Void = {}) { self.onComplete = onComplete }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64,
                     totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
         guard totalBytesExpectedToSend > 0, totalBytesSent >= totalBytesExpectedToSend else { return }
         state.withLock { $0 = true }
+        onComplete()
     }
 }

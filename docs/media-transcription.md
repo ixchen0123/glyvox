@@ -117,6 +117,16 @@ ended: the recognized words stay, the notice says why and Resume does not try ag
 Meanwhile the page, Copy, exports and the `glyvox` command show the recognized words
 of a paused transcript. Editing that passage with `glyvox transcripts edit` settles it,
 so Resume does not replace the edit.
+
+When a dictation or a recording begins, the queue stops at its last checkpoint. A section
+that an online service already has in full is finished first (AD-423): `SpeechUploads`
+follows its uploads, the words are saved beside the dictation, and the file then pauses
+before it refines them or sends the next section. A section still being uploaded, a custom
+server, a timed transcript and an upload whose service asks for more audio stop as before,
+and their audio is sent again later. A service that fails meanwhile has failed: nothing is
+sent again without the person. Quitting, a cleanup, Reset, cancelling the job and work in
+the Transcribe window end the wait at once.
+
 No credentials, prompts or dictionary entries are stored in the selection.
 Older documents with no dictation selection continue on their timed path.
 
@@ -154,7 +164,8 @@ the last complete checkpoint available for Resume and discards late results.
 
 While an import, a transcription, a summary or the queue works, Glyvox holds off idle
 system sleep, on battery too (AD-410). Displays still go dark, and closing the lid or
-choosing Sleep still works. The queue lets go while it waits for a dictation. The limits
+choosing Sleep still works. The queue lets go while it waits for a dictation, once a section that a service
+still has is saved. The limits
 on speech recognized on this Mac do not count time asleep, so it goes on after the Mac
 wakes. An HTTP request for refinement or a summary does count it, to a server on this Mac
 too: such a passage keeps its recognized words, and such a summary its finished sections.
