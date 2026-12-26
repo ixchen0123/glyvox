@@ -159,6 +159,12 @@ on speech recognized on this Mac do not count time asleep, so it goes on after t
 wakes. An HTTP request for refinement or a summary does count it, to a server on this Mac
 too: such a passage keeps its recognized words, and such a summary its finished sections.
 
+On iPhone, Transcribe asks for no background time, so iOS stops it soon after the app leaves
+the screen, and it goes on when the app is open again. Time stopped takes at most five seconds
+from a limit on this iPhone's own work (AD-419). Soniox goes by the clock: its two hours pass
+meanwhile, its job is then asked about once more, and Resume reads the same job. Only an upload
+that was cut off starts again.
+
 Settings → Experimental features → Identify speakers is off by default.
 It exposes a separate, initially off choice on timed imports and recordings
 (local and Soniox). Off suppresses speaker downloads and new speaker analysis.

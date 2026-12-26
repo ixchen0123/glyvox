@@ -104,6 +104,53 @@ final class PipelineSafetyTests: XCTestCase {
         XCTAssertFalse(pipeline.hasRecoverableRecording)
     }
 
+    /// AD-419: iOS stops an app in the background while the clock runs on. However long that takes,
+    /// it costs a limit at most one step, so work that stood still as well can finish.
+    func testALimitGoesOnAfterTheAppWasStopped() async throws {
+        /// Starts a limit whose work never ends by itself. True once it ended with a timeout.
+        func start(_ seconds: Double, on clock: StoppableClock) -> (task: Task<Void, any Error>, timedOut: Locked<Bool>) {
+            let timedOut = Locked(false)
+            return (Task {
+                do {
+                    try await OperationDeadline.run(seconds: seconds, sleep: OperationDeadline.sleeping { try await clock.sleep($0) }) {
+                        try await Task.sleep(for: .seconds(60))
+                    }
+                } catch RefinerError.timeout { timedOut.withLock { $0 = true } }
+            }, timedOut)
+        }
+        // How far the clock moves while the limit waits, and what it has cost by then.
+        let phases: [(name: String, limit: Double, moves: [Double])] = [
+            ("nothing interrupts it", 12, [5, 5, 2]),
+            ("stopped once", 12, [5, 600, 2]),
+            ("stopped again and again", 22, [600, 5, 3_600, 90, 2]),
+            ("shorter than a step", 0.04, [0.04]),
+            ("shorter than a step and stopped", 3, [600]),
+            ("exactly one step", 5, [5]),
+        ]
+        for phase in phases {
+            let clock = StoppableClock(), limit = start(phase.limit, on: clock)
+            for (index, move) in phase.moves.enumerated() {
+                try await waitUntil("\(phase.name): step \(index + 1) begins") { clock.steps.count == index + 1 }
+                XCTAssertFalse(limit.timedOut.value, "\(phase.name): over before step \(index + 1)")
+                clock.move(move)
+            }
+            try await limit.task.value
+            XCTAssertTrue(limit.timedOut.value, phase.name)
+            XCTAssertEqual(clock.steps.count, phase.moves.count, phase.name)
+            XCTAssertEqual(clock.steps.reduce(0, +), phase.limit, accuracy: 0.000_001, phase.name)
+        }
+        // Cancelling between two steps lets go at once.
+        let clock = StoppableClock(), limit = start(300, on: clock)
+        try await waitUntil("the first step begins") { clock.steps.count == 1 }
+        clock.move(5)
+        try await waitUntil("the second step begins") { clock.steps.count == 2 }
+        limit.task.cancel()
+        do { try await limit.task.value; XCTFail("Expected cancellation") } catch is CancellationError {}
+        try await waitUntil("the wait ends too") { clock.waiting == 0 }
+        XCTAssertFalse(limit.timedOut.value)
+        XCTAssertEqual(clock.steps.count, 2)
+    }
+
     /// The deadline returns without waiting for uncooperative work, a cancelled CLI never launches,
     /// and incomplete completion reasons fail closed.
     func testDeadlineCancelledCLIAndIncompleteCompletionsFailClosed() async throws {
@@ -154,6 +201,51 @@ final class PipelineSafetyTests: XCTestCase {
             }
             try CompletionReason.validate("stop", allowed: ["stop"])
         }
+    }
+}
+
+/// A clock that only the test moves, by as much as it likes, as it does while iOS stops an app.
+private final class StoppableClock: Sendable {
+    private struct State {
+        var now = 0.0
+        var steps: [Double] = []
+        var sleepers: [UUID: (due: Double, wake: CheckedContinuation<Void, any Error>)] = [:]
+        var cancelled: Set<UUID> = []
+    }
+    private let state = Locked(State())
+    var steps: [Double] { state.value.steps }
+    var waiting: Int { state.value.sleepers.count }
+
+    func sleep(_ seconds: Double) async throws {
+        let id = UUID()
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                let isCancelled = state.withLock { state in
+                    if state.cancelled.remove(id) != nil { return true }
+                    state.sleepers[id] = (state.now + seconds, continuation)
+                    state.steps.append(seconds)
+                    return false
+                }
+                if isCancelled { continuation.resume(throwing: CancellationError()) }
+            }
+        } onCancel: {
+            let sleeper = state.withLock { state in
+                let sleeper = state.sleepers.removeValue(forKey: id)
+                if sleeper == nil { state.cancelled.insert(id) }
+                return sleeper
+            }
+            sleeper?.wake.resume(throwing: CancellationError())
+        }
+    }
+
+    func move(_ seconds: Double) {
+        let due = state.withLock { state in
+            state.now += seconds
+            let due = state.sleepers.filter { $0.value.due <= state.now + 0.000_001 }
+            for id in due.keys { state.sleepers[id] = nil }
+            return due.values.map(\.wake)
+        }
+        due.forEach { $0.resume() }
     }
 }
 
