@@ -945,11 +945,14 @@ final class TranscriptionQueueTests: XCTestCase {
         let id = "queue-script"
         let answers = Locked<[Answer]>([])
         let asked = Locked(0)
+        /// Files with more samples than this always lose the connection while they are sent.
+        let longest = Locked(Int.max)
         func prepare() async throws {}
         func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
             asked.withLock { $0 += 1 }
             let uploads = SpeechUploads.current, request = try uploads?.begin()
             defer { if let request { uploads?.ended(request) } }
+            if samples.count > longest.value { throw URLError(.networkConnectionLost) }
             let answer = answers.withLock { $0.isEmpty ? .words : $0.removeFirst() }
             if case .unsent(let error) = answer { throw error }
             if let request { uploads?.sent(request) }
@@ -1291,6 +1294,109 @@ final class TranscriptionQueueTests: XCTestCase {
         }
     }
 
+    /// Soniox no longer has the job of one file, which says nothing about the model or the other files.
+    func testAJobThatIsGoneStopsNoOtherFile() async throws {
+        let f = try fixture(), waits = Waits(f.clock), (queue, _) = holdingQueue(f, waits), asked = Locked(0)
+        let runner = try XCTUnwrap(f.runner)
+        runner.handsOver = { _ in true }
+        runner.cloudTranscriber = { _, _, checkpoint in
+            let number = asked.withLock { $0 += 1; return $0 }, file = UUID().uuidString
+            SpeechUploads.current?.order()
+            try await checkpoint(file, UUID().uuidString)
+            guard number > 1 else {
+                SpeechUploads.current?.lostJob()
+                try await checkpoint(file, nil)
+                throw TranscriberError.http(status: 404, body: "")
+            }
+            return [TranscriptWord(start: 0, end: 0.5, text: "Hello")]
+        }
+        queue.start()
+        let job = try queue.submit([stage(queue, "A.wav"), stage(queue, "B.wav")], options: .init(profileID: RefinementProfile.cleanID,
+            speechModel: ProfileSpeechModel(config: ASRConfig(kind: .soniox, model: "stt-async-v6")), timestamps: true))
+        try await until("both files") { queue.job(job.id)?.isFinished == true }
+        XCTAssertEqual(states(queue, job.id), [.failed, .done])
+        XCTAssertEqual(queue.holds, [])
+        XCTAssertEqual(asked.value, 2)
+    }
+
+    /// One file's upload always breaks off. The next try is another file's, and the others get through.
+    func testAFileThatIsNeverSentDoesNotKeepOthersWaiting() async throws {
+        let speech = ScriptedSpeech(), f = try fixture(speech: speech), waits = Waits(f.clock)
+        f.settings.asr = Self.groq
+        speech.longest.value = 24_000
+        let (queue, _) = holdingQueue(f, waits)
+        queue.start()
+        let job = try queue.submit([stage(queue, "Long.wav", seconds: 2), stage(queue, "Two.wav"), stage(queue, "Three.wav")],
+                                   options: .init(profileID: RefinementProfile.cleanID, refine: false))
+        _ = try await hold(queue, job)
+        XCTAssertEqual(speech.asked.value, 1)
+        try await until("the first wait") { waits.remaining == [60] }
+        waits.pass(60)
+        try await until("the others, then this one again") { speech.asked.value == 4 }
+        let last = try await hold(queue, job)
+        XCTAssertEqual(states(queue, job.id), [.paused, .done, .done])
+        XCTAssertEqual(last.failures, 1, "The service works")
+        // Alone, it is tried again by itself, and may be continued.
+        try await until("its own wait") { waits.remaining == [60] }
+        speech.longest.value = .max
+        waits.pass(60)
+        try await until("finish") { queue.job(job.id)?.isFinished == true }
+        XCTAssertEqual(states(queue, job.id), [.done, .done, .done])
+    }
+
+    /// A job added while another waits may depend on settings that the first one never uses.
+    func testAJobAddedLaterNoticesItsOwnSettings() async throws {
+        let speech = ScriptedSpeech(), f = try fixture(speech: speech), waits = Waits(f.clock)
+        f.settings.llm = LLMConfig(kind: .openAI, model: "fixture")
+        let (queue, pipeline) = holdingQueue(f, waits)
+        pipeline.mediaPreflight = { _, _, refines in
+            guard refines else { return }
+            var error = RecordingPrerequisiteError("Add a key")
+            error.issue = .refinementKeyMissing
+            throw error
+        }
+        queue.start()
+        speech.answers.value = [.refused(401)]
+        let first = try textJob(queue, files: 1, model: Self.groq)
+        _ = try await hold(queue, first)
+        let second = try queue.submit([stage(queue, "Refined.wav")], options: .init(profileID: RefinementProfile.cleanID,
+            speechModel: ProfileSpeechModel(config: ASRConfig(kind: .openAI, model: "gpt-transcribe"))))
+        let own = try await hold(queue, second)
+        XCTAssertEqual(own.reason, .refinement)
+        f.settings.llm = LLMConfig(kind: .none)
+        try await until("the change is noticed") { waits.remaining == [3] }
+        waits.pass(3)
+        try await until("finish") { queue.job(second.id)?.isFinished == true }
+        XCTAssertEqual(states(queue, second.id), [.done])
+        XCTAssertNotNil(queue.hold(jobID: first.id), "Its key is still refused")
+    }
+
+    /// Files can wait for days until a person continues, so results and audio last a day after the whole job.
+    func testNothingExpiresWhileTheJobStillWaits() async throws {
+        let speech = ScriptedSpeech(), f = try fixture(speech: speech), waits = Waits(f.clock)
+        f.settings.asr = Self.groq
+        let (queue, _) = holdingQueue(f, waits)
+        queue.start()
+        speech.answers.value = [.words, .sent(TranscriberError.http(status: 503, body: "")), .refused(401)]
+        let job = try queue.submit([stage(queue, "A.wav"), stage(queue, "B.wav"), stage(queue, "C.wav")],
+                                   options: .init(profileID: RefinementProfile.cleanID, refine: false, keep: .none))
+        _ = try await hold(queue, job)
+        try await until("the wait") { waits.remaining.contains(300) }
+        waits.pass(300)
+        try await until("the person") { queue.activity == nil && queue.hold(jobID: job.id)?.needsPerson == true }
+        f.clock.withLock { $0 += 3 * TranscriptionQueue.retention }
+        queue.purgeExpired()
+        XCTAssertNoThrow(try queue.document(jobID: job.id, itemID: job.items[0].id))
+        XCTAssertNotNil(queue.job(job.id)?.items[1].input, "Retry may need it")
+        XCTAssertEqual(try queue.continueHeld(jobID: job.id), 1)
+        try await until("finish") { queue.job(job.id)?.isFinished == true }
+        XCTAssertEqual(states(queue, job.id), [.done, .failed, .done])
+        f.clock.withLock { $0 += TranscriptionQueue.retention + 1 }
+        queue.purgeExpired()
+        XCTAssertThrowsError(try queue.document(jobID: job.id, itemID: job.items[0].id))
+        XCTAssertNil(queue.job(job.id)?.items[1].input)
+    }
+
     /// A lost connection with a network is the service's, and what was not sent completely goes again.
     func testALostConnectionIsTriedAgain() async throws {
         let speech = ScriptedSpeech(), f = try fixture(speech: speech), waits = Waits(f.clock)
@@ -1474,6 +1580,15 @@ final class TranscriptionQueueTests: XCTestCase {
         XCTAssertEqual(cause(status(401, ""), soniox)?.scope.stops(.init(speech: older)), true)
         XCTAssertEqual(cause(status(429, ""), soniox)?.scope.stops(.init(speech: older)), false)
         XCTAssertEqual(cause(status(429, #"{"code":"insufficient_quota"}"#), soniox)?.reason, .balance)
+        // AssemblyAI says it with 400, which otherwise is about the one file.
+        let empty = #"{"error":"Your current account balance is negative. Please top up to continue using the API."}"#
+        XCTAssertEqual(cause(status(400, empty), ASRConfig(kind: .assemblyAI, model: "universal-3-5-pro"))?.reason, .balance)
+        XCTAssertNil(cause(status(400, #"{"error":"The audio is not valid."}"#), ASRConfig(kind: .assemblyAI, model: "universal-3-5-pro")))
+        // 404 for a new request is about the model, and for a job that Soniox had it is about that file.
+        XCTAssertEqual(cause(status(404, ""), soniox)?.reason, .model)
+        for error in [status(404, ""), .modelRetired("Soniox")] {
+            XCTAssertNil(TranscriptionHold.cause(of: error, setup: .init(speech: soniox), hasLostJob: true))
+        }
         XCTAssertEqual(cause(status(429, "Quota exceeded, check your plan and billing"), soniox)?.reason, .rateLimit)
         // Two custom servers never stop each other.
         let one = server("https://one.example/v1"), two = server("https://two.example/v1")

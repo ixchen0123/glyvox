@@ -95,9 +95,13 @@ public final class TranscriptionQueue {
     /// Ends the hold whose time comes first.
     @ObservationIgnored private var retryTimer: (date: Date, task: Task<Void, Never>)?
     @ObservationIgnored private var networkWatch: Task<Void, Never>?
-    @ObservationIgnored private var isWatchingSetups = false
+    /// The jobs whose setup is being watched.
+    @ObservationIgnored private var watchedJobs: Set<String> = []
     /// Files whose next try a person asked for, by item. Every other try is the queue's own.
     @ObservationIgnored private var requested: Set<String> = []
+    /// Files that a service did not take, the latest last. The next try is another file's, so one whose
+    /// upload always breaks off never keeps the others waiting.
+    @ObservationIgnored private var refused: [(item: String, scope: TranscriptionHold.Scope)] = []
     private static let log = Logger(subsystem: "com.ixchen.glyvox", category: "queue")
 
     /// `resumeDelay` keeps two dictations in a row from reloading the batch's
@@ -393,10 +397,23 @@ public final class TranscriptionQueue {
     }
 
     private var next: (job: TranscriptionJob, item: TranscriptionItem)? {
-        for job in jobs {
-            if !holds.isEmpty, !job.isFinished, hold(on: setup(job.options)) != nil { continue }
+        let first = waiting { _ in true }
+        guard let first, let scope = refused.first(where: { $0.item == first.item.id })?.scope else { return first }
+        // Only files that need the same service go before it, and the one refused longest ago comes first.
+        if let other = waiting(where: { item in !refused.contains { $0.item == item.id } }, scope: scope) { return other }
+        for (id, _) in refused { if let other = waiting(where: { $0.id == id }, scope: scope) { return other } }
+        return first
+    }
+
+    /// The first file that may start now, of those that `scope` covers.
+    private func waiting(where matches: (TranscriptionItem) -> Bool, scope: TranscriptionHold.Scope? = nil) -> (job: TranscriptionJob, item: TranscriptionItem)? {
+        for job in jobs where !job.isFinished {
+            if !holds.isEmpty || scope != nil {
+                let needs = setup(job.options)
+                if hold(on: needs) != nil || scope?.stops(needs) == false { continue }
+            }
             // A paused file continues before new ones start.
-            if let item = job.items.first(where: { $0.state == .paused }) ?? job.items.first(where: { $0.state == .queued }) {
+            if let item = job.items.first(where: { $0.state == .paused && matches($0) }) ?? job.items.first(where: { $0.state == .queued && matches($0) }) {
                 return (job, item)
             }
         }
@@ -469,7 +486,8 @@ public final class TranscriptionQueue {
                 // It failed before anything could stop it, even when the queue was told to stop while
                 // that was saved. Sending the audio again by itself could be charged again (AD-423).
                 guard stop != .user else { return interrupted(job, item) }
-                await failed(job, item, error, setup: setup, mayHaveCharged: runner.mayHaveCharged, retryAfter: runner.retryAfter)
+                await failed(job, item, error, setup: setup, mayHaveCharged: runner.mayHaveCharged, retryAfter: runner.retryAfter,
+                             hasLostJob: runner.hasLostJob)
             case .cancelled, nil: interrupted(job, item)
             }
         } catch {
@@ -482,10 +500,10 @@ public final class TranscriptionQueue {
     /// Ends the file, or leaves it in the queue when the next one would fail as well and trying it
     /// again costs nothing.
     private func failed(_ job: TranscriptionJob, _ item: TranscriptionItem, _ error: any Error, setup: TranscriptionSetup?,
-                        mayHaveCharged: Bool = false, retryAfter: TimeInterval? = nil) async {
+                        mayHaveCharged: Bool = false, retryAfter: TimeInterval? = nil, hasLostJob: Bool = false) async {
         let failure = TranscriptionItemError(error)
         var stays = false
-        if let cause = TranscriptionHold.cause(of: error, setup: setup) {
+        if let cause = TranscriptionHold.cause(of: error, setup: setup, hasLostJob: hasLostJob) {
             let isOffline = cause.mayBeOffline ? await isOffline() : false
             // Stopped by the person meanwhile.
             guard stop != .user else { return interrupted(job, item) }
@@ -496,6 +514,8 @@ public final class TranscriptionQueue {
             hold.error = failure
             if cause.recovers, !isOffline {
                 hold.postpone(from: now(), charged: mayHaveCharged, retryAfter: retryAfter)
+                refused.removeAll { $0.item == item.id }
+                refused.append((item.id, scope))
             } else {
                 // Whatever failed before, now only a person or the network can help.
                 hold.nextTry = nil; hold.failures = 0
@@ -601,14 +621,14 @@ public final class TranscriptionQueue {
 
     /// Another model, server or profile may let held files start.
     private func watchSetups() {
-        guard !isWatchingSetups else { return }
-        let waiting = jobs.filter { !$0.isFinished }.map(\.options)
-        guard !waiting.isEmpty else { return }
-        isWatchingSetups = true
-        withObservationTracking { for options in waiting { _ = setup(options) } } onChange: { [weak self] in
+        let waiting = jobs.filter { !$0.isFinished }, ids = Set(waiting.map(\.id))
+        // A job added since may depend on settings that no other one does.
+        guard !ids.isSubset(of: watchedJobs) else { return }
+        watchedJobs = ids
+        withObservationTracking { for job in waiting { _ = setup(job.options) } } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self else { return }
-                self.isWatchingSetups = false
+                self.watchedJobs = []
                 guard !self.holds.isEmpty else { return }
                 self.watchSetups()
                 if self.canRun { self.resumeLater() }
@@ -917,16 +937,20 @@ public final class TranscriptionQueue {
     }
 
     /// Held results and the staged copies of failed or cancelled files last 24
-    /// hours, forgotten staged files as long, and finished jobs 30 days. Files of
-    /// jobs that could not be read are not forgotten.
+    /// hours after the whole job ended: until then other files can wait for days
+    /// for a person. Forgotten staged files last as long, and finished jobs 30 days.
+    /// Files of jobs that could not be read are not forgotten.
     func purgeExpired() {
         guard !hasUnreadList else { return }
         let limit = now().addingTimeInterval(-Self.retention)
         var expired: [URL] = []
-        edit { item in
-            guard item.state.isFinished, let finished = item.finishedAt, finished < limit else { return }
-            if item.holdsResult { expired.append(resultURL(item.id)); item.holdsResult = false }
-            if let input = item.input { expired.append(inputsDirectory.appendingPathComponent(input)); item.input = nil }
+        for job in jobs {
+            guard let finished = job.finishedAt, finished < limit else { continue }
+            for item in job.items where item.finishedAt != nil {
+                if item.holdsResult { expired.append(resultURL(item.id)) }
+                if let input = item.input { expired.append(inputsDirectory.appendingPathComponent(input)) }
+                edit(job.id, item.id) { $0.holdsResult = false; $0.input = nil }
+            }
         }
         jobs.removeAll { job in
             job.finishedAt.map { $0 < now().addingTimeInterval(-Self.jobRetention) } ?? false && !keepsProviderCopy(job)

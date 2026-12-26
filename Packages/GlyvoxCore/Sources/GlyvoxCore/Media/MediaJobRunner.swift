@@ -121,6 +121,8 @@ public final class MediaJobRunner {
     @ObservationIgnored private(set) var hasHeard = false
     /// After a failure: how many seconds the service asked to wait.
     var retryAfter: TimeInterval? { charges?.retryAfter }
+    /// After a failure: whether the service no longer had this file's job, which says nothing about others.
+    var hasLostJob: Bool { charges?.hasLostJob ?? false }
     @ObservationIgnored private var isPausing = false
     public init(history: HistoryStore, directory: URL, factory: EngineFactory,
                 credentialReader: @escaping @Sendable (String) async throws -> String? = { try Keychain.read($0) },

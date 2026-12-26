@@ -87,7 +87,7 @@ struct TranscriptionHTTP: Sendable {
             let (data, http) = try await send(watch)
             // The reply can overtake the note that everything was sent.
             if let id { uploads?.sent(id) }
-            if let id, Self.isRefusal(http) || (storage != nil && Self.isSuccess(http)) { uploads?.isFree(id) }
+            if let id, Self.isRefusal(http, data) || (storage != nil && Self.isSuccess(http)) { uploads?.isFree(id) }
             uploads?.asksToWait(retryAfter(http))
             try check(http, data)
             return try Self.reply(type, from: data)
@@ -105,7 +105,7 @@ struct TranscriptionHTTP: Sendable {
             if let id, !watch.isComplete { uploads?.isFree(id) }
             throw error
         }
-        if let id, Self.isRefusal(http) { uploads?.isFree(id) }
+        if let id, Self.isRefusal(http, data) { uploads?.isFree(id) }
         uploads?.asksToWait(retryAfter(http))
         try check(http, data)
         return try Self.reply(type, from: data)
@@ -113,7 +113,10 @@ struct TranscriptionHTTP: Sendable {
 
     /// The key, the balance or the rate limit: refused before any work, so nothing was charged. Every
     /// other failure may come after the work began.
-    private static func isRefusal(_ http: HTTPURLResponse) -> Bool { [401, 402, 403, 429].contains(http.statusCode) }
+    private static func isRefusal(_ http: HTTPURLResponse, _ data: Data) -> Bool {
+        [401, 402, 403, 429].contains(http.statusCode)
+            || (!isSuccess(http) && TranscriberError.isEmptyAccount(status: http.statusCode, body: String(decoding: data, as: UTF8.self)))
+    }
     private static func isSuccess(_ http: HTTPURLResponse) -> Bool { (200..<300).contains(http.statusCode) }
 
     private func retryAfter(_ http: HTTPURLResponse) -> TimeInterval? {

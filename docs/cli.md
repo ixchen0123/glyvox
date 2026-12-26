@@ -426,9 +426,9 @@ setup, quitting and relaunching, and buttons that only open another window.
   `jobs wait <id> --output-dir …` collects the results later.
 - `--keep` decides what stays in the app afterwards: `all` (default, transcript
   and audio, as in the app), `text`, or `none`. With `none`, results stay with
-  the job for 24 hours or until `jobs remove`, so a failed write loses nothing.
+  the job until 24 hours after its last file ended or until `jobs remove`, so a failed write loses nothing.
   Staged inputs of failed and cancelled
-  files also stay 24 hours so they can be retried, and the record of a finished
+  files also stay that long so they can be retried, and the record of a finished
   job stays 30 days.
 - The transcript appears in Transcribe like any other, and the page shows the
   running queue with Cancel, and why files wait with Continue.

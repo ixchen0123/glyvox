@@ -119,13 +119,13 @@ Exit code 7 comes with an `error` on each item that has no result.
 | Item | Meaning | What to do |
 | --- | --- | --- |
 | `state` is `failed` | It was not transcribed | Offer `glyvox jobs retry <id>` |
-| `reason` is `expired` | Its text was kept for 24 hours only (`--keep none`) | Transcribe the file again only if the user agrees |
+| `reason` is `expired` | Its text was kept for only 24 hours after the job ended (`--keep none`) | Transcribe the file again only if the user agrees |
 | `reason` is `deleted` | Its transcript was deleted in the app | The same |
 | `reason` is `unreadable` | The saved text is damaged | Report it |
 
 `jobs retry` and `jobs resume` return `requeued`, the number of files that start again,
 those that were waiting included.
-When files failed but none can start, because their audio was kept for 24 hours only,
+When files failed but none can start, because their audio was kept for only 24 hours after the job ended,
 they answer `not_found`. `files` is empty when no file was written.
 
 ## Names and IDs

@@ -130,7 +130,7 @@ then run the rest.
    Adjust with `glyvox profiles edit "Customer interviews" --instructions-file -`,
    or test wording on text alone with `glyvox refine --profile … "some text"`.
    Each trial is also kept in the app as a transcript: say so, or use `--keep none`,
-   which removes it after 24 hours.
+   which removes it 24 hours after the job ends.
 
 5. **Run the folder.** Files run one at a time, and one failure does not stop the
    others.

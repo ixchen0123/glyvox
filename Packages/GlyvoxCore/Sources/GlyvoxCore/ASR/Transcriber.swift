@@ -158,7 +158,7 @@ public enum TranscriberError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .emptyAudio: return String(localized: "No audio was captured.", bundle: .module)
-        case .http(429, _), .http(402, _):
+        case .http(let status, let body) where status == 429 || Self.isEmptyAccount(status: status, body: body):
             return String(localized: "The provider's rate or quota limit was reached. Check your account and try again later.", bundle: .module)
         case .http(let status, let body): return FailureText.adding(FailureText.http(status, body: body), to: Self.meaning(of: status))
         case .invalidResponse: return String(localized: "The speech provider returned an unexpected response. Try again or choose another model in Models.", bundle: .module)
@@ -186,6 +186,13 @@ public enum TranscriberError: Error, LocalizedError {
     static func afterUpload(_ error: any Error) -> any Error {
         if case TranscriberError.timedOut = error { return TranscriberError.timedOutAfterUpload }
         return error
+    }
+
+    /// The account has no credit or quota left. Only a clear statement counts: Gemini speaks of quota and
+    /// billing for its limit per minute too. AssemblyAI answers 400 with a sentence of its own.
+    static func isEmptyAccount(status: Int, body: String) -> Bool {
+        status == 402 || (status == 429 && body.contains("insufficient_quota"))
+            || ((400..<500).contains(status) && body.localizedCaseInsensitiveContains("account balance is negative"))
     }
 
     private static func meaning(of status: Int) -> String {

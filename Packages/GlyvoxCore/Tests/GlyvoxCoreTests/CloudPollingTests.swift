@@ -229,7 +229,10 @@ final class CloudPollingTests: XCTestCase {
     func testOtherRefusalsFailAtOnce() async {
         for provider in Provider.allCases {
             for status in [400, 401, 403, 404] {
-                let outcome = await run(provider) { _ in .status(status, retryAfter: "1") }
+                let uploads = SpeechUploads()
+                let outcome = await SpeechUploads.$current.withValue(uploads) { await run(provider) { _ in .status(status, retryAfter: "1") } }
+                // Only 404 says that this one job is gone, and not the model (AD-431).
+                XCTAssertEqual(uploads.hasLostJob, status == 404, "\(provider) \(status)")
                 // Transcribe replaces a saved job that is gone with one more (AD-412).
                 let isReplaced = provider == .sonioxMedia && status == 404
                 XCTAssertEqual(outcome.checks.count, isReplaced ? 2 : 1, "\(provider) \(status)")
@@ -410,6 +413,28 @@ final class CloudPollingTests: XCTestCase {
             XCTAssertNotNil(outcome.error, "\(provider)")
             XCTAssertTrue(charges.mayHaveCharged, "\(provider)")
             XCTAssertEqual(charges.retryAfter, 9, "\(provider)")
+        }
+    }
+
+    /// AssemblyAI refuses an empty account with 400, before it makes a job.
+    func testAnEmptyAssemblyAIAccountCostsNothing() async {
+        for (message, isFree) in [("Your current account balance is negative. Please top up to continue using the API.", true), ("The audio is not valid.", false)] {
+            PollingURLProtocol.handler = { request in
+                let path = request.url!.path
+                guard request.httpMethod == "POST", path.hasSuffix("/transcript") else { return Self.created(.assemblyAI, path: path, request) }
+                return .init(status: 400, body: "{\"error\":\"\(message)\"}")
+            }
+            let session = Self.session(), charges = SpeechUploads(), clock = ManualTime().clock
+            defer { session.invalidateAndCancel() }
+            do {
+                _ = try await SpeechUploads.$current.withValue(charges) {
+                    try await Self.transcribe(.assemblyAI, timeout: 180, session: session, clock: clock)
+                }
+                XCTFail(message)
+            } catch {
+                XCTAssertEqual(error.localizedDescription == TranscriberError.http(status: 402, body: "").localizedDescription, isFree, message)
+            }
+            XCTAssertEqual(charges.mayHaveCharged, !isFree, message)
         }
     }
 

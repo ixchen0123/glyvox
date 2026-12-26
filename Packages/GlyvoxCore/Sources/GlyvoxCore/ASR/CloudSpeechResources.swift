@@ -190,6 +190,7 @@ struct CloudSpeechReader: Sendable {
                 let (data, response) = try await http.exchange(request)
                 retryAfter = Self.retryAfter(response.value(forHTTPHeaderField: "Retry-After"), now: clock.now())
                 SpeechUploads.current?.asksToWait(retryAfter)
+                if [404, 410].contains(response.statusCode) { SpeechUploads.current?.lostJob() }
                 try http.check(response, data)
                 return data
             } catch {

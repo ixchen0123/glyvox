@@ -16,6 +16,7 @@ final class SpeechUploads: Sendable {
         /// one it stores, and did not refuse.
         var chargeable = Set<UUID>()
         var retryAfter: TimeInterval?
+        var hasLostJob = false
         var canBeHeld = true
         var isHeld = false
         var hasRefused = false
@@ -67,13 +68,18 @@ final class SpeechUploads: Sendable {
     var retryAfter: TimeInterval? { state.withLock { $0.retryAfter } }
     func asksToWait(_ seconds: TimeInterval?) { state.withLock { $0.retryAfter = seconds } }
 
+    /// The service no longer has the job or file it was asked about. The same status, 404, for a request
+    /// that starts something means that the model or the address is wrong.
+    var hasLostJob: Bool { state.withLock { $0.hasLostJob } }
+    func lostJob() { state.withLock { $0.hasLostJob = true } }
+
     /// Before a request that carries audio. Throws `CancellationError` once the section is held.
     func begin() throws -> UUID {
         try state.withLock { state in
             guard !state.isHeld else { state.hasRefused = true; throw CancellationError() }
             let id = UUID()
             state.sending.insert(id)
-            state.retryAfter = nil
+            state.retryAfter = nil; state.hasLostJob = false
             return id
         }
     }
@@ -85,7 +91,7 @@ final class SpeechUploads: Sendable {
         state.withLock { state in
             let id = UUID()
             state.chargeable.insert(id)
-            state.retryAfter = nil
+            state.retryAfter = nil; state.hasLostJob = false
             return id
         }
     }

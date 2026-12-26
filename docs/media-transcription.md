@@ -133,7 +133,7 @@ the Transcribe window end the wait at once.
 When a file fails for a reason that the next one would meet as well, the queue stops there
 instead of marking every file as failed (AD-431). `TranscriptionHold.cause` decides, and in
 doubt the file simply fails: a damaged file, one without sound or a language the model lacks
-says nothing about the others. The files keep `queued` or `paused`, and the hold is saved in
+says nothing about the others, and neither does a job that the service no longer has. The files keep `queued` or `paused`, and the hold is saved in
 the queue's list with its reason, the time of the next try and how often it has tried.
 
 | Reason | What happens |
@@ -141,6 +141,9 @@ the queue's list with its reason, the time of the next try and how often it has 
 | Rate limit, connection lost, a service that is down, a model still being unloaded | Tries again by itself after 1, 2, 5, 15 and 30 minutes, or later if the service names a time in `Retry-After`; at most two hours of waiting in all, then a person continues |
 | Missing or refused key, empty account, missing model or refinement provider, full disk | Waits until a person continues. A key saved meanwhile starts nothing: Glyvox does not watch the Keychain, and the card says to press Continue |
 | No network on this Mac | Goes on by itself when the network is back, however long that takes, and counts no try |
+
+The next try is another file's when one with the same setup waits, so a file whose upload always
+breaks off keeps no other waiting.
 
 A hold covers only the files that would meet the same problem: the same service, server
 address and key, for a rate limit also the same model. Files that use a model on this Mac or

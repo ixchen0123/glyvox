@@ -148,11 +148,12 @@ extension TranscriptionHold {
         var mayBeOffline = false
     }
 
-    /// Nil for a failure of the one file, and for any whose reason is not certain.
-    static func cause(of error: any Error, setup: TranscriptionSetup?) -> Cause? {
+    /// Nil for a failure of the one file, and for any whose reason is not certain. `hasLostJob` says that
+    /// the service no longer had the job of this file.
+    static func cause(of error: any Error, setup: TranscriptionSetup?, hasLostJob: Bool = false) -> Cause? {
         let error = (error as? MediaDictationFailure)?.cause ?? error
         if isDiskFull(error) { return Cause(reason: .diskSpace, scope: .everything) }
-        guard let setup else { return nil }
+        guard let setup, !(hasLostJob && error is TranscriberError) else { return nil }
         let account = Scope.speech(setup.speech, everyModel: true), model = Scope.speech(setup.speech, everyModel: false)
 
         switch error {
@@ -188,16 +189,14 @@ extension TranscriptionHold {
             return setup.speech.runsOnThisMac ? nil : Cause(reason: .unavailable, scope: account, recovers: true, mayBeOffline: true)
         case .http(let status, let body):
             guard !setup.speech.kind.isLocal else { return nil }
+            if TranscriberError.isEmptyAccount(status: status, body: body) { return Cause(reason: .balance, scope: account) }
             if SpeechModelRetirement.isMissing(setup.speech.speechModelID, status: status, body: body) {
                 return Cause(reason: .model, scope: model)
             }
             switch status {
             case 401, 403: return Cause(reason: .apiKey, scope: account)
-            case 402: return Cause(reason: .balance, scope: account)
-            // Some services have a limit for each model. Only a clear statement counts as an empty
-            // account: Gemini speaks of quota and billing for its limit per minute too.
-            case 429: return body.contains("insufficient_quota") ? Cause(reason: .balance, scope: account)
-                : Cause(reason: .rateLimit, scope: model, recovers: true)
+            // Some services have a limit for each model.
+            case 429: return Cause(reason: .rateLimit, scope: model, recovers: true)
             case 408, 500...: return Cause(reason: .unavailable, scope: account, recovers: true)
             default: return nil
             }
