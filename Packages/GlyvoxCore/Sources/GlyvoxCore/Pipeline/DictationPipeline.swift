@@ -17,7 +17,8 @@ public enum PipelineState: Equatable, Sendable {
     case inserting
     case failed(String)
     /// Finished, but something the user should know (LLM offline, text only copied).
-    /// `requiresAttention` only decides whether a recording window set to None shows it (AD-297).
+    /// `requiresAttention` decides whether a recording window set to None shows it (AD-297) and
+    /// whether VoiceOver reads it (AD-422).
     case notice(String, requiresAttention: Bool = true)
 
     public var isBusy: Bool {
@@ -445,7 +446,13 @@ public final class DictationPipeline {
     let insertText: ((String, InsertionMethod, InsertionTarget?) async -> InsertionResult)?
     let inserter: TextInserter
 
-    var generation = UUID()
+    var generation = UUID() { didSet { messageSubject = generation } }
+    /// What the messages from now on are about: a dictation, or one press that was refused. VoiceOver
+    /// reads a line once for each (AD-422).
+    @ObservationIgnored public internal(set) var messageSubject = UUID()
+    /// The ordinary result that `state` repeats before the explanation of an ignored press. It is
+    /// shown, and not read.
+    @ObservationIgnored public private(set) var quietResult: String?
     var releaseTask: Task<Void, Never>?
     @MainActor final class RefinementPreparation {
         let token: UUID
@@ -628,6 +635,8 @@ public final class DictationPipeline {
     }
 
     public var isRecording: Bool { state == .recording }
+    /// Also while a start still looks for its destination, before `state` says that it records.
+    public var microphoneIsOpen: Bool { isRecording || startingCapture != nil }
     /// Work outside dictation that excludes a new recording.
     var exclusiveWorkReason: String? {
         if isQuitting { return String(localized: "Glyvox is quitting. Open it again to dictate.", bundle: .module) }
@@ -670,6 +679,7 @@ public final class DictationPipeline {
         resetTask = nil
         let dueBefore = ignoredPress?.counts == true
         let shown = explainingIgnoredPress(new)
+        if case .notice(let result, requiresAttention: false) = new, shown != new { quietResult = result } else { quietResult = nil }
         state = shown
         switch shown {
         case .failed, .notice: lastMessageAt = clock.uptime()

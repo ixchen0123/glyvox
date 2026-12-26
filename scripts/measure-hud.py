@@ -54,6 +54,8 @@ enum HUDStyle: String, CaseIterable {
     var accessReminder: String?
     var recordingLimit: TimeInterval?
     var limitStopNotice: String?
+    let messageSubject = UUID()
+    var quietResult: String?
     var reopensRecordingWindow: Bool { limitStopNotice != nil }
     var requiresRecordingWindow = false
     enum IgnoredPressEvent { case notRecording, reviewWaits(String), explained(String) }

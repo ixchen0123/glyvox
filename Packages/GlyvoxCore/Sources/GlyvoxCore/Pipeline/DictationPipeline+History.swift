@@ -85,6 +85,7 @@ extension DictationPipeline {
         guard !Task.isCancelled, copyableDictationID == id, let lastOutcome else { return }
         let result = inserter.copyOnly(lastOutcome.final, notice: TextInserter.copiedNotice, requiresAttention: false)
         if let notice = result.notice {
+            messageSubject = UUID()
             set(.notice(notice, requiresAttention: result.noticeRequiresAttention))
             resetLater(after: 3)
         }
