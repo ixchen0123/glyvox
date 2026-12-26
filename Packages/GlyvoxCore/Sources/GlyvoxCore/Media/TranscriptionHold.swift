@@ -80,7 +80,7 @@ public struct TranscriptionHold: Codable, Sendable, Equatable {
     var wait: TimeInterval = 0
     var waited: TimeInterval = 0
     var failures = 0
-    /// Failures after which the service may charge for the audio.
+    /// Failures after which the service may charge for the audio, since a whole file last got through.
     var charged = 0
 
     /// Nothing happens until someone deals with the reason and continues.
@@ -111,6 +111,9 @@ public struct TranscriptionHold: Codable, Sendable, Equatable {
         wait = next; waited += next
         nextTry = now.addingTimeInterval(next)
     }
+
+    /// Some audio got through, so waiting starts from the beginning again. What may have cost still counts.
+    mutating func answered() { failures = 0; waited = 0 }
 
     /// Seconds until the next try, never more than the whole wait: the clock may have been set back.
     func remaining(at now: Date) -> TimeInterval? { nextTry.map { min(wait, max(0, $0.timeIntervalSince(now))) } }

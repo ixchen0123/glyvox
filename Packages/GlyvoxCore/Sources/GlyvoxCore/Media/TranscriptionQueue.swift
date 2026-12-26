@@ -458,7 +458,9 @@ public final class TranscriptionQueue {
             }
             guard stop == nil || runner.isBusy else { return interrupted(job, item) }
             await runner.finished()
-            if runner.hasHeard { answered(setup) }
+            if runner.hasHeard {
+                if case .completed = runner.outcome { answered(setup, wholeFile: true) } else { answered(setup, wholeFile: false) }
+            }
             switch runner.outcome {
             case .completed:
                 guard let document = runner.document else { throw MediaError.unavailable }
@@ -523,9 +525,14 @@ public final class TranscriptionQueue {
         #endif
     }
 
-    /// The engine or service works again, so its next failure is the first one.
-    private func answered(_ setup: TranscriptionSetup?) {
-        holds.removeAll { !$0.isActive(at: now()) && $0.scope.stops(setup) }
+    /// The engine or service works again, so its next failure is the first one. Only a whole file ends
+    /// the count of those that may have cost: a service that fails in the middle of every file answers too.
+    private func answered(_ setup: TranscriptionSetup?, wholeFile: Bool) {
+        let current = now()
+        for index in holds.indices where !holds[index].isActive(at: current) && holds[index].scope.stops(setup) {
+            holds[index].answered()
+        }
+        holds.removeAll { !$0.isActive(at: current) && $0.scope.stops(setup) && (wholeFile || $0.charged == 0) }
     }
 
     private func lift(for options: TranscriptionJobOptions) {

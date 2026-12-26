@@ -1117,6 +1117,67 @@ final class TranscriptionQueueTests: XCTestCase {
         XCTAssertEqual(states(queue, job.id), Array(repeating: .done, count: 5))
     }
 
+    /// A service that answers the first section of every file and fails after the second has been sent
+    /// would otherwise cost a part of every file in the folder.
+    func testASectionThatGetsThroughDoesNotForgetWhatMayHaveCost() async throws {
+        let speech = ScriptedSpeech(), f = try fixture(speech: speech), waits = Waits(f.clock)
+        f.settings.asr = Self.groq
+        let (queue, _) = holdingQueue(f, waits)
+        queue.start()
+        let failure = ScriptedSpeech.Answer.sent(TranscriberError.http(status: 503, body: ""))
+        speech.answers.value = [.words, failure, .words, failure, .words, failure]
+        let long = try stage(queue, "File 1.wav", seconds: 625)
+        guard case .staged(let source, _, _) = long else { return XCTFail("Not staged") }
+        let copies = try (2...4).map { number in
+            let name = UUID().uuidString + ".wav"
+            try FileManager.default.copyItem(at: queue.inputsDirectory.appendingPathComponent(source), to: queue.inputsDirectory.appendingPathComponent(name))
+            return TranscriptionQueue.Input.staged(name, name: "File \(number).wav", output: "out/File \(number)")
+        }
+        let job = try queue.submit([long] + copies, options: .init(profileID: RefinementProfile.cleanID, refine: false))
+        for (index, seconds) in [300.0, 1800].enumerated() {
+            let hold = try await hold(queue, job)
+            XCTAssertEqual(hold.charged, index + 1)
+            XCTAssertEqual(hold.failures, 1, "The first section got through")
+            XCTAssertEqual(speech.asked.value, 2 * (index + 1))
+            try await until("the wait of \(seconds) seconds") { waits.remaining == [seconds] }
+            waits.pass(seconds)
+            try await until("the next file") { speech.asked.value == 2 * (index + 2) }
+        }
+        let last = try await hold(queue, job)
+        XCTAssertTrue(last.needsPerson)
+        XCTAssertEqual(last.charged, 3)
+        XCTAssertEqual(waits.remaining, [])
+        XCTAssertEqual(states(queue, job.id), [.failed, .failed, .failed, .queued])
+
+        // The person goes on, and the whole file that gets through ends the count.
+        XCTAssertEqual(try queue.continueHeld(jobID: job.id), 1)
+        try await until("the last file") { queue.job(job.id)?.isFinished == true }
+        XCTAssertEqual(states(queue, job.id), [.failed, .failed, .failed, .done])
+        XCTAssertEqual(speech.asked.value, 8)
+        XCTAssertEqual(queue.holds, [])
+    }
+
+    /// A whole file ends the count of what may have cost, although other files still wait.
+    func testAWholeFileEndsTheCountOfWhatMayHaveCost() async throws {
+        let speech = ScriptedSpeech(), f = try fixture(speech: speech), waits = Waits(f.clock)
+        f.settings.asr = Self.groq
+        let (queue, _) = holdingQueue(f, waits)
+        queue.start()
+        let failure = ScriptedSpeech.Answer.sent(TranscriberError.http(status: 503, body: ""))
+        speech.answers.value = [failure, .words, failure]
+        let job = try textJob(queue, files: 4)
+        for asked in [1, 3] {
+            let hold = try await hold(queue, job)
+            XCTAssertEqual(speech.asked.value, asked)
+            XCTAssertEqual(hold.charged, 1)
+            try await until("the first wait") { waits.remaining == [300] }
+            waits.pass(300)
+            try await until("the next file") { speech.asked.value > asked }
+        }
+        try await until("finish") { queue.job(job.id)?.isFinished == true }
+        XCTAssertEqual(states(queue, job.id), [.failed, .done, .failed, .done])
+    }
+
     /// Nothing was sent, so it is no failed try, however long it lasts.
     func testWithoutANetworkFilesWaitForItAndNothingIsCounted() async throws {
         let speech = ScriptedSpeech(), f = try fixture(speech: speech), waits = Waits(f.clock)

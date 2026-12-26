@@ -151,7 +151,9 @@ fails with its reason, and only Retry sends it again. The files after it have no
 the next one after 5 minutes and one more after 30, then waits for a person. A Soniox job
 whose number is saved is only read again.
 
-A file that gets through ends the hold and its count. Continue in Transcribe, `jobs resume`
+A file that gets through ends the hold and its count. One section that gets through starts the waits
+from the beginning, but failures that may have cost still count: otherwise a service that fails in
+the middle of every long file would be paid for a part of each. Continue in Transcribe, `jobs resume`
 and `jobs retry` end it at once, and so does a change of the model or server the files use.
 Adding files ends one that waits for a person, unless a try could cost money. The times are dates,
 so a wait that ended while the Mac slept or Glyvox was closed is over at once, and a clock set
