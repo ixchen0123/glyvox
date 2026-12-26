@@ -3,6 +3,34 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-38-13": {
+    title:
+      "Menos envíos repetidos si dictas durante una transcripción en la nube",
+    changes: [
+      {
+        title:
+          "Dictar durante una transcripción en la nube repite menos envíos de audio",
+        description:
+          "Se trata de los archivos que transcribes con el comando glyvox y un servicio en línea. Si dictabas mientras tanto, Glyvox detenía el fragmento en curso y después volvía a enviar su audio, así que el servicio podía cobrarlo dos veces. Ahora, si el servicio ya tiene todo el fragmento, Glyvox espera la respuesta y guarda el texto antes de ponerse en pausa. Los fragmentos que aún se están subiendo, las transcripciones con marcas de tiempo y los servidores personalizados siguen repitiendo ese fragmento.",
+      },
+      {
+        title:
+          "El dictado empieza sin espera durante una transcripción en la nube",
+        description:
+          "Mientras el comando glyvox transcribía archivos con un servicio en línea, el modelo de voz de tu Mac salía de la memoria con cada fragmento, y el siguiente dictado tenía que volver a cargarlo antes de grabar. Ahora el modelo sigue cargado. Glyvox lo descarga de la memoria, como antes, si pasa un tiempo sin usarse o si falta memoria.",
+      },
+      {
+        title: "El japonés escrito solo con kanji sigue en japonés",
+        description:
+          "Con el japonés como idioma de voz, Apple Intelligence podía convertir en chino un dictado corto escrito solo con kanji, por ejemplo 三時半 en 三时半. Ahora Glyvox le indica que hablas japonés. Con «Auto», Glyvox se guía por los idiomas preferidos de tu Mac y, si el chino es uno de ellos, sigue teniendo prioridad.",
+      },
+      {
+        title: "glyvox history retranscribe espera a que termines de dictar",
+        description:
+          "Si empezabas a dictar mientras este comando volvía a transcribir un audio guardado, el comando terminaba con un error. Ahora espera hasta un minuto y después continúa solo. Si un servicio en línea puede tener ya el audio, el comando se detiene en lugar de enviarlo otra vez e indica al agente de IA que te pregunte antes.",
+      },
+    ],
+  },
   "0-38-12": {
     title: "Más cambios de unidades detectados",
     changes: [

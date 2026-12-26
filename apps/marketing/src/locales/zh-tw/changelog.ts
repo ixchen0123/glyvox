@@ -5,6 +5,31 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-38-13": {
+    title: "雲端轉錄時聽寫，更少重複上傳",
+    changes: [
+      {
+        title: "雲端轉錄時開始聽寫，更少重複傳送音訊",
+        description:
+          "這項修正適用於用 glyvox 指令和線上服務轉錄的檔案。以前轉到一半時開始聽寫，Glyvox 會停下正在處理的段落，之後再把同一段音訊傳一次，服務可能因此收費兩次。現在如果服務已經收到整段音訊，Glyvox 會等結果回來、存好文字，再暫停。還在上傳的段落、加上時間戳記的逐字稿，以及自訂伺服器，仍然會重新處理那一段。",
+      },
+      {
+        title: "雲端轉錄時，聽寫不用再等模型載入",
+        description:
+          "以前用 glyvox 指令和線上服務轉錄檔案時，每處理一段，Mac 上的語音模型就會從記憶體卸下，所以下一次聽寫要先重新載入才能開始錄音。現在模型會留在記憶體裡。一段時間沒有使用，或記憶體不足時，Glyvox 仍然會卸下它。",
+      },
+      {
+        title: "整句都是漢字的日文，不再變成中文",
+        description:
+          "語音語言選日文時，如果短句全是漢字，Apple Intelligence 可能會把它寫成中文，例如把「三時半」寫成「三时半」。現在 Glyvox 會告訴它你說的是日文。如果語音語言選「自動」，Glyvox 會看 Mac 的偏好語言；裡面有中文時，仍然會優先當成中文。",
+      },
+      {
+        title: "glyvox history retranscribe 會等你聽寫完",
+        description:
+          "以前用這個指令重新轉錄已保留的錄音時，如果你開始聽寫，指令會以錯誤結束。現在它最多會等一分鐘，再自己接著做。如果線上服務可能已經收到音訊，指令會停止，不會再傳一次，並提醒 AI 代理程式先問過你。",
+      },
+    ],
+  },
   "0-38-12": {
     title: "更常發現被改錯的單位",
     changes: [

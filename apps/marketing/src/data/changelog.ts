@@ -47,6 +47,43 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-38-13",
+    version: "0.38.13",
+    date: "2026-12-26",
+    title:
+      "Fewer repeated uploads when you dictate during a cloud transcription",
+    changes: [
+      {
+        title: "Cloud transcriptions send less audio twice when you dictate",
+        description:
+          "This is about files you transcribe with the glyvox command and an online service. When you dictated meanwhile, Glyvox stopped the section it was working on and sent its audio again afterwards, which the service could charge for twice. If the service already has the whole section, Glyvox now waits for the answer and saves the text before it pauses. A section that is still being uploaded, a transcript with timestamps and a custom server still start that section again.",
+        kind: "fixed",
+      },
+      {
+        title: "Dictation starts without delay during a cloud transcription",
+        description:
+          "While the glyvox command transcribed files with an online service, the speech model on your Mac was taken out of memory for every section, so the next dictation had to load it again before it could record. The model now stays loaded. Glyvox still unloads it when it hasn’t been used for a while or when memory runs low.",
+        kind: "fixed",
+      },
+      {
+        title: "Japanese written only in kanji stays Japanese",
+        description:
+          "With Japanese as the speech language, Apple Intelligence could turn a short dictation written only in kanji into Chinese, for example 三時半 into 三时半. Glyvox now tells it that you are speaking Japanese. With automatic language detection, Glyvox goes by your Mac’s preferred languages, and Chinese still comes first if it is one of them.",
+        kind: "fixed",
+      },
+      {
+        title: "glyvox history retranscribe waits for your dictation",
+        description:
+          "If you started dictating while the command transcribed saved audio again, it ended with an error. It now waits up to a minute and then goes on by itself. If an online service may already have the audio, the command stops instead of sending it again, and tells an AI agent to ask you first.",
+        kind: "improved",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-38-12",
     version: "0.38.12",
     date: "2026-12-26",
