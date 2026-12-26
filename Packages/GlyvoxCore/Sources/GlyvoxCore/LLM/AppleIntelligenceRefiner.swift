@@ -125,16 +125,18 @@ public struct AppleIntelligenceRefiner: Refiner {
     }
 
     /// The language of the transcript among the recording's speech languages.
-    /// Chinese, Japanese and Korean show in their characters; Latin-script
-    /// languages are told apart by the recognizer when there are several.
+    /// Kana and Hangul show Japanese and Korean. Chinese characters alone could
+    /// be either's too (AD-425: 三時半 came back as 三时半 with Japanese selected),
+    /// so the speech languages decide, Chinese first. Latin-script languages are
+    /// told apart by the recognizer when there are several.
     static func spokenLanguage(_ transcript: String, among languages: [String]) -> String? {
         let codes = languages.map { String($0.lowercased().split(separator: "-")[0]) }
         let counts = RefinementFidelity.scriptCounts(transcript)
         if counts.cjk > 0, counts.cjk >= counts.other {
             let marks = RefinementFidelity.scriptMarks(transcript)
-            let code = marks.kana > 0 ? "ja" : marks.hangul > 0 ? "ko" : "zh"
-            // Cantonese is written in Chinese characters too.
-            return code == "zh" && codes.contains("yue") && !codes.contains("zh") ? "yue" : code
+            if marks.kana > 0 { return "ja" }
+            if marks.hangul > 0 { return "ko" }
+            return ["zh", "yue", "ja", "ko"].first(where: codes.contains) ?? "zh"
         }
         let candidates = codes.filter { !["zh", "ja", "ko", "yue"].contains($0) }
         guard candidates.count > 1 else { return candidates.first }
