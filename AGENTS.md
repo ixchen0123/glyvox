@@ -1492,7 +1492,9 @@ and Local releases below.
   (`RefineRequest.keepsLength`). Let a loss through rather than reject a right answer: words taken
   back (so whatever keeps the end of the speech passes), fillers, repetition, spoken numbers and
   spelled letters all make a right answer short. A changed default for Clean's instructions keeps the
-  outgoing text in `RefineRequest.cleanInstructions`. Every answer but a transcript summary, which
+  outgoing text in `RefineRequest.cleanInstructions`. An answer that acts on the speech
+  (`actsOnSpeech`, AD-430) is rejected under the same condition; let one through rather than reject a
+  right answer. Every answer but a transcript summary, which
   is meant to be short, is judged through `check(output:for:)`, never with conditions of its own.
   Numbers written as digits, spoken signs and dropped fillers are neither another language nor a loss
   (`withoutSpokenForms`, AD-387): both checks read the transcript without them, only while the output
@@ -2407,6 +2409,12 @@ generated references and stored properties disagree.
   and the queue yields by itself. Never offer Resume for a transcript the queue owns
   (`queueOwns`): that check keeps two runners off one document. `--profile` never changes the active profile. Timed
   output (timestamps, speakers, srt, vtt) uses no refinement.
+- A failure that the next files would meet as well holds the queue instead of failing them (AD-431).
+  `TranscriptionHold.cause` alone decides it, and `Scope` keeps files with another service, key or
+  model going. Only a failure that certainly cost nothing is tried again by itself: audio a service
+  may charge for fails, and `charged` ends only with a whole file. Without a network nothing is
+  counted. A new error of a service gets its cause there, and `SpeechUploads` learns whether it may
+  have cost. JSON says why in `waiting`; a command ends with `setup_required` or `busy`, never hangs.
 - JSON field names, error codes and exit codes are public: add, never rename or
   remove, inside schema 1.
 - An error says what the command already did (AD-359). `ControlError.mayHaveRun` marks a
