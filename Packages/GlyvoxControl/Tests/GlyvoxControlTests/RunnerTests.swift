@@ -344,6 +344,73 @@ final class RunnerTests: XCTestCase {
         XCTAssertEqual(recorder.json?["data"]?["files"], [])
     }
 
+    /// A job that waits for a person ends the command, never without the files that are done (AD-431).
+    func testAJobThatWaitsStillDeliversWhatIsDone() throws {
+        for name in ["a.mp3", "b.mp3"] { try Data("a".utf8).write(to: folder.appendingPathComponent(name)) }
+        let out = folder.appendingPathComponent("out"), resume = "glyvox jobs resume j-1"
+        /// `next` is nil for a job that goes on by itself.
+        func run(_ words: [String], _ code: ControlErrorCode, next: String? = resume, mine: Bool = false) -> (ControlExitCode, Recorder) {
+            self.run(words) { _ in
+                if mine {
+                    try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+                    try? Data("mine".utf8).write(to: out.appendingPathComponent("a.txt"))
+                }
+                return .result(ControlResult(["job": ["id": "j-1", "waiting": ["reason": "balance"]]],
+                                             artifacts: [ControlArtifact(name: "a.txt", text: "words")], partial: true,
+                                             stopped: ControlError(code, "Job j-1: 1 of 2 files done, 1 waiting.", next: next)))
+            }
+        }
+        let transcribe = ["transcribe", "a.mp3", "b.mp3", "--output-dir", "out"]
+
+        var (code, recorder) = run(transcribe + ["--json"], .setupRequired)
+        XCTAssertEqual(code, .setupRequired)
+        XCTAssertEqual(try String(contentsOf: out.appendingPathComponent("a.txt"), encoding: .utf8), "words")
+        XCTAssertNil(recorder.json?["data"], "One envelope holds data or an error, never both")
+        var error = recorder.json?["error"], details = error?["details"]
+        XCTAssertEqual(error?["code"], "setup_required")
+        XCTAssertEqual(details?["files"]?[0]?["path"]?.stringValue?.hasSuffix("out/a.txt"), true)
+        XCTAssertEqual(details?["job"]?["waiting"]?["reason"], "balance")
+        XCTAssertEqual(details?["next"], .string(resume))
+        // This command wrote the file, so collecting everything may replace it.
+        XCTAssertEqual(error?["message"]?.stringValue?.contains("1 of 2 files done, 1 waiting."), true)
+        XCTAssertEqual(error?["message"]?.stringValue?.hasSuffix("glyvox jobs wait j-1 --output-dir out --overwrite"), true)
+
+        // Without a step for the person, the next one is to wait again.
+        try FileManager.default.removeItem(at: out)
+        (code, recorder) = run(transcribe, .busy, next: nil)
+        XCTAssertEqual(code.rawValue, 6)
+        XCTAssertTrue(recorder.text.hasSuffix("out/a.txt\n"), "A person sees the written files too")
+        XCTAssertTrue(recorder.errorText.contains("glyvox jobs wait j-1 --output-dir out --overwrite"), recorder.errorText)
+
+        // Someone else's file is neither replaced nor put at risk by the advice.
+        try FileManager.default.removeItem(at: out)
+        (code, recorder) = run(transcribe + ["--json"], .setupRequired, mine: true)
+        XCTAssertEqual(code, .setupRequired)
+        XCTAssertEqual(try String(contentsOf: out.appendingPathComponent("a.txt"), encoding: .utf8), "mine")
+        error = recorder.json?["error"]; details = error?["details"]
+        XCTAssertEqual(details?["files"], [])
+        XCTAssertEqual(details?["unwritten"]?[0]?["code"], "invalid_argument")
+        XCTAssertEqual(error?["message"]?.stringValue?.contains("--overwrite"), false)
+
+        // Without a folder the texts go where they always do.
+        (code, recorder) = run(["jobs", "wait", "j-1"], .setupRequired)
+        XCTAssertEqual(code, .setupRequired)
+        XCTAssertTrue(recorder.text.contains("words"), recorder.text)
+        XCTAssertFalse(recorder.text.contains("waiting"), "The reason is no result")
+        (_, recorder) = run(["jobs", "wait", "j-1", "--json"], .setupRequired)
+        XCTAssertEqual(recorder.json?["error"]?["details"]?["files"], [["name": "a.txt", "text": "words"]])
+    }
+
+    /// Older tools and apps leave the field out.
+    func testAStoppedResultTravels() throws {
+        var result = ControlResult(["job": ["id": "j-1"]], partial: true, stopped: ControlError(.busy, "Waits", next: "glyvox jobs resume j-1"))
+        XCTAssertEqual(try ControlLine.decode(ControlResult.self, from: ControlLine.encode(result)), result)
+        result.stopped = nil
+        let line = try ControlLine.encode(result)
+        XCTAssertFalse(String(decoding: line, as: UTF8.self).contains("stopped"))
+        XCTAssertNil(try ControlLine.decode(ControlResult.self, from: line).stopped)
+    }
+
     func testHumanOutput() {
         XCTAssertEqual(HumanOutput.text(["profiles": [["name": "Clean", "id": "1", "active": true], ["name": "清理", "id": "2", "active": false]]]),
                        "id  name   active\n1   Clean  yes\n2   清理   no")

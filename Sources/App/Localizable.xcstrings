@@ -17615,6 +17615,35 @@
         }
       }
     },
+    "The files wait until you press Continue." : {
+      "comment" : "Continue is the button beside this sentence",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos esperan hasta que pulses Continuar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「続ける」を押すまで、ファイルは待機します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件会等到你按“继续”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案會等到你按「繼續」。"
+          }
+        }
+      }
+    },
     "The next download starts over." : {
       "localizations" : {
         "es" : {
@@ -23495,6 +23524,35 @@
         }
       }
     },
+    "Next try at %@." : {
+      "comment" : "When the queue tries files again by itself. The placeholder is a time of day such as 14:32",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próximo intento: %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次の再試行は %@ です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将在 %@ 重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "會在 %@ 重試。"
+          }
+        }
+      }
+    },
     "No Other Recent Names" : {
       "localizations" : {
         "es" : {
@@ -26093,6 +26151,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他主機可能費用較高"
+          }
+        }
+      }
+    },
+    "Other files are waiting." : {
+      "comment" : "Transcribe's queue card, before the reason; another file runs meanwhile",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay otros archivos en espera."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのファイルは待機中です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他文件正在等待。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他檔案正在等待。"
           }
         }
       }
@@ -42266,6 +42353,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你說的話會顯示在這裡。"
+          }
+        }
+      }
+    },
+    "You’re offline. The files continue by themselves when the connection is back." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tienes conexión. Los archivos continuarán solos cuando vuelva la conexión."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフラインです。接続が戻ると、ファイルの処理は自動で再開します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有网络。恢复连接后，文件会自动继续处理。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有網路。恢復連線後，檔案會自動繼續處理。"
           }
         }
       }

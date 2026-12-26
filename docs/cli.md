@@ -190,6 +190,16 @@ From 0.38.3, `open`, `cleanup request` and `record start` run again with 0 while
 transcript has unsaved changes: the app now keeps those changes when its editor closes
 (AD-363).
 
+### Exit codes that changed with AD-431
+
+No exit code, error code or JSON field was renamed or removed. `waiting` is new, and one
+situation ends differently:
+
+| Situation | Before | Now |
+| --- | --- | --- |
+| `transcribe`, `transcripts transcribe` or `jobs wait`: a service or the setup refuses every file, and a person has to deal with it | 7, every file `failed` | 5 `setup_required`, the files wait in the job |
+| The same, after the queue has tried again as often as it may, or after two hours without a network | 7, every file `failed` | 6 `busy`, the files wait in the job |
+
 ## Commands
 
 | Group | Commands |
@@ -359,8 +369,23 @@ setup, quitting and relaunching, and buttons that only open another window.
 - Every transcription is a job in one queue inside the app, kept in a JSON file
   beside History, so it survives quitting. Files run one at a time through
   `MediaJobRunner`; each is an item with its own state (`queued`, `running`,
-  `paused`, `done`, `failed`, `cancelled`), error and result. One failed file
-  never stops the others.
+  `paused`, `done`, `failed`, `cancelled`), error and result. A file that
+  fails for a reason of its own never stops the others.
+- When the next file would fail as well, the queue does not go through them all
+  (AD-431, `docs/media-transcription.md`). The files stay `queued` or `paused`, and
+  the job has a `waiting` object: `reason` (`api_key`, `balance`, `rate_limit`, `offline`,
+  `unavailable`, `model`, `refinement` or `disk_space`), `message`, `needsPerson`, and
+  `nextTry` when the queue tries again by itself. New reasons can appear. `waiting` is
+  absent while a file of the job runs, and once the job is finished.
+- `transcribe`, `transcripts transcribe` and `jobs wait` go on waiting while the queue tries again by itself, and
+  say so once for each wait in a notice whose data holds `waiting`. They end when only a
+  person can help: with `setup_required`, or with `busy` when the queue has tried as often
+  as it may. Without a network they wait for two hours after the last finished file and then
+  end with `busy`; the job itself waits as long as it takes. The error does not hide finished files: they are written or
+  printed as usual, `details.files` lists them, `details.job` is the whole job with
+  its texts, and `details.unwritten` names a file that could not be written. `next` is
+  `jobs resume`, and the message has the command that collects every result afterwards.
+- `jobs resume` and `jobs retry` also continue files that wait, at once. `requeued` counts them.
 - A job this version cannot read is kept as it was and hides none of the others.
   A damaged list is set aside under a new name each time; one that cannot be opened
   stays in place with its staged files, and new work never overwrites it (AD-319).
@@ -406,7 +431,7 @@ setup, quitting and relaunching, and buttons that only open another window.
   files also stay 24 hours so they can be retried, and the record of a finished
   job stays 30 days.
 - The transcript appears in Transcribe like any other, and the page shows the
-  running queue with Cancel.
+  running queue with Cancel, and why files wait with Continue.
 
 ### Settings
 

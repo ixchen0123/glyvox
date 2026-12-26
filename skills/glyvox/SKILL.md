@@ -149,6 +149,14 @@ then run the rest.
    error has the job in `details.job.id`: collect it as `details.next` says instead of
    transcribing again.
 
+   **When a service refuses the files**, they wait in the job instead of failing, and the
+   job has `waiting` with the reason. Without `needsPerson`, Glyvox tries again by itself
+   and the command goes on waiting: leave it. Exit code 5 or 6 with `details.job.waiting`
+   means that it stopped. Finished files are written and listed in `details.files`. Tell
+   the user the reason, how many files are done and how many wait. After they have dealt
+   with it, run `glyvox jobs resume <id>`, then `jobs wait`. Never start a new job for the
+   same files, and never resume again and again: an online service may charge for each try.
+
 6. **Check every file, then report honestly.** Read each item of
    `glyvox jobs show <id> --json`, not a sample. An item with a `notice` finished
    differently from what was asked, for example with the recognized words because

@@ -98,16 +98,20 @@ public struct ControlResult: Codable, Equatable, Sendable {
     public var artifacts: [ControlArtifact]
     /// Some items failed; the tool exits with 7.
     public var partial: Bool
+    /// The command ended while its job still waits. The tool delivers what is here and then reports
+    /// this error, with its exit code (AD-431).
+    public var stopped: ControlError?
 
     public init(_ data: [String: JSONValue] = [:], text: String? = nil, artifacts: [ControlArtifact] = [],
-                partial: Bool = false) {
+                partial: Bool = false, stopped: ControlError? = nil) {
         self.data = data
         self.text = text
         self.artifacts = artifacts
         self.partial = partial
+        self.stopped = stopped
     }
 
-    private enum CodingKeys: String, CodingKey { case data, text, artifacts, partial }
+    private enum CodingKeys: String, CodingKey { case data, text, artifacts, partial, stopped }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -115,6 +119,7 @@ public struct ControlResult: Codable, Equatable, Sendable {
         text = try container.decodeIfPresent(String.self, forKey: .text)
         artifacts = try container.decodeIfPresent([ControlArtifact].self, forKey: .artifacts) ?? []
         partial = try container.decodeIfPresent(Bool.self, forKey: .partial) ?? false
+        stopped = try container.decodeIfPresent(ControlError.self, forKey: .stopped)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -123,6 +128,7 @@ public struct ControlResult: Codable, Equatable, Sendable {
         try container.encodeIfPresent(text, forKey: .text)
         if !artifacts.isEmpty { try container.encode(artifacts, forKey: .artifacts) }
         if partial { try container.encode(true, forKey: .partial) }
+        try container.encodeIfPresent(stopped, forKey: .stopped)
     }
 }
 

@@ -72,18 +72,38 @@ enum TranscriptionHandlers {
         context.report(ControlEvent(event: "notice", message: "Job \(job.id)", data: ["job": .string(job.id)]))
     }
 
+    /// How long a command waits for the network. The job itself waits as long as it takes.
+    static let longestOfflineWait: Duration = .seconds(2 * 60 * 60)
+
     /// Waits for a job and returns it with its results. Only `transcribe` stops the
-    /// job on Control-C; a lost connection never does.
-    static func collect(_ id: String, output: TranscriptOutput.Options, context: ControlContext,
-                        cancelsOnInterrupt: Bool, timeout: Double?) async throws -> ControlResult {
+    /// job on Control-C; a lost connection never does. A job that waits for a person ends the
+    /// command, with the results it has; one that tries again by itself does not (AD-431).
+    static func collect(_ id: String, output: TranscriptOutput.Options, context: ControlContext, cancelsOnInterrupt: Bool,
+                        timeout: Double?, offlineWait: Duration = longestOfflineWait) async throws -> ControlResult {
         let queue = try context.queue
         let deadline = timeout.map { ContinuousClock.now + .seconds($0) }
         var reported: TranscriptionQueue.Activity?
+        var said: TranscriptionHold?
+        /// How long the network was missing since a file last finished. Counts time asleep.
+        var offline = Duration.zero, finished = 0, last = ContinuousClock.now
         do {
             while let job = queue.job(id), !job.isFinished {
                 if let deadline, ContinuousClock.now >= deadline {
                     throw ControlError(.busy, "The job is still running and goes on.", next: "glyvox jobs wait \(id)",
                                        details: ["job": describe(job, in: context)])
+                }
+                let now = ContinuousClock.now
+                let hold = queue.hold(jobID: id)
+                let count = job.items.count { $0.state.isFinished }
+                if count != finished { (finished, offline) = (count, .zero) }
+                if hold?.reason == .offline { offline += now - last }
+                last = now
+                if let hold {
+                    if hold.needsPerson || hold.reason == .offline && offline >= offlineWait {
+                        return try await waiting(job, for: hold, output: output, context: context)
+                    }
+                    if hold.reason != said?.reason || hold.nextTry != said?.nextTry { announce(hold, of: job, context) }
+                    said = hold
                 }
                 if let activity = queue.activity, activity.jobID == id, activity != reported {
                     report(activity, of: job, context)
@@ -97,6 +117,56 @@ enum TranscriptionHandlers {
         }
         guard let job = queue.job(id) else { throw ControlError.notFound("job", id, next: "glyvox jobs list") }
         return try await results(of: job, output: output, context: context)
+    }
+
+    /// Once for each wait, so a caller that only sees notices knows why nothing moves.
+    private static func announce(_ hold: TranscriptionHold, of job: TranscriptionJob, _ context: ControlContext) {
+        let next = hold.nextTry.map { "It tries again at \($0.formatted(.iso8601))." } ?? "It goes on by itself when the network is back."
+        context.report(ControlEvent(event: "notice", message: "The job waits. \(reason(hold)) \(next)",
+                                    data: ["job": .string(job.id), "waiting": describe(hold)]))
+    }
+
+    /// The results so far, with the reason the rest waits and what continues it.
+    private static func waiting(_ job: TranscriptionJob, for hold: TranscriptionHold, output: TranscriptOutput.Options,
+                                context: ControlContext) async throws -> ControlResult {
+        var result = try await results(of: job, output: output, context: context)
+        let failed = job.count(.failed), cancelled = job.count(.cancelled)
+        let counts = ["\(job.count(.done)) of \(job.items.count) files done", "\(job.items.count { !$0.state.isFinished }) waiting"]
+            + (failed > 0 ? ["\(failed) failed"] : []) + (cancelled > 0 ? ["\(cancelled) cancelled"] : [])
+        let state = "Job \(job.id): \(counts.joined(separator: ", "))."
+        let resume = "glyvox jobs resume \(job.id)"
+        result.stopped = if hold.reason == .offline {
+            ControlError(.busy, "\(state) This Mac is still offline. The job goes on by itself when the network is back.")
+        } else if hold.gaveUp {
+            ControlError(.busy, "\(state) \(reason(hold)) Glyvox tried several times and does not try again by itself. Continue the job later.", next: resume)
+        } else {
+            ControlError(.setupRequired, "\(state) \(reason(hold)) Continue the job once this is solved.", next: resume)
+        }
+        return result
+    }
+
+    /// Why the files wait, as whole sentences.
+    private static func reason(_ hold: TranscriptionHold) -> String {
+        let kind = switch hold.reason {
+        case .apiKey: "The speech service refused the API key, or the key cannot be read."
+        case .balance: "The account of the speech service has no credit or quota left."
+        case .rateLimit: "The speech service allows no more requests now."
+        case .offline: "This Mac is offline."
+        case .unavailable: "The speech service cannot be reached or has a problem."
+        case .model: "The speech model cannot be used."
+        case .refinement: "The refinement provider cannot be used."
+        case .diskSpace: "The disk is full."
+        }
+        // What the last file reported, which may be in the app's language.
+        let detail = problem(hold.error).message
+        return detail.isEmpty || hold.reason == .offline ? kind : "\(kind) (\(detail))"
+    }
+
+    private static func describe(_ hold: TranscriptionHold) -> JSONValue {
+        var value: [String: JSONValue] = ["reason": .string(hold.reason.rawValue), "message": .string(reason(hold)),
+                                          "needsPerson": .bool(hold.needsPerson)]
+        if let next = hold.nextTry { value["nextTry"] = .date(next) }
+        return .object(value)
     }
 
     private static func report(_ activity: TranscriptionQueue.Activity, of job: TranscriptionJob, _ context: ControlContext) {
@@ -157,11 +227,16 @@ enum TranscriptionHandlers {
 
     private static func list(_ context: ControlContext) async throws -> ControlResult {
         let states = Set(context.arguments.strings("state"))
-        let jobs = try context.queue.jobs.reversed().filter { states.isEmpty || states.contains(state(of: $0)) }
+        let queue = try context.queue
+        let jobs = queue.jobs.reversed().filter { states.isEmpty || states.contains(state(of: $0)) }
             .prefix(context.arguments.int("limit") ?? 50)
         return ControlResult(["jobs": .array(jobs.map { job in
-            ["id": .string(job.id), "state": .string(state(of: job)), "createdAt": .date(job.createdAt),
-             "itemCount": .int(job.items.count), "doneCount": .int(job.count(.done)), "failedCount": .int(job.count(.failed))]
+            var value: [String: JSONValue] = [
+                "id": .string(job.id), "state": .string(state(of: job)), "createdAt": .date(job.createdAt),
+                "itemCount": .int(job.items.count), "doneCount": .int(job.count(.done)), "failedCount": .int(job.count(.failed)),
+            ]
+            if let hold = queue.hold(jobID: job.id) { value["waiting"] = describe(hold) }
+            return .object(value)
         })])
     }
 
@@ -195,7 +270,10 @@ enum TranscriptionHandlers {
     }
 
     private static func resume(_ context: ControlContext) async throws -> ControlResult {
-        try requeue(context, from: [.cancelled]) { try $0.resume(jobID: $1) }
+        try requeue(context, from: [.cancelled]) { queue, id in
+            let continued = try queue.continueHeld(jobID: id)
+            return try continued + queue.resume(jobID: id)
+        }
     }
 
     private static func retry(_ context: ControlContext) async throws -> ControlResult {
@@ -208,8 +286,9 @@ enum TranscriptionHandlers {
 
     private static func retry(_ context: ControlContext, withoutSpeakers: Bool) throws -> ControlResult {
         try requeue(context, from: [.failed, .cancelled]) { queue, id in
+            let continued = try queue.continueHeld(jobID: id)
             let retried = try queue.retry(jobID: id, withoutSpeakers: withoutSpeakers)
-            return try retried + queue.resume(jobID: id)
+            return try continued + retried + queue.resume(jobID: id)
         }
     }
 
@@ -284,9 +363,13 @@ enum TranscriptionHandlers {
     static func describe(_ job: TranscriptionJob, in context: ControlContext, withText: Bool = false) -> JSONValue {
         let container = context.container
         let profile = container.profiles.profiles.first { $0.id == job.options.profileID }
-        return ["id": .string(job.id), "state": .string(state(of: job)), "createdAt": .date(job.createdAt),
-                "profile": ["id": .string(job.options.profileID.uuidString), "name": .optional(profile?.displayName)],
-                "items": .array(job.items.map { describe($0, of: job, in: container, withText: withText) })]
+        var value: [String: JSONValue] = [
+            "id": .string(job.id), "state": .string(state(of: job)), "createdAt": .date(job.createdAt),
+            "profile": ["id": .string(job.options.profileID.uuidString), "name": .optional(profile?.displayName)],
+            "items": .array(job.items.map { describe($0, of: job, in: container, withText: withText) }),
+        ]
+        if let hold = container.mediaQueue?.hold(jobID: job.id) { value["waiting"] = describe(hold) }
+        return .object(value)
     }
 
     private static func describe(_ item: TranscriptionItem, of job: TranscriptionJob, in container: AppContainer, withText: Bool) -> JSONValue {

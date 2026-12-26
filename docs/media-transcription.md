@@ -128,6 +128,37 @@ Resume reads that job, and only a recording that was still being uploaded is sen
 sent again without the person. Quitting, a cleanup, Reset, cancelling the job and work in
 the Transcribe window end the wait at once.
 
+## A service that refuses the queue
+
+When a file fails for a reason that the next one would meet as well, the queue stops there
+instead of marking every file as failed (AD-431). `TranscriptionHold.cause` decides, and in
+doubt the file simply fails: a damaged file, one without sound or a language the model lacks
+says nothing about the others. The files keep `queued` or `paused`, and the hold is saved in
+the queue's list with its reason, the time of the next try and how often it has tried.
+
+| Reason | What happens |
+| --- | --- |
+| Rate limit, connection lost, a service that is down, a model still being unloaded | Tries again by itself after 1, 2, 5, 15 and 30 minutes, or later if the service names a time in `Retry-After`; at most two hours of waiting in all, then a person continues |
+| Missing or refused key, empty account, missing model or refinement provider, full disk | Waits until a person continues |
+| No network on this Mac | Goes on by itself when the network is back, however long that takes, and counts no try |
+
+A hold covers only the files that would meet the same problem: the same service, server
+address and key, for a rate limit also the same model. Files that use a model on this Mac or
+another service go on.
+
+Audio that a service may already have charged for is never sent again by itself. That file
+fails with its reason, and only Retry sends it again. The files after it have not been sent, so the queue tries
+the next one after 5 minutes and one more after 30, then waits for a person. A Soniox job
+whose number is saved is only read again.
+
+A file that gets through ends the hold and its count. Continue in Transcribe, `jobs resume`
+and `jobs retry` end it at once, and so does a change of the model or server the files use.
+Adding files ends one that waits for a person, unless a try could cost money. The times are dates,
+so a wait that ended while the Mac slept or Glyvox was closed is over at once, and a clock set
+back never makes a wait longer. While files only wait, the Mac may sleep.
+
+## What is stored
+
 No credentials, prompts or dictionary entries are stored in the selection.
 Older documents with no dictation selection continue on their timed path.
 

@@ -494,7 +494,10 @@ public final class TranscriptionQueue {
             hold.error = failure
             if cause.recovers, !isOffline {
                 hold.postpone(from: now(), charged: mayHaveCharged, retryAfter: retryAfter)
-            } else { hold.nextTry = nil }
+            } else {
+                // Whatever failed before, now only a person or the network can help.
+                hold.nextTry = nil; hold.failures = 0
+            }
             holds.removeAll { $0.scope == scope }
             holds.append(hold)
             stays = !mayHaveCharged

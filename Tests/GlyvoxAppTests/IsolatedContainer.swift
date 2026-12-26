@@ -23,7 +23,7 @@ final class IsolatedContainer {
          recorder: (any AudioRecording)? = nil,
          downloads: ModelDownloadStore? = nil, modelDownloader: ModelDownloader? = nil,
          makeFactory: (@MainActor (EngineStatus) -> EngineFactory)? = nil, resetActions: ResetActions? = nil,
-         hotkeys: HotkeySystem = .inert) {
+         hotkeys: HotkeySystem = .inert, offline: (@Sendable () -> AsyncStream<Bool>)? = nil) {
         root = TestScratch.directory
             .appendingPathComponent("glyvox-app-tests-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -44,7 +44,7 @@ final class IsolatedContainer {
                                      transcriberBuilder: transcriber,
                                      recordingPreflight: { [canRecord = recorder != nil] _, _, _, _, _ in if !canRecord { throw CancellationError() } },
                                      requestMicrophoneAccess: { [canRecord = recorder != nil] in canRecord }, makeFactory: makeFactory, downloads: downloads,
-                                     modelDownloader: modelDownloader, hotkeys: hotkeys))
+                                     modelDownloader: modelDownloader, hotkeys: hotkeys, offline: offline))
         container.microphones.useRenderDevices([
             Microphone(id: 100, uid: "fixture-main", name: "Fixture Main", inputChannelCount: 2),
         ], systemDefaultID: 100)

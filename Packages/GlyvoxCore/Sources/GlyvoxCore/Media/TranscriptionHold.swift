@@ -85,6 +85,8 @@ public struct TranscriptionHold: Codable, Sendable, Equatable {
 
     /// Nothing happens until someone deals with the reason and continues.
     public var needsPerson: Bool { nextTry == nil && reason != .offline }
+    /// It tried by itself as often as it may, so the service may simply need more time.
+    public var gaveUp: Bool { needsPerson && failures > 0 }
 
     init(reason: Reason, scope: Scope, error: TranscriptionItemError) { self.reason = reason; self.scope = scope; self.error = error }
 
@@ -115,6 +117,22 @@ public struct TranscriptionHold: Codable, Sendable, Equatable {
     /// Whether it keeps files from starting now.
     func isActive(at now: Date) -> Bool { remaining(at: now).map { $0 > 0 } ?? true }
 }
+
+#if DEBUG
+extension TranscriptionHold {
+    /// For renders and tests of the app. Only a rate limit waits for a time.
+    public static func preview(_ reason: Reason, nextTry: Date = Date(timeIntervalSinceReferenceDate: 0).addingTimeInterval(52_320)) -> TranscriptionHold {
+        let error: any Error = switch reason {
+        case .rateLimit: TranscriberError.http(status: 429, body: "")
+        case .offline: URLError(.notConnectedToInternet)
+        default: TranscriberError.http(status: 401, body: "")
+        }
+        var hold = TranscriptionHold(reason: reason, scope: reason == .offline ? .online : .everything, error: TranscriptionItemError(error))
+        if reason == .rateLimit { hold.nextTry = nextTry }
+        return hold
+    }
+}
+#endif
 
 extension TranscriptionHold {
     /// A failure that the other files with the same setup would meet as well.

@@ -9,6 +9,16 @@ struct TranscriptionQueueSummary: Equatable {
         case paused
         /// Not started yet, while something else is using the engine.
         case waiting
+        /// A service or the setup refused every file that is left; `hold` says why.
+        case held
+    }
+    /// Why files wait, and what happens next (AD-431).
+    struct Hold: Equatable {
+        let text: String
+        /// Nothing happens until someone presses Continue.
+        let needsPerson: Bool
+        /// False without a network: trying now would only fail again.
+        let canContinue: Bool
     }
     let title: String
     let phase: Phase
@@ -18,12 +28,16 @@ struct TranscriptionQueueSummary: Equatable {
     var progress: Double?
     /// Files after this one.
     var filesAfter: Int
+    /// Also while a file runs that it does not concern.
+    var hold: Hold?
 
-    var status: String {
+    /// Nil when the reason for the wait says it all.
+    var status: String? {
         switch phase {
         case .running(let activity): TranscriptionProgressText.line(activity, secondsRemaining: secondsRemaining)
         case .paused: String(localized: "Paused; resumes by itself")
         case .waiting: String(localized: "Waiting for other work to finish")
+        case .held: nil
         }
     }
     var isRunning: Bool {
@@ -36,17 +50,45 @@ extension TranscriptionQueueSummary {
     @MainActor init?(_ queue: TranscriptionQueue, asset: (String) -> RecordingAsset? = { _ in nil }) {
         let items = queue.jobs.flatMap(\.items).filter { !$0.state.isFinished }
         guard !items.isEmpty else { return nil }
+        let held = queue.jobs.compactMap { job in queue.hold(jobID: job.id).map { (job: job, hold: $0) } }
+        // The one that a person has to deal with comes first.
+        let shown = held.first { $0.hold.needsPerson } ?? held.first
         if let activity = queue.activity {
             let others = items.count { $0.id != activity.itemID }
             let current = items.first { $0.id == activity.itemID }
             self.init(title: current?.shownName(asset) ?? activity.name, phase: .running(activity: activity.label),
                       secondsRemaining: activity.secondsRemaining,
-                      progress: activity.progress, filesAfter: others)
+                      progress: activity.progress, filesAfter: others, hold: shown.map { Hold($0.hold, besideOthers: true) })
         } else {
+            let heldIDs = Set(held.flatMap(\.job.items).map(\.id))
+            let free = items.filter { !heldIDs.contains($0.id) }
             // The file the queue continues with: a started one before new ones.
-            let next = items.first { $0.state == .paused } ?? items[0]
-            self.init(title: next.shownName(asset), phase: next.state == .paused ? .paused : .waiting, filesAfter: items.count - 1)
+            if let next = free.first(where: { $0.state == .paused }) ?? free.first {
+                self.init(title: next.shownName(asset), phase: next.state == .paused ? .paused : .waiting, filesAfter: items.count - 1,
+                          hold: shown.map { Hold($0.hold, besideOthers: true) })
+            } else {
+                let waiting = shown?.job.items.filter { !$0.state.isFinished } ?? items
+                let next = waiting.first { $0.state == .paused } ?? waiting.first ?? items[0]
+                self.init(title: next.shownName(asset), phase: .held, filesAfter: items.count - 1, hold: shown.map { Hold($0.hold, besideOthers: false) })
+            }
         }
+    }
+}
+
+extension TranscriptionQueueSummary.Hold {
+    /// `besideOthers` is for a card whose own file goes on.
+    init(_ hold: TranscriptionHold, besideOthers: Bool, locale: Locale = .current) {
+        needsPerson = hold.needsPerson
+        canContinue = hold.reason != .offline
+        var parts = besideOthers ? [String(localized: "Other files are waiting.")] : []
+        if hold.reason == .offline {
+            parts.append(String(localized: "You’re offline. The files continue by themselves when the connection is back."))
+        } else {
+            parts.append(hold.error.message)
+            parts.append(hold.nextTry.map { String(localized: "Next try at \(ClockTime.time($0, locale: locale)).") }
+                ?? String(localized: "The files wait until you press Continue."))
+        }
+        text = FailureText.sentences(parts)
     }
 }
 
@@ -180,6 +222,7 @@ struct TranscriptionQueueStatus: View {
     /// Cleanup is removing data: the card stays and its buttons wait.
     var locked = false
     let cancel: () -> Void
+    let proceed: () -> Void
     let retry: (TranscriptionQueueResult) -> Void
     let resume: (TranscriptionQueueResult) -> Void
     let remove: (TranscriptionQueueResult) -> Void
@@ -215,7 +258,9 @@ struct TranscriptionQueueStatus: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: summary.title).appFont(.body, weight: .semibold)
                     .lineLimit(1).truncationMode(.middle).help(summary.title)
-                Text(verbatim: summary.status).monospacedDigit().supportingText().lineLimit(1)
+                if let status = summary.status {
+                    Text(verbatim: status).monospacedDigit().supportingText().lineLimit(1)
+                }
             }
             Spacer(minLength: 0)
             if summary.filesAfter > 0 {
@@ -230,6 +275,20 @@ struct TranscriptionQueueStatus: View {
         if summary.isRunning || summary.progress != nil {
             ProgressView(value: summary.progress).controlSize(.small)
                 .accessibilityLabel(Text(verbatim: summary.title))
+        }
+        if let hold = summary.hold {
+            HStack(spacing: Theme.controlSpacing) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    StatusDot(hold.needsPerson ? .attention : .inactive).accessibilityHidden(true)
+                    Text(verbatim: hold.text).monospacedDigit().supportingText().textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                if hold.canContinue {
+                    Button("Continue", action: proceed).buttonStyle(SoftButtonStyle()).disabled(locked)
+                        .accessibilityIdentifier("meetings.queue.continue")
+                }
+            }
         }
     }
 
@@ -273,7 +332,7 @@ struct TranscriptionQueueStatus: View {
 }
 
 #if DEBUG
-/// `GLYVOX_RENDER_QUEUE=running|paused|waiting|last|failed|mixed|done|cleanup` shows the card without a queue.
+/// `GLYVOX_RENDER_QUEUE=running|paused|waiting|held|retrying|offline|beside|last|failed|mixed|done|cleanup` shows the card without a queue.
 enum TranscriptionQueuePreview {
     private static let long = "Interview with the product team 2026-12-18 (edited final).m4a"
     private static let failure = MediaError.invalidAudio.localizedDescription
@@ -284,9 +343,17 @@ enum TranscriptionQueuePreview {
         case "running", "mixed": .init(title: long, phase: .running(activity: activity), secondsRemaining: 170, progress: 0.42, filesAfter: 11)
         case "paused", "cleanup": .init(title: long, phase: .paused, filesAfter: 11)
         case "waiting": .init(title: long, phase: .waiting, filesAfter: 1)
+        case "held": .init(title: long, phase: .held, filesAfter: 11, hold: hold(.apiKey))
+        case "retrying": .init(title: long, phase: .held, filesAfter: 11, hold: hold(.rateLimit))
+        case "offline": .init(title: long, phase: .held, filesAfter: 11, hold: hold(.offline))
+        case "beside": .init(title: long, phase: .running(activity: activity), secondsRemaining: 170, progress: 0.42, filesAfter: 11,
+                             hold: hold(.apiKey, besideOthers: true))
         case "last": .init(title: "Weekly.m4a", phase: .running(activity: activity), secondsRemaining: 40, progress: 0.8, filesAfter: 0)
         default: nil
         }
+    }
+    private static func hold(_ reason: TranscriptionHold.Reason, besideOthers: Bool = false) -> TranscriptionQueueSummary.Hold {
+        .init(TranscriptionHold.preview(reason), besideOthers: besideOthers)
     }
     static func results(_ state: String?) -> [TranscriptionQueueResult] {
         let all: [TranscriptionQueueResult] = [

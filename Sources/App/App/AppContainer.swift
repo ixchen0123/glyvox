@@ -26,6 +26,8 @@ final class AppContainer {
         /// Fixtures never register a shortcut, listen to the keyboard or paste.
         var hotkeys = HotkeySystem.inert
         var inserter: TextInserter?
+        /// Replaces what macOS says about the network, for the queue.
+        var offline: (@Sendable () -> AsyncStream<Bool>)?
     }
     #else
     /// Fixtures compile only into Debug builds. In Release this type has no
@@ -85,6 +87,7 @@ final class AppContainer {
     private(set) var mediaQueue: TranscriptionQueue?
     private(set) var meeting: MeetingController?
     private let mediaRemoteCleanup: MediaJobRunner.RemoteCleanup?
+    private let queueOffline: (@Sendable () -> AsyncStream<Bool>)?
     let permissions: SystemPermissions
     @ObservationIgnored private(set) lazy var permissionGuide = PermissionGuide(
         presenter: PermissionGuidePanel(settings: settings),
@@ -165,10 +168,12 @@ final class AppContainer {
         let hotkeySystem = dictationBoundary?.hotkeys ?? .live
         hotkeys = HotkeyService(permissions: permissions, createsEventTaps: !RenderMode.isActive, system: hotkeySystem)
         let inserter = dictationBoundary?.inserter
+        queueOffline = dictationBoundary?.offline
         #else
         let hotkeySystem = HotkeySystem.live
         hotkeys = HotkeyService(permissions: permissions)
         let inserter: TextInserter? = nil
+        queueOffline = nil
         #endif
         escapeKey = EscapeKey(system: hotkeySystem)
         let dir = dataDirectory ?? AppSettings.supportDirectory
@@ -342,7 +347,7 @@ final class AppContainer {
         let queue = TranscriptionQueue(history: history, directory: dataDirectory, runner: runner,
             resolve: { try await pipeline.mediaRequest(for: $0) },
             setup: { pipeline.mediaSetup(for: $0) }, allowed: { pipeline.allowsQueuedMedia },
-            awaitsAnswer: { !pipeline.isProcessingMedia && !pipeline.isMaintainingData })
+            awaitsAnswer: { !pipeline.isProcessingMedia && !pipeline.isMaintainingData }, offline: queueOffline)
         queue.keepAwake = { [weak self] in self?.keepAwake() ?? {} }
         queue.onChange = { NotificationCenter.default.post(name: .historyEntriesChanged, object: nil) }
         let meeting = MeetingController(directory: dataDirectory, history: history,

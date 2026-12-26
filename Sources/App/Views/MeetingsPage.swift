@@ -41,6 +41,7 @@ struct MeetingsPage: View {
             if queue != nil || !results.isEmpty {
                 TranscriptionQueueStatus(summary: queue, results: results, locked: queueLocked,
                     cancel: { container.mediaQueue?.cancelAll() },
+                    proceed: { attempt { try $0.continueHeld() } },
                     retry: { result in attempt { try $0.retry(jobID: result.id) } },
                     resume: { result in attempt { try $0.resume(jobID: result.id) } },
                     remove: { result in attempt { try $0.remove(jobID: result.id) } })
