@@ -30,7 +30,7 @@ const guide = guidesFor(locale).find(
     <ul>
       <li>
         una cifra, negación, nombre o palabra de código que la limpieza añadió o
-        cambió;
+        cambió, o una unidad que cambió, como GB por MB;
       </li>
       <li>una corrección de las comprobaciones de voz de Glyvox;</li>
       <li>
@@ -104,8 +104,9 @@ const guide = guidesFor(locale).find(
       La revisión no puede marcar una palabra que el modelo de voz entendió mal
       con seguridad si la limpieza no la cambió: las dos versiones coinciden y
       no se ve ninguna diferencia. Con la limpieza desactivada, solo pueden
-      marcarse las palabras dudosas. Que un dictado se pegue sin detenerse no
-      demuestra que el texto sea correcto.
+      marcarse las palabras dudosas. También puede pasar por alto una cifra o
+      una unidad cambiada, por ejemplo si falta la unidad. Que un dictado se
+      pegue sin detenerse no demuestra que el texto sea correcto.
     </p>
     <p>
       No se aplica a la práctica, la edición de una selección, los reintentos ni

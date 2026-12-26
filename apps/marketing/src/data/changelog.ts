@@ -47,6 +47,30 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-38-12",
+    version: "0.38.12",
+    date: "2026-12-26",
+    title: "More wrong units noticed after refinement",
+    changes: [
+      {
+        title: "Glyvox notices more units that refinement got wrong",
+        description:
+          "Refinement could turn 35 GB into 35 MB, or 90 centimeters into 90 meters, without Glyvox noticing, because the number stayed the same. If you use Send after pasting or Review before pasting, it now stops for these changes, but not when 1,000 meters becomes 1 km. It compares common units, such as file sizes, lengths, weights, temperatures and currencies; in languages other than English, Chinese, Japanese and Korean, mostly when they are written as symbols, such as kg. It still can’t catch everything, such as a unit that was left out, and it sometimes stops when nothing is wrong.",
+        kind: "fixed",
+      },
+      {
+        title: "Markers that apps add to a copy are put back",
+        description:
+          "After pasting a dictation, Glyvox puts back what you had copied before. A marker that an app had added without content of its own could be missing, such as one asking clipboard managers not to keep the copy. Glyvox now puts these back too; the copied text itself was not affected. If an app doesn’t hand over a format, such as an image, that format still isn’t put back.",
+        kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-38-11",
     version: "0.38.11",
     date: "2026-12-26",

@@ -5,6 +5,21 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-38-12": {
+    title: "更常發現被改錯的單位",
+    changes: [
+      {
+        title: "潤稿改錯單位時，更常發現",
+        description:
+          "以前潤稿把「35 GB」寫成「35 MB」，或把「九十公分」寫成「90 公尺」，因為數字沒變，Glyvox 不會發現。現在使用「貼上後送出」或「貼上前確認」時，遇到這類改動會停下來；「一千公尺」寫成「1 公里」則不會。比對的是常見單位，例如檔案大小、長度、重量、溫度和貨幣。仍然不是每次都能發現，例如單位漏掉時；有時內容沒錯，也會停下來。",
+      },
+      {
+        title: "App 加在剪貼簿上的標記，也會一起還原",
+        description:
+          "貼上聽寫的文字後，Glyvox 會還原你之前拷貝的內容。以前 App 加上的標記如果本身沒有內容，還原後可能會不見，例如請剪貼簿管理工具不要保留這份內容的標記。現在這些標記也會一起還原；拷貝的文字本身一直不受影響。如果 App 沒有交出某種格式的內容，例如圖片，那種格式仍然不會還原。",
+      },
+    ],
+  },
   "0-38-11": {
     title: "較長的轉錄和摘要會接著做，不再從頭開始",
     changes: [

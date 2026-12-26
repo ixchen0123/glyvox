@@ -3,6 +3,23 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-38-12": {
+    title: "Más cambios de unidades detectados",
+    changes: [
+      {
+        title:
+          "Glyvox detecta más unidades que el refinamiento cambió por error",
+        description:
+          "El refinamiento podía convertir 35 GB en 35 MB, o 90 cm en 90 m, sin que Glyvox lo notara, porque el número era el mismo. Si usas «Enviar después de pegar» o «Revisar antes de pegar», ahora se detiene ante cambios como esos, pero no cuando 1000 m pasa a ser 1 km. En español compara sobre todo abreviaturas y símbolos, como GB, cm, kg o °C; la mayoría de los nombres completos, como «centímetros», solo se comparan en chino, japonés, coreano e inglés. Aún no lo detecta todo, por ejemplo si falta la unidad, y a veces se detiene sin que haya ningún error.",
+      },
+      {
+        title:
+          "Las marcas que otras apps añaden al portapapeles también vuelven",
+        description:
+          "Después de pegar un dictado, lo que habías copiado antes vuelve al portapapeles. Una marca que una app añade sin contenido propio podía perderse, como la que pide a los gestores del portapapeles que no guarden la copia. Ahora esas marcas también vuelven; el texto copiado no se veía afectado. Si una app no entrega un formato, como una imagen, ese formato sigue sin volver.",
+      },
+    ],
+  },
   "0-38-11": {
     title:
       "Las transcripciones y los resúmenes largos continúan donde se quedaron",

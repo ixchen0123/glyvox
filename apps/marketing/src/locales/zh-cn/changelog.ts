@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-38-12": {
+    title: "更常发现被改错的单位",
+    changes: [
+      {
+        title: "润色改错单位时，更常发现",
+        description:
+          "以前润色把“35 GB”写成“35 MB”，或把“九十厘米”写成“90 米”，因为数字没变，Glyvox 不会发现。现在使用“粘贴后发送”或“粘贴前确认”时，遇到这类改动会停下来；“一千米”写成“1 公里”则不会。比较的是常见单位，例如文件大小、长度、重量、温度和货币。仍然不是每次都能发现，例如单位漏掉时；有时内容没错，也会停下来。",
+      },
+      {
+        title: "App 加在剪贴板上的标记，也会一起恢复",
+        description:
+          "粘贴听写的文字后，Glyvox 会恢复你之前复制的内容。以前 App 加上的标记如果本身没有内容，恢复后可能会不见，例如请剪贴板管理工具不要保留这份内容的标记。现在这些标记也会一起恢复；复制的文字本身一直不受影响。如果 App 没有提供某种格式的内容，例如图片，那种格式仍然不会恢复。",
+      },
+    ],
+  },
   "0-38-11": {
     title: "较长的转录和摘要会接着处理，不再从头开始",
     changes: [

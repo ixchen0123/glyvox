@@ -4,6 +4,21 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-38-12": {
+    title: "単位の変化にも気づきやすく",
+    changes: [
+      {
+        title: "整形で単位が変わったことに、より多く気づくように",
+        description:
+          "これまでは、整形で「35 GB」が「35 MB」に、「九十センチ」が「90メートル」に変わっても、数字が同じなので Glyvox は気づきませんでした。これからは、「ペースト後に送信」や「ペースト前に確認」を使っていると、こうした変化があったときに止まり、「千メートル」が「1 km」になるだけなら止まりません。比べるのは、ファイルサイズ、長さ、重さ、温度、通貨などのよく使う単位です。それでも、単位の抜けなどを見逃すことや、問題がないのに止まることがあります。",
+      },
+      {
+        title: "アプリがクリップボードに付けた目印も、元に戻すように",
+        description:
+          "Glyvox は音声入力をペーストしたあと、その前にコピーしていた内容をクリップボードに戻します。これまでは、クリップボード管理アプリに保存しないよう求める目印など、アプリが付けた中身のない目印がなくなることがありました。これからは、こうした目印も一緒に元に戻します（コピーしたテキスト自体には、これまでも影響はありません）。画像など、アプリが中身を渡さなかった形式は、引き続き元に戻りません。",
+      },
+    ],
+  },
   "0-38-11": {
     title: "長い文字起こしと要約を、途中から続けられるように",
     changes: [

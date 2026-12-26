@@ -28,7 +28,8 @@ const guide = guidesFor(locale).find(
     </p>
     <ul>
       <li>
-        a number, negation, name or code word that cleanup added or changed;
+        a number, negation, name or code word that cleanup added or changed, or
+        a unit it changed, such as GB to MB;
       </li>
       <li>a correction from Glyvox’s own speech checks;</li>
       <li>
@@ -96,9 +97,10 @@ const guide = guidesFor(locale).find(
     <p>
       Review cannot mark a word the speech model misheard with confidence when
       cleanup left it unchanged: both versions agree, so nothing looks
-      different. With cleanup off, only uncertain words can be marked. A
-      dictation that pastes without stopping is not proof that the text is
-      right.
+      different. With cleanup off, only uncertain words can be marked. It can
+      also miss a changed number or unit, for example when the unit was left
+      out. A dictation that pastes without stopping is not proof that the text
+      is right.
     </p>
     <p>
       Practice, selection edits, retries and profiles that copy, add to a file
