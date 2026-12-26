@@ -644,6 +644,8 @@ final class PipelineSequenceTests: XCTestCase {
     func testTextsAreComparedOnAThreadOfTheirOwn() async throws {
         let world = try PipelineSequenceWorld()
         defer { world.close() }
+        // The gate that holds comparisons in these tests waits on a shared thread itself.
+        world.pipeline.comparisonStarts = nil
         let isMain = await FewThreads.leave(0, atMost: 20) { await world.pipeline.compared { Thread.isMainThread } }
         XCTAssertFalse(isMain)
     }

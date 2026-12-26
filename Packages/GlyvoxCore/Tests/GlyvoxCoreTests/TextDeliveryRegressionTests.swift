@@ -2322,6 +2322,7 @@ final class TextDeliveryRegressionTests: XCTestCase {
         let slow = try DeliveryPipelineFixture(texts: ["Slow editor"])
         defer { slow.close() }
         slow.editor.pasteDelay = .milliseconds(400)
+        slow.inserter.confirmationTimeout = .seconds(10)
         try await slow.process(RecordingRequest())
         var timings = try XCTUnwrap(slow.pipeline.lastOutcome).timings
         let pasted = try XCTUnwrap(timings.stopToPasteMs)
