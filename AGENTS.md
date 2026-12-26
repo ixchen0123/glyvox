@@ -1169,8 +1169,9 @@ and Local releases below.
   warning pass run once afterwards) unloads ready, unpinned local speech models
   idle for at least 120 seconds (15 seconds when critical) and LM Studio instances
   the app itself loaded, never ones the user loaded. A pass never waits behind the
-  factory lease: any running or queued load or inference skips it. It also skips
-  while dictation, media, meeting or cleanup work is busy and during quit or reset
+  factory lease: any running or queued load or inference skips it. During a
+  transcription it frees only idle speech models (AD-423). It also skips
+  while dictation, meeting or cleanup work is busy and during quit or reset
   (quit stops listening), never reloads, and logs only engine IDs, counts and
   durations. A skipped pass is not debounced: its highest level runs again when that
   work ends or a lifecycle model load finishes, with the grace periods measured then. The next dictation loads the model again as usual.
@@ -1245,7 +1246,9 @@ and Local releases below.
   (`AppleIntelligenceRefiner.languageDirective`, none for English, a TASK or
   selected text): without it the system model translated short dictation into
   English despite the shared OUTPUT LANGUAGE rule (AD-228). Its history rows
-  record the prompt version with `+ai1`.
+  record the prompt version with `+ai1`. A transcript of Han characters alone follows
+  the speech language, or the first three preferred languages under Auto: Chinese, Cantonese,
+  Japanese, then Korean, and Chinese when none of them is there (`spokenLanguage`, AD-425).
 - Every provider speaks a different contract; the differences that have bitten us are:
   OpenAI-compatible (`Authorization: Bearer`, system as `messages[0]`, `reasoning_effort`),
   Anthropic (`x-api-key` + `anthropic-version`, top-level `system`, required `max_tokens`,
@@ -2398,7 +2401,9 @@ generated references and stored properties disagree.
 - Deleting needs `--yes`; whole-scope cleanup and Reset end in the app's own
   confirmation. A command transcription never inserts, sends or runs a script.
 - `TranscriptionQueue` runs one file at a time, survives quitting and yields to
-  dictation at a checkpoint. Window transcription starts `container.media` directly
+  dictation at a checkpoint. A Text only section that an online service already has in full is
+  finished first (`SpeechUploads`, AD-423), and one whose service failed is never sent again by
+  itself. Window transcription starts `container.media` directly
   and the queue yields by itself. Never offer Resume for a transcript the queue owns
   (`queueOwns`): that check keeps two runners off one document. `--profile` never changes the active profile. Timed
   output (timestamps, speakers, srt, vtt) uses no refinement.
@@ -2833,7 +2838,9 @@ The recording window says once that History cannot be saved, and again only afte
 has worked in between; a text that reached neither its destination nor the clipboard is
 mentioned every time. A failed file or script waits for the save before saying where the
 text is (AD-299).
-Engine loading, inference and unloading share the factory lease. Downloads belong
+Engine loading, inference and unloading share the factory lease. On a Mac, requests to online
+services run outside it and never unload a model; a custom server on this Mac and every request on
+iPhone keep it. Reset and quit end them through `EngineFactory.endOnlineRequests` (AD-423). Downloads belong
 to `ModelDownloadStore`, survive page navigation, and cannot select incomplete files.
 A late download must not replace a newer provider choice. Release builds exclude
 sample account data. Overlay focus stays inside the modal. Keyboard and VoiceOver
