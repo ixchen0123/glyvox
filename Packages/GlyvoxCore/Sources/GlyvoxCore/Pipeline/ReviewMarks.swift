@@ -271,6 +271,14 @@ public enum ReviewMarks {
                     to: &marks)
             }
         }
+        // What the speaker settled on is negated, or what they took back is all that is left.
+        let corrections = SpokenCorrections(raw: raw, final: final, numbers: numbers)
+        for (range, reason) in corrections.reversed.map({ ($0, ReviewMark.Reason.negation) }) + corrections.kept.map({ ($0.range, .number) })
+            + corrections.keptWords.map({ ($0, .name) })
+        where !marks.contains(where: { $0.level == .check && $0.reasons.contains(reason) && NSIntersectionRange($0.range, sentenceRange(around: range.location, in: finalText)).length > 0 }) {
+            let words = finalText.substring(with: range)
+            add(ReviewMark(level: .check, reasons: [reason], range: range, source: nil, original: words, proposed: words), to: &marks)
+        }
         // Identifiers the flags hold, even where refinement kept them.
         let held = Set(identifiers.map { $0.lowercased() })
         let paired = Dictionary(pairs.map { ($0.value, $0.key) }, uniquingKeysWith: { first, _ in first })
