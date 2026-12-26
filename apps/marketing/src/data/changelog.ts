@@ -47,6 +47,30 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-38-14",
+    version: "0.38.14",
+    date: "2026-12-26",
+    title: "Sending understands more spoken corrections",
+    changes: [
+      {
+        title: "A correction written the wrong way round stops the send",
+        description:
+          "When you correct yourself, as in “Thursday, no wait, Friday”, refinement can turn it around and write “Thursday, not Friday”. Glyvox often didn’t notice. With Send after pasting or Review before pasting, it now stops in more of these cases, and when only the day you took back is left. It looks for corrections in Chinese, English, Japanese and Korean, and it still misses some, so read important dates, numbers and names before you send.",
+        kind: "fixed",
+      },
+      {
+        title: "Fewer needless stops when refinement got it right",
+        description:
+          "Glyvox could stop because refinement had removed a “no” that belonged to a correction, or had written “thirty-five gigabytes” as 35 GB. It now sends when the correction is clear and the rest of the sentence is what you said, and when the unit or the half of the day is one you said. If it can’t be sure, it still stops, sometimes when nothing is wrong.",
+        kind: "improved",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-38-13",
     version: "0.38.13",
     date: "2026-12-26",
