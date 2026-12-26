@@ -258,6 +258,8 @@ final class TranscribeDesk: Sendable {
     let paid = Mutex<Set<Int>>([]), paidTwice = Mutex<Set<Int>>([])
     /// Tells the queue that a failure cost nothing although it may have, to show that `paidOnce` sees it.
     let hidesCharges = Mutex(false)
+    /// Makes another job whoever asked, for the same reason.
+    let alwaysOrdersAgain = Mutex(false)
     /// Every file is turned away at once.
     let refuses = Mutex(false)
     private struct Network { var isGone = false; var watchers: [UUID: AsyncStream<Bool>.Continuation] = [:] }
@@ -605,20 +607,29 @@ final class TranscribeLaunch {
                 }
                 let sound = try TranscribeSound.read(url)
                 SpeechUploads.current?.order()
-                if document.remoteJobID == nil {
-                    if desk.paid.withLock({ $0.contains(sound.number) }) { desk.paidTwice.withLock { _ = $0.insert(sound.number) } }
-                    do { try await checkpoint(file, UUID().uuidString) } catch {
-                        // The job was made, and nothing names it any more. One that a dictation or the person stopped may be made again.
-                        if !Task.isCancelled { desk.paid.withLock { _ = $0.insert(sound.number) } }
-                        throw error
+                var needsJob = document.remoteJobID == nil
+                // As `SonioxMediaTranscriber` does with a job of an earlier try that ended without text;
+                // `SonioxMediaTests` checks it.
+                var mayReplace = !needsJob && (SpeechUploads.current?.mayOrderAgain != false || desk.alwaysOrdersAgain.withLock { $0 })
+                while true {
+                    if needsJob {
+                        if desk.paid.withLock({ $0.contains(sound.number) }) { desk.paidTwice.withLock { _ = $0.insert(sound.number) } }
+                        do { try await checkpoint(file, UUID().uuidString) } catch {
+                            // The job was made, and nothing names it any more. One that a dictation or the person stopped may be made again.
+                            if !Task.isCancelled { desk.paid.withLock { _ = $0.insert(sound.number) } }
+                            throw error
+                        }
                     }
-                }
-                let answer = try await desk.ask(.job)
-                if answer != .works {
+                    let answer = try await desk.ask(.job)
+                    if answer == .works { return TranscribeSound.words(sound.number, from: 0, to: sound.seconds, whole: false) }
+                    if answer == .nothing, (try? await checkpoint(file, nil)) != nil, mayReplace {
+                        needsJob = true; mayReplace = false
+                        continue
+                    }
                     desk.paid.withLock { _ = $0.insert(sound.number) }
+                    if answer == .nothing { throw TranscriberError.jobFailed("Soniox", "") }
                     throw answer.refusal ?? TranscribeRefusal()
                 }
-                return TranscribeSound.words(sound.number, from: 0, to: sound.seconds, whole: false)
             }
             return runner
         }
@@ -1024,7 +1035,11 @@ final class TranscribeSequenceWorld {
             var next = Self.models.first { $0.kind != launch.settings.asr.kind }!
             next.language = language
             launch.settings.asr = next
-        case .continueHeld: _ = try? queue.continueHeld()
+        case .continueHeld:
+            // The person asks for these files. One that failed is not among them.
+            let files = queue.jobs.filter { queue.hold(jobID: $0.id) != nil }.flatMap(\.items).filter { !$0.state.isFinished }
+            launch.desk.paid.withLock { $0.subtract(files.map { $0.recordingID.flatMap { numbers[$0] } ?? soundNumber($0) }) }
+            _ = try? queue.continueHeld()
         case .service(let refuses): serviceRefuses = refuses; launch.desk.refuses.withLock { $0 = refuses }
         case .network(let works): networkWorks = works; launch.desk.setOffline(!works)
         case .answer(let answer): launch.desk.answer(answer)

@@ -172,6 +172,17 @@ final class TranscribeSequenceTests: XCTestCase {
         XCTAssertEqual(found?.0.rule, .paidOnce, found?.0.detail ?? "Nothing was found")
     }
 
+    /// The same for a provider's job that ended without text: the queue's own try makes no other one, and
+    /// a person's does.
+    func testReplacingAnEndedJobUnaskedBreaksTheRule() async {
+        let ended: [TranscribeStep] = [.submit(1, .cloud, .all), .answer(.works), .answer(.down), .wait(400), .answer(.nothing)]
+        await assertHolds(ended)
+        await assertHolds(ended + [.retryJob(.newest), .finishWork])
+        await assertHolds([.submit(1, .cloud, .all), .answer(.works), .answer(.locked), .continueHeld, .answer(.nothing), .finishWork])
+        let found = await Self.violation(in: ended, alwaysOrdersAgain: true)
+        XCTAssertEqual(found?.0.rule, .paidOnce, found?.0.detail ?? "Nothing was found")
+    }
+
     // MARK: - Running and shortening
 
     private static func failures(seeds: [UInt64], workers: Int = 8) async -> [Failure] {
@@ -193,11 +204,12 @@ final class TranscribeSequenceTests: XCTestCase {
     }
 
     /// The first broken rule and how many steps it took.
-    private static func violation(in steps: [TranscribeStep], hidesCharges: Bool = false) async -> (TranscribeViolation, Int)? {
+    private static func violation(in steps: [TranscribeStep], hidesCharges: Bool = false, alwaysOrdersAgain: Bool = false) async -> (TranscribeViolation, Int)? {
         var count = 0
         do {
             let world = try World()
             world.launch.desk.hidesCharges.withLock { $0 = hidesCharges }
+            world.launch.desk.alwaysOrdersAgain.withLock { $0 = alwaysOrdersAgain }
             defer {
                 for situation in world.reached { reached[situation, default: 0] += 1 }
                 acted.merge(world.acted, uniquingKeysWith: +)
