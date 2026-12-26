@@ -561,7 +561,7 @@ Returns `count, files[]`
 
 ### `glyvox history retranscribe <id> [options]`
 
-Transcribe a dictation's saved audio again and return the text. The original entry is unchanged and nothing is inserted.
+Transcribe a dictation's saved audio again and return the text. The original entry is unchanged and nothing is inserted. A dictation that begins meanwhile comes first.
 
 - `<id>`: Dictation ID, or the recording ID of an entry without text. Required.
 - `--profile <string>`: Profile name or ID. The active profile is left alone. Default: the active profile.

@@ -42,6 +42,9 @@ final class SpeechUploads: Sendable {
     /// The service wanted more audio than it had when the section was held, so the section starts over.
     var hasRefused: Bool { state.withLock { $0.hasRefused } }
 
+    /// The service has all of at least one request, and may charge for it.
+    var hasSent: Bool { state.withLock { $0.hasSent } }
+
     /// Before a request that carries audio. Throws `CancellationError` once the section is held.
     func begin() throws -> UUID {
         try state.withLock { state in

@@ -18,6 +18,8 @@ public struct MediaDictationRequest: Sendable {
     let recognize: @MainActor @Sendable ([Float]) async throws -> Speech
     /// Refines words saved earlier, without their audio.
     let refine: @MainActor @Sendable (String) async throws -> Refined
+    /// Goes to a custom server elsewhere, which `SpeechUploads` does not follow: it may have the audio.
+    var hidesUploads = false
 
     struct Speech: Sendable {
         let raw: String
@@ -37,19 +39,6 @@ public struct MediaDictationRequest: Sendable {
     struct Refined: Sendable {
         let text: String
         var notice: String?
-    }
-    struct Result: Sendable {
-        let raw: String
-        let final: String
-        let notice: String?
-        let gaps: [TranscriptGap]
-    }
-
-    /// Both steps, for a result that nobody saves in between.
-    @MainActor func process(_ samples: [Float]) async throws -> Result {
-        let speech = try await recognize(samples)
-        let refined = try await speech.refinement?.run()
-        return Result(raw: speech.raw, final: refined?.text ?? speech.text, notice: refined?.notice, gaps: speech.gaps)
     }
 }
 
@@ -91,7 +80,8 @@ extension DictationPipeline {
             }
             // The person's own server may be the one the dictation needs, so it is never left at work (AD-423).
             return try await SpeechUploads.$current.withValue(nil) { try await worker().recognizeMedia(samples, snapshot: snapshot) }
-        }, refine: { try await worker().refineMedia($0, snapshot: snapshot) })
+        }, refine: { try await worker().refineMedia($0, snapshot: snapshot) },
+           hidesUploads: snapshot.asr.kind == .openAICompatible && !snapshot.asr.runsOnThisMac)
     }
 
     /// Speech as `process` recognizes it for a review, with the same rule for silence. A file without

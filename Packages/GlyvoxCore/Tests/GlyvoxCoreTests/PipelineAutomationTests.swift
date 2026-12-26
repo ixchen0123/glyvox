@@ -1416,7 +1416,7 @@ final class PipelineAutomationTests: XCTestCase {
         XCTAssertTrue(fixture.probe.scripts.isEmpty)
     }
 
-    func testSavedAudioReturnsTextOnlyAndStopsForADictation() async throws {
+    func testSavedAudioReturnsTextOnlyAndGoesOnAfterADictation() async throws {
         let engine = InterruptibleSpeech()
         let fixture = try Fixture(engine: engine)
         defer { fixture.cleanUp() }
@@ -1426,13 +1426,15 @@ final class PipelineAutomationTests: XCTestCase {
         let history = fixture.history
         let options = TranscriptionJobOptions(profileID: profile.id, refine: false)
 
+        let waits = Locked(0)
         let saved = Task {
-            try await fixture.pipeline.transcribeSaved(options: options) { try history.audioSamples(for: record) }
+            try await fixture.pipeline.transcribeSaved(options: options, onWaiting: { waits.withLock { $0 += 1 } }) {
+                try history.audioSamples(for: record)
+            }
         }
         try await waitUntil("Saved audio reaches the engine") { await engine.calls == 1 }
         try await fixture.pipeline.startFromAutomation()
-        do { _ = try await saved.value; XCTFail("A dictation comes first") }
-        catch { XCTAssertEqual(error as? DictationCommandError, .busy) }
+        try await waitUntil("A dictation comes first") { waits.value == 1 }
         do {
             _ = try await fixture.pipeline.transcribeSaved(options: options) { XCTFail("No audio is read"); return [] }
             XCTFail("Busy")
@@ -1440,7 +1442,10 @@ final class PipelineAutomationTests: XCTestCase {
         _ = try await fixture.pipeline.finishFromAutomation()
         XCTAssertEqual(try history.count(), 2)
 
-        let result = try await fixture.pipeline.transcribeSaved(options: options) { try history.audioSamples(for: record) }
+        let result = try await saved.value
+        let calls = await engine.calls
+        XCTAssertEqual(calls, 3, "The dictation, then the saved audio again")
+        XCTAssertFalse(result.isUnrefined)
         XCTAssertEqual(result.text, "Engine words")
         XCTAssertEqual(result.rawText, "Engine words")
         XCTAssertEqual(result.profileID, profile.id)
@@ -1448,6 +1453,176 @@ final class PipelineAutomationTests: XCTestCase {
         XCTAssertEqual(try history.count(), 2, "Nothing is added to History")
         XCTAssertEqual(fixture.probe.scripts.count, 1, "Only the dictation was delivered")
         XCTAssertNil(fixture.pipeline.reviewOutcome)
+    }
+
+    private static let onlineOptions = { (profile: UUID) in
+        TranscriptionJobOptions(profileID: profile, speechModel: ProfileSpeechModel(config: ASRConfig(kind: .groq)), refine: true)
+    }
+
+    /// AD-423: what an online service already has is not sent again because a dictation began.
+    func testSavedAudioAtAServiceIsSentOnceAndRefinedAfterTheDictation() async throws {
+        for staysBusy in [false, true] {
+            let engine = OnlineAutomationSpeech()
+            let fixture = try Fixture(engine: engine, refiner: MarkingRefiner())
+            defer { fixture.cleanUp() }
+            fixture.pipeline.mediaPreflight = { _, _, _ in }
+            fixture.settings.llm = LLMConfig(kind: .openAICompatible, model: "fixture-model", minWordsForLLM: 0)
+            if staysBusy { fixture.pipeline.savedTranscriptionSleep = { _ in } }
+            let waits = Locked(0), options = Self.onlineOptions(RefinementProfile.cleanID)
+            let saved = Task {
+                try await fixture.pipeline.transcribeSaved(options: options, onWaiting: { waits.withLock { $0 += 1 } }) { Fixture.samples }
+            }
+            try await waitUntil("upload") { engine.uploads.value == 1 }
+            try await fixture.pipeline.startFromAutomation()
+            try await Task.sleep(for: .milliseconds(50))
+            XCTAssertEqual(engine.stopped.value, 0)
+            engine.answer.value = .success("Saved words")
+            try await waitUntil("refinement waits") { waits.value == 1 }
+            if staysBusy {
+                let result = try await saved.value
+                XCTAssertEqual(result.text, "Saved words", "Better than sending the audio again")
+                XCTAssertTrue(result.isUnrefined)
+                XCTAssertNil(result.refinement)
+            }
+            _ = try await fixture.pipeline.finishFromAutomation()
+            if !staysBusy {
+                let result = try await saved.value
+                XCTAssertEqual(result.text, "Saved words [refined]")
+                XCTAssertEqual(result.rawText, "Saved words")
+                XCTAssertFalse(result.isUnrefined)
+            }
+            XCTAssertEqual(engine.uploads.value, 1)
+        }
+    }
+
+    func testSavedAudioThatIsNotAllSentStopsForTheDictation() async throws {
+        let engine = OnlineAutomationSpeech()
+        engine.sendsAll.value = false
+        let fixture = try Fixture(engine: engine)
+        defer { fixture.cleanUp() }
+        fixture.pipeline.mediaPreflight = { _, _, _ in }
+        fixture.pipeline.savedTranscriptionSleep = { _ in }
+        let options = Self.onlineOptions(RefinementProfile.cleanID)
+        let saved = Task { try await fixture.pipeline.transcribeSaved(options: options) { Fixture.samples } }
+        try await waitUntil("upload") { engine.uploads.value == 1 }
+        try await fixture.pipeline.startFromAutomation()
+        do { _ = try await saved.value; XCTFail("The dictation goes on") }
+        catch { XCTAssertEqual(error as? DictationCommandError, .stopped) }
+        XCTAssertEqual(engine.stopped.value, 1)
+        XCTAssertEqual(engine.uploads.value, 1)
+        _ = try await fixture.pipeline.finishFromAutomation()
+    }
+
+    /// Nobody asked to pay twice: a service that has a part of the audio, or a server that may have
+    /// it, gets it again only from a person. One on this Mac costs nothing.
+    func testSavedAudioThatMayBeChargedIsNotSentAgain() async throws {
+        let engine = OnlineAutomationSpeech()
+        (engine.sendsAll.value, engine.hasSentPart.value) = (false, true)
+        let partly = try Fixture(engine: engine)
+        defer { partly.cleanUp() }
+        partly.pipeline.mediaPreflight = { _, _, _ in }
+        let options = Self.onlineOptions(RefinementProfile.cleanID)
+        let saved = Task { try await partly.pipeline.transcribeSaved(options: options) { Fixture.samples } }
+        try await waitUntil("upload") { engine.uploads.value == 1 }
+        partly.pipeline.isCapturingMeeting = true
+        do { _ = try await saved.value; XCTFail("A part was sent") }
+        catch { XCTAssertEqual(error as? DictationCommandError, .stoppedAfterSending) }
+        partly.pipeline.isCapturingMeeting = false
+        XCTAssertEqual(engine.uploads.value, 1)
+
+        for (address, goesOn) in [("https://speech.example.com/v1", false), ("http://localhost:8000/v1", true)] {
+            let server = InterruptibleSpeech(), fixture = try Fixture(engine: server)
+            defer { fixture.cleanUp() }
+            fixture.pipeline.mediaPreflight = { _, _, _ in }
+            let config = ASRConfig(kind: .openAICompatible, baseURL: address, model: "fixture")
+            let options = TranscriptionJobOptions(profileID: RefinementProfile.cleanID, speechModel: ProfileSpeechModel(config: config),
+                                                  refine: false)
+            let saved = Task { try await fixture.pipeline.transcribeSaved(options: options) { Fixture.samples } }
+            try await waitUntil("request") { await server.calls == 1 }
+            fixture.pipeline.isCapturingMeeting = true
+            if goesOn {
+                try await Task.sleep(for: .milliseconds(50))
+                fixture.pipeline.isCapturingMeeting = false
+                let text = try await saved.value.text
+                XCTAssertEqual(text, "Engine words", address)
+            } else {
+                do { _ = try await saved.value; XCTFail(address) }
+                catch { XCTAssertEqual(error as? DictationCommandError, .stoppedAfterSending, address) }
+                fixture.pipeline.isCapturingMeeting = false
+            }
+            let calls = await server.calls
+            XCTAssertEqual(calls, goesOn ? 2 : 1, address)
+        }
+    }
+
+    /// One short dictation after another kept the command, and its caller, forever.
+    func testSavedAudioThatIsInterruptedAgainAndAgainEnds() async throws {
+        for interruptsRefinement in [false, true] {
+            let engine = OnlineAutomationSpeech(), refiner = StuckRefiner()
+            engine.sendsAll.value = interruptsRefinement
+            if interruptsRefinement { engine.answer.value = .success("Saved words") }
+            let fixture = try Fixture(engine: engine, refiner: refiner)
+            defer { fixture.cleanUp() }
+            let pipeline = fixture.pipeline, options = Self.onlineOptions(RefinementProfile.cleanID)
+            pipeline.mediaPreflight = { _, _, _ in }
+            fixture.settings.llm = LLMConfig(kind: .openAICompatible, model: "fixture-model", minWordsForLLM: 0)
+            let begun = interruptsRefinement ? refiner.calls : engine.uploads
+            let stopped = interruptsRefinement ? refiner.stopped : engine.stopped
+            let saved = Task { try await pipeline.transcribeSaved(options: options) { Fixture.samples } }
+            let attempts = DictationPipeline.savedTranscriptionRestarts + 1
+            for attempt in 1...attempts {
+                try await waitUntil("attempt \(attempt)") { begun.value == attempt }
+                pipeline.isCapturingMeeting = true
+                try await waitUntil("stop \(attempt)") { stopped.value == attempt }
+                pipeline.isCapturingMeeting = false
+            }
+            if interruptsRefinement {
+                let result = try await saved.value
+                XCTAssertEqual(result.text, "Saved words")
+                XCTAssertTrue(result.isUnrefined)
+                XCTAssertEqual(engine.uploads.value, 1)
+            } else {
+                do { _ = try await saved.value; XCTFail("It never ends") }
+                catch { XCTAssertEqual(error as? DictationCommandError, .stopped) }
+            }
+            XCTAssertEqual(begun.value, attempts)
+        }
+    }
+
+    func testTheWaitForSavedAudioEndsAtOnce() async throws {
+        enum End: CaseIterable { case cleanup, quit, windowJob, caller, failure }
+        for end in End.allCases {
+            let engine = OnlineAutomationSpeech()
+            let fixture = try Fixture(engine: engine)
+            defer { fixture.cleanUp() }
+            let pipeline = fixture.pipeline, options = Self.onlineOptions(RefinementProfile.cleanID)
+            pipeline.mediaPreflight = { _, _, _ in }
+            let saved = Task { try await pipeline.transcribeSaved(options: options) { Fixture.samples } }
+            try await waitUntil("upload") { engine.uploads.value == 1 }
+            pipeline.isCapturingMeeting = true
+            try await Task.sleep(for: .milliseconds(50))
+            XCTAssertEqual(engine.stopped.value, 0, "\(end)")
+            // The test's own limit: without an end, this would wait for the service.
+            let watchdog = Task { try await Task.sleep(for: .seconds(20)); engine.answer.value = .success("Too late") }
+            defer { watchdog.cancel() }
+            switch end {
+            case .cleanup: pipeline.isMaintainingData = true
+            case .quit: pipeline.isQuitting = true
+            case .windowJob: pipeline.isProcessingMedia = true
+            case .caller: saved.cancel()
+            case .failure: engine.answer.value = .failure(.http(status: 500, body: ""))
+            }
+            do { _ = try await saved.value; XCTFail("\(end)") } catch {
+                switch end {
+                case .cleanup, .quit, .windowJob: XCTAssertEqual(error as? DictationCommandError, .stoppedAfterSending, "\(end)")
+                case .caller: XCTAssertTrue(error is CancellationError)
+                case .failure: XCTAssertNil(error as? DictationCommandError)
+                }
+            }
+            XCTAssertEqual(engine.stopped.value, end == .failure ? 0 : 1, "\(end)")
+            XCTAssertEqual(engine.uploads.value, 1, "\(end)")
+            (pipeline.isCapturingMeeting, pipeline.isMaintainingData, pipeline.isProcessingMedia) = (false, false, false)
+        }
     }
 
     /// A saved or queued file without words is a finished, empty transcript, not a failure (AD-266).
@@ -1472,7 +1647,7 @@ final class PipelineAutomationTests: XCTestCase {
 
     @MainActor
     private struct Fixture {
-        static let samples = [Float](repeating: 0.125, count: 16_000)
+        nonisolated static let samples = [Float](repeating: 0.125, count: 16_000)
         let suite: String
         let directory: URL
         let firstScript: URL
@@ -1687,6 +1862,57 @@ private actor InterruptibleSpeech: Transcriber {
         calls += 1
         if calls == 1 { while true { try await Task.sleep(for: .milliseconds(5)) } }
         return Transcript(text: "Engine words", engine: id, latencyMs: 1)
+    }
+}
+
+/// An online service that reports its upload as `TranscriptionHTTP` does. A dictation, which reports
+/// none, is answered at once.
+private struct OnlineAutomationSpeech: Transcriber {
+    let id = "automation-online-speech"
+    let sendsAll = Locked(true)
+    /// Another request of the same audio, sent before this one.
+    let hasSentPart = Locked(false)
+    let uploads = Locked(0), stopped = Locked(0)
+    let answer = Locked<Result<String, TranscriberError>?>(nil)
+    func prepare() async throws {}
+    func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
+        guard let current = SpeechUploads.current else { return Transcript(text: "Dictated words", engine: id, latencyMs: 1) }
+        if hasSentPart.value {
+            let part = try current.begin()
+            current.sent(part)
+            current.ended(part)
+        }
+        let request = try current.begin()
+        defer { current.ended(request) }
+        if sendsAll.value { current.sent(request) }
+        uploads.withLock { $0 += 1 }
+        do {
+            while answer.value == nil { try await Task.sleep(for: .milliseconds(5)) }
+        } catch {
+            stopped.withLock { $0 += 1 }
+            throw error
+        }
+        return Transcript(text: try answer.value?.get() ?? "", engine: id, latencyMs: 1)
+    }
+}
+
+private struct MarkingRefiner: Refiner {
+    let id = "automation-marking-refiner"
+    func prewarmPrompt(_ request: RefineRequest, backend: RefinementPreparationBackend) async throws {}
+    func refine(_ request: RefineRequest) async throws -> RefineResult {
+        RefineResult(text: request.transcript + " [refined]", engine: id, latencyMs: 1, promptVersion: "test")
+    }
+}
+
+/// Never answers, so that each request ends only when it is stopped.
+private struct StuckRefiner: Refiner {
+    let id = "automation-stuck-refiner"
+    let calls = Locked(0), stopped = Locked(0)
+    func prewarmPrompt(_ request: RefineRequest, backend: RefinementPreparationBackend) async throws {}
+    func refine(_ request: RefineRequest) async throws -> RefineResult {
+        calls.withLock { $0 += 1 }
+        defer { stopped.withLock { $0 += 1 } }
+        while true { try await Task.sleep(for: .milliseconds(5)) }
     }
 }
 

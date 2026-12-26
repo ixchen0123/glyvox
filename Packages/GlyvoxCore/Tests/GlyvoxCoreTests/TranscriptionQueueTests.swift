@@ -1031,8 +1031,9 @@ final class TranscriptionQueueTests: XCTestCase {
         // The same file through the app's own text-only path gives the same text.
         let direct = try await pipeline.mediaDictation(refine: true, profileID: profile.id,
             speechModel: ProfileSpeechModel(config: ASRConfig(kind: .senseVoiceMultilingual)), language: "ja")
-            .process(Array(repeating: 0.125, count: 32_000))
-        XCTAssertEqual(direct.final, document.text)
+            .recognize(Array(repeating: 0.125, count: 32_000))
+        let refined = try await XCTUnwrap(direct.refinement).run()
+        XCTAssertEqual(refined.text, document.text)
 
         f.gate.open = false
         let orphan = try queue.submit([stage(queue, "B.wav")], options: .init(profileID: profile.id))
