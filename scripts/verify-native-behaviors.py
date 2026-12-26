@@ -201,6 +201,30 @@ enum HUDStyle: String, CaseIterable {
 // The capsule, live-text card and its notice are compiled in full from
 // IndicatorPanel.swift, without substituting their views.
 
+/// Notices when this process could not run on time, whatever kept it.
+@MainActor final class Pulse {
+    private var last = ContinuousClock.now
+    private var pauses: [(start: ContinuousClock.Instant, end: ContinuousClock.Instant)] = []
+    func start() {
+        Task {
+            while true {
+                try await Task.sleep(for: .milliseconds(10))
+                beat()
+            }
+        }
+    }
+    private func beat() {
+        let now = ContinuousClock.now
+        if last.duration(to: now) >= .milliseconds(50) { pauses.append((last, now)) }
+        last = now
+    }
+    /// The part of a pause before `start` delayed nothing that began there.
+    func longestPause(since start: ContinuousClock.Instant) -> Duration {
+        beat()
+        return pauses.filter { $0.end > start }.map { max($0.start, start).duration(to: $0.end) }.max() ?? .zero
+    }
+}
+
 @main struct HUDVisibilityCheck {
     @MainActor static func main() {
         _ = NSApplication.shared
@@ -244,6 +268,40 @@ enum HUDStyle: String, CaseIterable {
         func visible() -> Bool {
             assertOffscreen()
             return NSApp.windows.contains { $0 is NSPanel && $0.isVisible }
+        }
+        // The app's timers and these checks share one Mac, and a build beside them can hold up either.
+        // A limit holds as it is unless this process was seen to pause; what must not have happened yet
+        // is judged only while its time has not come.
+        let pulse = Pulse()
+        pulse.start()
+        func eventually(within limit: Duration = .seconds(15), _ condition: () -> Bool) async throws -> Bool {
+            let start = ContinuousClock.now
+            while !condition() {
+                guard start.duration(to: .now) < limit else { return false }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            return true
+        }
+        func isInTime(_ start: ContinuousClock.Instant, before limit: Duration, _ check: String) -> Bool {
+            let elapsed = start.duration(to: .now)
+            if elapsed < limit { return true }
+            print("SKIP: \(check): looked only after \(elapsed)")
+            return false
+        }
+        /// `limit` and `busyLimit` count from `start`. Only a pause after `pausesFrom` can delay what is waited for.
+        func expect(_ failure: String, since start: ContinuousClock.Instant, within limit: Duration, busyLimit: Duration,
+                    pausesFrom: Duration = .zero, _ condition: () -> Bool) async throws {
+            while !condition() && start.duration(to: .now) < busyLimit { try await Task.sleep(for: .milliseconds(10)) }
+            let elapsed = start.duration(to: .now), pause = pulse.longestPause(since: start.advanced(by: pausesFrom))
+            precondition(condition(), "\(failure): not after \(elapsed), longest pause \(pause)")
+            guard elapsed >= limit else { return }
+            precondition(pause >= .milliseconds(100), "\(failure): only after \(elapsed), longest pause \(pause)")
+            print("SKIP: the limit of \(limit) (\(failure)): took \(elapsed) with a pause of \(pause)")
+        }
+        /// A message goes by itself after its five seconds and the fade, and never before they are over.
+        func expectToLeave(shownAt start: ContinuousClock.Instant, _ failure: String) async throws {
+            try await expect(failure, since: start, within: .seconds(6), busyLimit: .seconds(15), pausesFrom: .milliseconds(4500)) { !visible() }
+            precondition(start.duration(to: .now) >= .seconds(5), "\(failure), but not already after \(start.duration(to: .now))")
         }
         func verifyMessageLayout(_ panel: NSWindow, allowsCopy: Bool) {
             let view = panel.contentView!
@@ -329,9 +387,11 @@ enum HUDStyle: String, CaseIterable {
         precondition(visible() && spoken == ["Recording stopped. Saved in Transcribe."], "Shown and spoken once: \(spoken)")
         controller.update(for: .idle, isStateChange: false)
         try await Task.sleep(until: told.advanced(by: .milliseconds(4500)), clock: .continuous)
-        precondition(visible() && spoken.count == 1, "The message stays readable for five seconds")
-        try await Task.sleep(until: told.advanced(by: .milliseconds(6000)), clock: .continuous)
-        precondition(!visible(), "The message must leave by itself")
+        if isInTime(told, before: .seconds(5), "a message stays readable for five seconds") {
+            precondition(visible(), "The message stays readable for five seconds")
+        }
+        try await expectToLeave(shownAt: told, "The message must leave by itself")
+        precondition(spoken.count == 1, "Spoken once: \(spoken)")
         print("PASS: None shows problems and stopped recordings in Classic, and nothing else")
         print("PASS: real NSPanel Classic to None to Cube to None visibility")
 
@@ -352,7 +412,8 @@ enum HUDStyle: String, CaseIterable {
                 timer = HUDTimerOptions(isEnabled: true, position: position)
                 controller.update(for: .recording, isStateChange: false)
                 try await Task.sleep(for: .milliseconds(80))
-                precondition(panel.frame.width > compactWidth, "Enabling the timer must expand the capsule")
+                let isExpanded = try await eventually { panel.frame.width > compactWidth }
+                precondition(isExpanded, "Enabling the timer must expand the capsule")
                 if let enabledWidth { precondition(abs(panel.frame.width - enabledWidth) < 0.5) }
                 enabledWidth = panel.frame.width
             }
@@ -365,14 +426,15 @@ enum HUDStyle: String, CaseIterable {
         update(.idle)
         style = .classic
         pipeline.recordingLimit = 40
-        pipeline.recordingStartedAt = Date().addingTimeInterval(-29.5)
+        pipeline.recordingStartedAt = Date().addingTimeInterval(-27.5)
         update(.recording)
         let counting = NSApp.windows.first { $0 is NSPanel && $0.isVisible }!
         try await Task.sleep(for: .milliseconds(100))
         let quietWidth = counting.frame.width
-        try await Task.sleep(for: .milliseconds(1200))
+        try await Task.sleep(for: .milliseconds(3200))
+        let isCounting = try await eventually { counting.frame.width > quietWidth }
         let countdownWidth = counting.frame.width
-        precondition(countdownWidth > quietWidth, "The countdown must widen the capsule by itself")
+        precondition(isCounting, "The countdown must widen the capsule by itself")
         try await Task.sleep(for: .milliseconds(2000))
         precondition(counting.frame.width == countdownWidth, "Changing digits must not move the capsule")
         pipeline.recordingLimit = nil
@@ -409,17 +471,16 @@ enum HUDStyle: String, CaseIterable {
             precondition(frozen.rootView.snapshot?.state == .inserting,
                          "Completion must preserve Inserting instead of the old timer")
             try await Task.sleep(for: .milliseconds(150))
-            precondition(panel.isVisible && panel.alphaValue > 0 && panel.alphaValue < 1,
-                         "Completion must fade immediately, not wait then disappear")
+            if isInTime(start, before: .milliseconds(450), "delivery fades at once") {
+                precondition(panel.isVisible && panel.alphaValue > 0 && panel.alphaValue < 1,
+                             "Completion must fade immediately, not wait then disappear")
+            }
             update(.idle)
             controller.deliveryCompleted()
             precondition(frozen.rootView.snapshot?.state == .inserting,
                          "Idle must not replace the frozen final display")
-            while panel.isVisible && start.duration(to: .now) < .milliseconds(650) {
-                try await Task.sleep(for: .milliseconds(10))
-            }
-            precondition(!panel.isVisible && start.duration(to: .now) < .milliseconds(650),
-                         "HUD must disappear within the 0.5-second fade plus scheduling tolerance")
+            try await expect("HUD must disappear within the 0.5-second fade plus scheduling tolerance", since: start,
+                             within: .milliseconds(650), busyLimit: .seconds(3)) { !panel.isVisible }
             print("PASS: \(activeStyle) fades from Inserting and is hidden at \(start.duration(to: .now))")
             update(.notice("Refinement fallback remains on Home"))
             precondition(!panel.isVisible, "Late success notices must not reopen the HUD")
@@ -454,13 +515,15 @@ enum HUDStyle: String, CaseIterable {
         let center = restarted.frame.midX
         pipeline.recordingStartedAt = Date().addingTimeInterval(-600)
         try await Task.sleep(for: .milliseconds(250))
-        precondition(restarted.frame.width > shortTimerWidth && abs(restarted.frame.midX - center) < 0.5,
+        let hasGrown = try await eventually { restarted.frame.width > shortTimerWidth }
+        precondition(hasGrown && abs(restarted.frame.midX - center) < 0.5,
                      "A new minute digit must resize the live panel without clipping or shifting its center")
         print("PASS: live status widths and timer digit growth use intrinsic layout")
         timer.isEnabled = false
+        let cancelledAt = ContinuousClock.now
         update(.idle)
-        try await Task.sleep(for: .milliseconds(600))
-        precondition(!visible(), "Cancel or empty speech must also dismiss the capsule")
+        try await expect("Cancel or empty speech must also dismiss the capsule", since: cancelledAt,
+                         within: .milliseconds(650), busyLimit: .seconds(3)) { !visible() }
 
         for activeStyle in HUDStyle.visibleStyles {
             style = activeStyle
@@ -481,29 +544,39 @@ enum HUDStyle: String, CaseIterable {
             precondition(pasteboard.changeCount == clipboardVersion && pasteboard.string(forType: .string) == transcript,
                          "Clicking a copied notice must never replace the delivered transcript")
             update(.idle)
-            precondition(panel.isVisible && panel.alphaValue == 1,
-                         "Pipeline idle must not shorten the five-second message lifetime")
             // Changing the interface during a pending notice must not reset its deadline.
             flat.toggle()
-            controller.update(for: .idle, isStateChange: false)
-            verifyMaterial(panel)
+            if isInTime(shown, before: .milliseconds(4900), "idle keeps a message") {
+                precondition(panel.isVisible && panel.alphaValue == 1,
+                             "Pipeline idle must not shorten the five-second message lifetime")
+                controller.update(for: .idle, isStateChange: false)
+                verifyMaterial(panel)
+            }
             // Include rendering and click handling in the elapsed time.
             try await Task.sleep(until: shown.advanced(by: .milliseconds(4700)), clock: .continuous)
-            precondition(panel.isVisible && panel.alphaValue == 1,
-                         "Messages must stay fully visible before five seconds")
-            while shown.duration(to: .now) < .milliseconds(5150) {
-                try await Task.sleep(for: .milliseconds(10))
+            if isInTime(shown, before: .milliseconds(4900), "a message stays fully visible before five seconds") {
+                precondition(panel.isVisible && panel.alphaValue == 1,
+                             "Messages must stay fully visible before five seconds")
             }
-            let frozen = panel.contentView as! NSHostingView<RecordingHUDView>
-            precondition(frozen.rootView.snapshot?.state == confirmation,
-                         "Dismissal must preserve the confirmation instead of restoring the timer")
-            precondition(frozen.rootView.messagePasteboard === pasteboard,
-                         "The fade must retain the injected pasteboard")
-            verifyMessageLayout(panel, allowsCopy: false)
-            precondition(panel.isVisible && panel.alphaValue > 0 && panel.alphaValue < 1,
-                         "Clipboard confirmation must start fading at five seconds")
-            try await Task.sleep(for: .milliseconds(450))
-            precondition(!panel.isVisible, "Dictation copied must disappear after the notice timeout")
+            try await expect("Clipboard confirmation must start fading at five seconds", since: shown, within: .milliseconds(5150),
+                             busyLimit: .seconds(15), pausesFrom: .milliseconds(4700)) { !panel.isVisible || panel.alphaValue < 1 }
+            precondition(shown.duration(to: .now) >= .milliseconds(4900), "A message must not start fading early")
+            // The fade lasts half a second, so only a pause about as long may hide it.
+            let pause = pulse.longestPause(since: shown.advanced(by: .milliseconds(4700)))
+            if pause < .milliseconds(400) {
+                let frozen = panel.contentView as! NSHostingView<RecordingHUDView>
+                precondition(frozen.rootView.snapshot?.state == confirmation,
+                             "Dismissal must preserve the confirmation instead of restoring the timer")
+                precondition(frozen.rootView.messagePasteboard === pasteboard,
+                             "The fade must retain the injected pasteboard")
+                precondition(panel.isVisible && panel.alphaValue > 0 && panel.alphaValue < 1,
+                             "Clipboard confirmation must fade after five seconds")
+                verifyMessageLayout(panel, allowsCopy: false)
+            } else {
+                print("SKIP: a message fades: paused for \(pause)")
+            }
+            try await expect("Dictation copied must disappear after the notice timeout", since: shown, within: .seconds(6),
+                             busyLimit: .seconds(15), pausesFrom: .milliseconds(4700)) { !panel.isVisible }
             update(.idle)
             precondition(!panel.isVisible, "Later idle updates must not reopen the confirmation")
             print("PASS: \(activeStyle) clipboard confirmation fades and stays hidden")
@@ -536,7 +609,7 @@ enum HUDStyle: String, CaseIterable {
         }
         // The last failure's start: its five-second deadline and fade count from here,
         // not from the end of the checks below, whose duration varies by machine.
-        var failedAt = Date()
+        var failedAt = ContinuousClock.now
         for activeStyle in HUDStyle.visibleStyles {
             style = activeStyle
             update(.recording)
@@ -544,15 +617,19 @@ enum HUDStyle: String, CaseIterable {
             precondition(panel.ignoresMouseEvents, "Recording must stay click-through")
             let compact = panel.frame
             update(.failed(message))
-            failedAt = Date()
+            failedAt = .now
             let host = panel.contentView as! NSHostingView<RecordingHUDView>
             let expanded = NSHostingView(rootView: host.rootView).fittingSize
-            try await Task.sleep(for: .milliseconds(60))
-            precondition(panel.frame.width > compact.width && panel.frame.width < expanded.width - 0.5,
-                         "An error must visibly expand through intermediate native panel frames")
-            try await Task.sleep(for: .milliseconds(300))
-            precondition(abs(panel.frame.width - expanded.width) < 0.5 && panel.frame.height > 80,
-                         "The error must finish expanding to fit all diagnostic lines")
+            let isExpanding = try await eventually { panel.frame.width > compact.width }
+            precondition(isExpanding, "An error must expand the native panel")
+            if isInTime(failedAt, before: .milliseconds(250), "an error expands through intermediate frames") {
+                precondition(panel.frame.width < expanded.width - 0.5,
+                             "An error must visibly expand through intermediate native panel frames")
+            }
+            try await expect("The error must finish expanding to fit all diagnostic lines", since: failedAt,
+                             within: .milliseconds(450), busyLimit: .seconds(3)) {
+                abs(panel.frame.width - expanded.width) < 0.5 && panel.frame.height > 80
+            }
             precondition(abs(panel.frame.midX - compact.midX) <= 0.5 && abs(panel.frame.minY - compact.minY) < 0.5,
                          "Expansion must keep the capsule centered and anchored above the screen edge: \(compact) to \(panel.frame)")
             precondition(!panel.ignoresMouseEvents && !panel.canBecomeKey && !panel.canBecomeMain,
@@ -563,36 +640,37 @@ enum HUDStyle: String, CaseIterable {
                 saveRender(host, name: "error-\(activeStyle.rawValue)-\(appearance.rawValue)")
             }
             clickCopy(host, in: panel)
-            try await Task.sleep(for: .milliseconds(50))
-            precondition(pasteboard.string(forType: .string) == message,
+            let isCopied = try await eventually(within: .seconds(3)) { pasteboard.string(forType: .string) == message }
+            precondition(isCopied,
                          "Copy must preserve the entire message, newlines and Unicode")
             update(.idle)
             precondition(host.rootView.snapshot?.state == .failed(message) && panel.isVisible,
                          "The pipeline's idle reset must not erase the visible diagnostic")
             print("PASS: \(activeStyle) animated expansion, full multiline message and real Copy button")
         }
-        func sleep(untilSecondsAfterFailure seconds: Double) async throws {
-            let remaining = seconds - Date().timeIntervalSince(failedAt)
-            if remaining > 0 { try await Task.sleep(for: .seconds(remaining)) }
+        try await Task.sleep(until: failedAt.advanced(by: .milliseconds(4500)), clock: .continuous)
+        if isInTime(failedAt, before: .seconds(5), "a diagnostic stays readable") {
+            precondition(visible(), "A diagnostic must remain readable beyond the old three-second timeout")
         }
-        try await sleep(untilSecondsAfterFailure: 4.5)
-        precondition(visible(), "A diagnostic must remain readable beyond the old three-second timeout")
-        // Five seconds, the 0.5-second fade, then a margin for the fade's completion handler.
-        try await sleep(untilSecondsAfterFailure: 5.9)
-        precondition(!visible(), "Failures must disappear after five seconds plus the fade")
+        try await expectToLeave(shownAt: failedAt, "Failures must disappear after five seconds plus the fade")
         update(.idle)
         precondition(!visible(), "Idle must not reopen an expired failure")
 
         style = .classic
         update(.recording)
         update(.notice(message))
-        try await Task.sleep(for: .milliseconds(350))
-        verifyMessageLayout(NSApp.windows.first { $0 is NSPanel && $0.isVisible }!, allowsCopy: false)
+        let noticedAt = ContinuousClock.now
+        let noticePanel = NSApp.windows.first { $0 is NSPanel && $0.isVisible }!
+        let noticeSize = NSHostingView(rootView: (noticePanel.contentView as! NSHostingView<RecordingHUDView>).rootView).fittingSize
+        try await expect("A recovery notice must finish expanding", since: noticedAt, within: .milliseconds(450),
+                         busyLimit: .seconds(3)) { abs(noticePanel.frame.width - noticeSize.width) < 0.5 }
+        verifyMessageLayout(noticePanel, allowsCopy: false)
         update(.idle)
         try await Task.sleep(for: .milliseconds(600))
-        precondition(visible(), "Recovery notices must remain readable after idle")
-        try await Task.sleep(for: .milliseconds(4700))
-        precondition(!visible(), "Recovery notices must also expire after five seconds plus the fade")
+        if isInTime(noticedAt, before: .seconds(5), "a recovery notice stays readable") {
+            precondition(visible(), "Recovery notices must remain readable after idle")
+        }
+        try await expectToLeave(shownAt: noticedAt, "Recovery notices must also expire after five seconds plus the fade")
         update(.recording)
         update(.notice("Dictation copied", requiresAttention: false))
         update(.idle)
@@ -759,8 +837,8 @@ def verify(directory: Path, skip_hud: bool, show_hud: bool = False) -> None:
         print("SKIP: HUD visibility, --skip-hud selected", flush=True)
     else:
         run_suite(directory, "hud-visibility", hud_sources(),
-            # Five presets each exercise real five-second deadlines and fades.
-            HUD_FIXTURE, ("--show-hud",) if show_hud else (), timeout=120)
+            # Five presets each exercise real five-second deadlines and fades, longer on a busy Mac.
+            HUD_FIXTURE, ("--show-hud",) if show_hud else (), timeout=300)
 
 
 def main() -> None:

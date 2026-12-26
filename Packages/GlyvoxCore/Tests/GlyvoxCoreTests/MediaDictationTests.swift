@@ -496,6 +496,8 @@ final class MediaDictationTests: XCTestCase {
         /// Seconds the fake engine takes for a section, and the limits it was given.
         let takes = Locked(900.0), limits = Locked<[Double]>([]), sections = Locked<[Int]>([])
         let request = MediaDictationRequest(selection: pipeline.mediaDictation(refine: false).selection, recognize: { samples in
+            // On a busy Mac the limit can begin before the work does.
+            try await Task.sleep(for: .milliseconds(50))
             sections.withLock { $0.append(samples.count) }
             let number = sections.value.count
             while limits.value.count < number { try await Task.sleep(for: .milliseconds(5)) }
@@ -505,8 +507,10 @@ final class MediaDictationTests: XCTestCase {
         }, refine: { .init(text: $0) })
         let runner = MediaJobRunner(history: history, directory: root, factory: factory)
         runner.sectionSleep = { limit in
-            limits.withLock { $0.append(limit) }
+            let number = limits.withLock { limits -> Int in limits.append(limit); return limits.count }
             if takes.value <= limit { try await Task.sleep(for: .seconds(3600)) }
+            // Ended before it began, a section would never be counted.
+            try await waitUntil("section \(number) begins") { sections.value.count >= number }
         }
         runner.transcribeRecording(asset, configuration: .init(), dictation: request)
         let partial = try await wait(runner)
@@ -523,7 +527,7 @@ final class MediaDictationTests: XCTestCase {
         let completed = try await wait(runner)
         XCTAssertEqual(completed.stage, .completed)
         XCTAssertEqual(completed.originalText, "Section 1\nSection 3")
-        XCTAssertEqual(sections.value.count, 3)
+        guard sections.value.count == 3 else { return XCTFail("Not three sections: \(sections.value)") }
         XCTAssertEqual(sections.value[1], sections.value[2], "Resume starts the same section over")
         XCTAssertEqual(sections.value[0] + sections.value[1], count)
     }

@@ -54,6 +54,9 @@ extension RefinementFidelity {
             && produced.filter(isLatin).count <= heard.filter(isLatin).count
     }
 
+    /// Without the numbers Chinese, Japanese and Korean write in their own characters.
+    static func withoutNumerals(_ text: String) -> String { replacing(numeral, in: text) }
+
     private static func withoutNumbers(_ text: String) -> String {
         var text = replacing(numeral, in: text)
         for script in ScriptProfile(text).counts.keys {

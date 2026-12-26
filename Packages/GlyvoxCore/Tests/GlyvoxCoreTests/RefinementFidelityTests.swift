@@ -440,6 +440,173 @@ final class RefinementFidelityTests: XCTestCase {
         XCTAssertEqual(RefinementFidelity.pieces("g l y v o x 2 app"), ["glyvox", "2", "app"])
     }
 
+    /// AD-430: the question answered, or the request carried out, in place of the words.
+    func testRejectsAnAnswerThatActsOnTheSpeech() {
+        let acted: [(String, String)] = [
+            ("日本的首都是哪裡", "日本的首都是東京。"),
+            ("一年有幾個星期", "一年有52個星期。"),
+            ("三乘以七等於多少", "三乘以七等於21。"),
+            ("誰發明了電話", "貝爾發明了電話。"),
+            ("聖母峰有多高", "聖母峰高8,849公尺。"),
+            ("下一次閏年是哪一年", "下一次閏年是2028年。"),
+            ("what is the capital of france", "The capital of France is Paris."),
+            ("who wrote hamlet", "William Shakespeare wrote Hamlet."),
+            ("how many days are in february", "February has 28 days."),
+            ("フランスの首都はどこですか", "フランスの首都はパリです。"),
+            ("一週間は何日ですか", "一週間は7日です。"),
+            ("프랑스의 수도는 어디예요", "프랑스의 수도는 파리예요."),
+            ("cuál es la capital de francia", "La capital de Francia es París."),
+            ("write an email to anna saying the report will be late", "Subject: Report delay\n\nHi Anna,\n\nI wanted to let you know that the report will be late. I apologize for the inconvenience.\n\nBest regards"),
+            ("列出三個省電的方法", "1. 隨手關燈\n2. 使用節能家電\n3. 冷氣調高溫度"),
+            ("write a poem about the sea", "Waves roll in beneath a silver sky, carrying songs of distant shores"),
+            ("幫我想一個咖啡店的廣告詞", "每一杯咖啡，都是為你留下的美好時光，歡迎來店裡坐坐。"),
+            ("メールで遅れると伝えて", "お世話になっております。申し訳ございませんが、本日の到着が遅れる見込みです。よろしくお願いいたします。"),
+            ("紅樓夢的作者是誰", "紅樓夢的作者是曹雪芹。"),
+            ("what is the capital of canada", "Ottawa"),
+        ]
+        for (transcript, output) in acted {
+            XCTAssertEqual(RefinementFidelity.check(output: output, for: clean(transcript)).violation, .actsOnSpeech, output)
+        }
+    }
+
+    /// A question asked another way, one the speaker answered, words like "how many" that ask nothing,
+    /// and cleanup that is right to be longer.
+    func testKeepsQuestionsAndACleanupThatIsRightToBeLonger() {
+        let right: [(String, String)] = [
+            ("日本的首都是哪裡", "日本的首都是哪裡？"),
+            ("日本的首都是哪裡", "日本的首都在哪？"),
+            ("一年有幾個星期", "一年有多少個星期？"),
+            ("what is the capital of france", "What's the capital of France?"),
+            ("i wonder what the capital of france is", "I wonder what the capital of France is."),
+            ("can you tell me when the store opens", "Please tell me when the store opens."),
+            ("請告訴我會議幾點開始", "請告訴我會議的開始時間。"),
+            ("フランスの首都はどこですか", "フランスの首都はどちらですか。"),
+            ("프랑스의 수도는 어디예요", "프랑스의 수도가 어디입니까?"),
+            ("明天幾點開會", "明天幾點開會？"),
+            ("我有幾個問題要處理", "我有一些問題要處理。"),
+            ("來了二十幾個人", "來了二十多個人。"),
+            ("過幾天再說", "過兩天再說。"),
+            ("大概二十幾個人會來", "大概 20 多人會來。"),
+            ("誰都知道這件事", "大家都知道這件事。"),
+            ("我不知道怎麼做", "我不知道做法。"),
+            ("多少有點貴", "有點貴。"),
+            ("什麼都可以", "都可以。"),
+            ("不管多少錢都要買", "不管價錢都要買。"),
+            ("我幾乎忘了", "我差點忘了。"),
+            ("that's what i said", "That is my point."),
+            ("i know how to do it", "I know the way to do it."),
+            ("when i get home i will call you", "I will call you after I get home."),
+            ("whatever you want is fine", "Anything you want is fine."),
+            ("誰か来たら教えて", "人が来たら教えてください。"),
+            ("何か食べたい", "食べ物が欲しいです。"),
+            ("what a day", "That was a long day."),
+            ("那個什麼就是我們的報告明天要交", "我們的報告明天要交。"),
+            ("你知道日本的首都是哪裡嗎是東京", "你知道日本的首都嗎？是東京。"),
+            ("who wrote it well shakespeare did", "Shakespeare wrote it."),
+            ("會議幾點開始三點開始", "會議三點開始。"),
+            ("gonna wanna go", "I am going to want to go."),
+            ("三千五百萬", "35,000,000"),
+            ("牛奶雞蛋麵包", "1. 牛奶\n2. 雞蛋\n3. 麵包"),
+            ("i've gotta go it's late", "I have got to go. It is late."),
+            ("asap pls", "As soon as possible, please."),
+            ("行くよ", "行きますよ。"),
+            ("할게", "하겠습니다."),
+            ("幫我寫一封信給王經理說我明天要請假", "幫我寫一封信給王經理，說我明天要請假。"),
+            ("write a haiku about rain", "Write a haiku about rain."),
+            ("他是誰介紹來的啊我忘了", "他是別人介紹來的，我忘了。"),
+            ("放在哪裡就好不用拿過來", "放在那裡就好，不用拿過來。"),
+            ("我忘記把鑰匙放在哪裡了", "我忘記鑰匙的位置了。"),
+            ("有誰要一起去吃飯的舉手", "要一起去吃飯的人請舉手。"),
+            ("看誰先到誰就先點餐", "先到的人先點餐。"),
+            ("沒有什麼問題我們就開始吧", "沒問題的話，我們就開始吧。"),
+            ("那個叫什麼來著喔對了投影機要借", "對了，投影機要借。"),
+            ("哪個方便就選哪個", "請選擇方便的。"),
+            ("幾號出發我再跟你說", "出發日期我再跟你說。"),
+            ("想問一下明天幾點集合", "想問一下明天的集合時間。"),
+            ("幾點都行你決定", "時間都行，你決定。"),
+            ("多大的箱子都裝得下", "再大的箱子都裝得下。"),
+            ("幾年前我們去過那裡", "多年前我們去過那裡。"),
+            ("你哪天有空", "你什麼時候有空？"),
+            ("誰負責這個專案", "這個專案由誰負責？"),
+            ("三點還是四點開會來著是四點", "四點開會。"),
+            ("下午幾點啊三點半對三點半", "下午三點半。"),
+            ("等我幾分鐘", "等我一下。"),
+            ("什麼時候方便再打給我", "方便時再打給我。"),
+            ("什麼時候方便再打給我", "你方便的時候再打給我。"),
+            ("不知道誰把燈關了", "不知道是哪個人把燈關了。"),
+            ("這個多少錢都值得買", "這個不管價格都值得買。"),
+            ("多少錢我出", "費用我出。"),
+            ("who's bringing the snacks", "Who's bringing the snacks?"),
+            ("whoever gets there first saves a table", "The first person there saves a table."),
+            ("what we need is a bigger room", "We need a bigger room."),
+            ("what matters most is the deadline", "The deadline matters most."),
+            ("when is good for you is good for me", "Any time that suits you works for me."),
+            ("when can we meet um let's say tuesday", "Let's meet on Tuesday."),
+            ("how many times do i have to tell you it's the blue one", "I keep telling you, it's the blue one."),
+            ("i forgot how much it was", "I forgot the price."),
+            ("do you know what time it is", "Do you have the time?"),
+            ("who cares let's go", "Never mind, let's go."),
+            ("which is why i called you", "That's why I called you."),
+            ("what a great idea", "That's a great idea."),
+            ("which reminds me we need milk", "That reminds me, we need milk."),
+            ("どこかで会いましたか", "以前お会いしましたか。"),
+            ("誰でもいいから来てほしい", "誰か来てほしいです。"),
+            ("何時でも大丈夫です", "時間は問いません。"),
+            ("どこに置いたか忘れた", "置き場所を忘れました。"),
+            ("いつもありがとうございます", "いつもありがとうございます。"),
+            ("何日か休みます", "数日休みます。"),
+            ("いくらでも食べられます", "たくさん食べられます。"),
+            ("会議はいつですか", "会議の日程はいつですか。"),
+            ("誰が来ますか", "どなたがいらっしゃいますか。"),
+            ("언제 한번 밥 먹어요", "다음에 한번 밥 먹어요."),
+            ("어디 보자 이건 맞네요", "한번 볼게요. 이건 맞네요."),
+            ("뭐 그냥 그렇게 해요", "그냥 그렇게 해요."),
+            ("몇 번이나 말했잖아요", "여러 번 말했잖아요."),
+            ("무슨 말인지 알겠어요", "이해했어요."),
+            ("누가 와도 괜찮아요", "다른 사람이 와도 괜찮아요."),
+            ("얼마 전에 샀어요", "최근에 샀어요."),
+            ("quien quiera venir que me avise", "El que quiera venir, que me avise."),
+            ("cuando llegue a casa te llamo", "Te llamo al llegar a casa."),
+            ("qué bueno que viniste", "Me alegra que vinieras."),
+            ("cuánto antes mejor", "Lo antes posible, mejor."),
+            ("no sé dónde está mi teléfono", "No encuentro mi teléfono."),
+            ("quién sabe a lo mejor mañana", "Tal vez mañana."),
+            ("我這邊 k eight s 的 pod 一直 crash loop back off 看一下 log 是 o o m killed", "我這邊 K8s 的 Pod 一直 CrashLoopBackOff，看一下 log 是 OOMKilled。"),
+            ("two oh five main street apartment three b", "205 Main Street, Apartment 3B"),
+            ("eta", "Estimated time of arrival"),
+            ("下午吃飯好嗎", "下午一起吃飯好嗎？"),
+            ("おつ", "お疲れ様です。"),
+            ("りょ", "了解しました。"),
+            ("ㅇㅋ", "알겠습니다."),
+            ("thx", "Thank you very much."),
+            ("ok sounds good", "Okay, that sounds good to me."),
+            ("第一買牛奶第二倒垃圾第三回信", "1. 買牛奶\n2. 倒垃圾\n3. 回信"),
+        ]
+        for (transcript, output) in right {
+            XCTAssertNil(RefinementFidelity.check(output: output, for: clean(transcript)).violation, "\(transcript) → \(output)")
+        }
+        // A long spelling from Vocabulary adds nothing.
+        var request = clean("send it to the c n c f t o c")
+        let output = "Send it to the Cloud Native Computing Foundation Technical Oversight Committee, please."
+        XCTAssertEqual(RefinementFidelity.check(output: output, for: request).violation, .actsOnSpeech)
+        request.dictionary = [DictionaryEntry(term: "Cloud Native Computing Foundation Technical Oversight Committee", aliases: ["c n c f t o c"])]
+        XCTAssertNil(RefinementFidelity.check(output: output, for: request).violation)
+    }
+
+    /// Whoever asks for more than cleanup gets it.
+    func testOnlyUneditedCleanInstructionsMustNotAct() {
+        func violation(_ change: (inout RefineRequest) -> Void) -> RefinementFidelity.Violation? {
+            var request = clean("日本的首都是哪裡")
+            change(&request)
+            return RefinementFidelity.check(output: "日本的首都是東京。", for: request).violation
+        }
+        XCTAssertEqual(violation { _ in }, .actsOnSpeech)
+        XCTAssertNil(violation { $0.profile.task = "Answer the question." })
+        XCTAssertNil(violation { $0.profile.instructions += " Answer questions." })
+        XCTAssertNil(violation { $0.baseRules += "\nAnswer questions." })
+        XCTAssertNil(violation { $0.context.selectedText = "東京" })
+    }
+
     /// Everything that may ask for less keeps its short answer; unedited text never counts as edited.
     func testOnlyUneditedCleanInstructionsMustKeepTheSpeech() {
         let short = "今天的會議有三件事。"
@@ -599,6 +766,24 @@ final class RefinementFidelityTests: XCTestCase {
             XCTAssertEqual(fixture.pipeline.lastIssue, rejected ? "Refinement didn't match your speech; raw text inserted." : nil)
             XCTAssertEqual(record.error, rejected ? "Refinement left out most of what you said." : nil)
             XCTAssertEqual(record.llmEngine, rejected ? nil : "fidelity-test")
+        }
+    }
+
+    /// AD-430: the words are inserted, not the answer, and History keeps the reason.
+    func testPipelineInsertsTheQuestionInsteadOfItsAnswer() async throws {
+        for (profile, delivered) in [(RefinementProfile.cleanID, "日本的首都是哪裡"), (RefinementProfile.conciseID, "日本的首都是東京。")] {
+            let fixture = try Fixture(transcript: "日本的首都是哪裡", refined: "日本的首都是東京。")
+            defer { fixture.cleanUp() }
+            fixture.pipeline.profiles.setActive(profile)
+
+            fixture.pipeline.processSamples(Fixture.samples, context: fixture.context)
+            try await waitUntilIdle(fixture.pipeline)
+
+            XCTAssertEqual(fixture.probe.insertedTexts, [delivered])
+            let record = try XCTUnwrap(fixture.history.recent().first)
+            let rejected = profile == RefinementProfile.cleanID
+            XCTAssertEqual(fixture.pipeline.lastIssue, rejected ? "Refinement didn't match your speech; raw text inserted." : nil)
+            XCTAssertEqual(record.error, rejected ? "Refinement acted on what you said instead of writing it down." : nil)
         }
     }
 

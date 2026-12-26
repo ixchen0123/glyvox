@@ -46,6 +46,10 @@ shortcut changes nothing, and a dictation with Read app context on is copied.
 An answer that lost most of the speech is such a failure too. Only the built-in Clean
 instructions are held to that (`RefineRequest.keepsLength`): Concise, Summary and
 instructions, rules or language notes someone edited may ask for less.
+So is an answer that acted on the speech (`RefinementFidelity.actsOnSpeech`), held to the same condition: a
+dictated question that comes back as something that no longer asks and says what the speaker did not, or a
+longer text of which at least half is new. A short yes or no, a short letter and one added closing line are
+not recognised.
 Numbers written as digits, spoken web and email addresses and dropped fillers do not count as
 another language (`RefinementFidelity.withoutSpokenForms`); a unit or month in another language does.
 Where only that leaves an answer in the same language, as when someone says just a number, every number
