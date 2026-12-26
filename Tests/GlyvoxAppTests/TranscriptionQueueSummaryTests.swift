@@ -148,7 +148,7 @@ final class TranscriptionQueueSummaryTests: XCTestCase {
             history: try XCTUnwrap(isolated.container.history), directory: isolated.root,
             runner: try XCTUnwrap(isolated.container.media),
             resolve: { options in
-                if refuses.open, options.speechModel != nil { throw TranscriberError.missingAPIKey }
+                if refuses.open, options.speechModel != nil { throw TranscriberError.missingAPIKey("Groq") }
                 await setup.wait()
                 return MediaRequest(configuration: MediaConfiguration(identifySpeakers: false))
             },
