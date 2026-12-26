@@ -11,7 +11,7 @@ export const changelog: ChangelogText = {
         title:
           "Dictar durante una transcripción en la nube repite menos envíos de audio",
         description:
-          "Se trata de los archivos que transcribes con el comando glyvox y un servicio en línea. Si dictabas mientras tanto, Glyvox detenía el fragmento en curso y después volvía a enviar su audio, así que el servicio podía cobrarlo dos veces. Ahora, si el servicio ya tiene todo el fragmento, Glyvox espera la respuesta y guarda el texto antes de ponerse en pausa. Los fragmentos que aún se están subiendo, las transcripciones con marcas de tiempo y los servidores personalizados siguen repitiendo ese fragmento.",
+          "Se trata de los archivos que transcribes con el comando glyvox y un servicio en línea. Si dictabas mientras tanto, Glyvox detenía el fragmento en curso y después volvía a enviar su audio, así que el servicio podía cobrarlo dos veces. Ahora, si el servicio ya tiene todo el fragmento, Glyvox espera la respuesta y guarda el texto antes de ponerse en pausa. Los fragmentos que aún se están subiendo y los servidores personalizados siguen repitiendo ese fragmento.",
       },
       {
         title:

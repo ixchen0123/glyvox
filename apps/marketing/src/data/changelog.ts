@@ -56,7 +56,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Cloud transcriptions send less audio twice when you dictate",
         description:
-          "This is about files you transcribe with the glyvox command and an online service. When you dictated meanwhile, Glyvox stopped the section it was working on and sent its audio again afterwards, which the service could charge for twice. If the service already has the whole section, Glyvox now waits for the answer and saves the text before it pauses. A section that is still being uploaded, a transcript with timestamps and a custom server still start that section again.",
+          "This is about files you transcribe with the glyvox command and an online service. When you dictated meanwhile, Glyvox stopped the section it was working on and sent its audio again afterwards, which the service could charge for twice. If the service already has the whole section, Glyvox now waits for the answer and saves the text before it pauses. A section that is still being uploaded and a custom server still start that section again.",
         kind: "fixed",
       },
       {

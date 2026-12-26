@@ -122,8 +122,9 @@ When a dictation or a recording begins, the queue stops at its last checkpoint. 
 that an online service already has in full is finished first (AD-423): `SpeechUploads`
 follows its uploads, the words are saved beside the dictation, and the file then pauses
 before it refines them or sends the next section. A section still being uploaded, a custom
-server, a timed transcript and an upload whose service asks for more audio stop as before,
-and their audio is sent again later. A service that fails meanwhile has failed: nothing is
+server and an upload whose service asks for more audio stop as before, and their audio is
+sent again later. A timed transcript stops as well, but Soniox keeps its file and job:
+Resume reads that job, and only a recording that was still being uploaded is sent again. A service that fails meanwhile has failed: nothing is
 sent again without the person. Quitting, a cleanup, Reset, cancelling the job and work in
 the Transcribe window end the wait at once.
 
