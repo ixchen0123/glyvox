@@ -131,6 +131,7 @@ public actor SherpaTranscriber: Transcriber {
                 transcript.runs[index].text = SpokenTextNormalizer.normalizeCapitalizedOutput(transcript.runs[index].text, vocabulary: hints.vocabulary).0
             }
         }
+        transcript.tokens = tokens
         transcript.cues = WordConfidence.marked(WordConfidence.words(tokens), engine: id)
         return transcript
     }

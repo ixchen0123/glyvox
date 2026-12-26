@@ -509,20 +509,30 @@ public final class AudioRecorder: AudioRecording, @unchecked Sendable {
         return out
     }
 
-    /// The sample-rate converter keeps a few milliseconds internally; drain it.
+    /// The sample-rate converter keeps a few milliseconds internally; drain it. Live text gets them
+    /// too: a restart goes on recording, and its samples must stay where the recording has them (AD-421).
     private func flushConverter() {
-        lock.lock(); defer { lock.unlock() }
+        let (chunk, preview) = lock.withLock { () -> ([Float], (@Sendable ([Float]) -> Void)?) in
+            let chunk = drainedSamples()
+            guard !monitoringOnly else { return ([], nil) }
+            samples.append(contentsOf: chunk)
+            return (chunk, sampleCallback)
+        }
+        if !chunk.isEmpty { preview?(chunk) }
+    }
+
+    /// Call with the lock held.
+    private func drainedSamples() -> [Float] {
         guard let converter,
               let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Self.sampleRate, channels: 1, interleaved: false),
-              let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4096) else { return }
+              let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4096) else { return [] }
         var error: NSError?
         let status = converter.convert(to: out, error: &error) { _, outStatus in
             outStatus.pointee = .endOfStream
             return nil
         }
-        guard status != .error, out.frameLength > 0, let channel = out.floatChannelData?[0] else { return }
-        let chunk = Array(UnsafeBufferPointer(start: channel, count: Int(out.frameLength)))
-        if !monitoringOnly { samples.append(contentsOf: chunk) }
+        guard status != .error, out.frameLength > 0, let channel = out.floatChannelData?[0] else { return [] }
+        return Array(UnsafeBufferPointer(start: channel, count: Int(out.frameLength)))
     }
 
     public func cancel() {

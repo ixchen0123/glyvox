@@ -242,6 +242,16 @@ public enum LocalASROutputGuard {
         return result
     }
 
+    /// Whether `transcribe` would decode `result` again, for an engine without `LocalASRGuardSupport`.
+    /// Live text asks this once about the joined text and leaves the second decode to the
+    /// transcription of the whole recording (AD-421).
+    static func decodesAgain(_ result: Transcript, hints: TranscriptionHints, config: ASRConfig, policy: Policy = .current) -> Bool {
+        guard config.kind.isLocal, !result.isEmpty, hints.language == nil,
+              let resolved = try? SpeechLanguagePolicy.resolve(config), resolved.language == nil, resolved.isAutomatic else { return false }
+        return ScriptProfile(result.text).isImplausible(expected: Set(policy.expectedLanguages))
+            && explicitLanguage(for: config, candidates: policy.expectedLanguages) != nil
+    }
+
     /// Best explicit language the model accepts, preferring the user's non-English
     /// languages: a forced English decode would drop Chinese from mixed speech.
     static func explicitLanguage(for config: ASRConfig, candidates: [String]) -> String? {

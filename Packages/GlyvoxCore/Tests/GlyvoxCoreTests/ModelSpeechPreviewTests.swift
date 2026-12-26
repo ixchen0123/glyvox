@@ -286,7 +286,7 @@ final class ModelSpeechPreviewTests: XCTestCase {
             XCTAssertEqual(AudioChunker.split(audio, maxSeconds: 30).first?.samples.count, 432_800)
             session.append(audio)
             try await waitUntil { session.metrics.commits == 1 }
-            XCTAssertEqual(finals.segments, [432_800], "The committed window goes through the guarded segment path")
+            XCTAssertEqual(finals.segments, [432_800], "The committed window goes through the segment path")
             try await waitUntil { events.texts.contains { $0.hasPrefix("shown432800") } }
 
             // The recording ends a second later; the tail starts at the commit.
@@ -295,7 +295,7 @@ final class ModelSpeechPreviewTests: XCTestCase {
             let transcript = try XCTUnwrap(finished)
             XCTAssertEqual(transcript.text, "seg432800 tail\(capture.count - 432_800)")
             XCTAssertEqual(transcript.engine, "fake-engine")
-            XCTAssertEqual(transcript.adjustments, [.repetitionTrimmed, .repetitionTrimmed])
+            XCTAssertEqual(transcript.adjustments, [.repetitionTrimmed], "One mark, as for the whole recording")
             XCTAssertEqual(finals.tails, [capture.count - 432_800])
             let shown = events.texts.count
             session.append(seconds(2))
@@ -340,7 +340,10 @@ final class ModelSpeechPreviewTests: XCTestCase {
             XCTAssertEqual(session.metrics.droppedSamples, 0)
             let finished = await session.finishTranscript(capture: capture)
             let transcript = try XCTUnwrap(finished)
-            XCTAssertEqual(transcript.text, "tail544000", "The whole recording is decoded at release")
+            let windows = AudioChunker.split(capture, maxSeconds: SherpaTranscriber.chunkSeconds).map(\.samples.count)
+            XCTAssertEqual(windows.count, 2)
+            XCTAssertEqual(finals.tails, windows, "The whole recording is decoded at release")
+            XCTAssertEqual(transcript.text, windows.map { "tail\($0)" }.joined(separator: " "))
         }
 
         do { // FailureCancellationFailedTailAndDisplayOnlyGiveNil
@@ -372,11 +375,10 @@ final class ModelSpeechPreviewTests: XCTestCase {
             let displayResult = await displayOnly.finishTranscript(capture: seconds(1))
             XCTAssertNil(displayResult)
 
-            let trimmed = makeSession(clock: FakePreviewClock(), decoder: FakePreviewDecoder(clock: clock, cost: 0.1),
-                                      events: PreviewEventLog(), finals: FakeLiveFinals().finals)
-            let silentResult = await trimmed.finishTranscript(capture: [Float](repeating: 0, count: 8_000))
-            let silent = try XCTUnwrap(silentResult)
-            XCTAssertTrue(silent.isEmpty, "A silent tail is not decoded")
+            let empty = makeSession(clock: FakePreviewClock(), decoder: FakePreviewDecoder(clock: clock, cost: 0.1),
+                                    events: PreviewEventLog(), finals: FakeLiveFinals().finals)
+            let nothing = await empty.finishTranscript(capture: [])
+            XCTAssertNil(nothing, "Without audio the ordinary path says so")
         }
     }
 
