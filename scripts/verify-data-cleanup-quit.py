@@ -94,6 +94,7 @@ enum OperationDeadline {
     var isImporting = false
     var isSummarizing = false
     func cancel() {}
+    func finished() async {}
 }
 typealias MediaJobRunner = MediaFixture
 @MainActor final class MediaQueueFixture {
