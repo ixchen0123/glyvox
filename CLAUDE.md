@@ -1117,9 +1117,11 @@ and Local releases below.
   these limits below those of `MediaJobRunner`. On a Mac only `installsLanguage: true` and an explicit
   download install an Apple language: when a person chooses or loads the model, before a dictation opens
   the microphone, and on Retry. Speech that was just recorded never waits for a download, and Transcribe
-  installs only in its setup. An engine whose `holdsModel` is false is never asked when another one loads.
+  installs only in its setup. On iPhone a dictation or transcript that needs a missing language installs it
+  (AD-419). An engine whose `holdsModel` is false is never asked when another one loads.
   Limits on work on this Mac use `OperationDeadline.sleep`, which does not count time asleep; requests to
-  a provider use `HTTPDeadline`, which does (AD-410).
+  a provider use `HTTPDeadline`, which does (AD-410). `OperationDeadline.sleep` waits in steps of at most
+  five seconds, so an iPhone app that iOS stopped loses at most one: never make it one long wait (AD-419).
   Resolve one request-scoped transcriber for preparation and inference; cloud
   credentials are read once for that operation and remain fresh on later calls.
   ASR timings include lease wait, model preparation and inference. Refinement
@@ -1148,7 +1150,8 @@ and Local releases below.
   them on cancellation, skipped refinement, ASR failure and short/empty capture.
   Expose separate model/prompt-prefix preparation, remaining wait, request, postprocess,
   delivery and history durations. Stop-to-delivery ends at confirmed delivery or a sent caretless paste,
-  excluding clipboard restoration and history; file/review fixtures leave it nil.
+  excluding clipboard restoration and history; file/review fixtures leave it nil. Judge the wait for a paste
+  by `stopToPasteMs`, which ends when ⌘V is posted: stop-to-delivery adds the destination's own time (AD-417).
   Idle speech unload defaults to 30 minutes. Models > Memory keeps user-selectable
   5, 10, 30 minutes and Never; preserve explicitly saved choices. An active
   dictation pins its local speech engine (`EngineFactory.pinForSession`) from
@@ -1391,7 +1394,9 @@ and Local releases below.
   or error (a refinement fallback says the raw text was pasted, not inserted); History stores `inserted` false with cursor `outputSucceeded` true
   (`deliveryStatus` `.sentUnverified`, shown as Pasted, unconfirmed), and the
   displaced clipboard returns after `unverifiedRestoreDelay` (2 s) unless newer
-  content replaced it. Read-back accepts only editor-normalized line endings
+  content replaced it. Each item keeps its types in their order. A type macOS does not know, such as an app's
+  marker, returns empty when it had no content; a known format whose content did not arrive is left out
+  (AD-416). Read-back accepts only editor-normalized line endings
   (runs of line breaks read as one: ProseMirror drops blank lines), curly
   quotes and non-breaking spaces, and waits `confirmationTimeout` (2 s).
   Every undelivered `InsertionResult` carries an `InsertionFailure` code for
@@ -1406,7 +1411,8 @@ and Local releases below.
   retry, waits out that paste's receiver window before writing the clipboard.
   Cancel and the automation cancel are accepted during that wait: nothing is then
   pasted or copied, and the earlier paste keeps the clipboard and its delayed
-  restore. A fresh dictation cancelled then, or during refinement (AD-264), is saved to History
+  restore. A fresh dictation cancelled then, during refinement (AD-264) or while its texts are compared
+  (AD-403) is saved to History
   as not delivered (Cancelled before delivery), with audio when retention allows. Cancelling
   before the transcript exists saves nothing; a cancelled retry keeps its recording. Once writing starts, cancellation waits as before. History saving and the outcome run in an ordered delivery tail
   (`isFinishingDelivery`); quit waits for it (bounded) and restores a confirmed
@@ -2479,6 +2485,11 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
   (AD-398, `takesPlace`): never add a list of measure words for it. K, M and B, 幾 and 多, the weekday
   and lengths of time count too. Each reading in `SpokenNumbersTests` has a wrong number beside it
   that looks right; add both. AD-398 lists what is left out on purpose.
+  Units count too (AD-403): two amounts differ by unit only where both texts name one and none of its
+  meanings fits; one that is missing, unknown or ambiguous changes nothing. `SpokenUnits` is a closed list:
+  never add words that count things (個, 件, 張). Unit words are read in Chinese, English, Japanese and
+  Korean, elsewhere mostly symbols; add a reading in every language that has it. AD-403 lists the accepted
+  misses and false stops: never tune the rules for them alone.
   Calculate with integers read from text only through the overflow-reporting operations or `Decimal`: an
   overflow ends the app before the words are pasted.
   With review off, holding flags keep the
@@ -2765,7 +2776,9 @@ Recording callbacks, release timers and asynchronous results belong to their ses
 `PipelineSequenceTests` runs random orders of events through the real pipeline and checks after
 every step that the words are kept, pasted at most once and explained when they fail (AD-316). A
 change to `DictationPipeline` or `TextInserter` runs it with `GLYVOX_LONG_TESTS=1`; keep the
-shortest sequence of each fault as a fixed test. Once quitting is approved,
+shortest sequence of each fault as a fixed test. Compare a dictation's texts only through
+`DictationPipeline.compared`, on a thread of its own (AD-403): `keepCancelledText` stays set until it ends,
+and `isCurrent` is asked again before the result is used. Once quitting is approved,
 `DictationPipeline.beginQuitting` refuses new recordings and `AppContainer.finishShutdown` saves the
 words already recognized before anything else stops (AD-327). `QuitReview` lists only the
 work that is there, says what is lost and what is kept, and names Discard only when something is
