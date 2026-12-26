@@ -154,6 +154,13 @@ final class SpokenCorrectionsTests: XCTestCase {
             ("三時いや四時は無理です", "四時です。"),
             ("三點不對四點不對五點", "五點。"),
             ("三枚で安いやつ四枚で高いやつ", "四枚で高いやつ。"),
+            // One of two was made as meant, and the other was not.
+            ("三點不對四點開會寄給小陳不對寄給小林", "四點開會，寄給小陳。"),
+            ("三點不對四點開會寄給小陳不對寄給小林", "三點開會，寄給小林。"),
+            ("約星期四不對星期五訂三桌不對五桌", "約星期五，訂三桌。"),
+            ("約星期四不對星期五訂三桌不對五桌", "約星期四，不是星期五，訂五桌。"),
+            ("meet on monday no wait tuesday and book six seats no wait eight seats", "Meet on Tuesday and book six seats."),
+            ("send it to john no i mean jane and copy tom no i mean sara", "Send it to Jane and copy Tom, not Sara."),
             // Something else changed too.
             ("約星期四不對是星期五不要遲到", "約星期五，要遲到。"),
             ("不要約星期一不對不要約星期二", "約星期二。"),
@@ -257,6 +264,9 @@ final class SpokenCorrectionsTests: XCTestCase {
             ("i want two sorry three is too many", "I want three."),
             // One negation went with 不對 and another came.
             ("寄給小陳不對寄給小林", "別寄給小林。"),
+            // Only GB used to stop this one: a Chinese name that changed holds no send, with a unit or without.
+            ("三十五gigabytes的檔案寄給王經理", "35 GB 的檔案寄給李經理。"),
+            ("檔案寄給王經理", "檔案寄給李經理。"),
             // Whether PM and GB are a person and a specification cannot be told.
             ("ask the pm at three thirty", "Ask the PM at 3:30 PM."),
             ("請看第三節的 GB 規格", "請看第 3 GB 規格。"),
