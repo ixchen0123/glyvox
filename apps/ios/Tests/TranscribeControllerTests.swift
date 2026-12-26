@@ -33,10 +33,21 @@ final class TranscribeControllerTests: XCTestCase {
     /// The system's language for Apple Speech, which installs only while the test is online.
     private final class Language: Sendable {
         let isInstalled = Mutex(false), isOnline = Mutex(false), attempts = Mutex(0)
-        func install() throws {
+        /// Holds an installation, or the recognition, until the test has looked at the screen.
+        let holdsInstallation = Mutex(false), holdsRecognition = Mutex(false), isRecognizing = Mutex(false)
+
+        func install() async throws {
             attempts.withLock { $0 += 1 }
+            while holdsInstallation.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(5)) }
             guard isOnline.withLock({ $0 }) else { throw URLError(.notConnectedToInternet) }
             isInstalled.withLock { $0 = true }
+        }
+
+        func recognize() async throws -> Transcript {
+            isRecognizing.withLock { $0 = true }
+            defer { isRecognizing.withLock { $0 = false } }
+            while holdsRecognition.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(5)) }
+            return Transcript(text: "Open the door", engine: "apple-speech", latencyMs: 1)
         }
     }
 
@@ -518,7 +529,7 @@ final class TranscribeControllerTests: XCTestCase {
         let language = Language()
         let factory = EngineFactory(status: EngineStatus(), transcriberBuilder: { config in
             AppleSpeechTranscriber(locale: config.effectiveAppleLocale, isInstalled: { language.isInstalled.withLock { $0 } },
-                                    installer: { try language.install() }, recognizer: { _ in Transcript(text: "Open the door", engine: "apple-speech", latencyMs: 1) })
+                                    installer: { try await language.install() }, recognizer: { _ in try await language.recognize() })
         })
         let launch = try Launch(folder(), factory: factory), history = launch.history, controller = launch.controller
         controller.configuration.selectModelChoice("apple")
@@ -526,22 +537,57 @@ final class TranscribeControllerTests: XCTestCase {
         let asset = try history.saveRecording(samples: Array(repeating: 0.5, count: 16_000))
         _ = try history.createDocument(asset: asset, title: "Talk", configuration: controller.configuration)
         await controller.reload()
+        let runner = try XCTUnwrap(controller.runner), installing = "Apple Speech · Installing language…"
+        func attempt(_ number: Int) async throws {
+            language.holdsInstallation.withLock { $0 = true }
+            controller.transcribe(try XCTUnwrap(controller.documents.first))
+            for _ in 0..<500 where language.attempts.withLock({ $0 }) < number { try await Task.sleep(for: .milliseconds(10)) }
+            XCTAssertEqual(language.attempts.withLock { $0 }, number)
+            XCTAssertEqual(runner.activity, installing)
+        }
 
-        controller.transcribe(try XCTUnwrap(controller.documents.first))
+        // Cancelled on the way.
+        try await attempt(1)
+        runner.cancel()
         try await launch.settle()
+        XCTAssertNotEqual(runner.activity, installing)
+        XCTAssertEqual(controller.stage(of: try XCTUnwrap(controller.documents.first)), .paused)
+
+        // Without a connection.
+        try await attempt(2)
+        language.holdsInstallation.withLock { $0 = false }
+        try await launch.settle()
+        XCTAssertNotEqual(runner.activity, installing)
         let failed = try XCTUnwrap(controller.documents.first)
         XCTAssertEqual(controller.stage(of: failed), .failed)
         let notice = try XCTUnwrap(controller.notice(for: failed))
         XCTAssertTrue(notice.text.contains("Connect to the internet, then retry to install it."), notice.text)
-        XCTAssertEqual(language.attempts.withLock { $0 }, 1)
 
+        // Installed: the usual text is back while the words are recognized.
         language.isOnline.withLock { $0 = true }
-        controller.transcribe(failed)
+        language.holdsRecognition.withLock { $0 = true }
+        try await attempt(3)
+        language.holdsInstallation.withLock { $0 = false }
+        for _ in 0..<500 where !language.isRecognizing.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(language.isRecognizing.withLock { $0 })
+        XCTAssertEqual(runner.activity, "Transcribing…")
+        language.holdsRecognition.withLock { $0 = false }
         try await launch.settle()
         let finished = try XCTUnwrap(controller.documents.first)
         XCTAssertEqual(controller.stage(of: finished), .completed, controller.runner?.issue ?? "")
         XCTAssertEqual(finished.text, "Open the door")
-        XCTAssertEqual(language.attempts.withLock { $0 }, 2)
+
+        // With the language there, nothing is installed and nothing else is shown.
+        let next = try history.saveRecording(samples: Array(repeating: 0.5, count: 16_000))
+        let second = try history.createDocument(asset: next, title: "Next", configuration: controller.configuration)
+        await controller.reload()
+        language.holdsRecognition.withLock { $0 = true }
+        controller.transcribe(second)
+        for _ in 0..<500 where !language.isRecognizing.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(runner.activity, "Transcribing…")
+        language.holdsRecognition.withLock { $0 = false }
+        try await launch.settle()
+        XCTAssertEqual(language.attempts.withLock { $0 }, 3)
     }
 
     func testATranscriptSaysWhyItStoppedAndWhatItMisses() async throws {

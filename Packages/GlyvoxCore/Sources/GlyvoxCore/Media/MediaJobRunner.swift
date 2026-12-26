@@ -14,11 +14,20 @@ public final class MediaJobRunner {
     private var activityLabel = String(localized: "Preparing Media", bundle: .module)
     public var activity: String {
         if isBusy, !isSummarizing, let document, document.stage == .transcribing,
-           document.configuration.engine == .local,
-           factory.status.state(for: document.configuration.dictation?.engineID ?? document.configuration.asr.engineID) == .loading {
-            return "\(document.configuration.selectedModelTitle) · \(EngineLoadState.loading.label)"
+           document.configuration.engine == .local {
+            let configuration = document.configuration, engineID = configuration.dictation?.engineID ?? configuration.asr.engineID
+            if factory.status.state(for: engineID) == .loading {
+                let label = installsLanguage(configuration, engineID) ? String(localized: "Installing language…", bundle: .module) : EngineLoadState.loading.label
+                return "\(configuration.selectedModelTitle) · \(label)"
+            }
         }
         return activityLabel
+    }
+    /// Apple Speech loads only once the system said that its language is missing, and then installs it.
+    /// While an earlier installation that was stopped still ends, nothing is installed yet (AD-419).
+    private func installsLanguage(_ configuration: MediaConfiguration, _ engineID: String) -> Bool {
+        AppleSpeechTranscriber.installsWhenNeeded && configuration.dictation == nil && configuration.asr.kind == .apple
+            && !factory.status.isRetiring(engineID)
     }
     /// Activity labels are localized; compare the job kind instead.
     public private(set) var isSummarizing = false
