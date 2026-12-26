@@ -291,6 +291,7 @@ public final class CommandRunner: Sendable {
     }
 
     private func finish(_ result: ControlResult, command: ParsedCommand) throws(ControlError) -> ControlExitCode {
+        if let error = result.stopped { return try stop(error, with: result, command: command) }
         var data = result.data
         var text = result.text
         if !result.artifacts.isEmpty {
@@ -313,6 +314,40 @@ public final class CommandRunner: Sendable {
         return result.partial ? .partialFailure : .success
     }
 
+    /// Some files of the job still wait, and the command does not. What is finished is delivered all
+    /// the same, and the error names the job, those results and what continues it (AD-431).
+    private func stop(_ error: ControlError, with result: ControlResult, command: ParsedCommand) throws(ControlError) -> ControlExitCode {
+        var error = error
+        error.details.merge(result.data) { own, _ in own }
+        var text = result.text
+        var collects = true, replaces = command.flag("overwrite")
+        error.details["files"] = []
+        if !result.artifacts.isEmpty {
+            defer { for name in result.artifacts.compactMap(\.staged) { environment.staging.remove(name) } }
+            if let targets = try targets(result.artifacts, command: command) {
+                let (written, failures) = put(targets, overwrite: replaces)
+                error.details["files"] = .array(written.map { ["path": .string($0.path)] })
+                text = written.map(\.path).joined(separator: "\n")
+                if let first = failures.first?.error {
+                    error.details["unwritten"] = Self.unwritten(failures)
+                    error.message += " Some finished files could not be written. " + first.message
+                    collects = first.code == .invalidArgument || !first.isLasting
+                }
+                // Only this command's own files may be replaced without asking.
+                replaces = replaces || !written.isEmpty && !failures.contains { $0.error.code == .invalidArgument }
+            } else {
+                error.details["files"] = .array(result.artifacts.map { ["name": .string($0.name), "text": .optional($0.text)] })
+                text = text ?? inline(result.artifacts)
+            }
+        }
+        if let job = result.data["job"]?["id"]?.stringValue {
+            let collect = collecting(job, with: "wait", for: command, toFolder: collects, overwrite: replaces)
+            if error.next == nil { error.details["next"] = .string(collect) } else { error.message += " Then collect all results with: \(collect)" }
+        }
+        if !command.global.json, let text, !text.isEmpty { _ = print(text) }
+        return report(error, command: command.spec.id, global: command.global)
+    }
+
     /// The command did its work and only its answer is lost, so success would hide that and
     /// repeating the command could do the work twice (AD-359).
     private func unprinted(next: String?) -> ControlExitCode {
@@ -333,36 +368,11 @@ public final class CommandRunner: Sendable {
     /// Nil when the caller named no place, so texts go to stdout. `job` holds these results,
     /// so a failure points to them instead of to another transcription.
     private func write(_ artifacts: [ControlArtifact], command: ParsedCommand, job: String?) throws(ControlError) -> [URL]? {
-        let writer = OutputWriter(overwrite: command.flag("overwrite"))
-        let targets: [(ControlArtifact, URL)]
-        if let file = outputFile(command) {
-            targets = artifacts.prefix(1).map { ($0, file) }
-        } else if let folder = outputFolder(command) {
-            var list: [(ControlArtifact, URL)] = []
-            for artifact in artifacts { list.append((artifact, try OutputWriter.destination(artifact.name, in: folder))) }
-            targets = list
-        } else {
-            return nil
-        }
-        var written: [URL] = []
-        var failures: [(file: URL, error: ControlError)] = []
-        for (artifact, file) in targets {
-            do throws(ControlError) {
-                if let staged = artifact.staged {
-                    try writer.copy(environment.staging.url(for: staged), to: file)
-                } else {
-                    try writer.write(artifact.text ?? "", to: file)
-                }
-                written.append(file)
-            } catch {
-                failures.append((file, error))
-            }
-        }
+        guard let targets = try targets(artifacts, command: command) else { return nil }
+        let (written, failures) = put(targets, overwrite: command.flag("overwrite"))
         guard var failure = failures.first?.error else { return written }
         failure.details["written"] = .strings(written.map(\.path))
-        failure.details["unwritten"] = .array(failures.map {
-            ["path": .string($0.file.path), "code": .string($0.error.code.rawValue), "message": .string($0.error.message)]
-        })
+        failure.details["unwritten"] = Self.unwritten(failures)
         if let job {
             // Only a file that was already there is refused as an invalid argument.
             let isInTheWay = failures.contains { $0.error.code == .invalidArgument }
@@ -383,6 +393,43 @@ public final class CommandRunner: Sendable {
                                                          overwrite: command.flag("overwrite") || !isInTheWay && !written.isEmpty))
         }
         throw failure
+    }
+
+    private typealias Unwritten = (file: URL, error: ControlError)
+
+    /// Where each result goes. Nil when the caller named no place.
+    private func targets(_ artifacts: [ControlArtifact], command: ParsedCommand) throws(ControlError) -> [(ControlArtifact, URL)]? {
+        if let file = outputFile(command) { return artifacts.prefix(1).map { ($0, file) } }
+        guard let folder = outputFolder(command) else { return nil }
+        var list: [(ControlArtifact, URL)] = []
+        for artifact in artifacts { list.append((artifact, try OutputWriter.destination(artifact.name, in: folder))) }
+        return list
+    }
+
+    /// Writes as many as it can; one that fails does not stop the rest.
+    private func put(_ targets: [(ControlArtifact, URL)], overwrite: Bool) -> (written: [URL], failures: [Unwritten]) {
+        let writer = OutputWriter(overwrite: overwrite)
+        var written: [URL] = []
+        var failures: [Unwritten] = []
+        for (artifact, file) in targets {
+            do throws(ControlError) {
+                if let staged = artifact.staged {
+                    try writer.copy(environment.staging.url(for: staged), to: file)
+                } else {
+                    try writer.write(artifact.text ?? "", to: file)
+                }
+                written.append(file)
+            } catch {
+                failures.append((file, error))
+            }
+        }
+        return (written, failures)
+    }
+
+    private static func unwritten(_ failures: [Unwritten]) -> JSONValue {
+        .array(failures.map {
+            ["path": .string($0.file.path), "code": .string($0.error.code.rawValue), "message": .string($0.error.message)]
+        })
     }
 
     /// Whether writing everything to the same folder again would replace just what this command wrote.

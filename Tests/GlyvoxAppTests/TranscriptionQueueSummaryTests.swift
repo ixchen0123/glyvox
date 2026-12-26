@@ -136,6 +136,75 @@ final class TranscriptionQueueSummaryTests: XCTestCase {
         XCTAssertTrue(row.canRetry)
     }
 
+    /// Files that wait for a person show why and offer Continue; a file that can run is shown instead (AD-431).
+    func testTheCardSaysWhyFilesWaitAndContinuesThem() async throws {
+        let isolated = IsolatedContainer()
+        defer { isolated.tearDown() }
+        let gate = Gate(), refuses = Gate(), setup = Setup()
+        gate.open = true
+        refuses.open = true
+        let online = ProfileSpeechModel(config: ASRConfig(kind: .groq))
+        let queue = TranscriptionQueue(
+            history: try XCTUnwrap(isolated.container.history), directory: isolated.root,
+            runner: try XCTUnwrap(isolated.container.media),
+            resolve: { options in
+                if refuses.open, options.speechModel != nil { throw TranscriberError.missingAPIKey("Groq") }
+                await setup.wait()
+                return MediaRequest(configuration: MediaConfiguration(identifySpeakers: false))
+            },
+            setup: { TranscriptionSetup(speech: ASRConfig(kind: $0.speechModel == nil ? .parakeet : .groq)) },
+            allowed: { gate.open },
+            sleep: { if $0 > .seconds(60) { try await Task.sleep(for: $0) } })
+        queue.start()
+        try queue.prepareInputsDirectory()
+        func stage(_ name: String) throws -> TranscriptionQueue.Input {
+            let file = UUID().uuidString + ".wav"
+            try Data([0]).write(to: queue.inputsDirectory.appendingPathComponent(file))
+            return .staged(file, name: name, output: "out")
+        }
+        let job = try queue.submit([stage("One.m4a"), stage("Two.m4a")],
+                                   options: TranscriptionJobOptions(profileID: RefinementProfile.cleanID, speechModel: online))
+        try await until("held") { queue.activity == nil && queue.hold(jobID: job.id) != nil }
+        let held = try XCTUnwrap(TranscriptionQueueSummary(queue))
+        XCTAssertEqual([held.title, held.status], ["One.m4a", nil])
+        XCTAssertEqual([held.phase == .held, held.filesAfter == 1], [true, true])
+        let hold = try XCTUnwrap(held.hold)
+        XCTAssertTrue(hold.needsPerson && hold.canContinue)
+        XCTAssertTrue(hold.text.hasSuffix(" Once the key is ready in Models, press Continue."), hold.text)
+        XCTAssertFalse(hold.text.hasPrefix("Other files"), hold.text)
+
+        // A file on this Mac runs meanwhile.
+        try queue.submit([stage("Here.m4a")], options: TranscriptionJobOptions(profileID: RefinementProfile.cleanID))
+        try await until("the local file") { queue.activity != nil }
+        let beside = try XCTUnwrap(TranscriptionQueueSummary(queue))
+        XCTAssertEqual(beside.title, "Here.m4a")
+        XCTAssertTrue(beside.isRunning)
+        XCTAssertEqual(beside.hold?.text.hasPrefix("Other files are waiting. "), true)
+
+        refuses.open = false
+        XCTAssertEqual(try queue.continueHeld(), 2)
+        XCTAssertNil(TranscriptionQueueSummary(queue)?.hold)
+        gate.open = false
+        for _ in 0..<20 { await Task.yield() }
+        setup.release()
+        try await until("stopped") { queue.activity == nil }
+        queue.cancelAll()
+    }
+
+    func testWhatHappensNextDependsOnTheReason() {
+        let locale = Locale(identifier: "en_US")
+        let time = Date(timeIntervalSinceReferenceDate: 52_320)
+        let retrying = TranscriptionQueueSummary.Hold(.preview(.rateLimit, nextTry: time), besideOthers: false, locale: locale)
+        XCTAssertFalse(retrying.needsPerson)
+        XCTAssertTrue(retrying.canContinue, "Nobody has to wait for the next try")
+        XCTAssertTrue(retrying.text.hasSuffix(" Next try at \(ClockTime.time(time, locale: locale))."), retrying.text)
+        let full = TranscriptionQueueSummary.Hold(.preview(.diskSpace), besideOthers: false, locale: locale)
+        XCTAssertTrue(full.text.hasSuffix(" The files wait until you press Continue."), full.text)
+        let offline = TranscriptionQueueSummary.Hold(.preview(.offline), besideOthers: false, locale: locale)
+        XCTAssertFalse(offline.needsPerson || offline.canContinue)
+        XCTAssertEqual(offline.text, "You’re offline. The files continue by themselves when the connection is back.")
+    }
+
     func testWindowsLeaveAQueuedRecordingToTheQueue() throws {
         let isolated = IsolatedContainer()
         defer { isolated.tearDown() }

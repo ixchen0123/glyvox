@@ -124,7 +124,7 @@ Returns `name, text, references[]`
 
 ### `glyvox transcribe <path>… [options]`
 
-Transcribe audio or video files, or every one in a folder. Prints the job ID to stderr first. Control-C cancels the job; losing the connection does not. Never inserts, sends or runs a script.
+Transcribe audio or video files, or every one in a folder. Prints the job ID to stderr first. Control-C cancels the job; losing the connection does not. When a service refuses the files and only a person can help, it ends with 5 or 6: finished files are written, and the others wait in the job. Never inserts, sends or runs a script.
 
 - `<path>`: Files or folders. Required.
 - `--profile <string>`: Profile name or ID. The active profile is left alone. Default: the active profile.
@@ -141,7 +141,7 @@ Transcribe audio or video files, or every one in a folder. Prints the job ID to 
 - `--detach`: Return the job ID at once instead of waiting.
 - `--overwrite`: Replace files that already exist.
 
-Returns `job: id, state, items[]: name, state, transcript, text, durationSeconds, notice, gaps[], error; files[]`
+Returns `job: id, state, waiting, items[]: name, state, transcript, text, durationSeconds, notice, gaps[], error; files[]`
 
 ```sh
 glyvox transcribe interview.m4a --profile Meeting --format txt,srt --output-dir out
@@ -155,7 +155,7 @@ List transcription jobs, newest first.
 - `--state <list>`: Only jobs in these states. One of: queued, running, paused, done, failed, cancelled.
 - `--limit <integer>`: Most entries to return. 1 to 1000. Default: 50.
 
-Returns `jobs[]: id, state, createdAt, itemCount, doneCount, failedCount`
+Returns `jobs[]: id, state, createdAt, itemCount, doneCount, failedCount, waiting`
 
 ### `glyvox jobs show <job>`
 
@@ -163,7 +163,7 @@ Show a job and each of its files.
 
 - `<job>`: Job ID, or its first characters. Required.
 
-Returns `job: id, state, createdAt, profile, items[]: id, name, state, transcript, error (code, message, reason)`
+Returns `job: id, state, createdAt, profile, waiting (reason, message, needsPerson, nextTry), items[]: id, name, state, transcript, error (code, message, reason)`
 
 ### `glyvox jobs wait <job> [options]`
 
@@ -188,7 +188,7 @@ Returns `job, notice`
 
 ### `glyvox jobs resume <job>`
 
-Continue a cancelled job. A paused one goes on by itself.
+Continue a cancelled job, or one whose files wait. A paused one goes on by itself.
 
 - `<job>`: Job ID, or its first characters. Required.
 
@@ -196,7 +196,7 @@ Returns `job, requeued`
 
 ### `glyvox jobs retry <job> [options]`
 
-Queue a job's failed and cancelled files again.
+Queue a job's failed and cancelled files again, and continue the ones that wait.
 
 - `<job>`: Job ID, or its first characters. Required.
 - `--without-speakers`: Finish files whose speaker identification failed, without speakers.

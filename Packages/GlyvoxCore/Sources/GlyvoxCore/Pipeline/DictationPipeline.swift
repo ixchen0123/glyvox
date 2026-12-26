@@ -338,6 +338,8 @@ public final class DictationPipeline {
     @ObservationIgnored private var lastMessageAt: TimeInterval?
     /// Which session failed. `lastIssue` may explain an earlier one, which a command must not report.
     @ObservationIgnored var lastFailure: (token: UUID, message: String)?
+    /// Why a session had no transcript, as the engine or service reported it, for Transcribe.
+    @ObservationIgnored var speechFailure: (token: UUID, error: any Error)?
     /// The recording window shows a message for five seconds and then fades.
     static let messageSeconds: TimeInterval = 5.5
     public internal(set) var lastRecordingDuration: TimeInterval = 0

@@ -18,7 +18,7 @@ public struct MediaDictationRequest: Sendable {
     let recognize: @MainActor @Sendable ([Float]) async throws -> Speech
     /// Refines words saved earlier, without their audio.
     let refine: @MainActor @Sendable (String) async throws -> Refined
-    /// Goes to a custom server elsewhere, which `SpeechUploads` does not follow: it may have the audio.
+    /// Goes to a custom server elsewhere, which a dictation always stops: it may have the audio.
     var hidesUploads = false
 
     struct Speech: Sendable {
@@ -40,6 +40,14 @@ public struct MediaDictationRequest: Sendable {
         let text: String
         var notice: String?
     }
+}
+
+/// Speech failed, in the words a dictation uses. `cause` is what the engine or service reported, which
+/// tells the queue whether the next file would fail as well (AD-431).
+struct MediaDictationFailure: LocalizedError {
+    let message: String
+    let cause: (any Error)?
+    var errorDescription: String? { message }
 }
 
 #if os(macOS)
@@ -75,11 +83,9 @@ extension DictationPipeline {
             if snapshot.asr.kind == .apple, !(await factory.transcriber(for: snapshot.asr).isReady()) {
                 throw TranscriberError.modelNotDownloaded
             }
-            guard snapshot.asr.kind == .openAICompatible else {
-                return try await worker().recognizeMedia(samples, snapshot: snapshot)
-            }
             // The person's own server may be the one the dictation needs, so it is never left at work (AD-423).
-            return try await SpeechUploads.$current.withValue(nil) { try await worker().recognizeMedia(samples, snapshot: snapshot) }
+            if snapshot.asr.kind == .openAICompatible { SpeechUploads.current?.neverHold() }
+            return try await worker().recognizeMedia(samples, snapshot: snapshot)
         }, refine: { try await worker().refineMedia($0, snapshot: snapshot) },
            hidesUploads: snapshot.asr.kind == .openAICompatible && !snapshot.asr.runsOnThisMac)
     }
@@ -100,7 +106,8 @@ extension DictationPipeline {
             discardRefinementPreparation(for: token)
             try Task.checkCancellation()
             if SpeechUploads.current?.hasRefused == true { throw CancellationError() }
-            throw MediaDictationFailure(message: lastIssue ?? TranscriberError.timedOut.localizedDescription)
+            throw MediaDictationFailure(message: lastIssue ?? TranscriberError.timedOut.localizedDescription,
+                                        cause: speechFailure.flatMap { $0.token == token ? $0.error : nil })
         }
         refinementPreparation?.prefixTask?.cancel()
         let raw = transcript.isEmpty ? "" : transcript.text
@@ -131,6 +138,18 @@ extension DictationPipeline {
         var asr = speechModel?.applying(to: current) ?? current
         if let language { asr.language = language }
         return asr
+    }
+
+    /// What `mediaRequest(for:)` would use now, without checking anything. The queue compares it with the
+    /// setups it holds back (AD-431). Nil when the job's profile is gone or its model gives no times.
+    public func mediaSetup(for options: TranscriptionJobOptions) -> TranscriptionSetup? {
+        guard let profile = profiles.profiles.first(where: { $0.id == options.profileID }) else { return nil }
+        let speech = Self.mediaSpeech(settings.speechConfig(for: profile), speechModel: options.speechModel, language: options.language)
+        guard !options.timestamps else {
+            return (try? MediaConfiguration(timing: speech, identifySpeakers: options.identifySpeakers)).map { TranscriptionSetup(speech: $0.asr) }
+        }
+        let refines = options.refine && profile.usesLLM && settings.llm.kind != .none
+        return TranscriptionSetup(speech: speech, refinement: refines ? settings.llm : nil)
     }
 
     /// What one queued file runs with, resolved as it starts so that edits to the
@@ -165,10 +184,5 @@ extension DictationPipeline {
         }
         return request
     }
-}
-
-private struct MediaDictationFailure: LocalizedError {
-    let message: String
-    var errorDescription: String? { message }
 }
 #endif

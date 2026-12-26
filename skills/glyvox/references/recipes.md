@@ -57,7 +57,8 @@ glyvox jobs retry JOB       # failed and cancelled files again
 ```
 
 Jobs survive quitting the app. `paused` is normal while the user dictates; the job
-continues by itself.
+continues by itself. A job with `waiting` was refused by a service: with `needsPerson` it
+goes on only after `glyvox jobs resume JOB`, otherwise by itself.
 
 ## Process new files automatically
 
@@ -69,16 +70,18 @@ the app, and starting again would transcribe the same file a second time.
 #!/bin/sh
 in="$HOME/Recordings"; out="$HOME/Transcripts"; mkdir -p "$out"
 jobs=$(glyvox jobs list --state queued,running,paused --json) || exit
+printf '%s' "$jobs" | jq -r '.data.jobs[] | select(.waiting.needsPerson) | "\(.id) waits: \(.waiting.message)"' >&2
 [ "$(printf '%s' "$jobs" | jq '.data.jobs | length')" = 0 ] || exit 0
 for file in "$in"/*.m4a; do
   [ -e "$file" ] || continue
   name=$(basename "$file" .m4a)
   [ -e "$out/$name.txt" ] && continue
   glyvox transcribe "$file" --profile "Voice memos" --format txt --output-dir "$out" --keep none
+  case $? in 5|6) exit 1 ;; esac   # the service or the setup refuses files: the next one would fail too
 done
 ```
 
-One file that fails does not stop the others. Each job's ID is on stderr (`Job …`).
+One file that fails for a reason of its own does not stop the others. Each job's ID is on stderr (`Job …`).
 When a run was cut off, collect the finished job before the next one with
 `glyvox jobs export JOB --format txt --output-dir ~/Transcripts`: its text stays for 24
 hours, and a file without output is transcribed again.

@@ -17,7 +17,7 @@ Older databases are tested too, because data from before the rename was carried 
 | `profiles.json` | Optional fields | Damaged: renamed to `profiles.unreadable-…`, which the page explains until the user dismisses it, also after a relaunch while no new file was saved. Not openable: left alone, and saving is blocked |
 | `dictionary.json` | None | The same as profiles |
 | `models.*`, `transcribe.withTimestamps` preferences | `transcribe.withTimestamps` since 0.37.0 | The default applies |
-| `transcription-queue.json`, since 0.33.0 | One optional field (`importedID`) | Damaged: renamed to `transcription-queue.unreadable-…`, and Transcribe says so. Not openable: left alone and read again before new work. A single job that cannot be read is kept, not run, and written back unchanged |
+| `transcription-queue.json`, since 0.33.0 | One optional field (`importedID`), and optional `holds` beside the jobs: why files wait. A reason that this version does not know is left out, and its files are tried again | Damaged: renamed to `transcription-queue.unreadable-…`, and Transcribe says so. Not openable: left alone and read again before new work. A single job that cannot be read is kept, not run, and written back unchanged |
 | `cloud-copies.json`, since 0.37.4 | None | Damaged: set aside. Not openable: left alone and read again at the next use. An entry that cannot be read is written back unchanged |
 | `speed-metrics.json` | None | Damaged: set aside, counting starts again. Not openable: counted in memory only |
 

@@ -169,6 +169,101 @@ final class ProviderTransportTests: XCTestCase {
         XCTAssertFalse(lost.hold())
     }
 
+    /// AD-431: only a request that never left completely, or that was refused because of the key, the
+    /// balance or the rate limit, certainly cost nothing.
+    func testOnlyAClearRefusalOrAnUnfinishedUploadIsFree() async throws {
+        struct Reply: Decodable {}
+        let refused = [401, 402, 403, 429], unclear = [200, 307, 400, 404, 408, 413, 500, 503]
+        var routes = ["/wait": TransportServer.Response(status: 200, withholdResponse: true)]
+        for status in refused + unclear { routes["/\(status)"] = .init(status: status, headers: "Retry-After: 7\r\n") }
+        let server = try await TransportServer.start(routes: routes)
+        defer { server.stop() }
+        let session = ProviderTransport.makeSession()
+        defer { session.invalidateAndCancel() }
+        let http = TranscriptionHTTP(session: session)
+        let send: [(name: String, @Sendable (URLRequest) async throws -> Void)] = [
+            ("upload", { _ = try await http.upload(Reply.self, $0) }), ("order", { _ = try await http.order(Reply.self, $0) }),
+        ]
+        for (name, send) in send {
+            for status in refused + unclear {
+                let charges = SpeechUploads()
+                try? await SpeechUploads.$current.withValue(charges) { try await send(markerRequest(server.url("\(status)"))) }
+                XCTAssertEqual(charges.mayHaveCharged, unclear.contains(status), "\(name) \(status)")
+                XCTAssertEqual(charges.retryAfter, 7, "\(name) \(status)")
+            }
+            // Everything arrived and no answer came.
+            let silent = SpeechUploads()
+            var request = markerRequest(server.url("wait"))
+            request.timeoutInterval = 1
+            try? await SpeechUploads.$current.withValue(silent) { [request] in try await send(request) }
+            XCTAssertTrue(silent.mayHaveCharged, name)
+            XCTAssertNil(silent.retryAfter, name)
+        }
+        // Storing a recording costs nothing until something is ordered. Where the provider does not say so,
+        // an upload whose answer is lost counts.
+        for storage in [TranscriptionHTTP.Storage.free, .freeOnceAnswered] {
+            for path in ["200", "429", "503", "wait"] {
+                let stored = SpeechUploads()
+                var request = markerRequest(server.url(path))
+                if path == "wait" { request.timeoutInterval = 1 }
+                do {
+                    _ = try await SpeechUploads.$current.withValue(stored) { [request] in
+                        try await http.upload(Reply.self, request, storage: storage)
+                    }
+                } catch {
+                    if path == "wait" {
+                        switch error {
+                        case TranscriberError.timedOut where storage == .free: break
+                        case TranscriberError.timedOutAfterUpload where storage == .freeOnceAnswered: break
+                        default: XCTFail("\(storage) \(error)")
+                        }
+                    }
+                }
+                XCTAssertTrue(stored.hasSent, "\(storage) \(path)")
+                XCTAssertEqual(stored.mayHaveCharged, storage == .freeOnceAnswered && ["503", "wait"].contains(path), "\(storage) \(path)")
+            }
+            // The connection is lost after all of it arrived.
+            let gone = try await TransportServer.start(routes: ["/wait": .init(status: 200, withholdResponse: true)])
+            let lost = SpeechUploads(), recording = markerRequest(gone.url("wait"))
+            let sending = Task { try await SpeechUploads.$current.withValue(lost) { _ = try await http.upload(Reply.self, recording, storage: storage) } }
+            let deadline = Date().addingTimeInterval(20)
+            while !lost.hasSent || gone.requests.isEmpty, Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+            gone.stop()
+            if case .success = await sending.result { XCTFail("The connection was lost") }
+            XCTAssertEqual(lost.mayHaveCharged, storage == .freeOnceAnswered, "\(storage)")
+        }
+        // An earlier part stays charged when a later one is refused.
+        let parts = SpeechUploads()
+        for status in [200, 429] {
+            try? await SpeechUploads.$current.withValue(parts) { _ = try await http.upload(Reply.self, markerRequest(server.url("\(status)"))) }
+        }
+        XCTAssertTrue(parts.mayHaveCharged)
+
+        // Nothing listens on this port.
+        let address = try XCTUnwrap(URL(string: "http://127.0.0.1:1/gone"))
+        for (name, send) in send {
+            let charges = SpeechUploads()
+            try? await SpeechUploads.$current.withValue(charges) { try await send(markerRequest(address)) }
+            XCTAssertFalse(charges.mayHaveCharged, name)
+        }
+        // A request still on its way counts as charged, since nobody knows yet.
+        let sending = SpeechUploads(), id = try sending.begin()
+        XCTAssertTrue(sending.mayHaveCharged)
+        sending.ended(id)
+        XCTAssertFalse(sending.mayHaveCharged)
+    }
+
+    /// AD-423: a server a dictation may need itself is never left at work.
+    func testSomeServersAreNeverHeld() throws {
+        let uploads = SpeechUploads()
+        uploads.neverHold()
+        uploads.sent(try uploads.begin())
+        XCTAssertFalse(uploads.hold())
+        XCTAssertFalse(uploads.hasRefused)
+        XCTAssertNoThrow(try uploads.begin())
+        XCTAssertTrue(uploads.mayHaveCharged)
+    }
+
     /// AD-423: a service that has no room for the dictation refuses it once, and goes on with the section.
     func testARefusedDictationIsSentOnceAndLeavesTheSectionWaiting() async throws {
         struct Reply: Decodable {}

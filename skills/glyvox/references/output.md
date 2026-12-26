@@ -40,6 +40,9 @@ With `--json`, stdout holds exactly one object:
 - `countsAvailable: false` from `cleanup preview` means that the counts are unknown, not zero.
   Its `history` item counts dictations and transcripts together; name them apart with
   `dictations` and `transcripts`.
+- `waiting` in a job says why its files do not start: `reason`, `message`, `needsPerson` and,
+  when Glyvox tries again by itself, `nextTry`. The files are still `queued` or `paused`,
+  not failed. New reasons can appear; go by `needsPerson`.
 - `gaps` in a job's item or a transcript lists speech the model could not transcribe,
   as `start` and `end` in seconds; it is absent when there is none. One that starts where
   the recording ends (`durationSeconds` of a job's item) is missing from the file itself,
@@ -61,8 +64,8 @@ Keep output small: `--limit`, `--offset` and `--since` on lists, `--output-dir` 
 | 2 | `invalid_argument`, `ambiguous` | Wrong usage, or a name matches several items | Check `--help`; for `ambiguous`, use an ID from `details.candidates` |
 | 3 | `cli_disabled`, `recording_disabled` | The user has not allowed this | Ask them to turn the switch on in Settings > Command line and AI agents |
 | 4 | `not_found` | No such item | List the items; don't guess a name |
-| 5 | `setup_required` | A model, key or permission is missing | Follow `details.next`; keys and permissions need the user |
-| 6 | `busy` | Dictation, a recording or cleanup is running, or the user is editing that transcript | Wait, then try again a few times at most. If the message names unsaved changes, ask the user to save or discard them |
+| 5 | `setup_required` | A model, key or permission is missing, or the account of a service is empty | Follow `details.next`; keys, accounts and permissions need the user. With `details.job.waiting`, see Files that wait |
+| 6 | `busy` | Dictation, a recording or cleanup is running, or the user is editing that transcript | Wait, then try again a few times at most. If the message names unsaved changes, ask the user to save or discard them. With `details.job.waiting`, see Files that wait |
 | 7 | | Some files of a job have no result | Read `items[].error`; see Files without a result |
 | 8 | `confirmation_required`, `confirm_in_app` | A person has to agree | Show what would happen; add `--yes` only after they agree, or let them confirm in the app |
 | 9 | `app_unavailable`, `version_mismatch` | The app could not be reached, or tool and app differ | With `details.mayHaveRun`, see below. Otherwise nothing ran: in a sandbox, run the command outside it, or check that Glyvox is installed and can open; after an update, reopen it. Never switch to another tool |
@@ -93,6 +96,22 @@ Keep output small: `--limit`, `--offset` and `--since` on lists, `--output-dir` 
   also names `--overwrite`, some files were written already and the same folder needs it; it
   replaces only those. If it does not, never add it without asking.
 
+## Files that wait
+
+`transcribe`, `transcripts transcribe` and `jobs wait` end with 5 or 6 and
+`details.job.waiting` when a service or the setup refuses the files that are left. Nothing
+has to be transcribed again:
+
+- `details.job.items` has every file with its state, and the finished ones with their
+  text. `details.files` lists what was written, or the texts without `--output-dir`.
+- `needsPerson` is true: tell the user `waiting.message`. When the reason is dealt with,
+  run `glyvox jobs resume <id>`, then the command that the message names to collect all
+  results. `jobs resume` tries at once, so don't run it in a loop.
+- `reason` is `offline`: the job goes on by itself when the network is back, so only
+  `jobs wait` is needed.
+- An item that is `failed` may have been charged by the service. It is sent again only
+  with `jobs retry`; ask the user first.
+
 ## Files without a result
 
 Exit code 7 comes with an `error` on each item that has no result.
@@ -100,12 +119,13 @@ Exit code 7 comes with an `error` on each item that has no result.
 | Item | Meaning | What to do |
 | --- | --- | --- |
 | `state` is `failed` | It was not transcribed | Offer `glyvox jobs retry <id>` |
-| `reason` is `expired` | Its text was kept for 24 hours only (`--keep none`) | Transcribe the file again only if the user agrees |
+| `reason` is `expired` | Its text was kept for only 24 hours after the job ended (`--keep none`) | Transcribe the file again only if the user agrees |
 | `reason` is `deleted` | Its transcript was deleted in the app | The same |
 | `reason` is `unreadable` | The saved text is damaged | Report it |
 
-`jobs retry` and `jobs resume` return `requeued`, the number of files that start again.
-When files failed but none can start, because their audio was kept for 24 hours only,
+`jobs retry` and `jobs resume` return `requeued`, the number of files that start again,
+those that were waiting included.
+When files failed but none can start, because their audio was kept for only 24 hours after the job ended,
 they answer `not_found`. `files` is empty when no file was written.
 
 ## Names and IDs

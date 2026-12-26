@@ -9074,6 +9074,34 @@
         }
       }
     },
+    "Refinement acted on what you said instead of writing it down." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El refinamiento hizo lo que dijiste en lugar de escribirlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整形によって、話した内容が書き起こされず、その内容への返答や実行結果になりました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "润色照着你说的内容去做或回答，没有把它写下来。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "潤稿照著你說的內容去做或回答，沒有把它寫下來。"
+          }
+        }
+      }
+    },
     "Refinement left out most of what you said." : {
       "localizations" : {
         "es" : {

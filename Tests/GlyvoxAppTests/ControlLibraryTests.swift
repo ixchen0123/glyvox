@@ -17,6 +17,14 @@ final class ControlLibraryTests: XCTestCase {
     /// What the fake engine hears; each test starts with "glide vox".
     private final class Heard: Sendable {
         let text = Mutex("glide vox")
+        /// What the engine does with each file: nil gives words, as does an empty list.
+        let failures = Mutex<[Failure?]>([])
+        let asked = Mutex(0)
+        let isOffline = Mutex(false)
+    }
+    private struct Failure: Sendable {
+        let error: any Error & Sendable
+        var retryAfter: TimeInterval?
     }
     private var heard: Heard!
 
@@ -25,14 +33,21 @@ final class ControlLibraryTests: XCTestCase {
         let heard: Heard
         func prepare() async throws {}
         func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
-            Transcript(text: heard.text.withLock { $0 }, engine: id, latencyMs: 1)
+            heard.asked.withLock { $0 += 1 }
+            if let failure = heard.failures.withLock({ $0.isEmpty ? nil : $0.removeFirst() }) {
+                SpeechUploads.current?.asksToWait(failure.retryAfter)
+                throw failure.error
+            }
+            return Transcript(text: heard.text.withLock { $0 }, engine: id, latencyMs: 1)
         }
     }
 
     override func setUp() async throws {
         let heard = Heard()
         self.heard = heard
-        fixture = IsolatedContainer(transcriber: { _ in Speech(heard: heard) })
+        fixture = IsolatedContainer(transcriber: { _ in Speech(heard: heard) }, offline: {
+            AsyncStream { $0.yield(heard.isOffline.withLock { $0 }) }
+        })
         container.settings.commandLineEnabled = true
         container.settings.asr = ASRConfig(kind: .parakeet, language: "en")
         container.settings.llm = LLMConfig(kind: .none)
@@ -208,6 +223,96 @@ final class ControlLibraryTests: XCTestCase {
         container.pipeline.isCapturingMeeting = false
         let finished = try await run("jobs wait", ["job": id])
         XCTAssertEqual(finished.data["job"]?.objectValue?["state"], "done")
+    }
+
+    /// A refused key would fail every file, so the rest waits and the command says what to do (AD-431).
+    func testFilesThatWaitForAPersonEndTheCommandWithWhatIsDone() async throws {
+        container.settings.asr = ASRConfig(kind: .groq)
+        heard.failures.withLock { $0 = [nil, Failure(error: TranscriberError.http(status: 401, body: ""))] }
+        let result = try await run("transcribe", ["path": [try staged("a.wav"), try staged("b.wav"), try staged("c.wav")]])
+        XCTAssertEqual(heard.asked.withLock { $0 }, 2, "The third file was not tried")
+        XCTAssertEqual(result.artifacts.map(\.name), ["a.txt"])
+        let id = try XCTUnwrap(result.data["job"]?["id"]?.stringValue)
+        XCTAssertEqual(result.data["job"]?["items"]?.arrayValue?.compactMap { $0["state"] }, ["done", "paused", "queued"], "The refused file had begun")
+        let stopped = try XCTUnwrap(result.stopped)
+        XCTAssertEqual(stopped.code, .setupRequired)
+        XCTAssertTrue(stopped.message.hasPrefix("Job \(id): 1 of 3 files done, 2 waiting. The speech service refused the API key"), stopped.message)
+        XCTAssertEqual(stopped.next, "glyvox jobs resume \(id)")
+
+        let waiting = try await run("jobs show", ["job": .string(id)]).data["job"]?["waiting"]
+        XCTAssertEqual(waiting?["reason"], "api_key")
+        XCTAssertEqual(waiting?["needsPerson"], true)
+        XCTAssertNil(waiting?["nextTry"])
+        let listed = try await run("jobs list").data["jobs"]?[0]?["waiting"]
+        XCTAssertEqual(listed, waiting)
+        let again = try await run("jobs wait", ["job": .string(id)])
+        XCTAssertEqual(again.stopped?.code, .setupRequired, "Waiting for a person never hangs")
+
+        let resumed = try await run("jobs resume", ["job": .string(id)])
+        XCTAssertEqual(resumed.data["requeued"], 2)
+        let finished = try await run("jobs wait", ["job": .string(id)])
+        XCTAssertNil(finished.stopped)
+        XCTAssertFalse(finished.partial)
+        XCTAssertEqual(finished.artifacts.map(\.name), ["a.txt", "b.txt", "c.txt"])
+        XCTAssertNil(finished.data["job"]?["waiting"])
+        XCTAssertEqual(heard.asked.withLock { $0 }, 4, "A finished file is not transcribed again")
+    }
+
+    /// A service that asks for more time than the queue waits by itself is worth another try later, not a new setup.
+    func testAServiceThatStaysBusyEndsTheCommandAsBusy() async throws {
+        container.settings.asr = ASRConfig(kind: .groq)
+        let limited = TranscriberError.http(status: 429, body: "")
+        heard.failures.withLock { $0 = [Failure(error: limited, retryAfter: 3 * 60 * 60), Failure(error: limited)] }
+        let result = try await run("transcribe", ["path": [try staged("a.wav"), try staged("b.wav")]])
+        let id = try XCTUnwrap(result.data["job"]?["id"])
+        XCTAssertEqual(result.stopped?.code, .busy)
+        XCTAssertEqual(result.stopped?.message.contains("0 of 2 files done, 2 waiting"), true)
+        XCTAssertEqual(result.stopped?.next, "glyvox jobs resume \(try XCTUnwrap(id.stringValue))")
+        XCTAssertEqual(result.data["job"]?["waiting"]?["reason"], "rate_limit")
+
+        // An ordinary limit is waited out. It is said once, with the time of the next try.
+        let retried = try await run("jobs retry", ["job": id])
+        XCTAssertEqual(retried.data["requeued"], 2)
+        // On a busy Mac the caller's limit could otherwise end before the service answered.
+        let job = try XCTUnwrap(id.stringValue)
+        try await waitUntil { self.container.mediaQueue?.hold(jobID: job) != nil }
+        let notices = Mutex<[JSONValue]>([])
+        let refusal: ControlError?
+        do {
+            _ = try await run("jobs wait", ["job": id, "timeout": 2]) { event in
+                if event.event == "notice", let waiting = event.data?["waiting"] { notices.withLock { $0.append(waiting) } }
+            }
+            refusal = nil
+        } catch { refusal = error as? ControlError }
+        XCTAssertEqual(refusal?.code, .busy, "The caller's own limit ended it")
+        let said = notices.withLock { $0 }
+        XCTAssertEqual(said.count, 1)
+        XCTAssertEqual(said.first?["needsPerson"], false)
+        XCTAssertNotNil(said.first?["nextTry"])
+        XCTAssertEqual(refusal?.details["job"]?["waiting"]?["reason"], "rate_limit")
+    }
+
+    func testACommandDoesNotWaitForeverForTheNetwork() async throws {
+        container.settings.asr = ASRConfig(kind: .groq)
+        heard.isOffline.withLock { $0 = true }
+        heard.failures.withLock { $0 = [Failure(error: URLError(.notConnectedToInternet))] }
+        let started = try await run("transcribe", ["path": [try staged("a.wav")], "detach": true])
+        let id = try XCTUnwrap(started.data["job"]?["id"]?.stringValue)
+        let arguments = ControlArguments(values: ["job": .string(id)])
+        let context = ControlContext(container: container, spec: try XCTUnwrap(CommandCatalog.command("jobs wait")), arguments: arguments,
+                                     staging: staging, cancellation: ControlCancellation(), report: { _ in })
+        let result = try await TranscriptionHandlers.collect(id, output: TranscriptOutput.Options(arguments), context: context,
+                                                             cancelsOnInterrupt: false, timeout: nil, offlineWait: .zero)
+        XCTAssertEqual(result.stopped?.code, .busy)
+        XCTAssertNil(result.stopped?.next, "The job goes on by itself")
+        XCTAssertEqual(result.data["job"]?["waiting"]?["reason"], "offline")
+        XCTAssertEqual(result.data["job"]?["waiting"]?["needsPerson"], false)
+        XCTAssertEqual(result.data["job"]?["items"]?[0]?["state"], "paused", "It had begun")
+        heard.isOffline.withLock { $0 = false }
+        let resumed = try await run("jobs resume", ["job": .string(id)])
+        XCTAssertEqual(resumed.data["requeued"], 1)
+        let finished = try await run("jobs wait", ["job": .string(id)])
+        XCTAssertEqual(finished.data["job"]?["state"], "done")
     }
 
     /// A finished job whose text is gone: named file by file, never an empty success (AD-359).

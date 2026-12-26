@@ -229,7 +229,10 @@ final class CloudPollingTests: XCTestCase {
     func testOtherRefusalsFailAtOnce() async {
         for provider in Provider.allCases {
             for status in [400, 401, 403, 404] {
-                let outcome = await run(provider) { _ in .status(status, retryAfter: "1") }
+                let uploads = SpeechUploads()
+                let outcome = await SpeechUploads.$current.withValue(uploads) { await run(provider) { _ in .status(status, retryAfter: "1") } }
+                // Only 404 says that this one job is gone, and not the model (AD-431).
+                XCTAssertEqual(uploads.hasLostJob, status == 404, "\(provider) \(status)")
                 // Transcribe replaces a saved job that is gone with one more (AD-412).
                 let isReplaced = provider == .sonioxMedia && status == 404
                 XCTAssertEqual(outcome.checks.count, isReplaced ? 2 : 1, "\(provider) \(status)")
@@ -269,7 +272,7 @@ final class CloudPollingTests: XCTestCase {
             do {
                 _ = try await engine.transcribe(samples: long, hints: hints)
                 XCTFail("\(provider) must fail")
-            } catch TranscriberError.timedOutAfterUpload {} catch { XCTFail("\(provider) \(error)") }
+            } catch { assertTimedOut(error, provider) }
             XCTAssertEqual(time.waits.reduce(0, +), 90, accuracy: 0.01, "\(provider)")
         }
     }
@@ -301,8 +304,7 @@ final class CloudPollingTests: XCTestCase {
     func testDeadlineBoundsPollingAndRetries() async {
         for provider in Provider.allCases where provider != .sonioxMedia {
             let slow = await run(provider, timeout: 40) { _ in .working }
-            // The provider has the recording, and may charge for it (AD-415).
-            guard case TranscriberError.timedOutAfterUpload? = slow.error else { XCTFail("\(provider) \(String(describing: slow.error))"); continue }
+            assertTimedOut(slow.error, provider)
             XCTAssertEqual(slow.waits.reduce(0, +), 40, accuracy: 0.01, "\(provider)")
             XCTAssertEqual(slow.deletes, deletions(provider), "\(provider)")
 
@@ -338,12 +340,7 @@ final class CloudPollingTests: XCTestCase {
                 XCTAssertEqual(offline.checks.count, 4 + lost, "\(provider) \(during)")
 
                 let working = await run(provider, nap: nap) { $0 == 0 || $0 > lost ? .working : .offline(.timedOut) }
-                // The provider has the recording, and may charge for it (AD-415). Transcribe keeps its job for Resume.
-                switch working.error {
-                case TranscriberError.timedOut? where provider == .sonioxMedia: break
-                case TranscriberError.timedOutAfterUpload? where provider != .sonioxMedia: break
-                default: XCTFail("\(provider) \(String(describing: working.error))"); continue
-                }
+                assertTimedOut(working.error, provider)
                 XCTAssertEqual(working.checks.count, 2 + lost, "\(provider) \(during): asked once")
                 XCTAssertEqual(working.posts, posts(provider), "\(provider)")
                 XCTAssertEqual(working.deletes, deletions(provider), "\(provider)")
@@ -373,6 +370,89 @@ final class CloudPollingTests: XCTestCase {
             }
             let quick = await run(provider) { $0 < 3 ? .working : .done }
             XCTAssertLessThanOrEqual(quick.checks.last ?? .infinity, 2, "\(provider): a short recording waits no longer than before")
+        }
+    }
+
+    /// AD-431: a refused first step or job costs nothing, also when the recording was stored before.
+    /// Deleting that copy, which succeeds, does not hide how long to wait. A job that was made counts.
+    func testWhatARefusalAtEachStepMayHaveCost() async {
+        for provider in Provider.allCases where provider != .sonioxMedia {
+            let last = posts(provider) - 1
+            for step in 0...last {
+                // These two say that only a transcription is charged. Soniox does not say it of an upload.
+                let isStorage = step < last && [.gemini, .assemblyAI].contains(provider)
+                for (status, isFree) in [(429, true), (402, true), (500, isStorage)] {
+                    let count = Locked(0)
+                    PollingURLProtocol.handler = { request in
+                        guard request.httpMethod == "POST" else {
+                            return .init(body: Self.job(provider, isDone: true))
+                        }
+                        guard count.withLock({ $0 += 1; return $0 - 1 }) == step else {
+                            return Self.created(provider, path: request.url!.path, request)
+                        }
+                        return .init(status: status, headers: ["Retry-After": "30"], body: #"{"error":"refused"}"#)
+                    }
+                    let session = Self.session(), charges = SpeechUploads(), clock = ManualTime().clock
+                    defer { session.invalidateAndCancel() }
+                    do {
+                        _ = try await SpeechUploads.$current.withValue(charges) {
+                            try await Self.transcribe(provider, timeout: 180, session: session, clock: clock)
+                        }
+                        XCTFail("\(provider) \(step) \(status)")
+                    } catch TranscriberError.http(let actual, _) { XCTAssertEqual(actual, status) } catch { XCTFail("\(provider) \(error)") }
+                    XCTAssertEqual(charges.mayHaveCharged, !isFree, "\(provider) step \(step) \(status)")
+                    XCTAssertEqual(charges.retryAfter, 30, "\(provider) step \(step) \(status)")
+                    XCTAssertEqual(count.value, step + 1, "\(provider): nothing is sent again")
+                }
+            }
+        }
+        // The job exists: whatever a later check answers, it may cost something.
+        for provider in Provider.allCases where provider != .gemini {
+            let charges = SpeechUploads()
+            let outcome = await SpeechUploads.$current.withValue(charges) { await run(provider) { _ in .status(429, retryAfter: "9") } }
+            XCTAssertNotNil(outcome.error, "\(provider)")
+            XCTAssertTrue(charges.mayHaveCharged, "\(provider)")
+            XCTAssertEqual(charges.retryAfter, 9, "\(provider)")
+        }
+    }
+
+    /// AssemblyAI refuses an empty account with 400, before it makes a job.
+    func testAnEmptyAssemblyAIAccountCostsNothing() async {
+        for (message, isFree) in [("Your current account balance is negative. Please top up to continue using the API.", true), ("The audio is not valid.", false)] {
+            PollingURLProtocol.handler = { request in
+                let path = request.url!.path
+                guard request.httpMethod == "POST", path.hasSuffix("/transcript") else { return Self.created(.assemblyAI, path: path, request) }
+                return .init(status: 400, body: "{\"error\":\"\(message)\"}")
+            }
+            let session = Self.session(), charges = SpeechUploads(), clock = ManualTime().clock
+            defer { session.invalidateAndCancel() }
+            do {
+                _ = try await SpeechUploads.$current.withValue(charges) {
+                    try await Self.transcribe(.assemblyAI, timeout: 180, session: session, clock: clock)
+                }
+                XCTFail(message)
+            } catch {
+                XCTAssertEqual(error.localizedDescription == TranscriberError.http(status: 402, body: "").localizedDescription, isFree, message)
+            }
+            XCTAssertEqual(charges.mayHaveCharged, !isFree, message)
+        }
+    }
+
+    /// Gemini still prepares the file it stores, and nothing was ordered yet.
+    func testWaitingForAStoredFileCostsNothing() async {
+        let charges = SpeechUploads()
+        let slow = await SpeechUploads.$current.withValue(charges) { await run(.gemini, timeout: 40) { _ in .working } }
+        assertTimedOut(slow.error, .gemini)
+        XCTAssertFalse(charges.mayHaveCharged)
+    }
+
+    /// AD-415: a provider that was told to transcribe the recording may charge for it. Gemini was not yet,
+    /// and Transcribe keeps its job for Resume.
+    private func assertTimedOut(_ error: (any Error)?, _ provider: Provider, line: UInt = #line) {
+        switch error {
+        case TranscriberError.timedOut? where [.gemini, .sonioxMedia].contains(provider): break
+        case TranscriberError.timedOutAfterUpload? where ![.gemini, .sonioxMedia].contains(provider): break
+        default: XCTFail("\(provider) \(String(describing: error))", line: line)
         }
     }
 

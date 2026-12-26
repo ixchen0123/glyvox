@@ -156,6 +156,7 @@ enum RefinementRun {
         let did = switch violation {
         case .includesReasoning: "wrote its reasoning into the text"
         case .omitsMost: "left out most of the text"
+        case .actsOnSpeech: "acted on the text instead of rewriting it"
         case .changesLanguage: "changed the language of the text"
         // No earlier dictation is compared outside a dictation.
         case .repeatsEarlierDictation: "repeated an earlier dictation"

@@ -158,15 +158,19 @@ final class EngineFactoryLeaseTests: XCTestCase {
             let other = LeaseSpeech(id: otherConfig.engineID)
             let builds = OSAllocatedUnfairLock(initialState: 0)
             let status = EngineStatus()
-            let factory = factory(status: status, timeout: 0.1) { config in
+            let limit = ManualTimer()
+            let factory = factory(status: status, sleep: limit.sleep) { config in
                 if config.kind != .parakeet { return other }
                 let count = builds.withLock { count in count += 1; return count }
                 if count == 1 { return stalled }
                 return retry
             }
             defer { Task { await stalled.release() } }
+            let loading = Task { try await factory.prepare(config) }
+            try await waitUntil("The load begins") { await stalled.isLoading }
+            limit.fire()
             do {
-                try await factory.prepare(config)
+                try await loading.value
                 XCTFail("A stalled load must time out")
             } catch TranscriberError.modelLoadTimedOut {}
             XCTAssertEqual(status.state(for: config.engineID), .failed(TranscriberError.modelLoadTimedOut.localizedDescription))
@@ -176,6 +180,7 @@ final class EngineFactoryLeaseTests: XCTestCase {
                 XCTFail("Do not start a second copy of the same native load")
             } catch TranscriberError.modelLoadStillStopping {}
             XCTAssertEqual(builds.withLock { $0 }, 1)
+            limit.reset()
             try await factory.prepare(otherConfig)
             XCTAssertEqual(status.state(for: otherConfig.engineID), .ready)
 
@@ -195,13 +200,18 @@ final class EngineFactoryLeaseTests: XCTestCase {
             let stalled = SuspendedLoadSpeech(id: config.engineID)
             let other = LeaseSpeech(id: otherConfig.engineID)
             let status = EngineStatus()
-            let factory = factory(status: status, timeout: 0.1) { config in
+            let limit = ManualTimer()
+            let factory = factory(status: status, sleep: limit.sleep) { config in
                 if config.kind == .parakeet { return stalled }
                 return other
             }
             defer { Task { await stalled.release() } }
-            do { try await factory.prepare(config); XCTFail("Expected load timeout") }
+            let loading = Task { try await factory.prepare(config) }
+            try await waitUntil("The load begins") { await stalled.isLoading }
+            limit.fire()
+            do { try await loading.value; XCTFail("Expected load timeout") }
             catch TranscriberError.modelLoadTimedOut {}
+            limit.reset()
             var cleanupFinished = false
             let cleanup = Task { await factory.unloadAll(); cleanupFinished = true }
             try await Task.sleep(for: .milliseconds(50))
@@ -577,12 +587,12 @@ final class EngineFactoryLeaseTests: XCTestCase {
         }
     }
 
-    private func factory(status: EngineStatus, timeout: TimeInterval = 120,
+    private func factory(status: EngineStatus, sleep: @escaping @Sendable (TimeInterval) async throws -> Void = OperationDeadline.sleep,
                          builder: @escaping @Sendable (ASRConfig) -> any Transcriber) -> EngineFactory {
-        EngineFactory(status: status, modelLoadTimeout: timeout, credentialReader: { _ in
+        EngineFactory(status: status, credentialReader: { _ in
             XCTFail("Local lifecycle tests must not read credentials")
             return nil
-        }, transcriberBuilder: builder)
+        }, transcriberBuilder: builder, sleep: sleep)
     }
 }
 
