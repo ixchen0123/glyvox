@@ -11,15 +11,16 @@ extension RefinementFidelity {
         let produced = withoutNumerals(simplified(vocabulary.reduce(output) {
             $1.isEmpty ? $0 : $0.replacingOccurrences(of: $1, with: " ", options: .caseInsensitive)
         }))
-        return addsMost(produced, to: heard) || answersQuestion(transcript, in: output, added: added(produced, to: heard))
+        let added = added(produced, to: heard)
+        return addsMost(added, in: produced, to: heard) || answersQuestion(transcript, in: output, added: added)
     }
 
     // MARK: - More than was said
 
     /// At least this much text the speaker did not say, and at least half of the answer.
     /// Numbers, list markers and punctuation never count.
-    private static func addsMost(_ produced: String, to heard: String) -> Bool {
-        let more = length(of: added(produced, to: heard)), all = length(of: words(produced))
+    private static func addsMost(_ added: [String], in produced: String, to heard: String) -> Bool {
+        let more = length(of: added), all = length(of: words(produced))
         return more >= 1 && more >= all / 2 && all > length(of: words(heard))
     }
 
@@ -61,10 +62,11 @@ extension RefinementFidelity {
     private static let longestQuestion = 40
 
     private static func answersQuestion(_ transcript: String, in output: String, added: [String]) -> Bool {
+        // First, since the patterns below look ahead to the end of the text.
+        guard pieces(transcript).count <= longestQuestion else { return false }
         let heard = simplified(transcript).lowercased(), produced = simplified(output).lowercased()
         let asksAmount = matches(amountQuestion, heard), asksThing = matches(thingQuestion, heard)
-        guard asksAmount || asksThing, pieces(transcript).count <= longestQuestion,
-              !matches(stillAsks, produced), !matches(#"不管|无论|無論|不论|随便"#, heard) else { return false }
+        guard asksAmount || asksThing, !matches(stillAsks, produced), !matches(#"不管|无论|無論|不论|随便"#, heard) else { return false }
         // "how many are coming" → 42: the amount is new, and one the speaker said is not.
         // 一些 for 幾個 and 一下 for 幾分鐘 are no amounts.
         let numbers = SpokenNumbers.match(raw: transcript, final: output.replacingOccurrences(of: "一(?=[些下])", with: "", options: .regularExpression))
