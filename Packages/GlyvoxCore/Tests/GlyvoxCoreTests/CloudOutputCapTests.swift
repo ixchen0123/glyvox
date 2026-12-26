@@ -139,6 +139,22 @@ final class CloudOutputCapTests: XCTestCase {
         } catch TranscriberError.http(let status, _) { XCTAssertEqual(status, 500) } catch { XCTFail("\(error)") }
     }
 
+    /// AD-431: a refused half does not make the first answer free, so nothing sends the recording again by itself.
+    func testAnAnswerBeforeARefusalStaysCharged() async throws {
+        let s = session { upload, reply in
+            if upload.seconds > 200 { reply.send(200, Self.json("whole", tokens: 1_900)) } else { reply.send(429, "{}") }
+        }
+        defer { s.invalidateAndCancel() }
+        let samples = recording(seconds: 240), charges = SpeechUploads()
+        do {
+            _ = try await SpeechUploads.$current.withValue(charges) {
+                try await OpenAITranscriber(model: "gpt-4o-transcribe", apiKey: "key", session: s).transcribe(samples: samples, hints: .init())
+            }
+            XCTFail("A refused half must fail the recording")
+        } catch TranscriberError.http(let status, _) { XCTAssertEqual(status, 429) } catch { XCTFail("\(error)") }
+        XCTAssertTrue(charges.mayHaveCharged)
+    }
+
     /// Cancelling stops every part, including after some have answered.
     func testCancellationReturnsNoText() async throws {
         let sent = expectation(description: "both parts sent")

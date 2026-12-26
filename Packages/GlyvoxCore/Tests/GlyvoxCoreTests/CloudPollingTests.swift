@@ -269,7 +269,7 @@ final class CloudPollingTests: XCTestCase {
             do {
                 _ = try await engine.transcribe(samples: long, hints: hints)
                 XCTFail("\(provider) must fail")
-            } catch TranscriberError.timedOutAfterUpload {} catch { XCTFail("\(provider) \(error)") }
+            } catch { assertTimedOut(error, provider) }
             XCTAssertEqual(time.waits.reduce(0, +), 90, accuracy: 0.01, "\(provider)")
         }
     }
@@ -301,8 +301,7 @@ final class CloudPollingTests: XCTestCase {
     func testDeadlineBoundsPollingAndRetries() async {
         for provider in Provider.allCases where provider != .sonioxMedia {
             let slow = await run(provider, timeout: 40) { _ in .working }
-            // The provider has the recording, and may charge for it (AD-415).
-            guard case TranscriberError.timedOutAfterUpload? = slow.error else { XCTFail("\(provider) \(String(describing: slow.error))"); continue }
+            assertTimedOut(slow.error, provider)
             XCTAssertEqual(slow.waits.reduce(0, +), 40, accuracy: 0.01, "\(provider)")
             XCTAssertEqual(slow.deletes, deletions(provider), "\(provider)")
 
@@ -338,12 +337,7 @@ final class CloudPollingTests: XCTestCase {
                 XCTAssertEqual(offline.checks.count, 4 + lost, "\(provider) \(during)")
 
                 let working = await run(provider, nap: nap) { $0 == 0 || $0 > lost ? .working : .offline(.timedOut) }
-                // The provider has the recording, and may charge for it (AD-415). Transcribe keeps its job for Resume.
-                switch working.error {
-                case TranscriberError.timedOut? where provider == .sonioxMedia: break
-                case TranscriberError.timedOutAfterUpload? where provider != .sonioxMedia: break
-                default: XCTFail("\(provider) \(String(describing: working.error))"); continue
-                }
+                assertTimedOut(working.error, provider)
                 XCTAssertEqual(working.checks.count, 2 + lost, "\(provider) \(during): asked once")
                 XCTAssertEqual(working.posts, posts(provider), "\(provider)")
                 XCTAssertEqual(working.deletes, deletions(provider), "\(provider)")
@@ -382,7 +376,9 @@ final class CloudPollingTests: XCTestCase {
         for provider in Provider.allCases where provider != .sonioxMedia {
             let last = posts(provider) - 1
             for step in 0...last {
-                for (status, isFree) in [(429, true), (402, true), (500, provider == .gemini && step == 0)] {
+                // These two say that only a transcription is charged. Soniox does not say it of an upload.
+                let isStorage = step < last && [.gemini, .assemblyAI].contains(provider)
+                for (status, isFree) in [(429, true), (402, true), (500, isStorage)] {
                     let count = Locked(0)
                     PollingURLProtocol.handler = { request in
                         guard request.httpMethod == "POST" else {
@@ -414,6 +410,24 @@ final class CloudPollingTests: XCTestCase {
             XCTAssertNotNil(outcome.error, "\(provider)")
             XCTAssertTrue(charges.mayHaveCharged, "\(provider)")
             XCTAssertEqual(charges.retryAfter, 9, "\(provider)")
+        }
+    }
+
+    /// Gemini still prepares the file it stores, and nothing was ordered yet.
+    func testWaitingForAStoredFileCostsNothing() async {
+        let charges = SpeechUploads()
+        let slow = await SpeechUploads.$current.withValue(charges) { await run(.gemini, timeout: 40) { _ in .working } }
+        assertTimedOut(slow.error, .gemini)
+        XCTAssertFalse(charges.mayHaveCharged)
+    }
+
+    /// AD-415: a provider that was told to transcribe the recording may charge for it. Gemini was not yet,
+    /// and Transcribe keeps its job for Resume.
+    private func assertTimedOut(_ error: (any Error)?, _ provider: Provider, line: UInt = #line) {
+        switch error {
+        case TranscriberError.timedOut? where [.gemini, .sonioxMedia].contains(provider): break
+        case TranscriberError.timedOutAfterUpload? where ![.gemini, .sonioxMedia].contains(provider): break
+        default: XCTFail("\(provider) \(String(describing: error))", line: line)
         }
     }
 

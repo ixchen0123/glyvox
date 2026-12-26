@@ -47,38 +47,52 @@ struct TranscriptionHTTP: Sendable {
         try Self.reply(type, from: await send(request))
     }
 
+    /// What an upload costs that the provider only stores, and transcribes when `order` asks for it.
+    enum Storage {
+        /// Nothing, whatever becomes of the answer: the provider's documentation says that it charges
+        /// for the transcription alone.
+        case free
+        /// Nothing once the provider has answered. Its documentation leaves the rest open, so an upload
+        /// whose answer is lost counts as charged.
+        case freeOnceAnswered
+    }
+
     /// `decode` for a request that carries the recording. A timeout after all of it was sent says
-    /// that the provider may charge for it (AD-415). `storesOnly`: the provider transcribes nothing
-    /// before `order`.
-    func upload<T: Decodable>(_ type: T.Type, _ request: URLRequest, storesOnly: Bool = false) async throws -> T {
-        try await upload(type, storesOnly: storesOnly) { try await exchange(request, delegate: $0) }
+    /// that the provider may charge for it (AD-415), unless it only stores the recording for free.
+    func upload<T: Decodable>(_ type: T.Type, _ request: URLRequest, storage: Storage? = nil) async throws -> T {
+        try await upload(type, storage: storage) { try await exchange(request, delegate: $0) }
     }
 
     /// The same for a recording that is too long to hold in memory, which the provider only stores.
     /// The request's own timeout applies, since such an upload may take very long.
-    func store<T: Decodable>(_ type: T.Type, _ request: URLRequest, file: URL) async throws -> T {
-        try await upload(type, storesOnly: true) { watch in
+    func store<T: Decodable>(_ type: T.Type, _ request: URLRequest, file: URL, storage: Storage) async throws -> T {
+        try await upload(type, storage: storage) { watch in
             let (data, response) = try await session.upload(for: request, fromFile: file, delegate: watch)
             guard let http = response as? HTTPURLResponse else { throw TranscriberError.invalidResponse }
             return (data, http)
         }
     }
 
-    private func upload<T: Decodable>(_ type: T.Type, storesOnly: Bool,
+    private func upload<T: Decodable>(_ type: T.Type, storage: Storage?,
                                       _ send: (UploadWatch) async throws -> (Data, HTTPURLResponse)) async throws -> T {
         let uploads = SpeechUploads.current, id = try uploads?.begin()
-        defer { if let id { uploads?.ended(id) } }
+        defer {
+            if let id {
+                uploads?.ended(id)
+                if storage == .free { uploads?.isFree(id) }
+            }
+        }
         let watch = UploadWatch { if let id { uploads?.sent(id) } }
         do {
             let (data, http) = try await send(watch)
             // The reply can overtake the note that everything was sent.
             if let id { uploads?.sent(id) }
-            if let id, Self.isRefusal(http) || (storesOnly && Self.isSuccess(http)) { uploads?.isFree(id) }
+            if let id, Self.isRefusal(http) || (storage != nil && Self.isSuccess(http)) { uploads?.isFree(id) }
             uploads?.asksToWait(retryAfter(http))
             try check(http, data)
             return try Self.reply(type, from: data)
         } catch {
-            throw watch.isComplete ? TranscriberError.afterUpload(error) : error
+            throw watch.isComplete && storage != .free ? TranscriberError.afterUpload(error) : error
         }
     }
 

@@ -70,14 +70,13 @@ public struct AssemblyAITranscriber: Transcriber {
         // Validate language before uploading audio.
         _ = try payload(audioURL: "", hints: hints)
         let started = Date(), deadline = clock.now().addingTimeInterval(CloudSpeechTime.limit(atLeast: timeout, sampleCount: samples.count))
-        var made: [CloudCopy] = [], isUploaded = false
+        var made: [CloudCopy] = [], isOrdered = false
         do {
             struct Upload: Decodable { let upload_url: String }
             var upload = try CloudSpeechResources.request(Self.base.appendingPathComponent("upload"), method: "POST", key: key, prefix: "", deadline: deadline, now: clock.now())
             upload.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
             upload.httpBody = WAVEncoder.encode(samples: samples)
-            let audio = try await http.upload(Upload.self, upload, storesOnly: true).upload_url
-            isUploaded = true
+            let audio = try await http.upload(Upload.self, upload, storage: .free).upload_url
             guard let url = URL(string: audio), url.scheme == "https", url.host != nil else { throw TranscriberError.invalidResponse }
             struct Job: Decodable {
                 let id: String
@@ -92,6 +91,7 @@ public struct AssemblyAITranscriber: Transcriber {
             var create = try CloudSpeechResources.request(Self.base.appendingPathComponent("transcript"), method: "POST", key: key, prefix: "", deadline: deadline, now: clock.now())
             create.setValue("application/json", forHTTPHeaderField: "Content-Type")
             create.httpBody = try JSONSerialization.data(withJSONObject: payload(audioURL: audio, hints: hints))
+            isOrdered = true
             let created = try await http.order(Job.self, create)
             guard UUID(uuidString: created.id) != nil else { throw TranscriberError.invalidResponse }
             made = [.init(.assemblyAIJob, created.id)]
@@ -131,7 +131,7 @@ public struct AssemblyAITranscriber: Transcriber {
             return transcript
         } catch {
             await CloudSpeechResources.release(made, key: key, http: http, copies: copies)
-            throw isUploaded ? TranscriberError.afterUpload(error) : error
+            throw isOrdered ? TranscriberError.afterUpload(error) : error
         }
     }
 }

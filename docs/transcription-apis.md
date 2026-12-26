@@ -358,6 +358,14 @@ seconds). A recording of about a minute keeps that limit everywhere, and ten min
 recording are sent together and each get the time of the whole. When time runs out after
 the recording was sent, the message says that the provider may have charged for it and
 that trying again uploads it again; `UploadWatch` tells whether it was.
+Soniox, AssemblyAI and Gemini first store the recording and transcribe it with a second
+request, so a dictation says this only from that request on. An upload to AssemblyAI or
+Gemini whose answer is lost costs nothing (AD-431): AssemblyAI deducts credits
+[only after a transcription succeeds](https://www.assemblyai.com/docs/billing-and-pricing),
+and Gemini's [Files API](https://ai.google.dev/gemini-api/docs/files) is free. Soniox logs a
+cost for [each completed transcription request](https://docs.soniox.com/guides/usage-logs)
+but does not say that storing a file is free, so there such an upload counts as possibly
+charged (checked 2026-12-26).
 Soniox has a single deadline spanning upload, creation, polling and result retrieval.
 It deletes only the job and file created by that dictation, including on failure or
 cancellation.

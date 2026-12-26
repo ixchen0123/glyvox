@@ -62,7 +62,7 @@ public struct SonioxMediaTranscriber: Sendable {
             upload.timeoutInterval = 1800
             upload.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
             struct File: Decodable { var id: String }
-            fileID = try checkedID(await http.store(File.self, upload, file: multipart).id)
+            fileID = try checkedID(await http.store(File.self, upload, file: multipart, storage: .freeOnceAnswered).id)
             try await save(file: fileID, job: nil, checkpoint)
         }
         guard let fileID else { throw TranscriberError.invalidResponse }
