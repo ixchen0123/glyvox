@@ -63,7 +63,7 @@ public enum HighRiskFlags {
         var overflow = false
         var result: [DictationFlag] = []
         var seen = Set<String>()
-        func add(_ kind: DictationFlag.Kind, _ token: String, in text: String, holdsSend: Bool = true, at range: Range<String.Index>? = nil) {
+        func add(_ kind: DictationFlag.Kind, _ token: String, in text: String, holdsSend: Bool = true, at range: Range<String.Index>? = nil, including place: Range<String.Index>? = nil) {
             let key = "\(kind.rawValue)|\(token.lowercased())"
             guard !seen.contains(key) else { return }
             if result.count == maximumStored {
@@ -72,7 +72,7 @@ public enum HighRiskFlags {
                 result.remove(at: advisory)
             }
             seen.insert(key)
-            result.append(DictationFlag(kind: kind, text: token, snippet: snippet(for: token, in: text, context: kind == .negation ? 16 : 8, at: range), holdsSend: holdsSend))
+            result.append(DictationFlag(kind: kind, text: token, snippet: snippet(for: token, in: text, context: kind == .negation ? 16 : 8, at: range, including: place), holdsSend: holdsSend))
         }
         let known = Set(vocabulary.flatMap { term in words(in: term).map { $0.lowercased() } } + vocabulary.map { $0.lowercased() })
 
@@ -85,16 +85,21 @@ public enum HighRiskFlags {
         // Membership alone misses swapped values and dropped repeats.
         let numbers = SpokenNumbers.match(raw: raw, final: final)
         let added = numbers.added, missing = numbers.missing
-        for amount in added { add(.number, amount.display, in: final, at: amount.isSpelled ? Range(amount.range, in: final) : nil) }
-        for amount in missing { add(.number, amount.display, in: raw, at: amount.isSpelled ? Range(amount.range, in: raw) : nil) }
+        func add(_ amount: SpokenNumbers.Amount, in text: String) {
+            add(.number, amount.display, in: text, at: Range(amount.range, in: text), including: Range(amount.place, in: text))
+        }
+        for amount in added { add(amount, in: final) }
+        for amount in missing { add(amount, in: raw) }
         if added.isEmpty, missing.isEmpty {
             let moved = numbers.moved
-            for amount in moved { add(.number, amount.display, in: final) }
+            for amount in moved { add(amount, in: final) }
             // The amounts can stay in order while their owners swap places.
             // Require the same unique labels on each side and changed bindings.
             let displays = digitDisplays(final)
-            if moved.isEmpty, raw != final, Set(displays).count >= 2, displays.count == digitDisplays(raw).count {
-                for index in reassignedAmounts(raw: raw, final: final, amounts: displays) { add(.number, displays[index], in: final) }
+            if moved.isEmpty, raw != final, Set(displays.map(\.text)).count >= 2, displays.count == digitDisplays(raw).count {
+                for index in reassignedAmounts(raw: raw, final: final, amounts: displays.map(\.text)) {
+                    add(.number, displays[index].text, in: final, at: Range(displays[index].range, in: final))
+                }
             }
         }
 
@@ -174,9 +179,9 @@ public enum HighRiskFlags {
         }
     }
 
-    private static func digitDisplays(_ text: String) -> [String] {
+    private static func digitDisplays(_ text: String) -> [(text: String, range: NSRange)] {
         let ns = text as NSString
-        return digitRun.matches(in: text, range: NSRange(location: 0, length: ns.length)).map { ns.substring(with: $0.range) }
+        return digitRun.matches(in: text, range: NSRange(location: 0, length: ns.length)).map { (ns.substring(with: $0.range), $0.range) }
     }
 
     /// Negating words in the interface's and speech's main languages.
@@ -268,10 +273,12 @@ public enum HighRiskFlags {
         return upper.contains(first) && !sentenceStart
     }
 
-    static func snippet(for token: String, in text: String, context: Int = 8, at occurrence: Range<String.Index>? = nil) -> String {
+    /// The token with a few characters on each side, and all of `place`: a number is never cut from its unit.
+    static func snippet(for token: String, in text: String, context: Int = 8, at occurrence: Range<String.Index>? = nil, including place: Range<String.Index>? = nil) -> String {
         guard let range = occurrence ?? text.range(of: token) else { return token }
-        let start = text.index(range.lowerBound, offsetBy: -context, limitedBy: text.startIndex) ?? text.startIndex
-        let end = text.index(range.upperBound, offsetBy: context, limitedBy: text.endIndex) ?? text.endIndex
+        var start = text.index(range.lowerBound, offsetBy: -context, limitedBy: text.startIndex) ?? text.startIndex
+        var end = text.index(range.upperBound, offsetBy: context, limitedBy: text.endIndex) ?? text.endIndex
+        if let place { (start, end) = (min(start, place.lowerBound), max(end, place.upperBound)) }
         var result = String(text[start..<end]).replacingOccurrences(of: "\n", with: " ")
             .trimmingCharacters(in: .whitespaces)
         if start != text.startIndex { result = "…" + result }

@@ -42,6 +42,22 @@ final class ReviewDraftTests: XCTestCase {
         XCTAssertEqual(tail.text, "Call me.")
     }
 
+    /// AD-403: the dictated answer brings its unit back, and the refined one keeps the text as it is.
+    func testAChangedUnitIsAnsweredWithItsNumber() {
+        for (raw, final, dictated) in [
+            ("桌子寬九十公分", "桌子寬 90 公尺。", "桌子寬 九十公分。"),
+            ("the room is fifty square meters", "The room is 50 square feet.", "The room is fifty square meters."),
+        ] {
+            let review = DictationReview(transcript: Transcript(text: raw, engine: "test", latencyMs: 1), final: final, sampleCount: 16_000)
+            var draft = ReviewDraft(review: review)
+            XCTAssertEqual(draft.rows.count, 1, raw)
+            draft.choose(0, .proposed)
+            XCTAssertEqual(draft.text, final)
+            draft.choose(0, .original)
+            XCTAssertEqual(draft.text, dictated)
+        }
+    }
+
     func testTypedWordsNormalizeToTheMatchingAnswer() {
         var draft = ReviewDraft(proposed: "Pay 50.", items: [item("15", "50", at: 4)])
         draft.choose(0, .typed("15"))

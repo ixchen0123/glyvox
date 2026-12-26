@@ -234,4 +234,76 @@ final class ReviewMarksTests: XCTestCase {
         XCTAssertEqual(checks("el servidor no funciona", "El servidor funciona."), [[.negation]])
         XCTAssertEqual(checks("لدينا عشرة أيام", "لدينا 12 يوما").count, 1)
     }
+
+    /// The text after taking the dictated words back at every place to check.
+    private func dictated(_ raw: String, _ final: String) -> String {
+        let text = NSMutableString(string: final)
+        for mark in ReviewMarks.compare(raw: raw, final: final).marks.filter({ $0.level == .check }).reversed() {
+            text.replaceCharacters(in: mark.range, with: mark.original)
+        }
+        return text as String
+    }
+
+    /// AD-403: a changed unit is one place with its number, or taking the dictated words back would keep the wrong unit.
+    func testAChangedUnitIsOnePlaceWithItsNumber() {
+        for (raw, final, places, dictatedText) in [
+            ("請買五百公克的麵粉", "請買 500 公斤的麵粉。", [("五百公克", "500 公斤")], "請買 五百公克的麵粉。"),
+            ("桌子寬九十公分", "桌子寬 90 公尺。", [("九十公分", "90 公尺")], "桌子寬 九十公分。"),
+            ("the room is fifty square meters", "The room is 50 square feet.", [("fifty square meters", "50 square feet")], "The room is fifty square meters."),
+            ("請買 500 公克的麵粉", "請買 500 公斤的麵粉。", [("500 公克", "500 公斤")], "請買 500 公克的麵粉。"),
+            ("請買五百公克的麵粉", "請買500公斤的麵粉。", [("五百公克", "500公斤")], "請買五百公克的麵粉。"),
+            ("add five hundred grams of flour", "Add 500 kilograms of flour.", [("five hundred grams", "500 kilograms")], "Add five hundred grams of flour."),
+            ("記憶體要三十五 GB", "記憶體要 35 MB。", [("三十五 GB", "35 MB")], "記憶體要 三十五 GB。"),
+            // The number changed as well.
+            ("請買五百公克的麵粉", "請買 300 公斤的麵粉。", [("五百公克", "300 公斤")], "請買 五百公克的麵粉。"),
+            ("the limit is fifty miles per hour", "The limit is 50 kilometers per hour.", [("fifty miles per hour", "50 kilometers per hour")], "The limit is fifty miles per hour."),
+            ("部屋は二十平方メートルです", "部屋は20平方キロメートルです。", [("二十平方メートル", "20平方キロメートル")], "部屋は二十平方メートルです。"),
+            ("请买五百克的面粉", "请买 500 公斤的面粉。", [("五百克", "500 公斤")], "请买 五百克的面粉。"),
+            ("櫃子寬九十公分，深六十公分", "櫃子寬 90 公尺，深 60 公尺。", [("九十公分", "90 公尺"), ("六十公分", "60 公尺")], "櫃子寬 九十公分，深 六十公分。"),
+            // A unit written before its number.
+            ("i paid six thousand yen for it", "I paid $6,000 for it.", [("six thousand yen", "$6,000")], "I paid six thousand yen for it."),
+            ("it was €55 at the door", "It was $55 at the door.", [("€55", "$55")], "It was €55 at the door."),
+            // One unit for two numbers.
+            ("shipping takes three to five days", "Shipping takes 3 to 7 weeks.", [("three to five days", "3 to 7 weeks")], "Shipping takes three to five days."),
+            ("加三到五公克的鹽", "加 3–5 公斤的鹽。", [("三到五公克", "3–5 公斤")], "加 三到五公克的鹽。"),
+            // Almost every word changed, so only the amounts are listed.
+            ("파일 크기가 700메가예요. 메일로는 못 보내요.", "파일 크기가 700GB입니다. 메일로는 못 보냅니다.", [("700메가", "700GB")], "파일 크기가 700메가입니다. 메일로는 못 보냅니다."),
+            ("這個課程一共六個禮拜", "這個課程一共 6 個月。", [("六個禮拜", "6 個月")], "這個課程一共 六個禮拜。"),
+        ] as [(String, String, [(String, String)], String)] {
+            let marks = ReviewMarks.compare(raw: raw, final: final).marks
+            XCTAssertEqual(marks.map { [$0.original, $0.proposed] }, places.map { [$0.0, $0.1] }, "\(raw) → \(final)")
+            XCTAssertTrue(marks.allSatisfy { $0.level == .check && $0.reasons.contains(.number) }, raw)
+            for mark in marks { XCTAssertEqual((final as NSString).substring(with: mark.range), mark.proposed, raw) }
+            XCTAssertEqual(dictated(raw, final), dictatedText, raw)
+            let left = SpokenNumbers.match(raw: raw, final: dictated(raw, final))
+            XCTAssertTrue(left.added.isEmpty && left.missing.isEmpty, raw)
+        }
+    }
+
+    /// Amounts that say the same open nothing, an unchanged unit stays out of the place, and so do other changed words.
+    func testOnlyAChangedUnitJoinsItsNumber() {
+        assertMarks([
+            ("走一千公尺", "走 1 公里。", [changed(.rewording, "公尺", "公里")]),
+            ("買半公斤的糖", "買 500 公克的糖。", [changed(.rewording, "公斤", "公克")]),
+            ("買五百公斤的米", "買 300 公斤的米。", [check(.number, "五百", "300")]),
+            ("買五百公克的麵粉跟糖", "買 500 公斤的麵粉和糖。", [check(.number, "五百公克", "500 公斤"), changed(.rewording, "跟", "和")]),
+            ("it goes fifty miles per hour fast", "It goes 50 kilometers per hour quickly.",
+             [check(.number, "fifty miles per hour", "50 kilometers per hour"), changed(.rewording, "fast", "quickly")]),
+        ])
+    }
+
+    /// In a sentence written anew, two numbers with one unit are listed once: places never overlap.
+    func testARangeInARewrittenSentenceIsOnePlace() {
+        let raw = "그 상자는 무게가 3에서 5그램이에요. 메일로는 못 보내요.", final = "해당 박스의 중량은 3–5kg입니다. 이메일 발송은 불가합니다."
+        let marks = ReviewMarks.compare(raw: raw, final: final).marks
+        XCTAssertEqual(marks.map { [$0.original, $0.proposed] }, [["3에서 5그램", "3–5kg"]])
+    }
+
+    func testManyChangedUnitsAreComparedQuickly() {
+        let start = ContinuousClock.now
+        let marks = ReviewMarks.compare(raw: String(repeating: "買五百公克的麵粉，", count: 400), final: String(repeating: "買 500 公斤的麵粉，", count: 400)).marks
+        XCTAssertEqual(marks.count, 400)
+        XCTAssertTrue(marks.allSatisfy { $0.original == "五百公克" && $0.proposed == "500 公斤" })
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(20))
+    }
 }
