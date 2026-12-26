@@ -139,7 +139,7 @@ the queue's list with its reason, the time of the next try and how often it has 
 | Reason | What happens |
 | --- | --- |
 | Rate limit, connection lost, a service that is down, a model still being unloaded | Tries again by itself after 1, 2, 5, 15 and 30 minutes, or later if the service names a time in `Retry-After`; at most two hours of waiting in all, then a person continues |
-| Missing or refused key, empty account, missing model or refinement provider, full disk | Waits until a person continues |
+| Missing or refused key, empty account, missing model or refinement provider, full disk | Waits until a person continues. A key saved meanwhile starts nothing: Glyvox does not watch the Keychain, and the card says to press Continue |
 | No network on this Mac | Goes on by itself when the network is back, however long that takes, and counts no try |
 
 A hold covers only the files that would meet the same problem: the same service, server

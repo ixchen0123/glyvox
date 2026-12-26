@@ -86,7 +86,9 @@ extension TranscriptionQueueSummary.Hold {
         } else {
             parts.append(hold.error.message)
             parts.append(hold.nextTry.map { String(localized: "Next try at \(ClockTime.time($0, locale: locale)).") }
-                ?? String(localized: "The files wait until you press Continue."))
+                // A new key does not start the files: Glyvox never looks at saved keys by itself.
+                ?? (hold.reason == .apiKey ? String(localized: "Once the key is ready in Models, press Continue.")
+                    : String(localized: "The files wait until you press Continue.")))
         }
         text = FailureText.sentences(parts)
     }

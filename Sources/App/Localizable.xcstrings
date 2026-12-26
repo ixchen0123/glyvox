@@ -25483,6 +25483,35 @@
         }
       }
     },
+    "Once the key is ready in Models, press Continue." : {
+      "comment" : "After a key is missing, refused or locked. Continue is the button beside this sentence",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando la clave esté lista en Modelos, pulsa Continuar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「モデル」でキーを設定したら、「続ける」を押してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“模型”中设置好密钥后，请按“继续”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「模型」設定好金鑰後，請按「繼續」。"
+          }
+        }
+      }
+    },
     "One timer setting for every preset. Sonic shows only the animated ribbons." : {
       "localizations" : {
         "es" : {

@@ -170,7 +170,7 @@ final class TranscriptionQueueSummaryTests: XCTestCase {
         XCTAssertEqual([held.phase == .held, held.filesAfter == 1], [true, true])
         let hold = try XCTUnwrap(held.hold)
         XCTAssertTrue(hold.needsPerson && hold.canContinue)
-        XCTAssertTrue(hold.text.hasSuffix(" The files wait until you press Continue."), hold.text)
+        XCTAssertTrue(hold.text.hasSuffix(" Once the key is ready in Models, press Continue."), hold.text)
         XCTAssertFalse(hold.text.hasPrefix("Other files"), hold.text)
 
         // A file on this Mac runs meanwhile.
@@ -198,6 +198,8 @@ final class TranscriptionQueueSummaryTests: XCTestCase {
         XCTAssertFalse(retrying.needsPerson)
         XCTAssertTrue(retrying.canContinue, "Nobody has to wait for the next try")
         XCTAssertTrue(retrying.text.hasSuffix(" Next try at \(ClockTime.time(time, locale: locale))."), retrying.text)
+        let full = TranscriptionQueueSummary.Hold(.preview(.diskSpace), besideOthers: false, locale: locale)
+        XCTAssertTrue(full.text.hasSuffix(" The files wait until you press Continue."), full.text)
         let offline = TranscriptionQueueSummary.Hold(.preview(.offline), besideOthers: false, locale: locale)
         XCTAssertFalse(offline.needsPerson || offline.canContinue)
         XCTAssertEqual(offline.text, "You’re offline. The files continue by themselves when the connection is back.")
