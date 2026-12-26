@@ -82,10 +82,11 @@ final class LiveSegmentsTests: XCTestCase {
         XCTAssertEqual(split.count, 3)
         let engine = TwinSpeech()
         engine.says.value = Dictionary(uniqueKeysWithValues: zip(split.map { TwinSpeech.key($0.samples) },
-                                                                 ["我們 用 GLYVOX 做 DEMO 然後 開 ISSUE 給", "大家看", "GLYVOX"]))
+                                                                 ["我們用GLYVOX做DEMO然後開ISSUE給", "大家看", "GLYVOX"]))
         let live = try await transcripts(engine, ASRConfig(kind: .senseVoiceMultilingual, language: "zh"), capture: capture, commits: 1, using: &random)
         XCTAssertEqual(live.live, live.whole)
-        XCTAssertTrue(live.whole.text.lowercased().contains("大家看 g"), live.whole.text)
+        // Only the first window shows how this recording is spaced; the last two alone would get a space.
+        XCTAssertTrue(live.whole.text.lowercased().contains("大家看g"), live.whole.text)
     }
 
     /// Words the model was unsure of keep their mark and their place in the recording. A correction made
@@ -131,6 +132,8 @@ final class LiveSegmentsTests: XCTestCase {
         let release = try await finish(engine, capture: capture) { _ in }
         XCTAssertEqual(release.map(comparable), comparable(whole))
         XCTAssertEqual(engine.heard.value, windows)
+        XCTAssertEqual(windows.count, 2)
+        XCTAssertEqual(engine.requests.value, 1 + windows.count, "The whole recording, then each window once")
         XCTAssertEqual(issues.value, [])
     }
 
@@ -328,6 +331,8 @@ private final class TwinSpeech: Transcriber {
     let id: String
     /// Shared by the copies `with` makes.
     let heard: Locked<[Int]>
+    /// Every time it was asked to transcribe, also when that was stopped before anything was heard.
+    let requests: Locked<Int>
     let says: Locked<[Int: String]>
     let saysInALanguage: Locked<String?>
     let first: Locked<Transcript?>
@@ -339,12 +344,12 @@ private final class TwinSpeech: Transcriber {
 
     init() {
         id = ""; isSenseVoice = false
-        heard = Locked([]); says = Locked([:]); saysInALanguage = Locked(nil); first = Locked(nil)
+        heard = Locked([]); requests = Locked(0); says = Locked([:]); saysInALanguage = Locked(nil); first = Locked(nil)
         repeats = Locked(false); fails = Locked(false); stopsOnce = Locked(false); gate = Locked(nil)
     }
     private init(_ other: TwinSpeech, _ config: ASRConfig) {
         id = config.engineID; isSenseVoice = config.kind == .senseVoiceMultilingual
-        heard = other.heard; says = other.says; saysInALanguage = other.saysInALanguage; first = other.first
+        heard = other.heard; requests = other.requests; says = other.says; saysInALanguage = other.saysInALanguage; first = other.first
         repeats = other.repeats; fails = other.fails; stopsOnce = other.stopsOnce; gate = other.gate
     }
     func with(_ config: ASRConfig) -> TwinSpeech { TwinSpeech(self, config) }
@@ -363,6 +368,7 @@ private final class TwinSpeech: Transcriber {
     func prepare() async throws {}
     func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         guard !samples.isEmpty else { throw TranscriberError.emptyAudio }
+        requests.withLock { $0 += 1 }
         if let held = gate.withLock({ gate in defer { gate = nil }; return gate }) { await held.wait() }
         if stopsOnce.withLock({ stops in defer { stops = false }; return stops }) { throw CancellationError() }
         if fails.value { throw TranscriberError.invalidResponse }
