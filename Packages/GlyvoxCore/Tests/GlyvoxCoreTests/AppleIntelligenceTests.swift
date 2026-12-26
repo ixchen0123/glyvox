@@ -87,6 +87,22 @@ final class AppleIntelligenceTests: XCTestCase {
         XCTAssertTrue(directive(request("我們今天要把 branch push 到 main", ["zh-Hant", "en"])).contains("speaking Chinese"))
         XCTAssertTrue(directive(request("この feature は次の sprint でやりましょう", ["ja", "en"])).contains("speaking Japanese"))
         XCTAssertTrue(directive(request("我哋聽日開會", ["yue"])).contains("Cantonese"))
+        // ChineseCharactersAloneFollowTheSpeechLanguages (AD-425)
+        for transcript in ["三時半", "来週月曜日午前十時会議室", "十二月二十五日午後三時半東京駅集合"] {
+            for (languages, name) in [
+                (["ja"], "Japanese"), (["en", "ja"], "Japanese"), (["ja", "ko"], "Japanese"), (["ko"], "Korean"),
+                (["zh"], "Chinese"), (["zh-hk"], "Chinese"), (["yue"], "Cantonese"), (["zh", "yue"], "Chinese"),
+                // Nothing tells these apart, so Chinese stays first in either order.
+                (["ja", "zh"], "Chinese"), (["zh", "en", "ja"], "Chinese"), (["ja", "yue"], "Cantonese"), (["ko", "zh"], "Chinese"),
+                (["en"], "Chinese"), ([], "Chinese"),
+            ] {
+                XCTAssertTrue(directive(request(transcript, languages)).hasPrefix("LANGUAGE: the speaker is speaking \(name)"),
+                              "\(transcript) \(languages)")
+            }
+        }
+        // KanaAndHangulDecideBeforeTheSpeechLanguages
+        XCTAssertTrue(directive(request("三時半に会議室", ["zh"])).contains("speaking Japanese"))
+        XCTAssertTrue(directive(request("會議는 세 시 반", ["zh", "ja"])).contains("speaking Korean"))
         // NoDirectiveForEnglishTaskOrSelection
         XCTAssertEqual(directive(request("can you write this down", ["en", "fr"])), "")
         XCTAssertEqual(directive(request("um meet tomorrow", [])), "")
