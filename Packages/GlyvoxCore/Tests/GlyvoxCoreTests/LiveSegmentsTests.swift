@@ -162,6 +162,50 @@ final class LiveSegmentsTests: XCTestCase {
         XCTAssertEqual(release.map(comparable), comparable(whole))
     }
 
+    // MARK: - With an installed model
+
+    /// Opt in with an isolated model root, the engine and a folder of recordings. No downloads. The
+    /// engine above answers for the shared code; this is whether a real one hears a window the same twice.
+    func testInstalledModelGivesTheWholeTranscript() async throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let name = environment["GLYVOX_LIVE_SEGMENTS_ENGINE"], let folder = environment["GLYVOX_LIVE_SEGMENTS_AUDIO"],
+              TestModelFolder.chosen != nil else { throw XCTSkip("Requires an isolated model root, an engine and recordings") }
+        let config = ASRConfig(kind: try XCTUnwrap(ASRProviderKind(rawValue: name)), language: environment["GLYVOX_LIVE_SEGMENTS_LANGUAGE"] ?? "")
+        let files = try FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: folder), includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "wav" }.sorted { $0.path < $1.path }
+        XCTAssertFalse(files.isEmpty)
+        let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in XCTFail("Read a credential"); return nil })
+        try await factory.prepare(config)
+        for file in files {
+            let capture = try AudioFile.load(path: file.path)
+            let whole = try await factory.transcribe(capture, hints: .init(), config: config)
+            let again = try await factory.transcribe(capture, hints: .init(), config: config)
+            let certain = commits(in: capture)
+            for committed in Set([0, certain / 2, certain]).sorted() {
+                let session = session(factory, config)
+                defer { session.cancel() }
+                // Only what makes this many windows certain has arrived; the rest comes with the release.
+                let windows = AudioChunker.split(capture, maxSeconds: SherpaTranscriber.chunkSeconds)
+                let arrived = committed == 0 ? 16_000 : committed == certain ? capture.count
+                    : Int((windows[committed - 1].startSeconds + SherpaTranscriber.chunkSeconds + AudioChunker.minimumTailSeconds) * 16_000) + 1
+                session.append(Array(capture.prefix(arrived)))
+                let end = ContinuousClock.now + .seconds(120)
+                while session.metrics.commits < committed, session.isActive, ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(20)) }
+                XCTAssertEqual(session.metrics.commits, committed, file.lastPathComponent)
+                let live = await session.finishTranscript(capture: capture)
+                print("LIVE \(name) \(file.lastPathComponent) \(Double(capture.count) / 16_000) s windows=\(windows.count) committed=\(committed)",
+                      "characters=\(whole.text.count) cues=\(whole.cues.count) sameTwice=\(comparable(whole) == comparable(again))",
+                      "same=\(live.map(comparable) == comparable(whole)) sameText=\(live?.text == whole.text) none=\(live == nil)")
+                // Decoded again in another language: the recording is transcribed as without live text.
+                if live == nil, whole.adjustments.contains(.languageRetried) { continue }
+                XCTAssertEqual(live?.text, whole.text, "\(file.lastPathComponent), \(committed) windows")
+                XCTAssertEqual(live.map(comparable), comparable(whole), "\(file.lastPathComponent), \(committed) windows")
+            }
+        }
+        await factory.unloadAll()
+        XCTAssertEqual(issues.value, [])
+    }
+
     // MARK: - Helpers
 
     private typealias Both = (live: Transcript?, whole: Transcript, liveWindows: [Int], wholeWindows: [Int])
@@ -202,9 +246,10 @@ final class LiveSegmentsTests: XCTestCase {
         EngineFactory(status: EngineStatus(), credentialReader: { _ in nil }, transcriberBuilder: { engine.with($0) })
     }
 
+    private func session(_ engine: TwinSpeech, _ config: ASRConfig) -> ModelPreviewSession { session(factory(engine), config) }
+
     /// Provisional text is off: only what becomes the transcript is decoded.
-    private func session(_ engine: TwinSpeech, _ config: ASRConfig) -> ModelPreviewSession {
-        let factory = factory(engine)
+    private func session(_ factory: EngineFactory, _ config: ASRConfig) -> ModelPreviewSession {
         var finals = ModelSpeechPreview.finals(factory: factory, request: .init(asr: config, hints: .init()))
         let segment = finals.segment
         finals.segment = { samples in
