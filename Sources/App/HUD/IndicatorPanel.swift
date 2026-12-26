@@ -9,9 +9,16 @@ extension HUDStyle {
     /// `required` is a command that must show its recording.
     func shown(for state: PipelineState, required: Bool) -> HUDStyle {
         guard self == .none else { return self }
-        switch state {
-        case .failed, .notice(_, requiresAttention: true): return .classic
-        default: return required ? .classic : .none
+        return required || state.attentionMessage != nil ? .classic : .none
+    }
+}
+
+extension PipelineState {
+    /// The message of a failure, or of a notice the person has to do or know something about.
+    var attentionMessage: String? {
+        switch self {
+        case .failed(let message), .notice(let message, requiresAttention: true): message
+        default: nil
         }
     }
 }
@@ -31,6 +38,8 @@ final class IndicatorPanelController {
     private let messagePasteboard: NSPasteboard
     private let reduceMotion: () -> Bool
     private let screenFrame: () -> NSRect?
+    private let microphoneIsOpen: () -> Bool
+    private let isAway: () -> Bool
     private let announce: @MainActor (String, NSWindow) -> Void
     private let sleep: @MainActor (TimeInterval) async throws -> Void
     private var currentStyle: HUDStyle = .classic
@@ -44,6 +53,9 @@ final class IndicatorPanelController {
     private var recordingStart: Date?
     private var recordingCountdown: RecordingLimitCountdown?
     private var stoppedAtLimit = false
+    /// The lines VoiceOver has read about `spokenSubject`. A later message often repeats them.
+    private var spokenLines: Set<String> = []
+    private var spokenSubject: UUID?
     private var messageTimeoutTask: Task<Void, Never>?
     private var dismissalID: UUID?
     private var contentID = UUID()
@@ -60,6 +72,8 @@ final class IndicatorPanelController {
          messagePasteboard: NSPasteboard = .general,
          reduceMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
          screenFrame: (() -> NSRect?)? = nil,
+         microphoneIsOpen: @escaping () -> Bool = { false },
+         isAway: @escaping () -> Bool = { false },
          announce: @escaping @MainActor (String, NSWindow) -> Void = IndicatorPanelController.postAnnouncement,
          sleep: @escaping @MainActor (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }) {
         self.pipeline = pipeline
@@ -71,6 +85,8 @@ final class IndicatorPanelController {
         self.liveTextProvider = liveText
         self.messagePasteboard = messagePasteboard
         self.reduceMotion = reduceMotion
+        self.microphoneIsOpen = microphoneIsOpen
+        self.isAway = isAway
         self.announce = announce
         self.sleep = sleep
         self.screenFrame = screenFrame ?? {
@@ -146,7 +162,7 @@ final class IndicatorPanelController {
             stoppedAtLimit = notice != nil
             // Spoken only now: during the countdown the microphone would record VoiceOver.
             if isStateChange {
-                if let notice { announce(notice, panel) }
+                if let notice { speak(notice) }
                 else if pipeline.takeCancelHintToSpeak() { announce(HUDCancelText.spokenHint, panel) }
             }
         }
@@ -174,6 +190,7 @@ final class IndicatorPanelController {
                 return
             }
             showMessage(state)
+            if let message = state.attentionMessage { speak(message, except: pipeline.quietResult) }
         default:
             if state == .inserting, dismissalID != nil { return }
             cancelDismissal()
@@ -187,7 +204,21 @@ final class IndicatorPanelController {
     /// unless a microphone is recording and would hear it.
     func present(_ message: String, isSpoken: Bool = true) {
         showMessage(.notice(message))
-        if isSpoken { announce(message, panel) }
+        if isSpoken, !microphoneIsOpen() { announce(message, panel) }
+    }
+
+    /// Reads what a dictation has to say (AD-422): each line once, never into an open microphone, and
+    /// not while nobody is there, since `present` then shows and reads the message on their return.
+    private func speak(_ message: String, except quiet: String? = nil) {
+        guard !microphoneIsOpen(), !isAway() else { return }
+        if spokenSubject != pipeline.messageSubject {
+            spokenSubject = pipeline.messageSubject
+            spokenLines = []
+        }
+        func lines(_ text: String) -> [String] { text.components(separatedBy: "\n") }
+        if let quiet { spokenLines.formUnion(lines(quiet)) }
+        let unread = lines(message).filter { !$0.isEmpty && spokenLines.insert($0).inserted }
+        if !unread.isEmpty { announce(unread.joined(separator: "\n"), panel) }
     }
 
     /// A press while an earlier dictation is processed (AD-378). The label and the explanation follow
@@ -196,7 +227,7 @@ final class IndicatorPanelController {
         switch event {
         case .notRecording: announce(HUDNotRecordingLabel.text, panel)
         case .reviewWaits(let message): present(message)
-        case .explained(let message): announce(message, panel)
+        case .explained(let message): speak(message)
         }
     }
 

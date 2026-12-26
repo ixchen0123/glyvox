@@ -30,6 +30,7 @@ extension DictationPipeline {
         // Whatever this press leads to replaces the explanation of an earlier one.
         forgetIgnoredPress()
         ignoredPress = nil
+        messageSubject = UUID()
         if let reason = exclusiveWorkReason {
             // Never drop a shortcut press silently while nothing else is shown.
             fail(reason)

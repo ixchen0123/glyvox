@@ -185,6 +185,8 @@ enum HUDStyle: String, CaseIterable {
     var accessReminder: String?
     var recordingLimit: TimeInterval?
     var limitStopNotice: String?
+    let messageSubject = UUID()
+    var quietResult: String?
     var reopensRecordingWindow: Bool { limitStopNotice != nil }
     var requiresRecordingWindow = false
     enum IgnoredPressEvent { case notRecording, reviewWaits(String), explained(String) }
@@ -314,7 +316,8 @@ enum HUDStyle: String, CaseIterable {
             precondition(visible(), "The pipeline's idle reset must not hide the reason")
         }
         update(.recording)
-        precondition(!visible() && spoken.isEmpty)
+        precondition(!visible() && spoken == ["No audio arrived", "Stopped at the limit"], "None reads each problem once: \(spoken)")
+        spoken = []
         pipeline.requiresRecordingWindow = true
         update(.recording)
         precondition(visible(), "A command that must show its recording overrides None")

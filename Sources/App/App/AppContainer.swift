@@ -389,7 +389,11 @@ final class AppContainer {
             disco: { [weak self] in self?.settings.hudDiscoEnabled ?? false },
             discoIntensity: { [weak self] in self?.settings.hudDiscoIntensity ?? AppSettings.defaultDiscoIntensity },
             timer: { [weak self] in self?.settings.hudTimer ?? HUDTimerOptions() },
-            liveText: { [weak self] in self?.settings.liveText ?? LiveTextOptions() })
+            liveText: { [weak self] in self?.settings.liveText ?? LiveTextOptions() },
+            microphoneIsOpen: { [weak self] in
+                self?.pipeline.microphoneIsOpen == true || self?.meeting?.state == .starting || self?.meeting?.state == .recording
+            },
+            isAway: { [weak self] in self?.screenPresence?.isAway == true })
         indicator = panel
         watchPresence(ScreenPresence())
         pipeline.reviewBeforePaste = { [weak self] review, samples in
@@ -565,12 +569,7 @@ final class AppContainer {
 
     /// A message shown while nobody can see the screen shows once more when they are back.
     private func repeatForReturn(_ state: PipelineState) {
-        let message: String
-        switch state {
-        case .failed(let text), .notice(let text, requiresAttention: true): message = text
-        default: return
-        }
-        guard let screenPresence, screenPresence.isAway else { return }
+        guard let message = state.attentionMessage, let screenPresence, screenPresence.isAway else { return }
         screenPresence.whenPresent { [weak self] in
             // A dictation begun meanwhile keeps its window.
             guard let self, !self.pipeline.state.isBusy else { return }
