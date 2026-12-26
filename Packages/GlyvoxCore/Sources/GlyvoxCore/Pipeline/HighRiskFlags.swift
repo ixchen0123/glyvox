@@ -84,7 +84,10 @@ public enum HighRiskFlags {
         // Amounts compare by what they mean: 三百, 300 and 3百 are one amount, 三點半 and 3:30 one time.
         // Membership alone misses swapped values and dropped repeats.
         let numbers = SpokenNumbers.match(raw: raw, final: final)
-        let added = numbers.added, missing = numbers.missing
+        let corrections = SpokenCorrections(raw: raw, final: final, numbers: numbers)
+        // 三萬不對五萬 → 五萬 lost an amount that was taken back.
+        func isTakenBack(_ range: NSRange) -> Bool { corrections.resolved.contains { NSIntersectionRange($0.taken, range) == range } }
+        let added = numbers.added, missing = numbers.missing.filter { !isTakenBack($0.range) }
         func add(_ amount: SpokenNumbers.Amount, in text: String) {
             add(.number, amount.display, in: text, at: Range(amount.range, in: text), including: Range(amount.place, in: text))
         }
@@ -92,7 +95,7 @@ public enum HighRiskFlags {
         for amount in missing { add(amount, in: raw) }
         if added.isEmpty, missing.isEmpty {
             let moved = numbers.moved
-            for amount in moved { add(amount, in: final) }
+            for amount in moved where !corrections.resolved.contains(where: { $0.negator != nil && $0.explains(amount) }) { add(amount, in: final) }
             // The amounts can stay in order while their owners swap places.
             // Require the same unique labels on each side and changed bindings.
             let displays = digitDisplays(final)
@@ -103,8 +106,11 @@ public enum HighRiskFlags {
             }
         }
 
-        let before = negations(in: raw)
-        let after = negations(in: final)
+        // The 不 of 不對 went with what it took back, and the 不是 before that amount came for it.
+        let before = negations(in: raw).filter { !isTakenBack(NSRange($0.range, in: raw)) }
+        let after = negations(in: final).filter { negation in
+            !corrections.resolved.contains { $0.negator.map { NSIntersectionRange($0, NSRange(negation.range, in: final)).length > 0 } ?? false }
+        }
         if before.count != after.count {
             let extra = after.count > before.count
             let source = extra ? after : before
@@ -130,7 +136,6 @@ public enum HighRiskFlags {
         }
 
         // 星期四不對是星期五 became 星期四，不是星期五: as many negations, and the opposite.
-        let corrections = SpokenCorrections(raw: raw, final: final, numbers: numbers)
         for range in corrections.reversed.compactMap({ Range($0, in: final) }) { add(.negation, String(final[range]), in: final, at: range) }
         for amount in corrections.kept { add(amount, in: final) }
         for range in corrections.keptWords.compactMap({ Range($0, in: final) }) { add(.newTerm, String(final[range]), in: final, at: range) }
@@ -139,7 +144,7 @@ public enum HighRiskFlags {
         for occurrence in wordOccurrences(in: final) {
             let word = occurrence.word
             let lower = word.lowercased()
-            guard !known.contains(lower) else { continue }
+            guard !known.contains(lower), !numbers.isSaidUnit(word, at: occurrence.range) else { continue }
             if isIdentifier(word) {
                 add(.identifier, word, in: final, holdsSend: identifiersHoldSend)
             } else if !rawWords.contains(lower), isNameLike(word, sentenceStart: occurrence.sentenceStart) {
@@ -163,7 +168,7 @@ public enum HighRiskFlags {
         wordOccurrences(in: text).map(\.word)
     }
 
-    struct Occurrence { let word: String; let sentenceStart: Bool }
+    struct Occurrence { let word: String; let sentenceStart: Bool; let range: NSRange }
 
     static func wordOccurrences(in text: String) -> [Occurrence] {
         let ns = text as NSString
@@ -181,7 +186,7 @@ public enum HighRiskFlags {
                 start = ".!?。！？\n:：".contains(previous)
                 break
             }
-            return Occurrence(word: word, sentenceStart: start)
+            return Occurrence(word: word, sentenceStart: start, range: match.range)
         }
     }
 
