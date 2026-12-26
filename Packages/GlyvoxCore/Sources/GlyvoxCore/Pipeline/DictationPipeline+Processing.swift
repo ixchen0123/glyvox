@@ -243,18 +243,30 @@ extension DictationPipeline {
                                                isCutShort: isCutShort || isIncomplete(token))
 
         // AD-104: flag high-risk words and decide whether Return follows delivery.
+        var check: TextCheck?
+        if checksText(snapshot, delivery: delivery) {
+            // Nothing is written yet, so Esc and quitting still end this dictation, and its text goes to History.
+            if delivery == .normal {
+                keepCancelledText = (token, { [weak self, context, timings, final] in
+                    self?.finishDelivery(Self.cancelledReport, transcript: transcript, refinement: refinement, final: final,
+                                         samples: samples, seconds: seconds, context: context, target: target, snapshot: snapshot,
+                                         token: token, processingStarted: processingStarted, timings: timings)
+                })
+            }
+            let mayReview = keptSelection == nil && opensReview(snapshot, delivery: delivery, reviewOnly: reviewOnly)
+            check = await compared { [context, final, sampleCount = samples.count] in
+                Self.checkText(transcript: transcript, final: final, snapshot: snapshot, sampleCount: sampleCount,
+                               reviewingWith: mayReview ? context.recentDictations : nil)
+            }
+            if keepCancelledText?.token == token { keepCancelledText = nil }
+            guard isCurrent(token) else { return }
+        }
         var speed = speedPlan(transcript: transcript, final: final, snapshot: snapshot, delivery: delivery,
-                              token: token, sampleCount: samples.count)
+                              token: token, sampleCount: samples.count, check: check)
         // AD-190: with review on, a cursor dictation stops only for something to
         // check, with its answers. Rewording alone pastes as if review were off.
         // Edits, practice and retries never open it.
-        if keptSelection == nil, opensReview(snapshot, delivery: delivery, reviewOnly: reviewOnly),
-           let flags = speed.flags,
-           case let review = DictationReview(transcript: transcript, final: final, flags: flags,
-                                             sampleCount: samples.count, cueIndices: speed.cueIndices,
-                                             dictionary: snapshot.dictionary,
-                                             recentTerms: PromptBuilder.recentTerms(context.recentDictations)),
-           !review.items.isEmpty {
+        if let flags = speed.flags, let review = check?.review, !review.items.isEmpty {
             // Do not expose even a clipboard write while the proposal is pending.
             isReviewOpen = true
             let choice = await reviewBeforePaste?(review, samples) ?? .draft(final)
@@ -313,27 +325,65 @@ extension DictationPipeline {
         static let none = SpeedPlan()
     }
 
-    func speedPlan(transcript: Transcript, final: String, snapshot: RecordingSnapshot,
-                   delivery: DeliveryPolicy, token: UUID, sampleCount: Int = 0) -> SpeedPlan {
-        defer { if sessionSendLock?.token == token { sessionSendLock = nil } }
-        guard snapshot.request.intent == .dictate, delivery == .normal || delivery == .retry else { return .none }
-        var plan = SpeedPlan(options: snapshot.speed)
-        let assessment = HighRiskFlags.assess(raw: transcript.text, final: final,
-                                              vocabulary: DictionaryPostProcessor.vocabulary(snapshot.dictionary),
-                                              adjustments: transcript.adjustments,
-                                              identifiersHoldSend: snapshot.speed.identifiersHoldSend)
-        plan.flags = assessment.flags
+    /// What comparing the recognized words with the text to deliver found.
+    struct TextCheck: Sendable {
+        var flags: [DictationFlag]
+        // In-memory only. Identical words can have different acoustic evidence.
+        var cueIndices: [Int: Int] = [:]
+        /// Only for a dictation that can open review.
+        var review: DictationReview?
+    }
+
+    /// Edits and practice are never checked.
+    func checksText(_ snapshot: RecordingSnapshot, delivery: DeliveryPolicy) -> Bool {
+        snapshot.request.intent == .dictate && (delivery == .normal || delivery == .retry)
+    }
+
+    /// `recentDictations` prepares the review with the names refinement could take from them; nil prepares none.
+    nonisolated static func checkText(transcript: Transcript, final: String, snapshot: RecordingSnapshot, sampleCount: Int,
+                                      reviewingWith recentDictations: [String]? = nil) -> TextCheck {
+        var check = TextCheck(flags: HighRiskFlags.assess(raw: transcript.text, final: final,
+                                                          vocabulary: DictionaryPostProcessor.vocabulary(snapshot.dictionary),
+                                                          adjustments: transcript.adjustments,
+                                                          identifiersHoldSend: snapshot.speed.identifiersHoldSend).flags)
         if snapshot.speed.reviewBeforePasting {
             let ending = DictationReview.unsupportedEnding(in: transcript, sampleCount: sampleCount)
             for (index, cue) in transcript.cues.enumerated() where cue.uncertain || index == ending {
                 let text = cue.text.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !text.isEmpty, transcript.text.localizedCaseInsensitiveContains(text) else { continue }
-                if (plan.flags?.count ?? 0) >= HighRiskFlags.maximumStored { break }
-                if let flagIndex = plan.flags?.count { plan.cueIndices[flagIndex] = index }
-                plan.flags?.append(.init(kind: .recognition, text: text,
+                if check.flags.count >= HighRiskFlags.maximumStored { break }
+                check.cueIndices[check.flags.count] = index
+                check.flags.append(.init(kind: .recognition, text: text,
                                          snippet: HighRiskFlags.snippet(for: text, in: transcript.text)))
             }
         }
+        if let recentDictations {
+            check.review = DictationReview(transcript: transcript, final: final, flags: check.flags, sampleCount: sampleCount,
+                                           cueIndices: check.cueIndices, dictionary: snapshot.dictionary,
+                                           recentTerms: PromptBuilder.recentTerms(recentDictations))
+        }
+        return check
+    }
+
+    /// Compares texts away from the main actor: a long dictation full of numbers takes long enough to
+    /// stop the recording window's animation (AD-403). On a thread of its own, so a paste never waits
+    /// for one that other work shares. The caller asks `isCurrent` again before it uses the result.
+    func compared<Value: Sendable>(_ compare: @escaping @Sendable () -> Value) async -> Value {
+        await comparisonStarts?()
+        return await withTaskExecutorPreference(BlockingWorkQueue(label: "com.ixchen.glyvox.text-comparison")) {
+            await Self.result(of: compare)
+        }
+    }
+
+    private nonisolated static func result<Value: Sendable>(of compare: @Sendable () -> Value) async -> Value { compare() }
+
+    /// `check` is what `checkText` found; without it the texts are compared here.
+    func speedPlan(transcript: Transcript, final: String, snapshot: RecordingSnapshot,
+                   delivery: DeliveryPolicy, token: UUID, sampleCount: Int = 0, check: TextCheck? = nil) -> SpeedPlan {
+        defer { if sessionSendLock?.token == token { sessionSendLock = nil } }
+        guard checksText(snapshot, delivery: delivery) else { return .none }
+        let check = check ?? Self.checkText(transcript: transcript, final: final, snapshot: snapshot, sampleCount: sampleCount)
+        var plan = SpeedPlan(flags: check.flags, options: snapshot.speed, cueIndices: check.cueIndices)
         // Only a fresh dictation sends: a retry's destination may show something else now.
         guard delivery == .normal, insertionEnabled, snapshot.output.target == .cursor else { return plan }
         if sessionSendLock?.token == token, sessionSendLock?.locked == true {
@@ -537,7 +587,8 @@ extension DictationPipeline {
             }
             guard isCurrent(token) else { return stage }
             if let served = result.servedBy { onLLMUsed?(served, llmConfig) }
-            let checked = RefinementFidelity.check(output: result.text, for: request)
+            let checked = await compared { RefinementFidelity.check(output: result.text, for: request) }
+            guard isCurrent(token) else { return stage }
             if let violation = checked.violation {
                 Self.log.notice("refinement rejected: \(String(describing: violation), privacy: .public) engine=\(LogText.engine(result.engine), privacy: .public)")
                 stage.llmError = violation.message

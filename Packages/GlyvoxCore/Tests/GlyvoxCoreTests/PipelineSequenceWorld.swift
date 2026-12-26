@@ -30,6 +30,9 @@ enum SequenceStep: Equatable, CustomStringConvertible {
     case sleeps, wakes, command
     // Services. `stubborn` engines ignore cancellation. `appleSpeech` is an engine with a time limit.
     case unload, load(Load), speech(Speech), refinement(Refinement), stubborn(Bool), appleSpeech(Bool)
+    // The words are known and compared before they are pasted (AD-403). Slow comparisons wait until
+    // `compared` ends the one that has waited longest.
+    case slowComparison(Bool), compared
     // Settings.
     case refines(Bool), output(Output), outputs(work: Bool), sendsWithShift(Bool)
     // History and kept recordings.
@@ -66,6 +69,8 @@ enum SequenceStep: Equatable, CustomStringConvertible {
         case .refinement(let answer): ".refinement(.\(answer))"
         case .stubborn(let on): ".stubborn(\(on))"
         case .appleSpeech(let on): ".appleSpeech(\(on))"
+        case .slowComparison(let on): ".slowComparison(\(on))"
+        case .compared: ".compared"
         case .refines(let on): ".refines(\(on))"
         case .output(let output): ".output(.\(output))"
         case .outputs(let work): ".outputs(work: \(work))"
@@ -88,7 +93,7 @@ extension SequenceStep {
     /// What a batch of sequences has to do at least once.
     enum Kind: String, CaseIterable {
         case press, release, toggle, cancel, shift, escDown, escUp, wait, room, cutsOut, interrupt, microphone, leave, arrive, type, pastes, userCopies, replacesClipboard, sleeps, wakes, command
-        case unload, loadReady, loadFails, speechWords, speechNothing, speechFails, speechNeverAnswers, appleSpeech, refinementWords, refinementFails, refinementTimesOut, stubborn
+        case unload, loadReady, loadFails, speechWords, speechNothing, speechFails, speechNeverAnswers, appleSpeech, refinementWords, refinementFails, refinementTimesOut, stubborn, slowComparison, compared
         case refines, outputCursor, outputCopy, outputScript, outputFile, outputs, sendsWithShift, history, historySlow, saveAgain
         case retryNewest, retryOldest, discardNewest, discardOldest, removeHistory, removeAudio, removeBoth, copyLast, review, closeReview, quit
     }
@@ -128,6 +133,8 @@ extension SequenceStep {
         case .refinement(.fails): .refinementFails
         case .refinement(.timesOut): .refinementTimesOut
         case .stubborn: .stubborn
+        case .slowComparison: .slowComparison
+        case .compared: .compared
         case .refines: .refines
         case .output(.cursor): .outputCursor
         case .output(.copy): .outputCopy
@@ -528,6 +535,7 @@ final class PipelineSequenceWorld {
         case unsaved, unsavedAndNowhereElse, savedLater, recordedWhileSaving, waitedForClipboard
         case cancelledStarting, cancelledRecording, cancelledRecognizing, cancelledRefining, cancelledWaiting, cancelledSend
         case leftStarting, leftRecording, leftProcessing, leftSending, copiedAway, pressedAway
+        case cancelledComparing, escHeldComparing, leftComparing, quitComparing
         case neverAnswered
         case escTapped, escHeldRecording, escHeldRecognizing, escHeldRefining, escHeldSend, escPressedSend, escUpLate, escCutOff
         case ignoredPress, ignoredTap, ignoredInGrace, ignoredBesideMessage, ignoredPastTheEnd, ignoredAfterLimit
@@ -577,6 +585,10 @@ final class PipelineSequenceWorld {
     let recorder: SequenceRecorder
     let speech: SequenceSpeech
     let answers = SequenceGate<SequenceStep.Refinement>()
+    let comparisons = SequenceGate<Void>(always: ())
+    private var comparisonIsSlow = false
+    /// Dictations whose comparison has begun and not ended.
+    private var comparing: Set<UUID> = []
     let saves = SequenceGate<Void>(always: ())
     let historyWorks = Locked(true)
     private var historyIsSlow = false
@@ -661,6 +673,7 @@ final class PipelineSequenceWorld {
             guard historyWorks.value else { throw CocoaError(.fileWriteOutOfSpace) }
             return try store.save(record, samples: samples)
         }
+        pipeline.comparisonStarts = { [weak self] in await self?.holdComparison() }
         pipeline.frontmostBundleID = { [desktop] in desktop.front.map { desktop.places[$0].bundleID } }
         pipeline.applicationName = { $0 }
         pipeline.cancelKeyIsDown = { [weak self] in self?.answerCancelKey() ?? false }
@@ -677,6 +690,17 @@ final class PipelineSequenceWorld {
         }
     }
 
+    /// A stubborn comparison goes on after its dictation was cancelled, and ends late.
+    private func holdComparison() async {
+        let token = pipeline.generation
+        comparing.insert(token)
+        try? await comparisons.wait(ignoringCancellation: speech.stubborn.value)
+        comparing.remove(token)
+    }
+
+    /// The current dictation's words are known, and nothing is pasted yet.
+    var isComparing: Bool { comparisons.count > 0 && comparing.contains(pipeline.generation) }
+
     /// The pipeline asks this only when it is about to cancel.
     private func answerCancelKey() -> Bool {
         let held = clock.now - (escHold?.since ?? .infinity)
@@ -688,6 +712,7 @@ final class PipelineSequenceWorld {
         if pipeline.isSendPending { reached.insert(.escHeldSend) }
         else {
             switch pipeline.state {
+            case _ where isComparing: reached.insert(.escHeldComparing)
             case .recording: reached.insert(.escHeldRecording)
             case .transcribing: reached.insert(.escHeldRecognizing)
             case .refining: reached.insert(.escHeldRefining)
@@ -802,6 +827,7 @@ final class PipelineSequenceWorld {
 
     func close() {
         saves.answersAlways(())
+        comparisons.answersAlways(())
         for _ in 0..<8 {
             speech.loads.answer(.success(()))
             speech.decodes.answer(.success(.nothing)); answers.answer(.success(.words))
@@ -879,6 +905,8 @@ final class PipelineSequenceWorld {
         case .speech: speech.decodes.count > 0
         case .refinement: answers.count > 0
         case .stubborn(let on): on != speech.stubborn.value
+        case .slowComparison(let on): on != comparisonIsSlow
+        case .compared: comparisons.count > 0
         case .refines(let on): on == (settings.llm.kind == .none)
         case .output(let output): output != selectedOutput
         case .outputs(let work): work != outputsWork.value
@@ -913,7 +941,7 @@ final class PipelineSequenceWorld {
 
     private static func happensByItself(_ step: SequenceStep) -> Bool {
         switch step {
-        case .wait, .sleeps, .wakes, .command, .load, .speech, .refinement, .history, .historySlow, .outputs, .pastes, .replacesClipboard, .microphone, .room, .stubborn, .appleSpeech: true
+        case .wait, .sleeps, .wakes, .command, .load, .speech, .refinement, .history, .historySlow, .outputs, .pastes, .replacesClipboard, .microphone, .room, .stubborn, .appleSpeech, .slowComparison, .compared: true
         default: false
         }
     }
@@ -995,6 +1023,7 @@ final class PipelineSequenceWorld {
             if pipeline.isSendPending { reached.insert(.leftSending) }
             if pipeline.isBusy, pipeline.state != .inserting || pipeline.isSendPending {
                 switch pipeline.state {
+                case _ where isComparing: reached.insert(.leftComparing)
                 case .recording: reached.insert(.leftRecording)
                 case .transcribing, .refining: reached.insert(.leftProcessing)
                 default: if pipeline.recordingRequest != nil { reached.insert(.leftStarting) }
@@ -1039,6 +1068,10 @@ final class PipelineSequenceWorld {
             speech.decodes.answer(.success(answer))
         case .refinement(let answer): answers.answer(.success(answer))
         case .stubborn(let on): speech.stubborn.value = on
+        case .slowComparison(let on):
+            comparisonIsSlow = on
+            comparisons.answersAlways(on ? nil : ())
+        case .compared: comparisons.answer(.success(()))
         case .refines(let on): settings.llm = on ? LLMConfig(kind: .openAICompatible, model: "fixture-model", timeoutSeconds: 600) : LLMConfig(kind: .none)
         case .output(let output):
             settings.outputDestination = output == .script ? .script : .cursor
@@ -1111,20 +1144,21 @@ final class PipelineSequenceWorld {
         if pipeline.isSendPending { reached.insert(.cancelledSend); return }
         // Only words nobody has recognized yet may go. A retry keeps its audio.
         switch pipeline.state {
+        case _ where isComparing: reached.insert(.cancelledComparing)
         case .recording: reached.insert(.cancelledRecording)
         case .transcribing: reached.insert(.cancelledRecognizing)
         case .refining: reached.insert(.cancelledRefining)
         case .inserting where pipeline.deliveryAwaitingClipboard: reached.insert(.cancelledWaiting)
         default: if pipeline.recordingRequest != nil { reached.insert(.cancelledStarting) }
         }
-        switch pipeline.state {
-        case .refining, .inserting:
-            if let active {
-                recordings[active]?.endedByPerson = true
-                if !pipeline.deliveryCommitted { recordings[active]?.isCancelled = true }
-            }
-        default: giveUp("cancelled before its words were known")
+        let knowsWords = switch pipeline.state {
+        case .refining, .inserting: true
+        default: isComparing
         }
+        guard knowsWords else { return giveUp("cancelled before its words were known") }
+        guard let active else { return }
+        recordings[active]?.endedByPerson = true
+        if !pipeline.deliveryCommitted { recordings[active]?.isCancelled = true }
     }
 
     private func noteRelease() {
@@ -1208,6 +1242,7 @@ final class PipelineSequenceWorld {
             return recorder.isRecording && desktop.front == nil
         }
         switch pipeline.state {
+        case _ where isComparing: return true
         case .recording: return !pipeline.isSavingHistory || saves.count > 0
         case .preparingModel, .transcribing:
             // With a time limit, time may pass only once the limit runs.
@@ -1491,6 +1526,7 @@ final class PipelineSequenceWorld {
         }
         noteStart()
         let stage: Situation = switch pipeline.state {
+        case _ where isComparing: .quitComparing
         case .recording: .quitRecording
         case .preparingModel, .transcribing: .quitRecognizing
         case .refining: .quitRefining
@@ -1498,7 +1534,7 @@ final class PipelineSequenceWorld {
         case .idle, .failed, .notice: pipeline.recordingRequest == nil ? .quitIdle : .quitStarting
         }
         reached.insert(stage)
-        let knowsWords = stage == .quitRefining || stage == .quitDelivering
+        let knowsWords = [.quitRefining, .quitComparing, .quitDelivering].contains(stage)
         let ended = stage == .quitIdle ? nil : active
         if let ended {
             recordings[ended]?.endedByPerson = true
@@ -1532,6 +1568,7 @@ final class PipelineSequenceWorld {
         try await run(.history(works: true))
         try await run(.historySlow(false))
         try await run(.stubborn(false))
+        try await run(.slowComparison(false))
         if desktop.isAway { try await run(.wakes) }
         if desktop.front == nil { try await run(.arrive(0)) }
         for _ in 0..<40 where pipeline.isBusy || speech.decodes.count + speech.loads.count > 0 {

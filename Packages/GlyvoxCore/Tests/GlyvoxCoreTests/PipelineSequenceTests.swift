@@ -29,7 +29,7 @@ final class PipelineSequenceTests: XCTestCase {
             // The short run cannot do everything, but it always reaches these brief moments.
             let isLong = seeds.count >= 1_000
             let situations: [PipelineSequenceWorld.Situation] = isLong ? .init(PipelineSequenceWorld.Situation.allCases)
-                : [.escTapped, .escHeldRecording, .escHeldRecognizing, .ignoredPress, .ignoredInGrace, .unsavedAndNowhereElse, .cancelledSend, .cancelledWaiting, .cancelledRefining, .leftRecording, .quitRecognizing, .quitRefining, .quitDelivering]
+                : [.escTapped, .escHeldRecording, .escHeldRecognizing, .ignoredPress, .ignoredInGrace, .unsavedAndNowhereElse, .cancelledSend, .cancelledWaiting, .cancelledRefining, .cancelledComparing, .leftRecording, .quitRecognizing, .quitRefining, .quitDelivering]
             let missing = situations.filter { reached[$0] == nil }.map(\.rawValue)
                 + (isLong ? SequenceStep.Kind.allCases.filter { acted[$0] == nil }.map(\.rawValue) : [])
             XCTAssertTrue(missing.isEmpty, "Never happened: \(missing.joined(separator: ", "))")
@@ -506,6 +506,130 @@ final class PipelineSequenceTests: XCTestCase {
         }
     }
 
+    /// Words that are being compared before the paste, once as they were spoken and twice with
+    /// refinement: while its answer is judged, and once that was accepted.
+    private static let comparing: [(steps: [SequenceStep], final: String)] = {
+        let spoken: [SequenceStep] = [.press, .wait(1), .release, .wait(0.4), .speech(.words)]
+        let refined: [SequenceStep] = [.slowComparison(true), .refines(true)] + spoken + [.refinement(.words)]
+        return [([.slowComparison(true)] + spoken, SequenceWords.raw(1)), (refined, SequenceWords.raw(1)),
+                (refined + [.compared], SequenceWords.refined(1))]
+    }()
+
+    /// The comparison no longer stops the main thread, so Esc can arrive in the middle of it (AD-403).
+    func testCancellingDuringTheComparisonSavesTheText() async {
+        for (steps, final) in Self.comparing {
+            for stubborn in [false, true] {
+                let steps = [.stubborn(stubborn)] + steps + [.cancel]
+                await assertHolds(steps)
+                await assertWorld(after: steps + [.slowComparison(false), .wait(5)], line: #line) { world in
+                    XCTAssertTrue(world.reached.contains(.cancelledComparing))
+                    XCTAssertTrue(world.desktop.posted.isEmpty)
+                    XCTAssertEqual(world.desktop.clipboard.string(forType: .string), world.desktop.userCopy)
+                    let rows = try? world.history.recent(limit: 10)
+                    XCTAssertEqual(rows?.map(\.finalText), [final])
+                    XCTAssertEqual(rows?.map(\.outputSucceeded), [false])
+                }
+            }
+        }
+    }
+
+    /// Esc is held from the recording into the comparison: the window must not say that the words are gone.
+    func testHoldingEscIntoTheComparisonSavesTheText() async throws {
+        let world = try PipelineSequenceWorld()
+        defer { world.close() }
+        for step: SequenceStep in [.slowComparison(true), .press, .wait(1), .escDown, .wait(0.1), .release, .wait(0.4), .speech(.words)] {
+            try await world.run(step)
+        }
+        XCTAssertTrue(world.isComparing)
+        let announce = world.pipeline.onStateChange
+        var discarded: [Bool] = []
+        world.pipeline.onStateChange = { [weak pipeline = world.pipeline] state in
+            discarded.append(pipeline?.isDiscardingRecording == true)
+            announce?(state)
+        }
+        for step: SequenceStep in [.wait(1), .escUp, .slowComparison(false), .wait(5)] { try await world.run(step) }
+        XCTAssertTrue(world.reached.contains(.escHeldComparing))
+        XCTAssertFalse(discarded.isEmpty)
+        XCTAssertFalse(discarded.contains(true))
+        XCTAssertTrue(world.desktop.posted.isEmpty)
+        XCTAssertEqual(try world.history.recent(limit: 10).map(\.outputSucceeded), [false])
+    }
+
+    /// A comparison that ends after its dictation was cancelled leaves the next one alone.
+    func testALateComparisonNeverTouchesTheNextDictation() async throws {
+        let world = try PipelineSequenceWorld()
+        defer { world.close() }
+        for step: SequenceStep in [.stubborn(true), .slowComparison(true), .press, .wait(1), .release, .wait(0.4), .speech(.words), .cancel, .press, .wait(1)] {
+            try await world.run(step)
+        }
+        XCTAssertEqual(world.comparisons.count, 1)
+        let next = world.pipeline.generation
+        try await world.run(.compared)
+        XCTAssertTrue(world.pipeline.isRecording)
+        XCTAssertEqual(world.pipeline.generation, next)
+        XCTAssertNotNil(world.pipeline.speechSessionPin)
+        for step: SequenceStep in [.release, .wait(0.4), .speech(.words)] { try await world.run(step) }
+        XCTAssertNotNil(world.pipeline.keepCancelledText)
+        XCTAssertTrue(world.desktop.posted.isEmpty)
+        for step: SequenceStep in [.compared, .wait(5)] { try await world.run(step) }
+        XCTAssertEqual(world.desktop.posted.map(\.text), [SequenceWords.raw(2)])
+        let rows = try world.history.recent(limit: 10)
+        XCTAssertEqual(rows.count, 2)
+        for row in rows { XCTAssertEqual(row.outputSucceeded, row.finalText == SequenceWords.raw(2), row.finalText) }
+    }
+
+    func testLeavingDuringTheComparisonOnlyCopies() async {
+        for (steps, _) in Self.comparing {
+            let steps = steps + [.sleeps, .slowComparison(false)]
+            await assertHolds(steps)
+            await assertWorld(after: steps, line: #line) { world in
+                XCTAssertTrue(world.reached.isSuperset(of: [.leftComparing, .copiedAway]))
+                XCTAssertTrue(world.desktop.posted.isEmpty)
+            }
+        }
+    }
+
+    /// The time to cancel a send counts from the release, so a comparison uses it up instead of adding to it.
+    func testTheTimeToCancelASendIncludesTheComparison() async {
+        for (comparison, returns) in [(0.0, 0), (2, 1)] {
+            let steps = [.slowComparison(true)] + Self.waitingToSend + [.wait(comparison), .slowComparison(false), .wait(0.1)]
+            await assertWorld(after: steps, line: #line) { world in
+                XCTAssertEqual(world.desktop.posted.count, 1)
+                XCTAssertEqual(world.desktop.returns.count, returns, "\(comparison) s of comparing")
+            }
+        }
+    }
+
+    /// A short dictation goes through the same states and arrives as before.
+    func testAShortDictationKeepsItsOrder() async throws {
+        for (refines, order, text) in [(false, [PipelineState.transcribing, .inserting, .idle], SequenceWords.raw(1)),
+                                       (true, [.transcribing, .refining, .inserting, .idle], SequenceWords.refined(1))] {
+            let world = try PipelineSequenceWorld()
+            defer { world.close() }
+            var states: [PipelineState] = []
+            let announce = world.pipeline.onStateChange
+            world.pipeline.onStateChange = { state in
+                if states.last != state { states.append(state) }
+                announce?(state)
+            }
+            for step: SequenceStep in [.refines(refines), .press, .wait(1), .release, .wait(0.4), .speech(.words), .refinement(.words), .wait(5)] {
+                try await world.run(step)
+            }
+            let start = try XCTUnwrap(states.firstIndex(of: .transcribing), "\(states)")
+            XCTAssertEqual(Array(states[start...]), order)
+            XCTAssertEqual(world.desktop.posted.map(\.text), [text])
+            XCTAssertEqual(try world.history.recent(limit: 10).map(\.finalText), [text])
+        }
+    }
+
+    /// A paste must not wait until other work gives back a thread it shares (AD-332).
+    func testTextsAreComparedOnAThreadOfTheirOwn() async throws {
+        let world = try PipelineSequenceWorld()
+        defer { world.close() }
+        let isMain = await FewThreads.leave(0, atMost: 20) { await world.pipeline.compared { Thread.isMainThread } }
+        XCTAssertFalse(isMain)
+    }
+
     func testCancellingASendKeepsThePaste() async {
         let steps = Self.waitingToSend + [.cancel]
         await assertHolds(steps)
@@ -817,7 +941,7 @@ final class PipelineSequenceTests: XCTestCase {
     func testQuittingSavesWordsThatWereAlreadyKnown() async throws {
         let refining: [SequenceStep] = [.refines(true), .press, .wait(2), .release, .wait(0.4), .speech(.words)]
         for (steps, stage, rows) in [(refining, PipelineSequenceWorld.Situation.quitRefining, 1), (Self.waitingToSend, .quitDelivering, 1),
-                                     (Self.waitingForTheClipboard, .quitDelivering, 2)] {
+                                     (Self.waitingForTheClipboard, .quitDelivering, 2)] + Self.comparing.map({ ($0.steps, .quitComparing, 1) }) {
             for savesFirst in [true, false] {
                 let world = try PipelineSequenceWorld()
                 defer { world.close() }
@@ -1003,7 +1127,29 @@ struct SequenceGenerator: RandomNumberGenerator {
             }
         }
         if random.next() % 5 == 0 { steps.append(.quit) }
-        return seed % 4 == 0 ? withAppleSpeech(steps, seed: seed) : steps
+        if seed % 4 == 0 { steps = withAppleSpeech(steps, seed: seed) }
+        return seed % 5 == 0 ? comparing(seed: seed) + steps : steps
+    }
+
+    /// Something happens while the words are compared before the paste (AD-403). Like `withAppleSpeech`
+    /// it draws from numbers of its own.
+    private static func comparing(seed: UInt64) -> [SequenceStep] {
+        var random = SequenceGenerator(seed: ~seed &+ 1 << 32)
+        let refines = random.next() % 2 == 0, sends = random.next() % 2 == 0
+        let start: [SequenceStep] = [.slowComparison(true), .refines(refines), .sendsWithShift(sends), .press, .wait(1)] + (sends ? [.shift] : [])
+        // With refinement the first comparison judges its answer, the second one looks for risky words.
+        let words: [SequenceStep] = [.release, .wait(0.4), .speech(.words)]
+            + (refines ? [.refinement(.words)] + (random.next() % 2 == 0 ? [.compared] : []) : [])
+        let scene: [SequenceStep] = switch random.pick([(3, 0), (2, 1), (2, 2), (2, 3), (1, 4), (1, 5)]) {
+        case 0: start + words + [.cancel]
+        case 1: start + [.escDown, .wait(0.1)] + words + [.wait(1), .escUp]
+        case 2: start + words + [.sleeps, .slowComparison(false), .wakes]
+        case 3: // The comparison of a cancelled dictation ends during the next one.
+            [.stubborn(true)] + start + words + [.cancel, .press, .wait(1), .compared] + words + [.stubborn(false)]
+        case 4: start + words + [.press, .wait(0.5), .release, .arrive(random.place())]
+        default: start + words + [.quit]
+        }
+        return scene + [.slowComparison(false), .refines(false), .sendsWithShift(false)]
     }
 
     /// The same sequence with the time limit of Apple Speech, whose system sometimes never answers

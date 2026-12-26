@@ -804,6 +804,32 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertEqual(plan().flags, [])
     }
 
+    /// What was compared in the background decides exactly what comparing on the spot decides (AD-403).
+    func testAPreparedComparisonGivesTheSamePlan() async throws {
+        let f = try SpeedFixture(speech: "send 35 dollars to Mara")
+        defer { f.cleanUp() }
+        var transcript = Transcript(text: "send 35 dollars to Mara", engine: "test", latencyMs: 1)
+        transcript.cues = [.init(text: "Mara", start: 2, end: 2.6, uncertain: true)]
+        let final = "Send 53 dollars to Mara."
+        for enabled in [false, true] {
+            f.setReview(enabled)
+            let snapshot = f.pipeline.recordingSnapshot()
+            let check = await f.pipeline.compared { [transcript] in
+                DictationPipeline.checkText(transcript: transcript, final: final, snapshot: snapshot, sampleCount: 64_000,
+                                            reviewingWith: enabled ? [] : nil)
+            }
+            let prepared = f.pipeline.speedPlan(transcript: transcript, final: final, snapshot: snapshot, delivery: .normal,
+                                                token: UUID(), sampleCount: 64_000, check: check)
+            let direct = f.pipeline.speedPlan(transcript: transcript, final: final, snapshot: snapshot, delivery: .normal,
+                                              token: UUID(), sampleCount: 64_000)
+            XCTAssertEqual(prepared.flags, direct.flags)
+            XCTAssertEqual(prepared.cueIndices, direct.cueIndices)
+            XCTAssertEqual(prepared.flags?.contains { $0.kind == .number }, true)
+            XCTAssertEqual(check.review?.items, enabled ? DictationReview(transcript: transcript, final: final, flags: direct.flags ?? [],
+                sampleCount: 64_000, cueIndices: direct.cueIndices, dictionary: snapshot.dictionary).items : nil)
+        }
+    }
+
     func testLowConfidenceCanTriggerReviewEvenWhenRefinementChangedNothing() throws {
         let f = try SpeedFixture(speech: "meet Friday")
         defer { f.cleanUp() }
