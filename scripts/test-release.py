@@ -1367,7 +1367,7 @@ class AccessibilityAccessTests(PortableTestCase):
 class ChineseOutputTests(PortableTestCase):
     ROOT = Path(__file__).resolve().parents[1]
     # These compare two texts, which `convert` changes alike. Text for a person goes through `written` (AD-404).
-    COMPARING = {'ChineseTextOutput.swift', 'RefinementOmission.swift', 'RefinementReasoning.swift', 'RefinementSpokenForms.swift',
+    COMPARING = {'ChineseTextOutput.swift', 'RefinementAnswers.swift', 'RefinementOmission.swift', 'RefinementReasoning.swift', 'RefinementSpokenForms.swift',
                  'ReviewMarks.swift', 'SubtitleTimeline.swift'}
 
     def test_text_for_a_person_is_never_converted_a_second_time(self):

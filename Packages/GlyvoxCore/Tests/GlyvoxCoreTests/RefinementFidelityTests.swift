@@ -771,14 +771,20 @@ final class RefinementFidelityTests: XCTestCase {
 
     /// AD-430: the words are inserted, not the answer, and History keeps the reason.
     func testPipelineInsertsTheQuestionInsteadOfItsAnswer() async throws {
-        let fixture = try Fixture(transcript: "日本的首都是哪裡", refined: "日本的首都是東京。")
-        defer { fixture.cleanUp() }
-        fixture.pipeline.processSamples(Fixture.samples, context: fixture.context)
-        try await waitUntilIdle(fixture.pipeline)
+        for (profile, delivered) in [(RefinementProfile.cleanID, "日本的首都是哪裡"), (RefinementProfile.conciseID, "日本的首都是東京。")] {
+            let fixture = try Fixture(transcript: "日本的首都是哪裡", refined: "日本的首都是東京。")
+            defer { fixture.cleanUp() }
+            fixture.pipeline.profiles.setActive(profile)
 
-        XCTAssertEqual(fixture.probe.insertedTexts, ["日本的首都是哪裡"])
-        XCTAssertEqual(fixture.pipeline.lastIssue, "Refinement didn't match your speech; raw text inserted.")
-        XCTAssertEqual(try XCTUnwrap(fixture.history.recent().first).error, "Refinement acted on what you said instead of writing it down.")
+            fixture.pipeline.processSamples(Fixture.samples, context: fixture.context)
+            try await waitUntilIdle(fixture.pipeline)
+
+            XCTAssertEqual(fixture.probe.insertedTexts, [delivered])
+            let record = try XCTUnwrap(fixture.history.recent().first)
+            let rejected = profile == RefinementProfile.cleanID
+            XCTAssertEqual(fixture.pipeline.lastIssue, rejected ? "Refinement didn't match your speech; raw text inserted." : nil)
+            XCTAssertEqual(record.error, rejected ? "Refinement acted on what you said instead of writing it down." : nil)
+        }
     }
 
     func testRecentDictationsIncludeUnsavedDeliveriesOncePerApp() async throws {
