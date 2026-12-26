@@ -899,6 +899,8 @@ final class TranscriptionQueueTests: XCTestCase {
         /// The seconds each wait still takes, the shortest first.
         var remaining: [TimeInterval] { let now = clock.value; return sleepers.value.map { $0.end.timeIntervalSince(now).rounded() }.sorted() }
         func sleep(_ duration: Duration) async throws {
+            // The hourly look for expired files goes on beside every wait.
+            if duration == .seconds(60 * 60) { return try await Task.sleep(for: duration) }
             let id = UUID(), end = clock.value.addingTimeInterval(TimeInterval(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18)
             try await withTaskCancellationHandler {
                 try await withCheckedThrowingContinuation { continuation in

@@ -390,7 +390,7 @@ final class RunnerTests: XCTestCase {
         error = recorder.json?["error"]; details = error?["details"]
         XCTAssertEqual(details?["files"], [])
         XCTAssertEqual(details?["unwritten"]?[0]?["code"], "invalid_argument")
-        XCTAssertEqual(error?["message"]?.stringValue?.contains("--overwrite"), false)
+        XCTAssertEqual(error?["message"]?.stringValue?.hasSuffix("glyvox jobs wait j-1 --output-dir out"), true)
 
         // Without a folder the texts go where they always do.
         (code, recorder) = run(["jobs", "wait", "j-1"], .setupRequired)

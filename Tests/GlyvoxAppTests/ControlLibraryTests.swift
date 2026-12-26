@@ -233,7 +233,7 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertEqual(heard.asked.withLock { $0 }, 2, "The third file was not tried")
         XCTAssertEqual(result.artifacts.map(\.name), ["a.txt"])
         let id = try XCTUnwrap(result.data["job"]?["id"]?.stringValue)
-        XCTAssertEqual(result.data["job"]?["items"]?.arrayValue?.compactMap { $0["state"] }, ["done", "queued", "queued"])
+        XCTAssertEqual(result.data["job"]?["items"]?.arrayValue?.compactMap { $0["state"] }, ["done", "paused", "queued"], "The refused file had begun")
         let stopped = try XCTUnwrap(result.stopped)
         XCTAssertEqual(stopped.code, .setupRequired)
         XCTAssertTrue(stopped.message.hasPrefix("Job \(id): 1 of 3 files done, 2 waiting. The speech service refused the API key"), stopped.message)
@@ -307,7 +307,7 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertNil(result.stopped?.next, "The job goes on by itself")
         XCTAssertEqual(result.data["job"]?["waiting"]?["reason"], "offline")
         XCTAssertEqual(result.data["job"]?["waiting"]?["needsPerson"], false)
-        XCTAssertEqual(result.data["job"]?["items"]?[0]?["state"], "queued")
+        XCTAssertEqual(result.data["job"]?["items"]?[0]?["state"], "paused", "It had begun")
         heard.isOffline.withLock { $0 = false }
         let resumed = try await run("jobs resume", ["job": .string(id)])
         XCTAssertEqual(resumed.data["requeued"], 1)
