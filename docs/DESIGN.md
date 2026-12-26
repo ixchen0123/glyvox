@@ -462,7 +462,8 @@ diagnostics remain visible through the pipeline's idle reset for five seconds;
 text scrolls only beyond the screen-bound height. Copy preserves all
 text without activating the panel. Recording remains click-through, and Reduce
 Motion disables spatial expansion. All messages fade over
-0.5 seconds after their five-second display. New operations cancel the deadline;
+0.5 seconds after their five-second display. VoiceOver reads those that need
+attention once (AD-422). New operations cancel the deadline;
 expired notices never reopen on idle or style changes.
 
 Sidebar material, subtle fills and dividers continue to separate ordinary

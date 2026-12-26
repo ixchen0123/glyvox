@@ -361,6 +361,14 @@ selected, rotor entries and evicted timestamps removed, asserted by the History
 navigation fixture); recovery notices (message and actions in reading order,
 asserted by the native-ui fixture); and modal overlay focus return.
 
+The recording window never takes focus, so VoiceOver is told what to read (AD-422): why
+a dictation failed, was not sent or still has to be pasted, each line once and also with
+Recording window set to None. Ordinary results are not read. It also reads why a
+recording stopped at its limit, and what Esc or an ignored shortcut press did. Nothing
+is read while a microphone is open, since the recording would contain it; for someone
+who is away, the message is read when they are back. `SpokenMessageTests` checks this
+without a sound.
+
 ### Increase Contrast, Reduce Motion and Reduce Transparency
 
 - Increase Contrast: raised surfaces, inset tracks, wells, the island and
@@ -407,5 +415,8 @@ before claiming the app is VoiceOver-ready:
    state while holding the shortcut, and the practice field.
 8. A sheet and a destructive confirmation: focus lands inside the sheet and
    returns to its trigger.
-9. Repeat 1–4 at Text size Larger, with Increase Contrast, Reduce Motion and
+9. Recording window: hold the shortcut for five seconds without speaking.
+   VoiceOver reads once why nothing was pasted, and only after the microphone is
+   off. Do the same with Recording window set to None.
+10. Repeat 1–4 at Text size Larger, with Increase Contrast, Reduce Motion and
    Reduce Transparency each turned on in System Settings.

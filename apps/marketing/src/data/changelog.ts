@@ -55,13 +55,32 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Glyvox notices more units that refinement got wrong",
         description:
-          "Refinement could turn 35 GB into 35 MB, or 90 centimeters into 90 meters, without Glyvox noticing, because the number stayed the same. If you use Send after pasting or Review before pasting, it now stops for these changes, but not when 1,000 meters becomes 1 km. It compares common units, such as file sizes, lengths, weights, temperatures and currencies; in languages other than English, Chinese, Japanese and Korean, mostly when they are written as symbols, such as kg. It still can’t catch everything, such as a unit that was left out, and it sometimes stops when nothing is wrong.",
+          "Refinement could turn 35 GB into 35 MB, or 90 centimeters into 90 meters, without Glyvox noticing, because the number stayed the same. If you use Send after pasting or Review before pasting, it now stops for these changes, but not when 1,000 meters becomes 1 km. In the review, choosing Original brings back the number together with its unit. Glyvox compares common units, such as file sizes, lengths, weights, temperatures and currencies; in languages other than English, Chinese, Japanese and Korean, mostly when they are written as symbols, such as kg. It still can’t catch everything, such as a unit that was left out, and it sometimes stops when nothing is wrong.",
         kind: "fixed",
       },
       {
         title: "Markers that apps add to a copy are put back",
         description:
           "After pasting a dictation, Glyvox puts back what you had copied before. A marker that an app had added without content of its own could be missing, such as one asking clipboard managers not to keep the copy. Glyvox now puts these back too; the copied text itself was not affected. If an app doesn’t hand over a format, such as an image, that format still isn’t put back.",
+        kind: "fixed",
+      },
+      {
+        title: "VoiceOver reads when a dictation needs your attention",
+        description:
+          "When a dictation failed, wasn’t sent or still had to be pasted, the recording window said so for five seconds, but VoiceOver didn’t read it. It now reads these messages, also with Recording window set to None. Ordinary results, such as a copy you asked for, are still not read. While a microphone is recording, the message only appears on the screen, so that the voice doesn’t end up in the recording.",
+        kind: "fixed",
+      },
+      {
+        title: "Long dictations with live text are handled like any other",
+        description:
+          "When live text comes from the selected speech model, Parakeet, SenseVoice, Orukeet and Haas-ja transcribe a dictation longer than about 30 seconds in parts while you speak. The result could differ a little from transcribing the whole recording, for example in the spaces between Chinese and English. Glyvox now checks and joins the parts the same way in both cases, and transcribes the whole recording if a part doesn’t match it. With Parakeet, Review before pasting can now also mark words the model was unsure of while live text is on.",
+        kind: "fixed",
+      },
+      {
+        title:
+          "Dictations with numbers arrive sooner in Russian, Arabic and Hindi",
+        description:
+          "Before pasting, Glyvox compares the refined text with what you said. In languages such as Russian, Arabic and Hindi, this check was slow when refinement wrote numbers as digits, above all in long dictations. It now takes less time, so the text is pasted sooner. What it checks hasn’t changed, and languages such as English, Spanish, Chinese, Japanese and Korean weren’t affected.",
         kind: "fixed",
       },
     ],

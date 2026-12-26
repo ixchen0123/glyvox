@@ -969,6 +969,10 @@ and Local releases below.
   cancels the old timer; expired messages must not reopen on idle or style changes.
   Keep recovery details on Home and in History where applicable. Copy must preserve all text without activating the panel;
   recording remains click-through. Reduce Motion disables spatial expansion.
+  VoiceOver reads what `PipelineState.attentionMessage` returns, the same messages None shows (AD-422):
+  each line once per `messageSubject`, never while a microphone is open, and for someone who is away only
+  on their return. Messages of a dictation go through `IndicatorPanelController.speak`, never a direct
+  `announce`.
   Size the capsule to its enabled timer or current status label, with six-point outer
   insets on every side of the waveform well. Timer and status text have a fixed
   12-point inset at the exposed capsule edge: leading for a left timer, trailing
@@ -2486,7 +2490,9 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
   and lengths of time count too. Each reading in `SpokenNumbersTests` has a wrong number beside it
   that looks right; add both. AD-398 lists what is left out on purpose.
   Units count too (AD-403): two amounts differ by unit only where both texts name one and none of its
-  meanings fits; one that is missing, unknown or ambiguous changes nothing. `SpokenUnits` is a closed list:
+  meanings fits; one that is missing, unknown or ambiguous changes nothing. What a person sees holds the
+  whole unit: a place to check whose unit changed, so that Original brings back both, and the HUD's snippet
+  (`SpokenNumbers.Amount.place`). `SpokenUnits` is a closed list:
   never add words that count things (個, 件, 張). Unit words are read in Chinese, English, Japanese and
   Korean, elsewhere mostly symbols; add a reading in every language that has it. AD-403 lists the accepted
   misses and false stops: never tune the rules for them alone.
@@ -2529,12 +2535,12 @@ session that matches conforms to `LiveTranscriptSession` with
 `finishTranscript(capture:)` returns the transcript for the whole capture or nil
 (failed, cancelled, missed audio, other model), when `transcribe` runs the normal
 final path on the full capture. Kept-audio retries always use the final path.
-Matching sessions: local Parakeet, SenseVoice and Orukeet with the model source
+Matching sessions: local Parakeet, SenseVoice, Orukeet and Haas-ja with the model source
 (`ModelPreviewFinals`: committed windows decode through
-`EngineFactory.transcribeLiveSegment`, the guarded final path at preview priority,
+`EngineFactory.transcribeLiveSegment`, the final path without its output guards, at preview priority,
 only once the uncommitted audio exceeds a full `SherpaTranscriber.chunkSeconds`
 window plus `AudioChunker.minimumTailSeconds`, cutting where `AudioChunker.split`
-cuts, so segments equal the final path's; the tail after the last commit is decoded
+cuts, so segments equal the final path's; the windows after the last commit are decoded
 at release; such sessions never drop audio); Apple Speech when it is the recording's
 model, with either source in that model's own locale
 (`SpeechPreview.startTranscript`: final transcription's `.transcription` options
@@ -2551,6 +2557,11 @@ display-only audio queues and displayed text, replace provisional phrases, and
 cancel without waiting before final ASR. Reject callbacks from old sessions.
 Preview errors are nonfatal; display-only text never reaches history, refinement,
 clipboard or scripts.
+A local model's `finishTranscript` cuts the whole capture again, joins all windows once, and gives nil
+when a committed window holds other samples than the capture or when the joined text would be decoded
+again (`LocalASROutputGuard.decodesAgain`): then the whole recording is transcribed (AD-421). A window
+being decoded at release is waited for and used. Whatever `AudioRecorder` adds to a recording that goes
+on also goes to `samplesHandler`.
 Cloud live text (`CloudLiveTranscriptSession`, `CloudStreaming`): with the model
 source, a cloud model with a real-time adapter streams the recording to its
 provider over a WebSocket on `ProviderTransport`'s ephemeral session (keys only in

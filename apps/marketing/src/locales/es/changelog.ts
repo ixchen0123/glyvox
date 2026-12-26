@@ -10,13 +10,30 @@ export const changelog: ChangelogText = {
         title:
           "Glyvox detecta más unidades que el refinamiento cambió por error",
         description:
-          "El refinamiento podía convertir 35 GB en 35 MB, o 90 cm en 90 m, sin que Glyvox lo notara, porque el número era el mismo. Si usas «Enviar después de pegar» o «Revisar antes de pegar», ahora se detiene ante cambios como esos, pero no cuando 1000 m pasa a ser 1 km. En español compara sobre todo abreviaturas y símbolos, como GB, cm, kg o °C; la mayoría de los nombres completos, como «centímetros», solo se comparan en chino, japonés, coreano e inglés. Aún no lo detecta todo, por ejemplo si falta la unidad, y a veces se detiene sin que haya ningún error.",
+          "El refinamiento podía convertir 35 GB en 35 MB, o 90 cm en 90 m, sin que Glyvox lo notara, porque el número era el mismo. Si usas «Enviar después de pegar» o «Revisar antes de pegar», ahora se detiene ante cambios como esos, pero no cuando 1000 m pasa a ser 1 km. En la revisión, al elegir «Original» el número vuelve junto con su unidad. En español compara sobre todo abreviaturas y símbolos, como GB, cm, kg o °C; la mayoría de los nombres completos, como «centímetros», solo se comparan en chino, japonés, coreano e inglés. Aún no lo detecta todo, por ejemplo si falta la unidad, y a veces se detiene sin que haya ningún error.",
       },
       {
         title:
           "Las marcas que otras apps añaden al portapapeles también vuelven",
         description:
           "Después de pegar un dictado, lo que habías copiado antes vuelve al portapapeles. Una marca que una app añade sin contenido propio podía perderse, como la que pide a los gestores del portapapeles que no guarden la copia. Ahora esas marcas también vuelven; el texto copiado no se veía afectado. Si una app no entrega un formato, como una imagen, ese formato sigue sin volver.",
+      },
+      {
+        title:
+          "VoiceOver lee los avisos cuando un dictado necesita tu atención",
+        description:
+          "Cuando un dictado fallaba, no se enviaba o tenías que pegarlo tú, la ventana de grabación lo decía durante cinco segundos, pero VoiceOver no lo leía. Ahora lee esos mensajes, también con «Ventana de grabación» en «Ninguno». Los resultados normales, como una copia que has pedido, siguen sin leerse. Mientras un micrófono está grabando, el mensaje solo aparece en pantalla, para que la voz no quede en la grabación.",
+      },
+      {
+        title:
+          "Los dictados largos con texto en directo se tratan como los demás",
+        description:
+          "Cuando el texto en directo viene del modelo de voz seleccionado, Parakeet, SenseVoice, Orukeet y Haas-ja transcriben por partes, mientras hablas, los dictados de más de unos 30 segundos. El resultado podía ser algo distinto al de transcribir la grabación completa, por ejemplo en los espacios entre chino e inglés. Ahora Glyvox comprueba y une las partes igual en los dos casos, y transcribe la grabación completa si alguna parte no coincide con ella. Con Parakeet, «Revisar antes de pegar» también puede señalar ahora las palabras dudosas cuando el texto en directo está activado.",
+      },
+      {
+        title: "Los dictados con números se pegan antes en ruso, árabe e hindi",
+        description:
+          "Antes de pegar, Glyvox compara el texto refinado con lo que dijiste. En idiomas como el ruso, el árabe y el hindi, esa comprobación era lenta cuando el refinamiento escribía los números con cifras, sobre todo en dictados largos. Ahora tarda menos y el texto se pega antes. Lo que comprueba no ha cambiado, y a idiomas como el español, el inglés, el chino, el japonés y el coreano no les afectaba.",
       },
     ],
   },
