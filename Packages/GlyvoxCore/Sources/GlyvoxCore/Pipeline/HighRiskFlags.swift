@@ -129,6 +129,12 @@ public enum HighRiskFlags {
             }
         }
 
+        // 星期四不對是星期五 became 星期四，不是星期五: as many negations, and the opposite.
+        let corrections = SpokenCorrections(raw: raw, final: final, numbers: numbers)
+        for range in corrections.reversed.compactMap({ Range($0, in: final) }) { add(.negation, String(final[range]), in: final, at: range) }
+        for amount in corrections.kept { add(amount, in: final) }
+        for range in corrections.keptWords.compactMap({ Range($0, in: final) }) { add(.newTerm, String(final[range]), in: final, at: range) }
+
         let rawWords = Set(words(in: raw).map { $0.lowercased() })
         for occurrence in wordOccurrences(in: final) {
             let word = occurrence.word
