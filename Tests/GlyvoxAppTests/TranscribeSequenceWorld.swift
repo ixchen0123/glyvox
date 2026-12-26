@@ -1038,8 +1038,10 @@ final class TranscribeSequenceWorld {
         case .continueHeld:
             // The person asks for these files. One that failed is not among them.
             let files = queue.jobs.filter { queue.hold(jobID: $0.id) != nil }.flatMap(\.items).filter { !$0.state.isFinished }
-            launch.desk.paid.withLock { $0.subtract(files.map { $0.recordingID.flatMap { numbers[$0] } ?? soundNumber($0) }) }
-            _ = try? queue.continueHeld()
+            // When that cannot be saved, nothing was asked for.
+            if (try? queue.continueHeld()) != nil {
+                launch.desk.paid.withLock { $0.subtract(files.map { $0.recordingID.flatMap { numbers[$0] } ?? soundNumber($0) }) }
+            }
         case .service(let refuses): serviceRefuses = refuses; launch.desk.refuses.withLock { $0 = refuses }
         case .network(let works): networkWorks = works; launch.desk.setOffline(!works)
         case .answer(let answer): launch.desk.answer(answer)
