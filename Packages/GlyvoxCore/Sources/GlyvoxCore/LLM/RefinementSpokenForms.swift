@@ -63,19 +63,61 @@ extension RefinementFidelity {
                 text = text.replacingOccurrences(of: "\u{200B}", with: "")
                 for name in names.sorted(by: { ($0.count, $0) > ($1.count, $1) }) { text = text.replacingOccurrences(of: name, with: " ") }
             } else {
-                text = replacingWords(in: text) { word in names.contains { isForm(word, of: $0) } }
+                let known = NumberNames(names)
+                // Words come back many times in a long dictation, and the answer is always the same.
+                var answers: [String: Bool] = [:]
+                text = replacingWords(in: text) { word in
+                    if let answer = answers[word] { return answer }
+                    let answer = known.includes(word)
+                    answers[word] = answer
+                    return answer
+                }
             }
         }
         return text
     }
 
-    /// Case endings differ (тридцать and тридцати), and Arabic joins "and the" to the word.
-    /// Anything else after a shared start is another word: стоит is not сто.
-    private static func isForm(_ spoken: String, of name: String) -> Bool {
-        let word = spoken.replacingOccurrences(of: "^و?ال", with: "", options: .regularExpression)
-        if word == name { return true }
-        let shared = word.commonPrefix(with: name).count
-        return name.count > 3 && shared >= max(3, name.count - 2) && endings.contains(String(word.dropFirst(shared)))
+    /// The names of numbers, looked up by how they begin (AD-420): comparing each word of a long
+    /// dictation with every name took seconds.
+    struct NumberNames {
+        private let names: Set<String>
+        private var longer: [(text: String, count: Int)] = []
+        private var byStart: [Unicode.Scalar: [(text: String, count: Int)]] = [:]
+
+        init(_ names: Set<String>) {
+            self.names = names
+            longer = names.map { ($0, $0.count) }.filter { $0.1 > 3 }
+            for name in longer { if let start = Self.start(name.text) { byStart[start, default: []].append(name) } }
+        }
+
+        func includes(_ spoken: String) -> Bool {
+            // Arabic joins "and the" to the word.
+            let word = spoken.replacingOccurrences(of: "^و?ال", with: "", options: .regularExpression)
+            if names.contains(word) { return true }
+            let length = word.count
+            return candidates(for: word).contains { Self.isForm(word, length: length, of: $0.text, count: $0.count) }
+        }
+
+        /// Every name `word` may be a form of: those with the same first scalar once decomposed, or all
+        /// of them when no name begins with it. That fallback is needed: `commonPrefix` takes a few
+        /// different letters for the same one, so ॲक्टोबर is a form of अक्टोबर.
+        func candidates(for word: String) -> [(text: String, count: Int)] {
+            Self.start(word).flatMap { byStart[$0] } ?? longer
+        }
+
+        static func start(_ text: String) -> Unicode.Scalar? {
+            text.decomposedStringWithCanonicalMapping.unicodeScalars.first
+        }
+
+        /// Case endings differ: тридцать and тридцати. Anything else after a shared start is another
+        /// word: стоит is not сто. `length` and `count` are the characters of `word` and `name`.
+        private static func isForm(_ word: String, length: Int, of name: String, count: Int) -> Bool {
+            let needed = max(3, count - 2)
+            // What they share is the start of `word`, so a word shorter than that is no form. Most are.
+            guard count > 3, length >= needed else { return false }
+            let shared = word.commonPrefix(with: name).count
+            return shared >= needed && endings.contains(String(word.dropFirst(shared)))
+        }
     }
 
     private static let endings: Set<String> = [
@@ -85,7 +127,7 @@ extension RefinementFidelity {
     ]
 
     /// The system's own words for numbers and months, and the few it has none for.
-    private static func numberWords(_ language: String) -> Set<String> {
+    static func numberWords(_ language: String) -> Set<String> {
         let numbers = NumberFormatter(), dates = DateFormatter()
         numbers.numberStyle = .spellOut
         numbers.locale = Locale(identifier: language)

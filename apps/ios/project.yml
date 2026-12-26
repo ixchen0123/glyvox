@@ -180,6 +180,7 @@ targets:
     sources:
       - path: Tests
       - path: ../../Packages/GlyvoxCore/Tests/GlyvoxCoreTests/MemoryDefaults.swift
+      - path: ../../Packages/GlyvoxCore/Tests/GlyvoxCoreTests/NumberNamesTests.swift
     dependencies:
       - target: Glyvox
       # Linked for the tests; the app they run in already embeds it.
