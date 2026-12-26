@@ -148,6 +148,30 @@ final class TranscribeSequenceTests: XCTestCase {
         }
     }
 
+    /// AD-431: files that a service turned away wait for it, and none is sent again once it may have cost.
+    func testFilesWaitForAServiceThatTurnsThemAway() async {
+        for mode in [TranscribeStep.Mode.text, .refined, .cloud] {
+            for answer in [TranscribeStep.Answer.limited, .locked, .down] {
+                for next: [TranscribeStep] in [[], [.wait(400)], [.continueHeld], [.quit, .wait(400)], [.crash, .wait(2_000)], [.dictate, .wait(400), .finishWork, .wait(10)],
+                                               [.changeModel, .wait(4)], [.cancelJob(.newest)], [.cleanUp(.audio, stopsBefore: nil)], [.retryJob(.newest)]] {
+                    await assertHolds([.submit(3, mode, .all), .answer(answer)] + next + [.answer(answer), .wait(2_000), .answer(answer), .wait(4_000), .finishWork])
+                }
+            }
+            await assertHolds([.network(works: false), .submit(3, mode, .all), .wait(20_000), .quit, .network(works: true), .wait(4), .finishWork])
+            await assertHolds([.service(refuses: true), .submit(3, mode, .all), .wait(20_000), .crash, .service(refuses: false), .continueHeld, .finishWork])
+        }
+        // Files on this Mac go on meanwhile.
+        await assertHolds([.service(refuses: true), .submit(2, .text, .all), .submit(2, .words, .all), .finishWork])
+    }
+
+    /// The rule about paying twice sees a queue that sends such a file again by itself.
+    func testSendingAPaidFileAgainBreaksTheRule() async {
+        let steps: [TranscribeStep] = [.submit(1, .text, .all), .answer(.down), .wait(400)]
+        await assertHolds(steps)
+        let found = await Self.violation(in: steps, hidesCharges: true)
+        XCTAssertEqual(found?.0.rule, .paidOnce, found?.0.detail ?? "Nothing was found")
+    }
+
     // MARK: - Running and shortening
 
     private static func failures(seeds: [UInt64], workers: Int = 8) async -> [Failure] {
@@ -169,10 +193,11 @@ final class TranscribeSequenceTests: XCTestCase {
     }
 
     /// The first broken rule and how many steps it took.
-    private static func violation(in steps: [TranscribeStep]) async -> (TranscribeViolation, Int)? {
+    private static func violation(in steps: [TranscribeStep], hidesCharges: Bool = false) async -> (TranscribeViolation, Int)? {
         var count = 0
         do {
             let world = try World()
+            world.launch.desk.hidesCharges.withLock { $0 = hidesCharges }
             defer {
                 for situation in world.reached { reached[situation, default: 0] += 1 }
                 acted.merge(world.acted, uniquingKeysWith: +)
@@ -355,7 +380,7 @@ struct TranscribeSequenceGenerator: RandomNumberGenerator {
     }
     private mutating func which() -> TranscribeStep.Pick { pick([(3, .newest), (1, .oldest)]) }
     private mutating func mode() -> TranscribeStep.Mode { pick([(3, .text), (2, .refined), (2, .words), (2, .wordsAndSpeakers), (1, .segments), (2, .speakers), (3, .cloud)]) }
-    private mutating func answer() -> TranscribeStep { .answer(pick([(5, .works), (2, .fails), (1, .nothing)])) }
+    private mutating func answer() -> TranscribeStep { .answer(pick([(8, .works), (3, .fails), (2, .nothing), (1, .limited), (1, .locked), (1, .down)])) }
 
     /// How work that has begun goes on.
     private mutating func ending() -> [TranscribeStep] {
@@ -370,7 +395,7 @@ struct TranscribeSequenceGenerator: RandomNumberGenerator {
 
     /// A few steps that belong together.
     private mutating func scene() -> [TranscribeStep] {
-        switch pick([(4, 0), (3, 1), (3, 2), (5, 3), (2, 4), (2, 5), (3, 6), (2, 7), (2, 8), (1, 9), (2, 10), (1, 11), (1, 12), (2, 13)]) {
+        switch pick([(4, 0), (3, 1), (3, 2), (5, 3), (2, 4), (2, 5), (3, 6), (2, 7), (2, 8), (1, 9), (2, 10), (1, 11), (1, 12), (2, 13), (4, 14)]) {
         case 0: // Record.
             var steps: [TranscribeStep] = [pick([(4, .record), (1, .recordSlowly)])]
             if steps[0] == .recordSlowly { steps.append(pick([(3, answer()), (1, .cancelStart)])) }
@@ -414,6 +439,18 @@ struct TranscribeSequenceGenerator: RandomNumberGenerator {
                                              (2, .submit(1, .cloud, pick([(2, .all), (1, .text), (1, .none)])))])
             return [.copies(works: false), work, .answer(.works), .answer(.works), pick([(3, .answer(.fails)), (1, .cancelWork), (1, .cancelJob(.newest)), (1, .crash), (1, .quit)]),
                     pick([(1, .copies(works: true)), (1, .deleteTranscript(.newest)), (1, .finishWork)]), pick([(1, .crash), (1, .quit), (1, .answer(.fails))]), .finishWork]
+        case 14: // A service turns files away, one after another, and then no longer.
+            let cloud: TranscribeStep.Mode = pick([(3, .text), (1, .refined), (2, .cloud)])
+            let (trouble, end): ([TranscribeStep], [TranscribeStep]) = pick([
+                (3, ([.service(refuses: true)], [.service(refuses: false)])), (3, ([.network(works: false)], [.network(works: true)])), (4, ([], []))])
+            let answers: [TranscribeStep] = trouble.isEmpty ? [.answer(pick([(2, .limited), (1, .locked), (3, .down)]))] : []
+            var steps = trouble + [.submit(pick([(1, 2), (2, 3), (1, 4)]), cloud, pick([(3, .all), (1, .none)]))] + answers
+            for _ in 0..<pick([(2, 1), (2, 2), (1, 5)]) {
+                steps.append(pick([(4, .wait(400)), (3, .wait(2_000)), (1, .wait(9_000)), (1, .dictate), (2, .continueHeld), (1, .changeModel),
+                                   (1, .quit), (1, .crash), (1, .retryJob(which())), (1, .cancelJob(which())), (1, .submit(1, mode(), .all))]))
+                steps += answers
+            }
+            return steps + end + [pick([(2, .wait(2_000)), (1, .continueHeld), (1, .changeModel)]), .finishWork]
         default: return [.slowToStop(true), .importFile(mode()), .cancelWork, .answerLate, .slowToStop(false)]
         }
     }
@@ -432,7 +469,8 @@ struct TranscribeSequenceGenerator: RandomNumberGenerator {
         pick([(4, answer()), (3, .cancelWork), (3, .dictate), (1, .cancelDictation), (3, .cancelJob(which())), (2, .resumeJob(which())),
               (2, .retryJob(which())), (1, .removeJob(which())), (2, .edit(which())), (2, .summarizeFirst(which())), (2, .deleteTranscript(which())),
               (2, .deleteRecording(which())), (2, .resume(which())), (1, .resumeWithoutSpeakers(which())), (1, .keepAsIs(which())),
-              (1, .changeSetup), (2, .interrupt), (1, .stopRecording), (1, .recover(which())), (3, .wait(4)), (1, .wait(90_000)),
+              (1, .changeSetup), (1, .changeModel), (1, .continueHeld), (1, .service(refuses: next() % 2 == 0)), (1, .network(works: next() % 2 == 0)),
+              (2, .interrupt), (1, .stopRecording), (1, .recover(which())), (3, .wait(4)), (1, .wait(90_000)),
               (2, .quit), (2, .crash), (1, .slowToStop(true)), (1, .answerLate), (1, .hideAudio(which())), (1, .returnAudio), (1, .deleteCopies), (2, .submit(1, mode(), .all)), (1, .cleanUp(.audio, stopsBefore: nil))])
     }
 }

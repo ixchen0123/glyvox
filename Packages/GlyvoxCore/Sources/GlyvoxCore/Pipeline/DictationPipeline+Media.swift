@@ -140,6 +140,18 @@ extension DictationPipeline {
         return asr
     }
 
+    /// What `mediaRequest(for:)` would use now, without checking anything. The queue compares it with the
+    /// setups it holds back (AD-431). Nil when the job's profile is gone or its model gives no times.
+    public func mediaSetup(for options: TranscriptionJobOptions) -> TranscriptionSetup? {
+        guard let profile = profiles.profiles.first(where: { $0.id == options.profileID }) else { return nil }
+        let speech = Self.mediaSpeech(settings.speechConfig(for: profile), speechModel: options.speechModel, language: options.language)
+        guard !options.timestamps else {
+            return (try? MediaConfiguration(timing: speech, identifySpeakers: options.identifySpeakers)).map { TranscriptionSetup(speech: $0.asr) }
+        }
+        let refines = options.refine && profile.usesLLM && settings.llm.kind != .none
+        return TranscriptionSetup(speech: speech, refinement: refines ? settings.llm : nil)
+    }
+
     /// What one queued file runs with, resolved as it starts so that edits to the
     /// job's profile apply to the files that follow. The profile's output, send and
     /// review settings never apply: the worker only returns text.

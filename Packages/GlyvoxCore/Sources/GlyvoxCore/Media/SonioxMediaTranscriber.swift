@@ -30,7 +30,9 @@ public struct SonioxMediaTranscriber: Sendable {
             SpeechUploads.current?.order()
             do { return try await words(of: jobID, http) } catch let ended as EndedJob {
                 // An earlier try left it, and Soniox would only give the same answer again (AD-412).
-                guard await letGo(of: jobID, file: fileID, ended, checkpoint) else { throw ended.reason }
+                // A try that nobody asked for ends here, and the next one by a person makes another job.
+                guard await letGo(of: jobID, file: fileID, ended, checkpoint),
+                      SpeechUploads.current?.mayOrderAgain != false else { throw ended.reason }
                 if ended.needsNewUpload { fileID = nil }
             }
         }

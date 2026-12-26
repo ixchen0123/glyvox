@@ -14,7 +14,18 @@ enum TranscribeStep: Equatable, CustomStringConvertible {
         var identifiesSpeakers: Bool { self == .speakers || self == .wordsAndSpeakers }
         var isTextOnly: Bool { self == .text || self == .refined }
     }
-    enum Answer { case works, fails, nothing }
+    /// An online service can also ask to slow down, refuse the key, or fail with all of the audio in its hands.
+    enum Answer { case works, fails, nothing, limited, locked, down
+        /// What the service answers; nil for the answers every engine has.
+        var refusal: TranscriberError? {
+            switch self {
+            case .works, .fails, .nothing: nil
+            case .limited: .http(status: 429, body: "")
+            case .locked: .http(status: 401, body: "")
+            case .down: .http(status: 503, body: "")
+            }
+        }
+    }
     /// Low leaves room for the finished file, not for going on.
     enum Disk { case fine, low, full }
     enum Refusal: CaseIterable { case nothing, everything, newTranscripts, changes, names }
@@ -25,6 +36,9 @@ enum TranscribeStep: Equatable, CustomStringConvertible {
     case cancelJob(Pick), resumeJob(Pick), retryJob(Pick), retryWithoutSpeakers(Pick), removeJob(Pick), collect(Pick)
     case edit(Pick), summarize(Pick), summarizeFirst(Pick), deleteTranscript(Pick), deleteRecording(Pick)
     case dictate, cancelDictation, changeSetup
+    /// Another provider's model, the button that tries waiting files again, a service that refuses every
+    /// file, and a Mac without a network.
+    case changeModel, continueHeld, service(refuses: Bool), network(works: Bool)
     case answer(Answer), finishWork, answerLate, slowToStop(Bool)
     case disk(Disk), history(refuses: Refusal), list(works: Bool)
     /// Whether the list of copies to delete at providers can be saved, and a provider that deletes what it names.
@@ -86,6 +100,10 @@ enum TranscribeStep: Equatable, CustomStringConvertible {
         case .dictate: ".dictate"
         case .cancelDictation: ".cancelDictation"
         case .changeSetup: ".changeSetup"
+        case .changeModel: ".changeModel"
+        case .continueHeld: ".continueHeld"
+        case .service(let refuses): ".service(refuses: \(refuses))"
+        case .network(let works): ".network(works: \(works))"
         case .finishWork: ".finishWork"
         case .answerLate: ".answerLate"
         case .cleanUpAgain: ".cleanUpAgain"
@@ -103,6 +121,7 @@ extension TranscribeStep {
         case importFile, transcribe, resume, resumeWithoutSpeakers, keepAsIs, cancelWork, submit, submitRecording
         case cancelJob, resumeJob, retryJob, retryWithoutSpeakers, removeJob, collect
         case edit, summarize, summarizeFirst, deleteTranscript, deleteRecording, dictate, cancelDictation, changeSetup
+        case changeModel, continueHeld, serviceRefuses, serviceAccepts, networkGoes, networkReturns, answerLimited, answerLocked, answerDown
         case answerWorks, answerFails, answerNothing, finishWork, answerLate, slowToStop, diskFine, diskLow, diskFull
         case historyWorks, historyRefusesEverything, historyRefusesNewTranscripts, historyRefusesChanges, historyRefusesNames, list, copies, deleteCopies
         case hideAudio, returnAudio, cleanUpHistory, cleanUpAudio, cleanUpBoth, cleanUpAgain, wait, quit, crash
@@ -142,6 +161,13 @@ extension TranscribeStep {
         case .dictate: .dictate
         case .cancelDictation: .cancelDictation
         case .changeSetup: .changeSetup
+        case .changeModel: .changeModel
+        case .continueHeld: .continueHeld
+        case .service(let refuses): refuses ? .serviceRefuses : .serviceAccepts
+        case .network(let works): works ? .networkReturns : .networkGoes
+        case .answer(.limited): .answerLimited
+        case .answer(.locked): .answerLocked
+        case .answer(.down): .answerDown
         case .answer(.works): .answerWorks
         case .answer(.fails): .answerFails
         case .answer(.nothing): .answerNothing
@@ -192,6 +218,9 @@ struct TranscribeViolation: Error {
         case noLeftovers = "No working copy stays behind"
         case oneTranscript = "Trying a recording again makes no second transcript"
         case workEnds = "Work ends"
+        case paidOnce = "Audio a service may charge for is never sent again by itself"
+        case holdsEnd = "What files wait for is over, on its way, or up to the person"
+        case holdsSurvive = "Why files wait is still known after a restart"
         case staysAwake = "The Mac stays awake for work, and only for work"
     }
     let rule: Rule
@@ -224,8 +253,36 @@ final class TranscribeDesk: Sendable {
     let heard = Mutex<[Int: Int]>([:])
     /// Sounds whose refinement failed or gave nothing: they keep the recognized words.
     let unpolished = Mutex<Set<Int>>([])
+    /// Sounds a service had completely when it failed, so that it may charge for them, and those of them
+    /// that were sent once more although nobody asked for it.
+    let paid = Mutex<Set<Int>>([]), paidTwice = Mutex<Set<Int>>([])
+    /// Tells the queue that a failure cost nothing although it may have, to show that `paidOnce` sees it.
+    let hidesCharges = Mutex(false)
+    /// Every file is turned away at once.
+    let refuses = Mutex(false)
+    private struct Network { var isGone = false; var watchers: [UUID: AsyncStream<Bool>.Continuation] = [:] }
+    private let network = Mutex(Network())
+    var isOffline: Bool { network.withLock(\.isGone) }
+    func setOffline(_ isGone: Bool) {
+        network.withLock { $0.isGone = isGone; $0.watchers.values.forEach { $0.yield(isGone) } }
+    }
+    func offlineStates() -> AsyncStream<Bool> {
+        AsyncStream { continuation in
+            let id = UUID()
+            continuation.onTermination = { [weak self] _ in self?.network.withLock { _ = $0.watchers.removeValue(forKey: id) } }
+            network.withLock { $0.watchers[id] = continuation; continuation.yield($0.isGone) }
+        }
+    }
 
+    /// Only online services refuse. Everything else fails without saying more.
     func ask(_ kind: Kind) async throws -> TranscribeStep.Answer {
+        let isService = kind == .text || kind == .upload || kind == .job
+        if isService, refuses.withLock({ $0 }) { return .limited }
+        let answer = try await wait(for: kind)
+        return !isService && answer.refusal != nil ? .fails : answer
+    }
+
+    private func wait(for kind: Kind) async throws -> TranscribeStep.Answer {
         let id = UUID()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
@@ -400,10 +457,24 @@ private struct TranscribeSpeech: Transcriber {
         // As `TranscriptionHTTP.upload` does. These settings use an online service (AD-423).
         let uploads = SpeechUploads.current, request = try uploads?.begin()
         defer { if let request { uploads?.ended(request) } }
+        if number != TranscribeSound.dictation, desk.isOffline { throw URLError(.notConnectedToInternet) }
         if let request { uploads?.sent(request) }
-        if number != TranscribeSound.dictation { desk.heard.withLock { $0[number, default: 0] += 1 } }
+        if number != TranscribeSound.dictation {
+            desk.heard.withLock { $0[number, default: 0] += 1 }
+            if desk.paid.withLock({ $0.contains(number) }) { desk.paidTwice.withLock { _ = $0.insert(number) } }
+        }
         let answer = try await desk.ask(number == TranscribeSound.dictation ? .dictation : .text)
-        if answer == .fails { throw TranscribeRefusal() }
+        switch answer {
+        case .works, .nothing: break
+        case .limited, .locked:
+            if let request { uploads?.isFree(request) }
+            uploads?.asksToWait(answer == .limited ? 90 : nil)
+            throw answer.refusal!
+        case .fails, .down:
+            if number != TranscribeSound.dictation { desk.paid.withLock { _ = $0.insert(number) } }
+            if let request, desk.hidesCharges.withLock({ $0 }) { uploads?.isFree(request) }
+            throw answer.refusal ?? TranscribeRefusal()
+        }
         return Transcript(text: answer == .nothing ? "" : TranscribeSound.marker(number) + " something worth keeping", engine: id, latencyMs: 1)
     }
 }
@@ -500,14 +571,14 @@ final class TranscribeLaunch {
                     return switch try await desk.ask(.decoding) {
                     case .works: MediaWindow(words: TranscribeSound.words(TranscribeSound.number(samples), from: offset, to: end, whole: config.kind != .whisperKit))
                     case .nothing: MediaWindow(gaps: [.init(start: offset, end: end)])
-                    case .fails: throw TranscribeRefusal()
+                    default: throw TranscribeRefusal()
                     }
                 }, speakerDecoder: { _, duration in
                     switch try await desk.ask(.speakers) {
                     case .works: stride(from: 0, to: duration, by: 2).enumerated().map {
                         SpeakerInterval(start: $0.element, end: min(duration, $0.element + 2), speaker: String($0.offset % 2 + 1)) }
                     case .nothing: []
-                    case .fails: throw TranscribeRefusal()
+                    default: throw TranscribeRefusal()
                     }
                 }, remoteCleanup: removal, refinerProvider: { _ in TranscribeRefiner(desk: desk, summary: summaryText.text.withLock { $0 }) },
                 now: { clock.now })
@@ -518,8 +589,11 @@ final class TranscribeLaunch {
             }
             runner.cloudTranscriber = { url, document, checkpoint in
                 var file = document.remoteFileID
+                if desk.isOffline { throw URLError(.notConnectedToInternet) }
                 if file == nil {
-                    if try await desk.ask(.upload) != .works { throw TranscribeRefusal() }
+                    // Refused, or lost before all of it was sent: neither costs anything.
+                    let answer = try await desk.ask(.upload)
+                    if answer != .works { throw answer.refusal ?? TranscribeRefusal() }
                     let id = UUID().uuidString
                     desk.held.withLock { _ = $0.insert(id) }
                     file = id
@@ -529,9 +603,21 @@ final class TranscribeLaunch {
                         throw error
                     }
                 }
-                if document.remoteJobID == nil { try await checkpoint(file, UUID().uuidString) }
-                if try await desk.ask(.job) != .works { throw TranscribeRefusal() }
                 let sound = try TranscribeSound.read(url)
+                SpeechUploads.current?.order()
+                if document.remoteJobID == nil {
+                    if desk.paid.withLock({ $0.contains(sound.number) }) { desk.paidTwice.withLock { _ = $0.insert(sound.number) } }
+                    do { try await checkpoint(file, UUID().uuidString) } catch {
+                        // The job was made, and nothing names it any more. One that a dictation or the person stopped may be made again.
+                        if !Task.isCancelled { desk.paid.withLock { _ = $0.insert(sound.number) } }
+                        throw error
+                    }
+                }
+                let answer = try await desk.ask(.job)
+                if answer != .works {
+                    desk.paid.withLock { _ = $0.insert(sound.number) }
+                    throw answer.refusal ?? TranscribeRefusal()
+                }
                 return TranscribeSound.words(sound.number, from: 0, to: sound.seconds, whole: false)
             }
             return runner
@@ -539,9 +625,11 @@ final class TranscribeLaunch {
         media = runner(); queueRunner = runner()
         let pipeline = pipeline
         queue = TranscriptionQueue(history: history, directory: directory, runner: queueRunner,
-            resolve: { try await pipeline.mediaRequest(for: $0) }, allowed: { pipeline.allowsQueuedMedia },
+            resolve: { try await pipeline.mediaRequest(for: $0) }, setup: { pipeline.mediaSetup(for: $0) },
+            allowed: { pipeline.allowsQueuedMedia },
             awaitsAnswer: { !pipeline.isProcessingMedia && !pipeline.isMaintainingData },
-            now: { clock.date }, sleep: { try await clock.sleep(Double($0.components.seconds)) })
+            offline: { desk.offlineStates() }, now: { clock.date },
+            sleep: { try await clock.sleep(Double($0.components.seconds) + Double($0.components.attoseconds) / 1e18) })
         meeting = MeetingController(directory: directory, history: history, workspace: workspace,
             canStart: { !pipeline.isBusy && !pipeline.isSavingHistory && !pipeline.isFinishingDelivery })
         meeting.readCallApps = { [] }
@@ -652,6 +740,8 @@ final class TranscribeSequenceWorld {
         case answerAwaited = "answer awaited during a dictation"
         case copyListed = "copy left to the list", copyRemained = "finished, copy not deleted"
         case askedWhileAdding = "quit question while adding a file", askedWhileSummarizing = "quit question while summarizing"
+        case filesHeld = "files held", filesWaitForPerson = "files wait for the person", filesWaitForNetwork = "files wait for the network"
+        case triedAgain = "tried again by itself", heldAfterReopening = "files held after a restart", mayHaveCost = "failed file that may have cost"
         case jobCancelled = "job cancelled", jobResumed = "job resumed", jobRetried = "job retried", jobRemoved = "job removed"
     }
 
@@ -674,6 +764,11 @@ final class TranscribeSequenceWorld {
     private var listWorks = true
     private var copiesWork = true
     private var isSlowToStop = false
+    private var serviceRefuses = false
+    private var networkWorks = true
+    /// Whether files were held at the last check.
+    private var hadHolds = false
+    private static let models = [ASRConfig(kind: .openAI, model: "gpt-transcribe", language: "en"), ASRConfig(kind: .groq, language: "en")]
     /// Recordings whose file is out of reach, and those a queued file could not use meanwhile.
     private var hidden: [String: String] = [:]
     private var wasHidden: Set<String> = []
@@ -723,7 +818,7 @@ final class TranscribeSequenceWorld {
         let folder = root.appendingPathComponent("launch-0", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let settings = AppSettings(defaults: TestScratch.defaults(suite))
-        settings.asr = ASRConfig(kind: .openAI, model: "gpt-transcribe", language: "en")
+        settings.asr = Self.models[0]
         settings.llm = LLMConfig(kind: .openAI, model: "fixture-model")
         launch = try TranscribeLaunch(directory: folder, settings: settings, clock: TranscribeClock(start: start, now: 0), held: [], disk: .fine)
     }
@@ -752,7 +847,7 @@ final class TranscribeSequenceWorld {
             if !didNothing, !isFinishing { acted[step.kind, default: 0] += 1 }
         }
         try await settle(after: step)
-        noteSituations()
+        noteSituations(after: step)
         do { try check() } catch is TranscribeViolation {
             // A slow Mac can still be handing over a result.
             try await Task.sleep(for: .milliseconds(80))
@@ -775,6 +870,9 @@ final class TranscribeSequenceWorld {
         case .history(let refuses): refuses != refusal
         case .list(let works): works != listWorks
         case .copies(let works): works != copiesWork
+        case .service(let refuses): refuses != serviceRefuses
+        case .network(let works): works != networkWorks
+        case .continueHeld: queue.jobs.contains { queue.hold(jobID: $0.id) != nil }
         case .deleteCopies: !launch.desk.listed.withLock(\.isEmpty)
         case .returnAudio: !hidden.isEmpty
         case .cleanUp(let scope, _): mayCleanUp(scope)
@@ -788,6 +886,11 @@ final class TranscribeSequenceWorld {
 
     private func perform(_ step: TranscribeStep) async throws {
         awaitsAnswer = false
+        switch step {
+        // The person asks for it, whatever it costs.
+        case .retryJob, .retryWithoutSpeakers, .resumeJob, .transcribe, .resume, .resumeWithoutSpeakers, .submitRecording: allowAgain()
+        default: break
+        }
         switch step {
         case .record, .recordSlowly:
             guard !pipeline.isBusy, !launch.meeting.isBusy else { return skip() }
@@ -916,6 +1019,14 @@ final class TranscribeSequenceWorld {
             pipeline.retranscribe(loadSamples: { samples })
         case .cancelDictation: pipeline.cancel()
         case .changeSetup: launch.settings.asr.language = launch.settings.asr.language == "en" ? "ja" : "en"
+        case .changeModel:
+            let language = launch.settings.asr.language
+            var next = Self.models.first { $0.kind != launch.settings.asr.kind }!
+            next.language = language
+            launch.settings.asr = next
+        case .continueHeld: _ = try? queue.continueHeld()
+        case .service(let refuses): serviceRefuses = refuses; launch.desk.refuses.withLock { $0 = refuses }
+        case .network(let works): networkWorks = works; launch.desk.setOffline(!works)
         case .answer(let answer): launch.desk.answer(answer)
         case .finishWork:
             for _ in 0..<200 where !launch.desk.waiting.isEmpty {
@@ -953,6 +1064,8 @@ final class TranscribeSequenceWorld {
             try await reopen()
         }
     }
+
+    private func allowAgain() { launch.desk.paid.withLock { $0 = [] } }
 
     private func background(_ work: @escaping @MainActor (TranscribeLaunch) async -> Void) {
         let launch = launch
@@ -1036,13 +1149,24 @@ final class TranscribeSequenceWorld {
         try await copy(launch.directory, to: folder)
         let held = launch.desk.held.withLock { $0 }, listed = launch.desk.listed.withLock { $0 }
         let now = clock.now
+        // A list that could not be saved names neither what failed nor why files wait.
+        let isSaved = queue.issue == nil && listWorks && !launch.cleanup.blocksWork
+        let paid = isSaved ? launch.desk.paid.withLock { $0 } : [], holds = queue.holds
         launch.end(); ended.append(launch)
         running = 0; background = []
         expectsNotice = nil; checkedMessages = 0; checkedIssue = nil; deletionIssue = nil
         let settings = AppSettings(defaults: TestScratch.defaults(suite))
         launch = try TranscribeLaunch(directory: folder, settings: settings, clock: TranscribeClock(start: start, now: now), held: held,
                                       listed: listed, listsCopies: copiesWork, disk: disk)
+        launch.desk.paid.withLock { $0 = paid }
+        launch.desk.refuses.withLock { $0 = serviceRefuses }
+        launch.desk.setOffline(!networkWorks)
         setListFlag(!listWorks)
+        if isSaved, !launch.cleanup.blocksWork {
+            let (now, before) = (queue.holds, holds)
+            guard now.map(\.reason) == before.map(\.reason), now.map(\.failures) == before.map(\.failures), now.map(\.charged) == before.map(\.charged) else { throw fail(.holdsSurvive, "\(holds.map(\.reason)) became \(queue.holds.map(\.reason))") }
+            if !holds.isEmpty { reached.insert(.heldAfterReopening) }
+        }
     }
 
     /// A folder as a crash leaves it: nothing is written to the database while it is copied.
@@ -1155,7 +1279,7 @@ final class TranscribeSequenceWorld {
     }
     /// The queue may run, has something to run, and does not.
     private var queueStandsStill: Bool {
-        queue.activity == nil && queue.isWaiting && pipeline.allowsQueuedMedia && !launch.cleanup.blocksWork && running == 0
+        queue.activity == nil && queue.jobs.contains { !$0.isFinished && queue.hold(jobID: $0.id) == nil } && pipeline.allowsQueuedMedia && !launch.cleanup.blocksWork && running == 0
             && !(clock.next.map { $0 <= clock.now + 3 } ?? false)
     }
 
@@ -1195,7 +1319,7 @@ final class TranscribeSequenceWorld {
         captured[capture.id] = capture.seconds
     }
 
-    private func noteSituations() {
+    private func noteSituations(after step: TranscribeStep) {
         let media = launch.media
         if launch.meeting.state == .recording { reached.insert(.recording) }
         if media.isBusy { reached.insert(media.isSummarizing ? .summarized : .windowJob) }
@@ -1203,6 +1327,13 @@ final class TranscribeSequenceWorld {
         let states = queue.jobs.flatMap(\.items).map(\.state)
         if states.contains(.failed) { reached.insert(.jobFailed) }
         if states.contains(.paused) { reached.insert(.jobPaused) }
+        let holds = queue.jobs.compactMap { queue.hold(jobID: $0.id) }
+        if !holds.isEmpty { reached.insert(.filesHeld) }
+        if holds.contains(where: \.needsPerson) { reached.insert(.filesWaitForPerson) }
+        if holds.contains(where: { $0.reason == .offline }) { reached.insert(.filesWaitForNetwork) }
+        if hadHolds, queue.activity != nil, case .wait = step { reached.insert(.triedAgain) }
+        if queue.holds.contains(where: { $0.charged > 0 }), states.contains(.failed) { reached.insert(.mayHaveCost) }
+        hadHolds = !holds.isEmpty
         if queue.jobs.contains(where: { $0.items.contains(where: \.holdsResult) }) { reached.insert(.held) }
         if !launch.desk.held.withLock(\.isEmpty) { reached.insert(.cloud) }
         if !launch.desk.listed.withLock(\.isEmpty) { reached.insert(.copyListed) }
@@ -1212,7 +1343,11 @@ final class TranscribeSequenceWorld {
     var state: String {
         let jobs = queue.jobs.map { job in "\(job.options.keep)" + job.items.map { "[\($0.name) \($0.state) \($0.error?.message ?? "")]" }.joined() }
         let stages = ((try? documents()) ?? []).map { "\(documentNumbers[$0.id] ?? 0) \($0.stage) \($0.issue ?? "")" }
-        return "jobs \(jobs), transcripts \(stages), window \(launch.media.issue ?? "-"), queue \(queue.issue ?? "-"), recording \(launch.meeting.issue ?? "-"), told \(launch.told)"
+        let holds = queue.holds.map { hold in
+            let next = hold.nextTry.map { String($0.timeIntervalSince(clock.date)) } ?? "-"
+            return "\(hold.reason) \(hold.failures)/\(hold.charged) until \(next)"
+        }
+        return "jobs \(jobs), holds \(holds), transcripts \(stages), window \(launch.media.issue ?? "-"), queue \(queue.issue ?? "-"), recording \(launch.meeting.issue ?? "-"), told \(launch.told)"
     }
 
     // MARK: - Rules
@@ -1288,6 +1423,7 @@ final class TranscribeSequenceWorld {
         try check(documents, working: working)
         try checkHeardOnce(documents, working: working)
         try checkQueue(assets: assets, documents: documents)
+        try checkHolds()
         try checkMessages(kept: kept, assets: assets)
 
         let named = Set(documents.compactMap(\.remoteFileID))
@@ -1477,6 +1613,20 @@ final class TranscribeSequenceWorld {
         }
     }
 
+    /// AD-431: files wait only for something that ends, or that the person has to deal with.
+    private func checkHolds() throws {
+        if let number = launch.desk.paidTwice.withLock({ $0.min() }) { throw fail(.paidOnce, "Sound \(number) was sent again") }
+        guard !launch.cleanup.blocksWork, running == 0 else { return }
+        for job in queue.jobs {
+            guard let hold = queue.hold(jobID: job.id) else { continue }
+            guard !hold.error.message.isEmpty else { throw fail(.failuresExplained, "Files wait without a reason") }
+            if let seconds = hold.remaining(at: clock.date) {
+                guard let next = clock.next, next <= clock.now + seconds + 0.01 else { throw fail(.holdsEnd, "Nothing tries again in \(seconds) seconds") }
+                guard seconds <= TranscriptionHold.longestWait else { throw fail(.holdsEnd, "The next try is \(seconds) seconds away") }
+            } else if hold.reason == .offline, networkWorks { throw fail(.holdsEnd, "The network is back") }
+        }
+    }
+
     private func audioWasDeleted(_ item: TranscriptionItem) -> Bool {
         // A cleanup that was cut short still has to tell the queue.
         if launch.cleanup.blocksWork, let id = item.recordingID, mayBeMissing.contains(id) { return true }
@@ -1523,12 +1673,14 @@ final class TranscribeSequenceWorld {
     /// Every trouble is over: whatever is left can be finished, also by the next launch.
     func finish() async throws {
         isFinishing = true
-        for step: TranscribeStep in [.disk(.fine), .history(refuses: .nothing), .list(works: true), .copies(works: true), .returnAudio, .slowToStop(false), .answerLate] { try await run(step) }
+        for step: TranscribeStep in [.service(refuses: false), .network(works: true), .disk(.fine), .history(refuses: .nothing), .list(works: true), .copies(works: true), .returnAudio, .slowToStop(false), .answerLate] { try await run(step) }
         launch.desk.answerAlways(true)
         try await settle(after: .finishWork)
         try await run(.stopRecording)
         if launch.cleanup.pendingScope != nil { try await run(.cleanUpAgain) }
         if launch.cleanup.blocksWork { throw fail(.continues, "The cleanup cannot be finished: \(launch.cleanup.error ?? "no reason")") }
+        allowAgain()
+        try await run(.continueHeld)
         for _ in 0..<20 where queue.remainingCount > 0 { try await run(.wait(4)) }
         for job in queue.jobs where job.count(.failed) + job.count(.cancelled) > 0 {
             // Its audio was deleted, or a day has passed.
@@ -1550,16 +1702,19 @@ final class TranscribeSequenceWorld {
             try await run(.wait(0))
             guard try history.recording(id: draft.id) != nil else { throw fail(.continues, "Recording \(numbers[draft.id] ?? 0) cannot be recovered") }
         }
-        let language = launch.settings.asr.language
+        let speech = launch.settings.asr
         for document in try resumable() {
-            if let selection = document.configuration.dictation { launch.settings.asr.language = selection.language }
+            if let selection = document.configuration.dictation, var used = Self.models.first(where: { $0.engineID == selection.engineID }) {
+                used.language = selection.language
+                launch.settings.asr = used
+            }
             launch.media.resume(id: document.id, dictation: dictation(for: document))
             try await run(.wait(0))
             guard try history.document(id: document.id)?.stage == .completed else {
                 throw fail(.continues, "The transcript of sound \(documentNumbers[document.id] ?? 0) cannot be finished")
             }
         }
-        launch.settings.asr.language = language
+        launch.settings.asr = speech
         let done = Set(queue.jobs.flatMap(\.items).filter { $0.state == .done }.map(\.id))
         try await run(.quit)
         for item in queue.jobs.flatMap(\.items) where done.contains(item.id) && item.state != .done {

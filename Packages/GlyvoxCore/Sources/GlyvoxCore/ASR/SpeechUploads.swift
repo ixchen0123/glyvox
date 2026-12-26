@@ -23,6 +23,11 @@ final class SpeechUploads: Sendable {
     }
     private let state = Mutex(State())
 
+    /// Whether a job that ended without text may be replaced by another one, which may cost again. Only
+    /// when a person asked for this try (AD-431).
+    let mayOrderAgain: Bool
+    init(mayOrderAgain: Bool = true) { self.mayOrderAgain = mayOrderAgain }
+
     /// Lets the service finish and sends nothing more. False, and nothing changes, unless everything
     /// begun so far was sent.
     func hold() -> Bool {

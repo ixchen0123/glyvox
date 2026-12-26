@@ -143,6 +143,23 @@ final class SonioxMediaTests: XCTestCase {
         XCTAssertEqual(soniox.ids, ["file 1", nil])
     }
 
+    /// AD-431: another job may cost again, so the queue's own tries only let the ended one go.
+    func testATryNobodyAskedForReplacesNoJob() async throws {
+        for (job, transcript) in [(Self.failed as String?, 200), (nil, 200), (FakeSoniox.completed, 409)] {
+            let soniox = FakeSoniox(files: 1, jobs: [job], submitted: 1), charges = SpeechUploads(mayOrderAgain: false)
+            soniox.transcriptStatus = [1: transcript]
+            do {
+                _ = try await SpeechUploads.$current.withValue(charges) { try await transcribe(soniox, file: soniox.fileID, job: soniox.jobID) }
+                XCTFail("Another job was made")
+            } catch is TranscriberError {}
+            XCTAssertFalse(soniox.seen.contains { $0.hasPrefix("POST") }, "\(soniox.seen)")
+            XCTAssertEqual(soniox.ids, ["file 1", nil])
+            XCTAssertTrue(charges.mayHaveCharged)
+            let words = try await transcribe(soniox, file: soniox.fileID, job: soniox.jobID)
+            XCTAssertEqual(words.map(\.text), ["Hello"])
+        }
+    }
+
     func testARecordingSonioxNoLongerHasOrCannotReadIsUploadedAgain() async throws {
         do { // Deleted together with its job, or it belongs to another key
             let soniox = FakeSoniox(files: 1, jobs: [nil], submitted: 1)

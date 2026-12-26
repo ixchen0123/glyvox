@@ -113,8 +113,12 @@ public final class MediaJobRunner {
     /// What the audio being recognized may have cost, until its words are saved. Kept when the job fails.
     @ObservationIgnored private var charges: SpeechUploads?
     /// After a failure: false only when the online service certainly charged nothing for the audio whose
-    /// words are missing, so that sending it again costs no second time (AD-431).
-    var mayHaveCharged: Bool { charges?.mayHaveCharged ?? false }
+    /// words are missing, so that sending it again costs no second time (AD-431). Nor does a job that the
+    /// transcript names: the next try only asks for its result.
+    var mayHaveCharged: Bool { document?.remoteJobID == nil && charges?.mayHaveCharged ?? false }
+    @ObservationIgnored private var mayOrderAgain = true
+    /// Whether the speech engine or service recognized anything since this job began.
+    @ObservationIgnored private(set) var hasHeard = false
     /// After a failure: how many seconds the service asked to wait.
     var retryAfter: TimeInterval? { charges?.retryAfter }
     @ObservationIgnored private var isPausing = false
@@ -247,9 +251,12 @@ public final class MediaJobRunner {
         saved.configuration.identifySpeakers = false; saved.stage = .completed; saved.issue = nil
         document = try history.updateDocument(saved); onChange?()
     }
-    public func resume(id: String, withoutSpeakers: Bool = false, dictation: MediaDictationRequest? = nil) {
+    /// `mayOrderAgain` is false for a try that no person asked for: a provider's job that ended without
+    /// text then fails the transcript instead of being replaced, which may cost again.
+    public func resume(id: String, withoutSpeakers: Bool = false, dictation: MediaDictationRequest? = nil, mayOrderAgain: Bool = true) {
         guard !isBusy else { return }
         begin()
+        self.mayOrderAgain = mayOrderAgain
         vocabulary = TranscriptVocabulary(dictionary())
         task = Task {
             defer { end() }
@@ -375,7 +382,7 @@ public final class MediaJobRunner {
     private func begin(keepsAwake: Bool = true) {
         runID = UUID(); pace = TranscriptionPace(); secondsRemaining = nil
         activityLabel = String(localized: "Preparing Media", bundle: .module)
-        isSummarizing = false; isRefining = false; isImporting = false; isPausing = false; uploads = nil; charges = nil
+        isSummarizing = false; isRefining = false; isImporting = false; isPausing = false; uploads = nil; charges = nil; hasHeard = false; mayOrderAgain = true
         document = nil; issue = nil; progress = nil; outcome = nil
         if keepsAwake { letSleep = keepAwake?() }
         isBusy = true; onBusyChanged?(true)
@@ -498,6 +505,8 @@ public final class MediaJobRunner {
                 }
             } catch RefinerError.timeout { throw TranscriberError.timedOut }
             defer { speech.refinement?.discard() }
+            // Silence is never sent, so it says nothing about the service.
+            if uploads.hasSent || !speech.raw.isEmpty { hasHeard = true }
             let id = current.turns.count
             // Also after a cancellation: these words are here, and a provider was paid for them.
             try await persist {
@@ -587,7 +596,7 @@ public final class MediaJobRunner {
                 if let refusal = factory.refusal(to: OnlineService(initial.configuration.asr)) { throw refusal }
                 let checkpoint: RemoteCheckpoint = { [weak self] file, job in try await self?.saveRemoteIDs(file, job) }
                 // Only for what it costs: a dictation still stops this job, and Resume asks for its result.
-                let charges = SpeechUploads()
+                let charges = SpeechUploads(mayOrderAgain: mayOrderAgain)
                 self.charges = charges
                 let words = try await SpeechUploads.$current.withValue(charges) {
                     if let cloudTranscriber { return try await cloudTranscriber(url, initial, checkpoint) }
@@ -595,6 +604,7 @@ public final class MediaJobRunner {
                     return try await SonioxMediaTranscriber(key: key, copies: factory.cloudCopies).transcribe(url: url,
                         stagingDirectory: directory.appendingPathComponent("MediaStaging"), document: initial, checkpoint: checkpoint)
                 }
+                hasHeard = true
                 try Task.checkCancellation()
                 // One save, and nothing that follows it can fail the transcript (AD-353).
                 try await persist {
@@ -626,6 +636,7 @@ public final class MediaJobRunner {
                     let seconds = Double(chunk.count) / 16_000
                     let config = languageLock.config(for: initial.configuration.asr, seconds: seconds)
                     let window = try await decodeWindow(chunk, offset: offset, config: config, of: asset.duration)
+                    hasHeard = true
                     var words = TranscriptJoin.separated(window.words)
                     let wasLocked = languageLock.language != nil
                     languageLock.observe(words.map(\.text).joined(), seconds: seconds)

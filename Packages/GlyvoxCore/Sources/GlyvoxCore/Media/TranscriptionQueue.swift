@@ -9,6 +9,10 @@ import OSLog
 /// `allowed` is true; when that changes it stops at the runner's last checkpoint,
 /// releases the engine and continues by itself afterwards. It never makes the
 /// pipeline busy, so nothing in the app has to wait for a long batch.
+///
+/// A failure that the next file would meet as well leaves the files with the same setup in the
+/// queue (`TranscriptionHold`, AD-431). What an online service may already charge for is never sent
+/// again by itself: that file fails, and only a person tries it again.
 @MainActor @Observable
 public final class TranscriptionQueue {
     public enum Input: Sendable, Equatable {
@@ -38,6 +42,9 @@ public final class TranscriptionQueue {
     /// A queue file that could not be saved. Transcripts are in History either way.
     public private(set) var issue: String?
     private var running: (jobID: String, itemID: String, name: String)?
+    /// Why files wait, one entry for each setup that has a problem. One whose time has come lets the
+    /// next file try, and keeps its count until that file gets an answer.
+    public private(set) var holds: [TranscriptionHold] = []
 
     /// The transcript library changed, as with `MediaJobRunner.onChange`.
     @ObservationIgnored public var onChange: (() -> Void)?
@@ -52,6 +59,9 @@ public final class TranscriptionQueue {
     @ObservationIgnored private let history: HistoryStore
     @ObservationIgnored private let runner: MediaJobRunner
     @ObservationIgnored private let resolve: @MainActor (TranscriptionJobOptions) async throws -> MediaRequest
+    @ObservationIgnored private let setup: @MainActor (TranscriptionJobOptions) -> TranscriptionSetup?
+    /// Whether this Mac has no network at all: its state now, then every change.
+    @ObservationIgnored private let offline: @Sendable () -> AsyncStream<Bool>
     @ObservationIgnored private let allowed: @MainActor () -> Bool
     @ObservationIgnored private let awaitsAnswer: @MainActor () -> Bool
     @ObservationIgnored private let resumeDelay: Duration
@@ -82,19 +92,32 @@ public final class TranscriptionQueue {
     @ObservationIgnored private var removals: [() -> Void] = []
     @ObservationIgnored private var resumption: Task<Void, Never>?
     @ObservationIgnored private var expiry: Task<Void, Never>?
+    /// Ends the hold whose time comes first.
+    @ObservationIgnored private var retryTimer: (date: Date, task: Task<Void, Never>)?
+    @ObservationIgnored private var networkWatch: Task<Void, Never>?
+    @ObservationIgnored private var isWatchingSetups = false
+    /// Files whose next try a person asked for, by item. Every other try is the queue's own.
+    @ObservationIgnored private var requested: Set<String> = []
     private static let log = Logger(subsystem: "com.ixchen.glyvox", category: "queue")
 
     /// `resumeDelay` keeps two dictations in a row from reloading the batch's
     /// model in between. `awaitsAnswer` is false while whatever closes `allowed` needs the queue to
-    /// stop at once; a dictation or a recording does not.
+    /// stop at once; a dictation or a recording does not. `setup` says what `resolve` would use now;
+    /// without it only a full disk holds files back.
     public init(history: HistoryStore, directory: URL, runner: MediaJobRunner,
                 resolve: @escaping @MainActor (TranscriptionJobOptions) async throws -> MediaRequest,
+                setup: @escaping @MainActor (TranscriptionJobOptions) -> TranscriptionSetup? = { _ in nil },
                 allowed: @escaping @MainActor () -> Bool, awaitsAnswer: @escaping @MainActor () -> Bool = { true },
-                resumeDelay: Duration = .seconds(3),
+                resumeDelay: Duration = .seconds(3), offline: (@Sendable () -> AsyncStream<Bool>)? = nil,
                 now: @escaping @Sendable () -> Date = { Date() },
                 sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.history = history; self.runner = runner; self.resolve = resolve; self.allowed = allowed
-        self.awaitsAnswer = awaitsAnswer
+        self.awaitsAnswer = awaitsAnswer; self.setup = setup
+        #if os(macOS)
+        self.offline = offline ?? NetworkPath.system.offline
+        #else
+        self.offline = offline ?? { AsyncStream { $0.yield(false) } }
+        #endif
         self.resumeDelay = resumeDelay; self.now = now; self.sleep = sleep
         self.directory = directory
         file = directory.appendingPathComponent("transcription-queue.json")
@@ -112,13 +135,23 @@ public final class TranscriptionQueue {
     }
     /// Files not finished yet, including the current one.
     public var remainingCount: Int { jobs.reduce(0) { $0 + $1.items.count { !$0.state.isFinished } } }
-    /// Work remains, but the app is recording, importing or cleaning up.
+    /// Work remains, but the app is recording, importing or cleaning up, or the files that remain are held.
     public var isWaiting: Bool { running == nil && remainingCount > 0 }
     /// This transcript is the queue's: do not edit, delete or resume it elsewhere.
     public func owns(documentID: String) -> Bool {
         jobs.contains { $0.items.contains { !$0.state.isFinished && $0.documentID == documentID } }
     }
     public func job(_ id: String) -> TranscriptionJob? { jobs.first { $0.id == id } }
+    /// What keeps this job's remaining files from starting now. Nil while one of them runs.
+    public func hold(jobID: String) -> TranscriptionHold? {
+        guard running?.jobID != jobID, let job = job(jobID), !job.isFinished else { return nil }
+        return hold(on: setup(job.options))
+    }
+    private func hold(on setup: TranscriptionSetup?) -> TranscriptionHold? {
+        let active = holds.filter { $0.isActive(at: now()) && $0.scope.stops(setup) }
+        // The one that a person has to deal with says more than one that ends by itself.
+        return active.first(where: \.needsPerson) ?? active.first
+    }
 
     // MARK: - Lifecycle
 
@@ -138,6 +171,7 @@ public final class TranscriptionQueue {
     /// Quitting waits for this before models unload and History closes.
     public func suspendWork() async {
         suspensions += 1
+        stopWaiting()
         stopAtOnce()
         await pump?.value
         // The last chance before quitting: a file that finished while the list could not be
@@ -169,6 +203,7 @@ public final class TranscriptionQueue {
     /// this does not nest: an interrupted cleanup prepares again before it resumes.
     public func beginDataMaintenance() async {
         isMaintainingData = true
+        stopWaiting()
         stopAtOnce()
         await pump?.value
     }
@@ -206,6 +241,7 @@ public final class TranscriptionQueue {
         }
         // Deleted documents restart their unfinished files from the staged copy.
         if removesHistory { edit { $0.documentID = nil; $0.holdsResult = false } }
+        dropIdleHolds()
         // Its text stays; the next launch finds the audio gone.
         guard !hasUnreadList else { return }
         // A repeated reset step leaves no new file in an emptied data folder.
@@ -233,8 +269,12 @@ public final class TranscriptionQueue {
             }
         }
         let job = TranscriptionJob(id: Self.identifier(), createdAt: now(), options: options, items: items)
+        let before = holds
         jobs.append(job)
-        do { try save() } catch { jobs.removeLast(); throw error }
+        // Whoever adds a file may have dealt with the reason. A try that can cost money waits for Resume.
+        let needs = setup(options)
+        holds.removeAll { $0.needsPerson && $0.charged == 0 && $0.scope.stops(needs) }
+        do { try save() } catch { jobs.removeLast(); holds = before; throw error }
         kick()
         return job
     }
@@ -253,7 +293,23 @@ public final class TranscriptionQueue {
                 discardPartial(jobID, item.id)
             }
         }
+        dropIdleHolds()
         persist()
+        planRetry()
+    }
+
+    /// Tries held files again now: one job's, or all of them. Returns how many files may start.
+    @discardableResult
+    public func continueHeld(jobID: String? = nil) throws -> Int {
+        if let jobID, job(jobID) == nil { throw TranscriptionQueueError.notFound }
+        let before = holds
+        let held = jobs.filter { (jobID == nil || $0.id == jobID) && !$0.isFinished && hold(on: setup($0.options)) != nil }
+        guard !held.isEmpty else { return 0 }
+        held.forEach { lift(for: $0.options) }
+        do { try save() } catch { holds = before; throw error }
+        for job in held { requested.formUnion(job.items.filter { !$0.state.isFinished }.map(\.id)) }
+        kick()
+        return held.reduce(0) { $0 + $1.items.count { !$0.state.isFinished } }
     }
 
     /// Continues cancelled files from their last checkpoint. Returns how many.
@@ -318,6 +374,7 @@ public final class TranscriptionQueue {
     private var canRun: Bool { started && !isMaintainingData && suspensions == 0 && allowed() }
 
     private func kick() {
+        planRetry()
         guard pump == nil, canRun, next != nil else { return }
         resumption?.cancel(); resumption = nil
         let letSleep = keepAwake?()
@@ -331,11 +388,13 @@ public final class TranscriptionQueue {
                 backsOff = false
                 if canRun { resumeLater() }
             }
+            planRetry()
         }
     }
 
     private var next: (job: TranscriptionJob, item: TranscriptionItem)? {
         for job in jobs {
+            if !holds.isEmpty, !job.isFinished, hold(on: setup(job.options)) != nil { continue }
             // A paused file continues before new ones start.
             if let item = job.items.first(where: { $0.state == .paused }) ?? job.items.first(where: { $0.state == .queued }) {
                 return (job, item)
@@ -385,16 +444,21 @@ public final class TranscriptionQueue {
         running = (job.id, item.id, item.name)
         defer { running = nil }
         edit(job.id, item.id) { $0.state = .running; $0.error = nil; $0.notice = nil; $0.startedAt = $0.startedAt ?? now() }
+        let setup = setup(job.options)
+        let isRequested = requested.remove(item.id) != nil
+        var isResolved = false
         do {
             var options = job.options
             if item.withoutSpeakers { options.identifySpeakers = false }
             let request = try await resolve(options)
-            if stop == nil, let document = try await begin(job, item, request) {
+            isResolved = true
+            if stop == nil, let document = try await begin(job, item, request, isRequested: isRequested) {
                 try finish(job, item, document)
                 return
             }
             guard stop == nil || runner.isBusy else { return interrupted(job, item) }
             await runner.finished()
+            if runner.hasHeard { answered(setup) }
             switch runner.outcome {
             case .completed:
                 guard let document = runner.document else { throw MediaError.unavailable }
@@ -403,22 +467,147 @@ public final class TranscriptionQueue {
                 // It failed before anything could stop it, even when the queue was told to stop while
                 // that was saved. Sending the audio again by itself could be charged again (AD-423).
                 guard stop != .user else { return interrupted(job, item) }
-                failed(job, item, error)
+                await failed(job, item, error, setup: setup, mayHaveCharged: runner.mayHaveCharged, retryAfter: runner.retryAfter)
             case .cancelled, nil: interrupted(job, item)
             }
         } catch {
             guard stop == nil || stop == .answer else { return interrupted(job, item) }
-            failed(job, item, error)
+            // Once resolved, only what the runner reports is about the engine.
+            await failed(job, item, error, setup: isResolved ? nil : setup)
         }
     }
 
-    private func failed(_ job: TranscriptionJob, _ item: TranscriptionItem, _ error: any Error) {
-        edit(job.id, item.id) { $0.state = .failed; $0.error = TranscriptionItemError(error); $0.finishedAt = now() }
+    /// Ends the file, or leaves it in the queue when the next one would fail as well and trying it
+    /// again costs nothing.
+    private func failed(_ job: TranscriptionJob, _ item: TranscriptionItem, _ error: any Error, setup: TranscriptionSetup?,
+                        mayHaveCharged: Bool = false, retryAfter: TimeInterval? = nil) async {
+        let failure = TranscriptionItemError(error)
+        var stays = false
+        if let cause = TranscriptionHold.cause(of: error, setup: setup) {
+            let isOffline = cause.mayBeOffline ? await isOffline() : false
+            // Stopped by the person meanwhile.
+            guard stop != .user else { return interrupted(job, item) }
+            // Without a network nothing says that the service has a problem, so that is no failed try.
+            let scope = isOffline ? .online : cause.scope
+            var hold = holds.first { $0.scope == scope } ?? TranscriptionHold(reason: cause.reason, scope: scope, error: failure)
+            hold.reason = isOffline ? .offline : cause.reason
+            hold.error = failure
+            if cause.recovers, !isOffline {
+                hold.postpone(from: now(), charged: mayHaveCharged, retryAfter: retryAfter)
+            } else { hold.nextTry = nil }
+            holds.removeAll { $0.scope == scope }
+            holds.append(hold)
+            stays = !mayHaveCharged
+        }
+        edit(job.id, item.id) {
+            if stays { $0.state = $0.documentID == nil ? .queued : .paused } else {
+                $0.state = .failed; $0.error = failure; $0.finishedAt = now()
+            }
+        }
+        dropIdleHolds()
         persist()
+        // Other files may go on for hours meanwhile.
+        planRetry()
+    }
+
+    // MARK: - Holds
+
+    private func isOffline() async -> Bool {
+        #if os(macOS)
+        await NetworkPath(offline: offline).isOffline()
+        #else
+        false
+        #endif
+    }
+
+    /// The engine or service works again, so its next failure is the first one.
+    private func answered(_ setup: TranscriptionSetup?) {
+        holds.removeAll { !$0.isActive(at: now()) && $0.scope.stops(setup) }
+    }
+
+    private func lift(for options: TranscriptionJobOptions) {
+        let needs = setup(options)
+        holds.removeAll { $0.scope.stops(needs) }
+    }
+
+    /// A hold is over once no file waits for it.
+    private func dropIdleHolds() {
+        guard !holds.isEmpty else { return }
+        let waiting = jobs.filter { !$0.isFinished }.map { setup($0.options) }
+        holds.removeAll { hold in !waiting.contains { hold.scope.stops($0) } }
+    }
+
+    private func stopWaiting() {
+        retryTimer?.task.cancel(); retryTimer = nil
+        networkWatch?.cancel(); networkWatch = nil
+    }
+
+    /// Waits for the first hold that ends by itself, for the network, and for another setup. The time
+    /// is saved as a date, so a wait that ended while the Mac slept or Glyvox was closed is over at once.
+    private func planRetry() {
+        guard started, !isMaintainingData, suspensions == 0, !holds.isEmpty else { return stopWaiting() }
+        let current = now()
+        let due = holds.filter { ($0.remaining(at: current) ?? 0) > 0 }.min { $0.remaining(at: current)! < $1.remaining(at: current)! }
+        if let due, let date = due.nextTry, let seconds = due.remaining(at: current) {
+            if retryTimer?.date != date {
+                retryTimer?.task.cancel()
+                let scope = due.scope
+                retryTimer = (date, Task { [weak self, sleep] in
+                    guard (try? await sleep(.seconds(seconds))) != nil, !Task.isCancelled else { return }
+                    self?.waited(for: scope, until: date)
+                })
+            }
+        } else { retryTimer?.task.cancel(); retryTimer = nil }
+
+        if holds.contains(where: { $0.reason == .offline }) {
+            if networkWatch == nil {
+                networkWatch = Task { [weak self, offline] in
+                    for await isOffline in offline() where !isOffline { break }
+                    guard !Task.isCancelled else { return }
+                    self?.isOnlineAgain()
+                }
+            }
+        } else { networkWatch?.cancel(); networkWatch = nil }
+        watchSetups()
+    }
+
+    private func waited(for scope: TranscriptionHold.Scope, until date: Date) {
+        retryTimer = nil
+        // Also when the clock was set back meanwhile, and would call for the same wait again.
+        if let index = holds.firstIndex(where: { $0.scope == scope && $0.nextTry == date }) {
+            holds[index].nextTry = min(date, now())
+        }
+        kick()
+    }
+
+    private func isOnlineAgain() {
+        networkWatch = nil
+        holds.removeAll { $0.reason == .offline }
+        persist()
+        planRetry()
+        // A network that comes and goes never makes one try follow the other at once.
+        if canRun { resumeLater() }
+    }
+
+    /// Another model, server or profile may let held files start.
+    private func watchSetups() {
+        guard !isWatchingSetups else { return }
+        let waiting = jobs.filter { !$0.isFinished }.map(\.options)
+        guard !waiting.isEmpty else { return }
+        isWatchingSetups = true
+        withObservationTracking { for options in waiting { _ = setup(options) } } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                self.isWatchingSetups = false
+                guard !self.holds.isEmpty else { return }
+                self.watchSetups()
+                if self.canRun { self.resumeLater() }
+            }
+        }
     }
 
     /// Starts the runner, or returns a transcript that was already complete.
-    private func begin(_ job: TranscriptionJob, _ item: TranscriptionItem, _ request: MediaRequest) async throws -> TranscriptDocument? {
+    private func begin(_ job: TranscriptionJob, _ item: TranscriptionItem, _ request: MediaRequest, isRequested: Bool) async throws -> TranscriptDocument? {
         if let id = item.documentID, let saved = try history.document(id: id) {
             // The provider's copy may still wait to be deleted, and only this document names it.
             if saved.stage == .completed || saved.hasWholeProviderText { return try await runner.finish(saved) }
@@ -429,7 +618,7 @@ public final class TranscriptionQueue {
                 if saved.configuration.dictation == request.dictation?.selection {
                     // A submitted cloud job can only be collected as it was sent.
                     let dropsSpeakers = item.withoutSpeakers && (saved.configuration.engine == .local || saved.remoteJobID == nil)
-                    runner.resume(id: id, withoutSpeakers: dropsSpeakers, dictation: request.dictation)
+                    runner.resume(id: id, withoutSpeakers: dropsSpeakers, dictation: request.dictation, mayOrderAgain: isRequested)
                     return nil
                 }
                 // The profile changed since the checkpoint. One transcript never
@@ -477,6 +666,7 @@ public final class TranscriptionQueue {
         }
         edit(job.id, item.id) { $0.state = .cancelled; $0.finishedAt = now() }
         discardPartial(job.id, item.id)
+        dropIdleHolds()
         persist()
     }
 
@@ -499,6 +689,7 @@ public final class TranscriptionQueue {
             if let input = item.input { try? FileManager.default.removeItem(at: inputsDirectory.appendingPathComponent(input)) }
             applyKeep(job, item, document)
         }
+        dropIdleHolds()
         persist()
         if keep == .none { scheduleExpiry() }
     }
@@ -555,7 +746,7 @@ public final class TranscriptionQueue {
 
     private func requeue(_ jobID: String, from state: TranscriptionItem.State, withoutSpeakers: Bool = false) throws -> Int {
         guard let job = job(jobID) else { throw TranscriptionQueueError.notFound }
-        let before = jobs
+        let before = (jobs, holds)
         var requeued = 0
         for item in job.items where item.state == state && item.hasSource {
             requeued += 1
@@ -564,7 +755,9 @@ public final class TranscriptionQueue {
                 if withoutSpeakers, job.options.identifySpeakers { $0.withoutSpeakers = true }
             }
         }
-        do { try save() } catch { jobs = before; throw error }
+        if requeued > 0 { lift(for: job.options) }
+        do { try save() } catch { (jobs, holds) = before; throw error }
+        requested.formUnion(job.items.filter { $0.state == state && $0.hasSource }.map(\.id))
         kick()
         return requeued
     }
@@ -576,17 +769,28 @@ public final class TranscriptionQueue {
         var version = 1
         var jobs: [TranscriptionJob]
         var unknown: [RawJSON] = []
+        /// Since AD-431. Lists without it, or with a reason this version does not know, wait for nothing.
+        var holds: [TranscriptionHold] = []
 
-        enum CodingKeys: CodingKey { case version, jobs }
+        enum CodingKeys: CodingKey { case version, jobs, holds }
 
-        init(jobs: [TranscriptionJob], unknown: [RawJSON]) { self.jobs = jobs; self.unknown = unknown }
+        init(jobs: [TranscriptionJob], unknown: [RawJSON], holds: [TranscriptionHold]) {
+            self.jobs = jobs; self.unknown = unknown; self.holds = holds
+        }
 
         init(from decoder: Decoder) throws {
             jobs = []
-            var list = try decoder.container(keyedBy: CodingKeys.self).nestedUnkeyedContainer(forKey: .jobs)
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            var list = try container.nestedUnkeyedContainer(forKey: .jobs)
             while !list.isAtEnd {
                 if let job = try? list.decode(TranscriptionJob.self) { jobs.append(job) } else {
                     unknown.append(try list.decode(RawJSON.self))
+                }
+            }
+            guard var saved = try? container.nestedUnkeyedContainer(forKey: .holds) else { return }
+            while !saved.isAtEnd {
+                if let hold = try? saved.decode(TranscriptionHold.self) { holds.append(hold) } else {
+                    guard (try? saved.decode(RawJSON.self)) != nil else { return }
                 }
             }
         }
@@ -597,6 +801,7 @@ public final class TranscriptionQueue {
             var list = container.nestedUnkeyedContainer(forKey: .jobs)
             for job in jobs { try list.encode(job) }
             for job in unknown { try list.encode(job) }
+            if !holds.isEmpty { try container.encode(holds, forKey: .holds) }
         }
     }
 
@@ -615,7 +820,7 @@ public final class TranscriptionQueue {
             let data = try Data(contentsOf: file)
             do {
                 let saved = try JSONDecoder().decode(Saved.self, from: data)
-                jobs = saved.jobs; unknownJobs = saved.unknown
+                jobs = saved.jobs; unknownJobs = saved.unknown; holds = saved.holds
                 hasUnreadList = false; isUnsaved = false
             } catch {
                 // Kept for inspection beside any earlier one; transcripts are in History.
@@ -655,7 +860,7 @@ public final class TranscriptionQueue {
             guard UnreadableFile.setAside(file) != nil else { throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: file.path]) }
             hasUnreadList = false
         }
-        try write(JSONEncoder().encode(Saved(jobs: jobs, unknown: unknownJobs)), to: file)
+        try write(JSONEncoder().encode(Saved(jobs: jobs, unknown: unknownJobs, holds: holds)), to: file)
         issue = unknownJobsIssue
         saved()
     }
