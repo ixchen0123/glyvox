@@ -374,7 +374,10 @@ mark stays with the word before it. Between those scripts and Latin letters or d
 seam follows the spacing the same recording already shows, since models differ
 (`eval/chunk-joins`). Everything else, Korean included, keeps one space. Live text, cloud
 messages and Transcribe segments use the same rule. The casing and final mark that
-SenseVoice and FireRedASR2 output needs are added once, after joining.
+SenseVoice and FireRedASR2 output needs are added once, after joining. Live text
+that becomes the transcript is joined in that one step too, from all its windows
+and only if they hold the same samples as the finished recording cut again;
+otherwise the whole recording is transcribed (AD-421).
 
 On real speech a cut adds 0.3 to 0.9 errors, mostly away from the seam. Searching further for a
 pause, windows of 30 to 90 seconds and overlapping windows were each measured and did not do
