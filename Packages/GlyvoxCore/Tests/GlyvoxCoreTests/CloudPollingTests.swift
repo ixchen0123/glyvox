@@ -376,6 +376,47 @@ final class CloudPollingTests: XCTestCase {
         }
     }
 
+    /// AD-431: a refused first step or job costs nothing, also when the recording was stored before.
+    /// Deleting that copy, which succeeds, does not hide how long to wait. A job that was made counts.
+    func testWhatARefusalAtEachStepMayHaveCost() async {
+        for provider in Provider.allCases where provider != .sonioxMedia {
+            let last = posts(provider) - 1
+            for step in 0...last {
+                for (status, isFree) in [(429, true), (402, true), (500, provider == .gemini && step == 0)] {
+                    let count = Locked(0)
+                    PollingURLProtocol.handler = { request in
+                        guard request.httpMethod == "POST" else {
+                            return .init(body: Self.job(provider, isDone: true))
+                        }
+                        guard count.withLock({ $0 += 1; return $0 - 1 }) == step else {
+                            return Self.created(provider, path: request.url!.path, request)
+                        }
+                        return .init(status: status, headers: ["Retry-After": "30"], body: #"{"error":"refused"}"#)
+                    }
+                    let session = Self.session(), charges = SpeechUploads(), clock = ManualTime().clock
+                    defer { session.invalidateAndCancel() }
+                    do {
+                        _ = try await SpeechUploads.$current.withValue(charges) {
+                            try await Self.transcribe(provider, timeout: 180, session: session, clock: clock)
+                        }
+                        XCTFail("\(provider) \(step) \(status)")
+                    } catch TranscriberError.http(let actual, _) { XCTAssertEqual(actual, status) } catch { XCTFail("\(provider) \(error)") }
+                    XCTAssertEqual(charges.mayHaveCharged, !isFree, "\(provider) step \(step) \(status)")
+                    XCTAssertEqual(charges.retryAfter, 30, "\(provider) step \(step) \(status)")
+                    XCTAssertEqual(count.value, step + 1, "\(provider): nothing is sent again")
+                }
+            }
+        }
+        // The job exists: whatever a later check answers, it may cost something.
+        for provider in Provider.allCases where provider != .gemini {
+            let charges = SpeechUploads()
+            let outcome = await SpeechUploads.$current.withValue(charges) { await run(provider) { _ in .status(429, retryAfter: "9") } }
+            XCTAssertNotNil(outcome.error, "\(provider)")
+            XCTAssertTrue(charges.mayHaveCharged, "\(provider)")
+            XCTAssertEqual(charges.retryAfter, 9, "\(provider)")
+        }
+    }
+
     /// Cancelling during a wait ends it at once and still deletes the provider's copy.
     func testCancellationInterruptsAWaitAndCleansUp() async {
         for provider in Provider.allCases {

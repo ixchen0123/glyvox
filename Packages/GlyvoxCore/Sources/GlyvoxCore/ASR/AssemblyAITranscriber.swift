@@ -76,7 +76,7 @@ public struct AssemblyAITranscriber: Transcriber {
             var upload = try CloudSpeechResources.request(Self.base.appendingPathComponent("upload"), method: "POST", key: key, prefix: "", deadline: deadline, now: clock.now())
             upload.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
             upload.httpBody = WAVEncoder.encode(samples: samples)
-            let audio = try await http.upload(Upload.self, upload).upload_url
+            let audio = try await http.upload(Upload.self, upload, storesOnly: true).upload_url
             isUploaded = true
             guard let url = URL(string: audio), url.scheme == "https", url.host != nil else { throw TranscriberError.invalidResponse }
             struct Job: Decodable {
@@ -92,7 +92,7 @@ public struct AssemblyAITranscriber: Transcriber {
             var create = try CloudSpeechResources.request(Self.base.appendingPathComponent("transcript"), method: "POST", key: key, prefix: "", deadline: deadline, now: clock.now())
             create.setValue("application/json", forHTTPHeaderField: "Content-Type")
             create.httpBody = try JSONSerialization.data(withJSONObject: payload(audioURL: audio, hints: hints))
-            let created = try await http.decode(Job.self, from: create)
+            let created = try await http.order(Job.self, create)
             guard UUID(uuidString: created.id) != nil else { throw TranscriberError.invalidResponse }
             made = [.init(.assemblyAIJob, created.id)]
             await copies?.add(made[0])

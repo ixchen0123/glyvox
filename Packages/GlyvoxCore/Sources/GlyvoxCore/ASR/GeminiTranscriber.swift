@@ -47,7 +47,7 @@ public struct GeminiTranscriber: Transcriber {
             start.setValue("audio/wav", forHTTPHeaderField: "X-Goog-Upload-Header-Content-Type")
             start.setValue("application/json", forHTTPHeaderField: "Content-Type")
             start.httpBody = try JSONSerialization.data(withJSONObject: ["file": ["display_name": "Glyvox dictation"]])
-            let (_, response) = try await http.response(start)
+            let response = try await http.start(start)
             guard let rawURL = response.value(forHTTPHeaderField: "X-Goog-Upload-URL"), let uploadURL = URL(string: rawURL),
                   uploadURL.scheme == "https", uploadURL.host == Self.host,
                   uploadURL.user == nil, uploadURL.password == nil, uploadURL.port == nil else { throw TranscriberError.invalidResponse }
@@ -58,7 +58,7 @@ public struct GeminiTranscriber: Transcriber {
             upload.httpBody = wav
             struct File: Decodable { let name: String; let uri: String; let state: String? }
             struct Uploaded: Decodable { let file: File }
-            let uploaded = try await http.upload(Uploaded.self, upload).file
+            let uploaded = try await http.upload(Uploaded.self, upload, storesOnly: true).file
             let originalName = uploaded.name
             guard CloudCopy.isGeminiFile(originalName) else { throw TranscriberError.invalidResponse }
             made = [.init(.geminiFile, originalName)]
@@ -84,7 +84,7 @@ public struct GeminiTranscriber: Transcriber {
                 let status: String
                 let steps: [Step]
             }
-            let reply = try await http.decode(Interaction.self, from: transcribe)
+            let reply = try await http.order(Interaction.self, transcribe)
             guard reply.status == "completed", let output = reply.steps.last(where: { $0.type == "model_output" }),
                   let content = output.content, content.allSatisfy({ $0.type == "text" && $0.text != nil }), !content.isEmpty else {
                 throw TranscriberError.invalidResponse

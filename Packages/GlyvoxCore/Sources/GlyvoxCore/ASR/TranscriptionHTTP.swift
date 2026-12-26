@@ -14,13 +14,18 @@ struct TranscriptionHTTP: Sendable {
     }
 
     func send(_ request: URLRequest) async throws -> Data {
-        try await response(request).0
-    }
-
-    func response(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let (data, http) = try await exchange(request)
         try check(http, data)
-        return (data, http)
+        return data
+    }
+
+    /// The first step of an upload, before any audio. The answer is in the headers.
+    func start(_ request: URLRequest) async throws -> HTTPURLResponse {
+        SpeechUploads.current?.asksToWait(nil)
+        let (data, http) = try await exchange(request)
+        SpeechUploads.current?.asksToWait(retryAfter(http))
+        try check(http, data)
+        return http
     }
 
     /// The reply whatever its status, for callers that need the headers of a refusal.
@@ -30,7 +35,7 @@ struct TranscriptionHTTP: Sendable {
     }
 
     func check(_ http: HTTPURLResponse, _ data: Data) throws {
-        guard !(200..<300).contains(http.statusCode) else { return }
+        guard !Self.isSuccess(http) else { return }
         let body = String(decoding: data, as: UTF8.self)
         if let retirement, retirement.explains(status: http.statusCode, body: body, at: now()) {
             throw TranscriberError.modelRetired(retirement.title)
@@ -43,20 +48,62 @@ struct TranscriptionHTTP: Sendable {
     }
 
     /// `decode` for a request that carries the recording. A timeout after all of it was sent says
-    /// that the provider may charge for it (AD-415).
-    func upload<T: Decodable>(_ type: T.Type, _ request: URLRequest) async throws -> T {
+    /// that the provider may charge for it (AD-415). `storesOnly`: the provider transcribes nothing
+    /// before `order`.
+    func upload<T: Decodable>(_ type: T.Type, _ request: URLRequest, storesOnly: Bool = false) async throws -> T {
+        try await upload(type, storesOnly: storesOnly) { try await exchange(request, delegate: $0) }
+    }
+
+    /// The same for a recording that is too long to hold in memory, which the provider only stores.
+    /// The request's own timeout applies, since such an upload may take very long.
+    func store<T: Decodable>(_ type: T.Type, _ request: URLRequest, file: URL) async throws -> T {
+        try await upload(type, storesOnly: true) { watch in
+            let (data, response) = try await session.upload(for: request, fromFile: file, delegate: watch)
+            guard let http = response as? HTTPURLResponse else { throw TranscriberError.invalidResponse }
+            return (data, http)
+        }
+    }
+
+    private func upload<T: Decodable>(_ type: T.Type, storesOnly: Bool,
+                                      _ send: (UploadWatch) async throws -> (Data, HTTPURLResponse)) async throws -> T {
         let uploads = SpeechUploads.current, id = try uploads?.begin()
         defer { if let id { uploads?.ended(id) } }
         let watch = UploadWatch { if let id { uploads?.sent(id) } }
         do {
-            let (data, http) = try await exchange(request, delegate: watch)
+            let (data, http) = try await send(watch)
             // The reply can overtake the note that everything was sent.
             if let id { uploads?.sent(id) }
+            if let id, Self.isRefusal(http) || (storesOnly && Self.isSuccess(http)) { uploads?.isFree(id) }
+            uploads?.asksToWait(retryAfter(http))
             try check(http, data)
             return try Self.reply(type, from: data)
         } catch {
             throw watch.isComplete ? TranscriberError.afterUpload(error) : error
         }
+    }
+
+    /// `decode` for the request that has a provider transcribe a recording it stores, which it may
+    /// charge for even when its answer is lost (AD-431).
+    func order<T: Decodable>(_ type: T.Type, _ request: URLRequest) async throws -> T {
+        let uploads = SpeechUploads.current, id = uploads?.order(), watch = UploadWatch()
+        let data: Data, http: HTTPURLResponse
+        do { (data, http) = try await exchange(request, delegate: watch) } catch {
+            if let id, !watch.isComplete { uploads?.isFree(id) }
+            throw error
+        }
+        if let id, Self.isRefusal(http) { uploads?.isFree(id) }
+        uploads?.asksToWait(retryAfter(http))
+        try check(http, data)
+        return try Self.reply(type, from: data)
+    }
+
+    /// The key, the balance or the rate limit: refused before any work, so nothing was charged. Every
+    /// other failure may come after the work began.
+    private static func isRefusal(_ http: HTTPURLResponse) -> Bool { [401, 402, 403, 429].contains(http.statusCode) }
+    private static func isSuccess(_ http: HTTPURLResponse) -> Bool { (200..<300).contains(http.statusCode) }
+
+    private func retryAfter(_ http: HTTPURLResponse) -> TimeInterval? {
+        CloudSpeechReader.retryAfter(http.value(forHTTPHeaderField: "Retry-After"), now: now())
     }
 
     private static func reply<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {

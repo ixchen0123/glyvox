@@ -46,7 +46,7 @@ public struct SonioxTranscriber: Transcriber {
             var upload = try CloudSpeechResources.request(Self.base.appendingPathComponent("files"), method: "POST", key: key, deadline: deadline, now: clock.now())
             upload.setValue(form.contentType, forHTTPHeaderField: "Content-Type")
             upload.httpBody = form.body(fields: [], wav: WAVEncoder.encode(samples: samples))
-            let fileID = try await http.upload(Upload.self, upload).id
+            let fileID = try await http.upload(Upload.self, upload, storesOnly: true).id
             guard UUID(uuidString: fileID) != nil else { throw TranscriberError.invalidResponse }
             made = [.init(.sonioxFile, fileID)]
             await copies?.add(made[0])
@@ -55,7 +55,7 @@ public struct SonioxTranscriber: Transcriber {
             var create = try CloudSpeechResources.request(Self.base.appendingPathComponent("transcriptions"), method: "POST", key: key, deadline: deadline, now: clock.now())
             create.setValue("application/json", forHTTPHeaderField: "Content-Type")
             create.httpBody = try JSONSerialization.data(withJSONObject: payload(fileID: fileID, hints: hints))
-            let created = try await http.decode(Job.self, from: create)
+            let created = try await http.order(Job.self, create)
             guard UUID(uuidString: created.id) != nil else { throw TranscriberError.invalidResponse }
             made.insert(.init(.sonioxJob, created.id), at: 0)
             await copies?.add(made[0])

@@ -57,7 +57,7 @@ final class TranscriptionQueueTests: XCTestCase {
     /// An online service that the test answers by hand. It reports its upload as `TranscriptionHTTP`
     /// does; `ProviderTransportTests` checks that with real requests.
     private struct OnlineSpeech: Transcriber {
-        enum Answer { case text(String), refusal, moreAudio }
+        enum Answer { case text(String), refusal, refuse(Int, retryAfter: TimeInterval? = nil), moreAudio }
         let id = "queue-online"
         /// Whether the whole recording leaves this Mac.
         let sendsAll = Locked(true)
@@ -78,6 +78,10 @@ final class TranscriptionQueueTests: XCTestCase {
                     switch answer {
                     case .text(let text)?: return Transcript(text: text, engine: id, latencyMs: 1)
                     case .refusal?: throw TranscriberError.http(status: 500, body: "")
+                    case .refuse(let status, let retryAfter)?:
+                        if let request, [401, 402, 403, 429].contains(status) { current?.isFree(request) }
+                        current?.asksToWait(retryAfter)
+                        throw TranscriberError.http(status: status, body: "")
                     case .moreAudio?: if let next = try current?.begin() { current?.ended(next) }
                     case nil: try await Task.sleep(for: .milliseconds(5))
                     }
@@ -403,6 +407,22 @@ final class TranscriptionQueueTests: XCTestCase {
         XCTAssertEqual(delay.count, 0)
         XCTAssertEqual(states(queue, job.id), [.failed])
         XCTAssertEqual(speech.uploads.value, 1)
+    }
+
+    /// AD-431: the queue learns what the service answered, how long to wait and whether it may charge.
+    func testAFailureKeepsWhatTheServiceAnswered() async throws {
+        let own = ASRConfig(kind: .openAICompatible, baseURL: "https://speech.example.com/v1", model: "fixture")
+        for (config, status) in [(Self.groq, 429), (Self.groq, 503), (own, 429), (own, 503)] {
+            let speech = OnlineSpeech(), f = try fixture(speech: speech)
+            let (queue, job) = try await sendFile(f, speech, config: config, delay: ManualDelay())
+            speech.answers.value = [.refuse(status, retryAfter: 12)]
+            try await until("failure") { states(queue, job.id) == [.failed] }
+            let runner = try XCTUnwrap(f.runner)
+            guard case .failed(let error as MediaDictationFailure)? = runner.outcome,
+                  case TranscriberError.http(status, _)? = error.cause else { XCTFail("\(String(describing: runner.outcome))"); continue }
+            XCTAssertEqual(runner.mayHaveCharged, status == 503, "\(config.kind) \(status)")
+            XCTAssertEqual(runner.retryAfter, 12)
+        }
     }
 
     /// Quitting while the failure is being saved made it a pause, and the audio was sent again.

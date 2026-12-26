@@ -459,6 +459,7 @@ extension DictationPipeline {
             if asrConfig.kind == .apple, !snapshot.marksGaps, case TranscriberError.modelNotDownloaded = error {
                 error = AppleSpeechTranscriber.languageMissing()
             }
+            if snapshot.marksGaps { speechFailure = (token, error) }
             keepForRetry(samples, issue: Self.transcriptionFailure(error, isLocal: asrConfig.kind.isLocal),
                          context: context, target: target, token: token, snapshot: snapshot, reviewOnly: reviewOnly)
             return nil

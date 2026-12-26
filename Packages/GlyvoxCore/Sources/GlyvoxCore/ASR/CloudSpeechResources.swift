@@ -184,10 +184,12 @@ struct CloudSpeechReader: Sendable {
             var request = try CloudSpeechResources.request(url, key: key, header: header, prefix: prefix, deadline: deadline, now: clock.now())
             request.timeoutInterval = min(request.timeoutInterval, attemptTimeout)
             var retryAfter: TimeInterval?
+            SpeechUploads.current?.asksToWait(nil)
             checks += 1
             do {
                 let (data, response) = try await http.exchange(request)
                 retryAfter = Self.retryAfter(response.value(forHTTPHeaderField: "Retry-After"), now: clock.now())
+                SpeechUploads.current?.asksToWait(retryAfter)
                 try http.check(response, data)
                 return data
             } catch {

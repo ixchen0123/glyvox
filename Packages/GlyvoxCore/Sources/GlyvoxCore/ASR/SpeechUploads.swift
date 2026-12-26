@@ -3,7 +3,8 @@ import Synchronization
 
 /// What one section of a transcript still has to send to its online service (AD-423). Stopping a
 /// section that was sent completely only makes Resume pay for the same audio again, so a dictation
-/// lets it finish. `TranscriptionHTTP.upload` reports here.
+/// lets it finish. It also keeps whether the service may charge for the section, which decides
+/// whether the queue may send it again by itself (AD-431). `TranscriptionHTTP` reports here.
 final class SpeechUploads: Sendable {
     @TaskLocal static var current: SpeechUploads?
 
@@ -11,6 +12,11 @@ final class SpeechUploads: Sendable {
         /// Requests whose audio is still on its way.
         var sending = Set<UUID>()
         var hasSent = false
+        /// Requests the service may charge for: it has the whole recording, or was told to transcribe
+        /// one it stores, and did not refuse.
+        var chargeable = Set<UUID>()
+        var retryAfter: TimeInterval?
+        var canBeHeld = true
         var isHeld = false
         var hasRefused = false
         var whenHeld: (@Sendable () -> Void)?
@@ -21,7 +27,7 @@ final class SpeechUploads: Sendable {
     /// begun so far was sent.
     func hold() -> Bool {
         let (isHeld, action) = state.withLock { state -> (Bool, (@Sendable () -> Void)?) in
-            guard state.hasSent, state.sending.isEmpty else { return (false, nil) }
+            guard state.canBeHeld, state.hasSent, state.sending.isEmpty else { return (false, nil) }
             state.isHeld = true
             defer { state.whenHeld = nil }
             return (true, state.whenHeld)
@@ -29,6 +35,9 @@ final class SpeechUploads: Sendable {
         action?()
         return isHeld
     }
+
+    /// For a server that a dictation may need itself: `hold()` is refused, so the section is stopped.
+    func neverHold() { state.withLock { $0.canBeHeld = false } }
 
     /// Runs `action` once, as soon as the section is held.
     func whenHeld(_ action: @escaping @Sendable () -> Void) {
@@ -42,8 +51,16 @@ final class SpeechUploads: Sendable {
     /// The service wanted more audio than it had when the section was held, so the section starts over.
     var hasRefused: Bool { state.withLock { $0.hasRefused } }
 
-    /// The service has all of at least one request, and may charge for it.
+    /// The service has all of at least one request.
     var hasSent: Bool { state.withLock { $0.hasSent } }
+
+    /// False only when nothing sent so far can cost anything: no request had left this Mac completely,
+    /// or the service refused it before it made a job. Anything less certain counts as charged.
+    var mayHaveCharged: Bool { state.withLock { !$0.chargeable.isEmpty || !$0.sending.isEmpty } }
+
+    /// How long the service asked to wait, in seconds, with its last answer.
+    var retryAfter: TimeInterval? { state.withLock { $0.retryAfter } }
+    func asksToWait(_ seconds: TimeInterval?) { state.withLock { $0.retryAfter = seconds } }
 
     /// Before a request that carries audio. Throws `CancellationError` once the section is held.
     func begin() throws -> UUID {
@@ -51,14 +68,34 @@ final class SpeechUploads: Sendable {
             guard !state.isHeld else { state.hasRefused = true; throw CancellationError() }
             let id = UUID()
             state.sending.insert(id)
+            state.retryAfter = nil
+            return id
+        }
+    }
+
+    /// Before a request that has the service transcribe a recording it already stores, and for a job
+    /// made earlier. It carries no audio, so it does not count for `hold()`.
+    @discardableResult
+    func order() -> UUID {
+        state.withLock { state in
+            let id = UUID()
+            state.chargeable.insert(id)
+            state.retryAfter = nil
             return id
         }
     }
 
     /// The whole request has left this Mac.
     func sent(_ id: UUID) {
-        state.withLock { if $0.sending.remove(id) != nil { $0.hasSent = true } }
+        state.withLock { state in
+            guard state.sending.remove(id) != nil else { return }
+            state.hasSent = true
+            state.chargeable.insert(id)
+        }
     }
+
+    /// Nothing is charged for this request: it was refused, only stored the recording or never arrived.
+    func isFree(_ id: UUID) { _ = state.withLock { $0.chargeable.remove(id) } }
 
     /// The request is over. One that never sent everything is no longer waited for.
     func ended(_ id: UUID) { _ = state.withLock { $0.sending.remove(id) } }

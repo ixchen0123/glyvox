@@ -26,6 +26,8 @@ public struct SonioxMediaTranscriber: Sendable {
         let http = TranscriptionHTTP(session: session)
         var fileID = try document.remoteFileID.map(checkedID)
         if let jobID = try document.remoteJobID.map(checkedID) {
+            // Made on an earlier try, and never free again.
+            SpeechUploads.current?.order()
             do { return try await words(of: jobID, http) } catch let ended as EndedJob {
                 // An earlier try left it, and Soniox would only give the same answer again (AD-412).
                 guard await letGo(of: jobID, file: fileID, ended, checkpoint) else { throw ended.reason }
@@ -59,10 +61,8 @@ public struct SonioxMediaTranscriber: Sendable {
             var upload = request("files", method: "POST")
             upload.timeoutInterval = 1800
             upload.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-            let (data, response) = try await session.upload(for: upload, fromFile: multipart)
-            guard let response = response as? HTTPURLResponse, (200..<300).contains(response.statusCode) else { throw TranscriberError.invalidResponse }
             struct File: Decodable { var id: String }
-            fileID = try checkedID(JSONDecoder().decode(File.self, from: data).id)
+            fileID = try checkedID(await http.store(File.self, upload, file: multipart).id)
             try await save(file: fileID, job: nil, checkpoint)
         }
         guard let fileID else { throw TranscriberError.invalidResponse }
@@ -84,7 +84,7 @@ public struct SonioxMediaTranscriber: Sendable {
             "enable_language_identification": true]
         if let language = try SpeechLanguagePolicy.resolve(document.configuration.asr).language { body["language_hints"] = [language] }
         create.httpBody = try JSONSerialization.data(withJSONObject: body)
-        return try checkedID(await http.decode(Job.self, from: create).id)
+        return try checkedID(await http.order(Job.self, create).id)
     }
 
     private struct Job: Decodable { var id: String; var status: String; var error_type: String?; var error_message: String? }

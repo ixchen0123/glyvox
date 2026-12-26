@@ -159,6 +159,16 @@ final class SonioxMediaTests: XCTestCase {
             XCTAssertEqual(soniox.seen.suffix(2), ["DELETE transcriptions/1", "DELETE files/1"])
             XCTAssertEqual(soniox.ids, [nil, nil])
         }
+        for status in [401, 402, 429, 500] { // AD-431: a refused upload says why, and only a clear refusal is free
+            let soniox = FakeSoniox(), charges = SpeechUploads()
+            soniox.uploadStatus = status
+            do {
+                _ = try await SpeechUploads.$current.withValue(charges) { try await transcribe(soniox, file: nil, job: nil) }
+                XCTFail("The refusal was suppressed")
+            } catch TranscriberError.http(let actual, _) { XCTAssertEqual(actual, status) }
+            XCTAssertEqual(charges.mayHaveCharged, status == 500, "\(status)")
+            XCTAssertEqual(soniox.seen, ["POST files"])
+        }
         do { // A refusal that is not about the file uploads nothing
             let soniox = FakeSoniox(files: 1)
             soniox.submitStatus = 400
@@ -262,6 +272,7 @@ private final class FakeSoniox: Sendable {
         var trouble: Trouble?
         var transcriptStatus: [Int: Int] = [:]
         var missingFiles: Set<Int> = []
+        var uploadStatus = 200
         var submitStatus = 200
         var deleteStatus = 200
         var savesIDs = true
@@ -285,6 +296,7 @@ private final class FakeSoniox: Sendable {
     var trouble: Trouble? { get { state.value.trouble } set { state.withLock { $0.trouble = newValue } } }
     var transcriptStatus: [Int: Int] { get { state.value.transcriptStatus } set { state.withLock { $0.transcriptStatus = newValue } } }
     var missingFiles: Set<Int> { get { state.value.missingFiles } set { state.withLock { $0.missingFiles = newValue } } }
+    var uploadStatus: Int { get { state.value.uploadStatus } set { state.withLock { $0.uploadStatus = newValue } } }
     var submitStatus: Int { get { state.value.submitStatus } set { state.withLock { $0.submitStatus = newValue } } }
     var deleteStatus: Int { get { state.value.deleteStatus } set { state.withLock { $0.deleteStatus = newValue } } }
     var savesIDs: Bool { get { state.value.savesIDs } set { state.withLock { $0.savesIDs = newValue } } }
@@ -307,6 +319,7 @@ private final class FakeSoniox: Sendable {
             switch (method, parts[0]) {
             case ("DELETE", _): return (state.deleteStatus, "{}")
             case ("POST", "files"):
+                guard state.uploadStatus == 200 else { return (state.uploadStatus, "{}") }
                 state.files += 1
                 return (200, "{\"id\":\"\(Self.id(file: state.files))\"}")
             case ("POST", _):
