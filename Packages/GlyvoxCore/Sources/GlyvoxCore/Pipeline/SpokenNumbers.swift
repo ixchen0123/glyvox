@@ -88,6 +88,19 @@ enum SpokenNumbers {
             if pairs[index] == nil, amount.readings.contains(where: { $0.hasPrefix("w:") }) { return !raw.contains { $0.readings == amount.readings } }
             return pairs[index] == nil && (!amount.isSpelled || (amount.value ?? 0) > 10 || replaced[index] != nil || amount.readings.contains { $0.hasPrefix("u:") })
         }
+        /// GB in 35 GB and PM in 3:30 PM, where the speech named that very unit, or that half of the day, beside the
+        /// same amount. Gb and GiB are other units, and a PM elsewhere may be a person.
+        func isSaidUnit(_ word: String, at range: NSRange) -> Bool {
+            pairs.contains { index, origin in
+                let written = final[index], said = raw[origin]
+                if let hour = written.stated, hour == said.stated, ["AM", "PM"].contains(word) {
+                    // At the end of a sentence the PM of "3:30 PM." is read beside the time, not as part of it.
+                    return NSIntersectionRange(written.range, range) == range || (0...1).contains(range.location - NSMaxRange(written.range))
+                }
+                guard NSIntersectionRange(written.place, range) == range, let unit = written.quantity, !unit.isLoose, let spoken = said.quantity, !spoken.isLoose else { return false }
+                return unit.unit == spoken.unit && word == unit.unit
+            }
+        }
         /// Amounts that are all there, but in another order.
         var moved: [Amount] {
             let order = pairs.sorted { $0.key < $1.key }

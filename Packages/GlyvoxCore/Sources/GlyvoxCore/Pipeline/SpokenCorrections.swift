@@ -14,9 +14,24 @@ struct SpokenCorrections {
     /// The same for names and other words: 寄給小陳我說錯了寄給小林 became 寄給小陳.
     private(set) var keptWords: [NSRange] = []
 
+    /// A correction that `final` made as the speaker meant it: what they took back is gone, or negated, and what replaced
+    /// it is there, and nothing else changed. Its words are no change. Anything less clear is left to the other checks.
+    struct Resolved {
+        /// In `raw`: what was taken back with the words that took it back, and the same up to the end of what replaced it.
+        let taken: NSRange, whole: NSRange
+        /// The amounts, where it corrects one.
+        let old: SpokenNumbers.Amount?, new: SpokenNumbers.Amount?
+        /// In `final`, where the text says what it is not: 四點，不是三點.
+        let negator: NSRange?
+
+        func explains(_ amount: SpokenNumbers.Amount) -> Bool { [old, new].contains { $0.map { SpokenNumbers.same($0, amount) } ?? false } }
+    }
+    private(set) var resolved: [Resolved] = []
+
     init(raw: String, final: String, numbers: SpokenNumbers.Match) {
         guard raw != final else { return }
         let text = raw as NSString, written = final as NSString
+        var candidates: [Candidate] = []
         for cue in Self.cues(in: text) {
             let pair = Self.pair(around: cue, in: text, numbers.raw)
             if !cue.isClear, pair == nil { continue }
@@ -30,13 +45,38 @@ struct SpokenCorrections {
                let range = Self.place(of: old, in: written) {
                 keptWords.append(range)
             }
-            guard let pair else { continue }
+            guard let pair else {
+                if cue.takesBackWords, !Self.judges(cue, in: text), let found = Self.resolvedWords(around: cue, in: text, written) { candidates.append(found) }
+                continue
+            }
             func change(_ amount: SpokenNumbers.Amount) -> Int {
                 numbers.final.filter { SpokenNumbers.same(amount, $0) }.count - numbers.raw.filter { SpokenNumbers.same(amount, $0) }.count
             }
             if change(pair.old) >= 0, change(pair.new) < 0, let amount = numbers.final.first(where: { SpokenNumbers.same(pair.old, $0) }) {
                 kept.append(amount)
             }
+            guard !Self.judges(cue, in: text), Self.negators(of: settled, in: written, numbers.final).isEmpty, change(pair.new) >= 0,
+                  cue.isClear ? !Self.goesOn(text.substring(from: NSMaxRange(pair.new.place))) : Self.ends(after: pair.new, in: text) else { continue }
+            let left = numbers.final.filter { SpokenNumbers.same(pair.old, $0) }
+            let negator = Self.negators(of: .amount(pair.old, lead: pair.lead), in: written, numbers.final).first
+            guard left.isEmpty || (left.count == 1 && negator != nil) else { continue }
+            let chosen = numbers.final.filter { SpokenNumbers.same(pair.new, $0) }
+            // 三萬不對五萬 names no currency, so 五萬美元 is not what was meant, and 下午三點不對四點 is in the afternoon.
+            let units = [pair.old, pair.new].compactMap { $0.quantity?.unit }
+            guard chosen.allSatisfy({ $0.quantity.map { units.contains($0.unit) } ?? true }),
+                  pair.old.stated == nil || chosen.allSatisfy({ Self.half($0) == Self.half(pair.new) ?? Self.half(pair.old) }) else { continue }
+            // 不要約星期一不對不要約星期二: the words said twice go once.
+            let start = Self.dropping(pair.lead, from: text.substring(to: pair.old.place.location))?.utf16.count ?? pair.old.place.location
+            let found = Resolved(taken: NSRange(location: start, length: NSMaxRange(cue.range) - start),
+                                 whole: NSRange(location: start, length: NSMaxRange(pair.new.place) - start), old: pair.old, new: pair.new, negator: negator)
+            let kept = Self.dropping(pair.lead, from: text.substring(to: pair.new.place.location))?.utf16.count ?? pair.new.place.location
+            // 早上十點不對十點半 is written 早上十點半: the half of the day was said once and stays.
+            let half = pair.old.stated != nil && pair.lead.isEmpty ? NSRange(location: pair.old.range.location, length: kept - pair.old.range.location) : nil
+            candidates.append(Candidate(found: found, gone: NSRange(location: start, length: kept - start), goneAfterHalf: half,
+                                        negated: negator.map { NSUnionRange($0, left[0].place) }))
+        }
+        if !candidates.isEmpty, Self.isAllElseKept(beside: candidates, ReviewMarks.tokens(raw: raw, final: final, numbers: numbers)) {
+            resolved = candidates.map(\.found)
         }
     }
 
@@ -47,6 +87,8 @@ struct SpokenCorrections {
         /// 不對 and "no wait" take something back wherever they stand. 抱歉, "actually" and a mere "no" do so only between two
         /// amounts of one kind.
         let isClear: Bool
+        /// "No, actually" and "no, sorry" answer as often as they correct a word.
+        var takesBackWords: Bool { isClear && !["actually", "sorry", "no no", "no, no"].contains { words.lowercased().hasSuffix($0) } }
     }
 
     private static func make(_ pattern: String) -> NSRegularExpression { try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) }
@@ -170,6 +212,92 @@ struct SpokenCorrections {
         }
         let word = String(rest.reversed().prefix { $0.isLetter || $0 == "'" || $0 == "’" }.reversed())
         return word.count < 2 || empty.contains(word.lowercased()) ? nil : word
+    }
+
+    // MARK: - Whether the text made the correction
+
+    /// 第三題不對, 這兩個不對 and 三個人說不對 say that something is wrong, and "three people said no" is an answer.
+    private static let judgement = make("(?:第|[這这那哪]|[そこあ]の)[^,，、。\\s]{0,8}$")
+    private static let report = make("(?:[說说講讲得都也]|と|\\b(?:say|says|said|is|are|was|were))$")
+
+    private static func judges(_ cue: Cue, in text: NSString) -> Bool {
+        func matches(_ pattern: NSRegularExpression, _ text: String) -> Bool { pattern.firstMatch(in: text, range: NSRange(location: 0, length: (text as NSString).length)) != nil }
+        let before = text.substring(to: cue.range.location), said = hesitation.stringByReplacingMatches(in: before, with: "")
+        // 第三章喔不對第四章 is a correction.
+        return cue.words.first.map("不違".contains) == true && said == before && matches(judgement, before) || matches(report, said)
+    }
+
+    private static func half(_ amount: SpokenNumbers.Amount) -> Bool? {
+        amount.stated.flatMap { $0.drop { !$0.isNumber }.split(separator: ":").first.flatMap { Int($0) } }.map { $0 >= 12 }
+    }
+
+    /// A correction, the words of `raw` that go with it, and what `final` says it is not.
+    private struct Candidate {
+        let found: Resolved, gone: NSRange
+        var goneAfterHalf: NSRange?, negated: NSRange?
+    }
+
+    /// Whether the text is what was said without the corrections, apart from fillers, marks and case. 五萬以上 → 五萬以下 and
+    /// 小林的媽媽 → 小林 changed more, and one 不 or number cannot tell that a name far from it changed too.
+    private static func isAllElseKept(beside candidates: [Candidate], _ tokens: ([ReviewMarks.Token], [ReviewMarks.Token])) -> Bool {
+        func words(_ tokens: [ReviewMarks.Token], without ranges: [NSRange]) -> [String] {
+            tokens.filter { token in !token.isFiller && !ranges.contains { NSIntersectionRange($0, token.range).length > 0 } }.map(\.key)
+        }
+        let text = words(tokens.1, without: candidates.compactMap(\.negated))
+        return text == words(tokens.0, without: candidates.map(\.gone)) || text == words(tokens.0, without: candidates.map { $0.goneAfterHalf ?? $0.gone })
+    }
+
+    /// 三樓不對四樓才對 and "three no wait four is not free" say something about both.
+    private static let further = make("^[^。！？!?\\n]{0,4}?(?:也|都|才|呢|還是|还是|比[較较]|更|不行|不[對对]|不可|不能|不[夠够]|不好|[沒没]|[對对](?![面方外話话])|も|だめ|ダメ|無理|도(?![착시])|안 )"
+        + "|^\\W*(?:\\w+\\W+)?(?:is|are|was|isn['’]t|aren['’]t|does|doesn['’]t|won['’]t|can['’]t|not|too|also|either|yes)\\b")
+
+    private static func goesOn(_ rest: String) -> Bool { further.firstMatch(in: rest, range: NSRange(location: 0, length: (rest as NSString).length)) != nil }
+
+    /// After an apology or a mere "no", only an amount that ends the sentence is surely what replaces the other:
+    /// 會議三點不好意思四點我有事 may mean that four is a bad time.
+    private static func ends(after new: SpokenNumbers.Amount, in text: NSString) -> Bool {
+        let rest = text.substring(from: NSMaxRange(new.place)).trimmingCharacters(in: .whitespaces)
+        let sentence = rest.prefix { !"。！？.!?\n".contains($0) }
+        return sentence.isEmpty || (sentence.count == 1 && sentence.first?.isLetter == true && !"不沒没".contains(sentence.first ?? " "))
+    }
+
+    /// Words that lead to a name or a place, so that whatever follows them can replace what followed them before.
+    private static let slots: Set<Character> = Set("給给找約约跟和去到在是叫請请用改選选買买訂订寄傳传交打")
+
+    /// 寄給小陳不對寄給小林 → 寄給小林, and "to John, no, I mean Jane" → "to Jane": the new words stand where the old ones did.
+    private static func resolvedWords(around cue: Cue, in text: NSString, _ written: NSString) -> Candidate? {
+        let before = hesitation.stringByReplacingMatches(in: text.substring(to: cue.range.location), with: "")
+        let rest = lead.stringByReplacingMatches(in: text.substring(from: NSMaxRange(cue.range)), with: "")
+        let start = text.length - (rest as NSString).length
+        func has(_ words: String) -> Bool { count(words, in: written) > 0 }
+        func result(old: String, new: String, from location: Int, _ first: Int, to end: Int) -> Candidate? {
+            // Whoever is named again later may be meant after all.
+            guard ReviewMarks.fold(old) != ReviewMarks.fold(new), !has(old), count(old, in: text.substring(from: end) as NSString) == 0, negators(of: .word(new), in: written, []).isEmpty,
+                  !goesOn(text.substring(from: end)) else { return nil }
+            return Candidate(found: Resolved(taken: NSRange(location: location, length: NSMaxRange(cue.range) - location),
+                                             whole: NSRange(location: location, length: end - location), old: nil, new: nil, negator: nil),
+                             gone: NSRange(location: location, length: first - location))
+        }
+        if let last = before.last, ReviewMarks.containsHanOrKana(String(last)) {
+            for length in stride(from: min(6, rest.count), through: 1, by: -1) {
+                let shared = String(rest.prefix(length))
+                guard shared.last.map(slots.contains) == true, let found = before.range(of: shared, options: .backwards) else { continue }
+                let old = String(before[found.upperBound...]), new = String(rest.dropFirst(length).prefix(old.count))
+                guard (1...4).contains(old.count), new.count == old.count, (old + new).allSatisfy(\.isLetter), has(shared + new) else { continue }
+                // One shared character is too little: 用這個不對用那個. 王經理 and 李經理 share their title too.
+                let title = zip(old.reversed(), new.reversed()).prefix { $0 == $1 }.count
+                guard length >= 2 || title >= 2 else { continue }
+                return result(old: old, new: new, from: (String(before[..<found.lowerBound]) as NSString).length, start, to: start + ((shared + new) as NSString).length)
+            }
+            return nil
+        }
+        // "They said no wait until Friday" takes nothing back, so the word before both must be the same one.
+        guard let old = lastWord(before: cue, in: text), case .word(let new) = settled(after: cue, pair: nil, in: text, []) else { return nil }
+        let words = before.split { !$0.isLetter && $0 != "'" && $0 != "’" }
+        guard words.count >= 2, let slot = words.dropLast().last, slot.count >= 2, slot.allSatisfy(\.isASCII),
+              has(slot + " " + new) else { return nil }
+        let place = (rest as NSString).range(of: new, options: .caseInsensitive)
+        return place.location == NSNotFound ? nil : result(old: old, new: new, from: (before as NSString).length - (old as NSString).length, start + place.location, to: start + NSMaxRange(place))
     }
 
     // MARK: - What the text negates

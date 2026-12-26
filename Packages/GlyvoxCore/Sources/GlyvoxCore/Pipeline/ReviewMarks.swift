@@ -163,6 +163,13 @@ public enum ReviewMarks {
             return place.map { NSUnionRange(covered, $0) } ?? covered
         }
 
+        let corrections = SpokenCorrections(raw: raw, final: final, numbers: numbers)
+        // Another negation that went along is still a change: 不要約星期一不對不要約星期二 is no 約星期二.
+        let untaken = NSMutableString(string: raw)
+        for correction in corrections.resolved.sorted(by: { $0.taken.location > $1.taken.location }) where NSMaxRange(correction.taken) <= untaken.length {
+            untaken.deleteCharacters(in: correction.taken)
+        }
+        let keepsNegations = !corrections.resolved.isEmpty && negationMarkers(in: untaken as String) == negationMarkers(in: final)
         var marks: [ReviewMark] = []
         var changedTokens = 0
         for hunk in hunks {
@@ -190,7 +197,8 @@ public enum ReviewMarks {
             // The words both texts share inside a place are no change.
             changedTokens += hunk.old.filter { pairs[$0] == nil && !old[$0].isFiller }.count + hunk.new.filter { origins[$0] == nil }.count
             var reasons = Set<ReviewMark.Reason>()
-            if oldNumbers != newNumbers { reasons.insert(.number) }
+            let isTakenBack = newTokens.isEmpty && keepsNegations && corrections.resolved.contains { NSIntersectionRange($0.whole, source) == source }
+            if oldNumbers != newNumbers, !isTakenBack { reasons.insert(.number) }
             // 下午的會議三點 → 上午的會議三點: the hour is written alike, so the changed word is marked.
             // 저녁 일곱 시 and 오후 7시 are one time.
             if !numbers.added.isEmpty || !numbers.missing.isEmpty,
@@ -201,9 +209,9 @@ public enum ReviewMarks {
             // "Tuesday, no, Wednesday" or "Tom, I mean, Mara": a correction word
             // within six words after what it takes back is a self-correction, which
             // refinement removes with those words while the words after it stay.
-            let corrects = newTokens.isEmpty && pairs[hunk.old.upperBound] != nil
-                && correctsItself(Array(old[hunk.old].prefix(8)))
-            if corrects { negations = negationMarkers(in: withoutCorrectionWords(fold(before))) }
+            let corrects = isTakenBack || (newTokens.isEmpty && pairs[hunk.old.upperBound] != nil
+                && correctsItself(Array(old[hunk.old].prefix(8))))
+            if isTakenBack { negations = negationMarkers(in: after) } else if corrects { negations = negationMarkers(in: withoutCorrectionWords(fold(before))) }
             if negations != negationMarkers(in: after) { reasons.insert(.negation) }
             // Removed names and identifiers matter as much as added ones.
             if newTokens.isEmpty, !corrects {
@@ -219,6 +227,7 @@ public enum ReviewMarks {
             }
             for token in newTokens where !vocabulary.contains(token.key) {
                 let word = finalText.substring(with: token.range)
+                if numbers.isSaidUnit(word, at: token.range) { continue }
                 if token.kind == .identifier, HighRiskFlags.isIdentifier(word) { reasons.insert(.identifier) }
                 if !rawKeys.contains(token.key), !recent.contains(token.key), token.kind == .word,
                    names.contains(where: { NSIntersectionRange($0, token.range).length > 0 })
@@ -272,7 +281,6 @@ public enum ReviewMarks {
             }
         }
         // What the speaker settled on is negated, or what they took back is all that is left.
-        let corrections = SpokenCorrections(raw: raw, final: final, numbers: numbers)
         for (range, reason) in corrections.reversed.map({ ($0, ReviewMark.Reason.negation) }) + corrections.kept.map({ ($0.range, .number) })
             + corrections.keptWords.map({ ($0, .name) })
         where !marks.contains(where: { $0.level == .check && $0.reasons.contains(reason) && NSIntersectionRange($0.range, sentenceRange(around: range.location, in: finalText)).length > 0 }) {
@@ -440,7 +448,7 @@ public enum ReviewMarks {
     }
 
     /// Both texts at once, so amounts that mean the same get one key: 三點半 and 3:30.
-    private static func tokens(raw: String, final: String, numbers: SpokenNumbers.Match) -> ([Token], [Token]) {
+    static func tokens(raw: String, final: String, numbers: SpokenNumbers.Match) -> ([Token], [Token]) {
         // A spelled number that explains no written one stays a word: 一起 holds no amount. Inside an
         // identifier (Kuan三 → Qwen3-ASR) the identifier is what there is to check.
         let names = identifierRanges(in: final)
