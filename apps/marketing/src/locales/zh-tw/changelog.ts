@@ -26,7 +26,7 @@ export const changelog: ChangelogText = {
       {
         title: "不再一直等待 Apple Speech",
         description:
-          "以前 Apple Speech沒有回應時，聽寫或轉錄可能會一直停在那裡。現在 Glyvox 等一段時間後就會停止，並保留錄音，讓你再試一次。",
+          "以前 Apple Speech 沒有回應時，聽寫或轉錄可能會一直停在那裡。現在 Glyvox 等一段時間後就會停止，並保留錄音，讓你再試一次。",
       },
       {
         title: "無法繼續的工作，選單會顯示「取消」",
