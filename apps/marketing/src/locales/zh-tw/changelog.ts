@@ -5,6 +5,21 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-38-14": {
+    title: "自動送出更懂你的改口",
+    changes: [
+      {
+        title: "改口寫反了，更常會停下來",
+        description:
+          "你說「星期四，不對，是星期五」，潤稿有時會寫成「星期四，不是星期五」，意思相反，Glyvox 以前常常沒有發現。現在使用「貼上後送出」或「貼上前確認」時，更多這類情況會停下來；只留下你收回的那個日子時也會。Glyvox 會在中文、英文、日文和韓文裡找改口。仍然會有漏掉的，重要的日期、數字和人名，送出前請看一眼。",
+      },
+      {
+        title: "潤稿寫對時，比較少停下來",
+        description:
+          "以前潤稿照你的改口拿掉「不對」，或把口述的單位寫成 35 GB 這樣的縮寫，Glyvox 可能會停下來。現在只要改口很清楚，而且句子其他部分和你說的一樣，就會直接送出；你說過的單位和上午、下午，寫成縮寫也不會停。沒有把握時仍然會停下來，有時內容其實沒錯。",
+      },
+    ],
+  },
   "0-38-13": {
     title: "雲端轉錄時聽寫，更少重複上傳",
     changes: [

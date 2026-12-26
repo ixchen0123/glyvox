@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-38-14": {
+    title: "El envío entiende mejor las correcciones al hablar",
+    changes: [
+      {
+        title: "Una corrección escrita al revés detiene el envío más a menudo",
+        description:
+          "Si te corriges al hablar, como en «Thursday, no wait, Friday», el refinamiento puede darle la vuelta y escribir «Thursday, not Friday». Muchas veces Glyvox no lo notaba. Con «Enviar después de pegar» o «Revisar antes de pegar», ahora se detiene en más casos como este, y también cuando solo queda el día que retiraste. Busca correcciones en inglés, chino, japonés y coreano, pero todavía no en español. Aún se le escapan algunas, así que revisa las fechas, los números y los nombres importantes antes de enviar.",
+      },
+      {
+        title: "Menos paradas innecesarias cuando el refinamiento acierta",
+        description:
+          "Glyvox podía detenerse porque el refinamiento había quitado una palabra de una corrección, o porque había escrito una unidad con su abreviatura, como 35 GB. Ahora envía el texto si la corrección es clara y el resto de la frase es lo que dijiste, o si la unidad es la que dijiste. Los nombres completos de las unidades se reconocen sobre todo en inglés, chino, japonés y coreano. Si no está seguro, se detiene igualmente, a veces sin que haya ningún error.",
+      },
+    ],
+  },
   "0-38-13": {
     title:
       "Menos envíos repetidos si dictas durante una transcripción en la nube",

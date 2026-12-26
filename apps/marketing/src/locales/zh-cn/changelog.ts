@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-38-14": {
+    title: "自动发送更懂你的改口",
+    changes: [
+      {
+        title: "改口写反了，更常会停下来",
+        description:
+          "你说“星期四，不对，是星期五”，润色有时会写成“星期四，不是星期五”，意思相反，Glyvox 以前常常没有发现。现在使用“粘贴后发送”或“粘贴前确认”时，更多这类情况会停下来；只留下你收回的那个日子时也会。Glyvox 会在中文、英文、日文和韩文中查找改口。仍然会有漏掉的，重要的日期、数字和人名，发送前请看一眼。",
+      },
+      {
+        title: "润色写对时，更少停下来",
+        description:
+          "以前润色按你的改口去掉“不对”，或把口述的单位写成 35 GB 这样的缩写，Glyvox 可能会停下来。现在只要改口很清楚，而且句子其他部分和你说的一样，就会直接发送；你说过的单位和上午、下午，写成缩写也不会停。没有把握时仍然会停下来，有时内容其实没错。",
+      },
+    ],
+  },
   "0-38-13": {
     title: "云端转录时听写，更少重复上传",
     changes: [

@@ -2503,6 +2503,12 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
   misses and false stops: never tune the rules for them alone.
   Calculate with integers read from text only through the overflow-reporting operations or `Decimal`: an
   overflow ends the app before the words are pasted.
+  What a speaker took back is judged only by `SpokenCorrections` (AD-427), for flags and review alike:
+  星期四不對是星期五 written as 星期四，不是星期五 has as many negations and says the opposite. It holds
+  a send where the text negates what was settled on, or keeps only what was taken back. It lets one through
+  only where the rest of the text is what was said, apart from fillers, marks and case. In doubt keep
+  holding: never let a correction through for the words beside it alone. GB or PM beside the same amount is
+  no new name only where that unit, or that half of the day, was said (`isSaidUnit`, AD-426).
   With review off, holding flags keep the
   text pasted and unsent; the HUD lists at most three snippets
   (`FlagHandling.showAndWait`) or only says it was not sent. Ordinary cleanup
