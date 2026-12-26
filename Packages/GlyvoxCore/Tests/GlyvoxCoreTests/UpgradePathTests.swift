@@ -67,6 +67,9 @@ final class UpgradePathTests: XCTestCase {
 
     private nonisolated static func audioID(_ index: Int) -> String { String(format: "00000000-0000-4000-8000-%012d", index) }
 
+    /// Different for each, so one that was changed or took another's place shows.
+    private nonisolated static func audio(_ index: Int) -> Data { WAVEncoder.encode(samples: [0, 0.5, -Float(index) / 32]) }
+
     private nonisolated static func insert(_ values: Values, into table: String, _ db: Database) throws {
         let columns = values.keys.sorted()
         try db.execute(sql: "INSERT INTO \(table) (\(columns.joined(separator: ", "))) VALUES (\(columns.map { _ in "?" }.joined(separator: ", ")))",
@@ -94,7 +97,7 @@ final class UpgradePathTests: XCTestCase {
                 }
                 if index >= 1 {
                     row["audioFilename"] = Self.audioID(index) + ".wav"
-                    try WAVEncoder.encode(samples: [0, 0.5, -0.5]).write(to: audio.appendingPathComponent(Self.audioID(index) + ".wav"))
+                    try Self.audio(index).write(to: audio.appendingPathComponent(Self.audioID(index) + ".wav"))
                 }
                 if index >= 3 { row["recordingID"] = Self.audioID(index) }
                 try database.write { db in
@@ -130,7 +133,7 @@ final class UpgradePathTests: XCTestCase {
             XCTAssertEqual(record.submitted, index >= 8 ? true : nil, note)
             XCTAssertEqual(record.speechModel, index >= 9 ? "Example Speech" : nil, note)
             XCTAssertEqual(record.recordingID, index >= 1 ? Self.audioID(index) : nil, note)
-            XCTAssertEqual(store.audioURL(for: record) != nil, index >= 1, note)
+            XCTAssertEqual(try store.audioURL(for: record).map { try Data(contentsOf: $0) }, index >= 1 ? Self.audio(index) : nil, note)
         }
         if last >= 4 {
             let document = try XCTUnwrap(store.document(id: "document-1"), message)
@@ -284,6 +287,21 @@ final class UpgradePathTests: XCTestCase {
             for (key, json) in Self.settings0_28 {
                 XCTAssertEqual(defaults.data(forKey: "settings.\(key)"), Data(json.utf8), "\(key), launch \(launch)")
             }
+        }
+    }
+
+    /// Choices about how a page looks are plain values outside `settings.`. 0.28.0 saved the first two,
+    /// 0.37.0 the third.
+    func testViewChoicesAreKept() {
+        let defaults = defaults()
+        defaults.set(["deepgram/nova-3", "example-local"], forKey: "models.pinnedSpeechModels")
+        defaults.set(true, forKey: "models.showsAllLocalModels")
+        defaults.set(true, forKey: "transcribe.withTimestamps")
+        for launch in 1...2 {
+            let settings = AppSettings(defaults: defaults, preferredLanguages: ["en-US"])
+            XCTAssertEqual(settings.pinnedSpeechModels, ["deepgram/nova-3", "example-local"], "launch \(launch)")
+            XCTAssertTrue(settings.showsAllLocalModels, "launch \(launch)")
+            XCTAssertTrue(settings.transcribesWithTimestamps, "launch \(launch)")
         }
     }
 

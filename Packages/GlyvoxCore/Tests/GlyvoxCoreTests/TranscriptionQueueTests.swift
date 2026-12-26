@@ -869,6 +869,63 @@ final class TranscriptionQueueTests: XCTestCase {
         try FileManager.default.contentsOfDirectory(atPath: f.root.path).filter { $0.contains("unreadable") }
     }
 
+    /// AD-429: the list as 0.33.0 to 0.35.1 wrote it, with every field they had. Reading it back is
+    /// generated code, which asks for every field that is not optional, also one with a default.
+    func testTheListEarlierVersionsSavedIsKept() throws {
+        let f = try fixture()
+        f.gate.open = false
+        f.clock.withLock { $0 = Date(timeIntervalSinceReferenceDate: 812_345_700) }
+        let recording = try f.history.saveRecording(samples: Array(repeating: 0, count: 16_000), source: .imported)
+        let old = #"""
+            {"version":1,"jobs":[
+             {"id":"job-1","createdAt":812345678.5,
+              "options":{"profileID":"6B1F0C1E-0000-4000-8000-000000000001","refine":false,"timestamps":true,"identifySpeakers":false,"keep":"all"},
+              "items":[
+               {"id":"item-1","name":"First.m4a","output":"out\/First","state":"done","documentID":"document-1","withoutSpeakers":false,
+                "holdsResult":false,"startedAt":812345679.5,"finishedAt":812345680.5},
+               {"id":"item-2","name":"Second.m4a","input":"second.m4a","state":"failed","withoutSpeakers":false,"holdsResult":false,
+                "error":{"code":"unsupported","message":"No audio.","media":"invalidAudio"},"startedAt":812345680.5,"finishedAt":812345681.5},
+               {"id":"item-3","name":"Third.m4a","recordingID":"\#(recording.id)","state":"queued","withoutSpeakers":false,"holdsResult":false}]},
+             {"id":"job-2","createdAt":812345682.5,
+              "options":{"profileID":"6B1F0C1E-0000-4000-8000-000000000001","speechModel":{"kind":"qwen3","model":"example\/qwen"},"language":"en",
+                         "refine":true,"timestamps":true,"identifySpeakers":true,"expectedSpeakerCount":2,"keep":"none"},
+              "items":[
+               {"id":"item-4","name":"Fourth.m4a","state":"done","withoutSpeakers":false,"holdsResult":true,"notice":"Not refined.",
+                "startedAt":812345683.5,"finishedAt":812345684.5},
+               {"id":"item-5","name":"Fifth.m4a","input":"fifth.m4a","state":"paused","documentID":"document-5","withoutSpeakers":true,
+                "holdsResult":false,"startedAt":812345685.5},
+               {"id":"item-6","name":"Sixth.m4a","input":"sixth.m4a","state":"running","withoutSpeakers":false,"holdsResult":false,
+                "startedAt":812345686.5}]}]}
+            """#
+        func jobs(_ data: Data) throws -> [NSDictionary] {
+            let list = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            return Array(try XCTUnwrap(list["jobs"] as? [NSDictionary]).prefix(2))
+        }
+        let file = f.root.appendingPathComponent("transcription-queue.json")
+        try Data(old.utf8).write(to: file)
+        // The file that ran when Glyvox ended waits again.
+        let expected = try jobs(Data(old.replacingOccurrences(of: #""state":"running""#, with: #""state":"queued""#).utf8))
+        let inputs = f.root.appendingPathComponent("TranscriptionInputs")
+        try FileManager.default.createDirectory(at: inputs, withIntermediateDirectories: true)
+        for name in ["second.m4a", "fifth.m4a", "sixth.m4a"] { try Data([1]).write(to: inputs.appendingPathComponent(name)) }
+
+        // The second launch reads what this version wrote.
+        for launch in 1...2 {
+            let queue = queue(f)
+            queue.start()
+            XCTAssertNil(queue.issue, "launch \(launch)")
+            XCTAssertEqual(states(queue, "job-1"), [.done, .failed, .queued], "launch \(launch)")
+            XCTAssertEqual(states(queue, "job-2"), [.done, .paused, .queued], "launch \(launch)")
+            XCTAssertEqual(queue.job("job-1")?.items[1].error?.media, .invalidAudio)
+            XCTAssertEqual(queue.job("job-2")?.options.speechModel?.kind, .qwen3)
+            XCTAssertEqual(try unreadableNames(f), [])
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: inputs.path).count, 3)
+            // A new job saves the whole list.
+            _ = try queue.submit([.recording(id: recording.id, name: "Later")], options: options)
+            XCTAssertEqual(try jobs(Data(contentsOf: file)), expected, "launch \(launch)")
+        }
+    }
+
     /// AD-319: one job from another version neither hides the others nor is lost.
     func testAJobFromAnotherVersionStaysInTheList() throws {
         let f = try fixture()

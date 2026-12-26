@@ -2,7 +2,8 @@
 
 People update from any earlier version straight to the newest one, and some go back
 and forward again. An update never loses their text, audio or choices (AD-318).
-`UpgradePathTests` opens data written the way earlier tagged versions wrote it.
+`UpgradePathTests` opens data written the way earlier tagged versions wrote it, and
+`TranscriptionQueueTests` and `CloudCopiesTests` do the same for the lists they cover.
 
 The first release under the current name is 0.28.0, with database changes v1 to v10.
 Older databases are tested too, because data from before the rename was carried over.
@@ -15,6 +16,9 @@ Older databases are tested too, because data from before the rename was carried 
 | `settings.*` preferences | New keys; three one-time conversions (`refinement.startsOff`, `speech.modelsKept`, `speech.soleModelsNamed`) | The default applies; the saved value stays until the user changes that setting, then moves to `unreadable.settings.<key>`. An unreadable recording retention keeps all recordings |
 | `profiles.json` | Optional fields | Damaged: renamed to `profiles.unreadable-…`, which the page explains until the user dismisses it, also after a relaunch while no new file was saved. Not openable: left alone, and saving is blocked |
 | `dictionary.json` | None | The same as profiles |
+| `models.*`, `transcribe.withTimestamps` preferences | `transcribe.withTimestamps` since 0.37.0 | The default applies |
+| `transcription-queue.json`, since 0.33.0 | One optional field (`importedID`) | Damaged: renamed to `transcription-queue.unreadable-…`, and Transcribe says so. Not openable: left alone and read again before new work. A single job that cannot be read is kept, not run, and written back unchanged |
+| `cloud-copies.json`, since 0.37.4 | None | Damaged: set aside. Not openable: left alone and read again at the next use. An entry that cannot be read is written back unchanged |
 | `speed-metrics.json` | None | Damaged: set aside, counting starts again. Not openable: counted in memory only |
 
 What a newer version wrote also survives being saved by an older one, from the first
@@ -40,6 +44,10 @@ recognized words and does not refine that passage.
   nullable or have a default, so an older version can still insert rows. Add what the new
   version saves to `UpgradePathTests.history`; the test fails while an entry is missing.
 - **JSON**: new fields are optional when decoding. Never reuse a name for another meaning.
+  A default is not enough: for `var retries = 0` the generated decoder still requires the
+  field, so everything saved earlier becomes unreadable. Declare it optional, or decode it
+  with `decodeIfPresent`, and keep a test that reads the older text, written out by hand
+  (`testTheListEarlierVersionsSavedIsKept`).
   `TranscriptDocument` is encoded by hand: a new field needs its key and a line in both
   directions (`testEveryFieldOfATranscriptIsSaved`).
 - **A default**: nothing is saved for a setting the user never changed, so a new default
