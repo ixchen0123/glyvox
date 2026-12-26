@@ -14,6 +14,19 @@ final class EngineFactoryTests: XCTestCase {
         }
     }
 
+    /// AD-423: an engine that is ready is never loaded or retired, so two requests to one online
+    /// service cannot stop each other.
+    @MainActor
+    func testOnlineEnginesAreAlwaysReady() async {
+        let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in nil })
+        for kind in ASRProviderKind.allCases where !kind.isLocal {
+            let engine = await factory.transcriber(for: ASRConfig(kind: kind, model: "fixture-model"))
+            XCTAssertFalse(engine is CredentialFailureEngine, "\(kind)")
+            let isReady = await engine.isReady()
+            XCTAssertTrue(isReady, "\(kind)")
+        }
+    }
+
     @MainActor
     func testLocalEnginesAreCachedPerModel() async {
         let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in nil })

@@ -126,6 +126,78 @@ final class ProviderTransportTests: XCTestCase {
         XCTAssertEqual(destination.connectionCount, 0)
     }
 
+    /// AD-423: a dictation waits for a section only once all of its audio was sent, and nothing more is
+    /// sent meanwhile.
+    func testASectionIsHeldOnlyOnceItsAudioWasSent() async throws {
+        struct Reply: Decodable {}
+        let server = try await TransportServer.start(routes: ["/wait": .init(status: 200, withholdResponse: true)])
+        defer { server.stop() }
+        let session = ProviderTransport.makeSession()
+        defer { session.invalidateAndCancel() }
+        let http = TranscriptionHTTP(session: session), recording = markerRequest(server.url("wait"))
+        let uploads = SpeechUploads(), told = Locked(0)
+        uploads.whenHeld { told.withLock { $0 += 1 } }
+        XCTAssertFalse(uploads.hold(), "Nothing was sent")
+        let waiting = Task { try await SpeechUploads.$current.withValue(uploads) { try await http.upload(Reply.self, recording) } }
+        defer { waiting.cancel() }
+        let deadline = Date().addingTimeInterval(20)
+        while !uploads.hold(), Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(uploads.hold(), "The server has all of it and has not answered")
+        XCTAssertEqual(told.value, 1)
+        uploads.whenHeld { told.withLock { $0 += 1 } }
+        XCTAssertEqual(told.value, 2, "Also when it is held already")
+
+        XCTAssertFalse(uploads.hasRefused)
+        do {
+            _ = try await SpeechUploads.$current.withValue(uploads) { try await http.upload(Reply.self, recording) }
+            XCTFail("Nothing more is sent")
+        } catch is CancellationError {} catch { XCTFail("\(error)") }
+        XCTAssertTrue(uploads.hasRefused)
+        waiting.cancel()
+        _ = await waiting.result
+        XCTAssertEqual(server.requests.count, 1)
+
+        // One request of several still on its way.
+        let parts = SpeechUploads(), first = try parts.begin(), second = try parts.begin()
+        parts.sent(first)
+        XCTAssertFalse(parts.hold())
+        parts.sent(second)
+        XCTAssertTrue(parts.hold())
+        // A request that ends before all of it was sent holds nothing.
+        let lost = SpeechUploads()
+        lost.ended(try lost.begin())
+        XCTAssertFalse(lost.hold())
+    }
+
+    /// AD-423: a service that has no room for the dictation refuses it once, and goes on with the section.
+    func testARefusedDictationIsSentOnceAndLeavesTheSectionWaiting() async throws {
+        struct Reply: Decodable {}
+        let server = try await TransportServer.start(routes: [
+            "/section": .init(status: 200, withholdResponse: true), "/dictation": .init(status: 429, headers: "Retry-After: 1\r\n"),
+        ])
+        defer { server.stop() }
+        let session = ProviderTransport.makeSession()
+        defer { session.invalidateAndCancel() }
+        let http = TranscriptionHTTP(session: session), section = markerRequest(server.url("section"))
+        let uploads = SpeechUploads(), hasEnded = Locked(false)
+        let waiting = Task {
+            defer { hasEnded.value = true }
+            _ = try await SpeechUploads.$current.withValue(uploads) { try await http.upload(Reply.self, section) }
+        }
+        defer { waiting.cancel() }
+        let deadline = Date().addingTimeInterval(20)
+        while !uploads.hold(), Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(uploads.hold())
+
+        do { _ = try await http.upload(Reply.self, markerRequest(server.url("dictation"))); XCTFail("Must be refused") }
+        catch TranscriberError.http(let status, _) { XCTAssertEqual(status, 429) } catch { XCTFail("\(error)") }
+        XCTAssertEqual(server.requests.map(\.path).sorted(), ["/dictation", "/section"], "Each is sent once")
+        XCTAssertFalse(hasEnded.value)
+        XCTAssertFalse(uploads.hasRefused)
+        waiting.cancel()
+        _ = await waiting.result
+    }
+
     /// AD-361: opening Cloud in Models connected to OpenRouter for people who never chose it.
     func testOpenRouterIsAskedForItsListOnlyWhenChosenOrInUse() {
         for (provider, inUse, expected) in [

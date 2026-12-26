@@ -580,6 +580,8 @@ public final class DictationPipeline {
     /// Replaces the engine checks for queued files: fixtures and isolated data
     /// never read real credentials or model folders.
     @ObservationIgnored public var mediaPreflight: (@MainActor (ASRConfig, LLMConfig, Bool) async throws -> Void)?
+    /// Injected by tests of the time that a command waits for a dictation.
+    @ObservationIgnored var savedTranscriptionSleep: @Sendable (TimeInterval) async throws -> Void = OperationDeadline.sleep
     public var speechConfig: ASRConfig { settings.speechConfig(for: profiles.activeProfile) }
     let requestMicrophoneAccess: @Sendable () async -> Bool
 
@@ -662,7 +664,9 @@ public final class DictationPipeline {
     public var allowsQueuedMedia: Bool {
         !isBusy && !isFinishingDelivery && !isSavingHistory && !settings.isOnboardingPractice
     }
-    public var isBusy: Bool { isMaintainingData || isProcessingMedia || isCapturingMeeting || state.isBusy || recordingRequest != nil }
+    public var isBusy: Bool { isProcessingMedia || isBusyBesidesMedia }
+    /// Busy with more than a transcription in Transcribe.
+    public var isBusyBesidesMedia: Bool { isMaintainingData || isCapturingMeeting || state.isBusy || recordingRequest != nil }
 
     public func dismissIssue() { lastIssue = nil }
 

@@ -136,6 +136,18 @@ final class TranscribeSequenceTests: XCTestCase {
         }
     }
 
+    /// AD-423: a service has the whole section when a dictation begins. Its answer is saved whatever
+    /// follows, and what ends the wait leaves the file to be continued.
+    func testAServiceFinishesASectionDuringADictation() async {
+        for mode in [TranscribeStep.Mode.text, .refined] {
+            for next: [TranscribeStep] in [[.answer(.works)], [.answer(.fails), .retryJob(.newest)], [.answer(.nothing)], [.cancelDictation],
+                                           [.cancelDictation, .dictate], [.cancelJob(.newest), .resumeJob(.newest)], [.quit], [.crash],
+                                           [.cleanUp(.history, stopsBefore: nil)], [.deleteTranscript(.newest), .answer(.works)], [.history(refuses: .changes), .answer(.works), .history(refuses: .nothing)]] {
+                await assertHolds([.submit(2, mode, .all), .dictate] + next + [.finishWork, .wait(10), .finishWork])
+            }
+        }
+    }
+
     // MARK: - Running and shortening
 
     private static func failures(seeds: [UInt64], workers: Int = 8) async -> [Failure] {

@@ -444,7 +444,8 @@ extension DictationPipeline {
                 Self.log.notice("live text did not cover the recording; transcribing it again")
             }
             // The factory prepares an unloaded model before inference (AD-081).
-            SherpaTranscriber.anticipate(hints)
+            // An online request may run beside a dictation, whose language this would replace (AD-423).
+            if asrConfig.kind.isLocal { SherpaTranscriber.anticipate(hints) }
             // Only a retry, which the person asked for, may install the language of Apple Speech.
             let isRetry = retryingRecovery?.token == token
             return try await factory.transcribe(samples, hints: hints, config: asrConfig, installsLanguage: isRetry) { @MainActor [weak self] in

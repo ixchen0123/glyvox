@@ -378,11 +378,24 @@ setup, quitting and relaunching, and buttons that only open another window.
   profile: same windows, guards, dictionary and refinement.
 - Dictation comes first. Pressing the shortcut while a job runs pauses the item
   at its last checkpoint, releases the engine and starts recording; the job
-  resumes by itself after delivery. Windows are never cut differently to make
+  resumes by itself after delivery. A section without `--timestamps` that an online
+  service already has in full is the exception (AD-423): it stays `running` until the
+  answer is saved, then pauses without refining or sending anything, so its audio is
+  not sent and charged twice. If the service fails meanwhile, the item fails and
+  only `jobs retry` sends it again. Windows are never cut differently to make
   room. Recording in Transcribe, imports from the app window and cleanup keep
   their existing exclusion: the queue waits for them, and they can pause it.
   Cleanup is never refused because files are queued: the queue stops at a
   checkpoint first, then gives up what the chosen scope removes.
+- `history retranscribe` has no job to come back to, so it follows the same rule inside
+  the command (AD-423): an online service that has all of the audio may finish. Anything
+  else stops, and starts again after the dictation or recording unless that could be
+  charged twice: a service that has a part of the audio, or a custom server on another
+  computer, is not sent it again. The command then ends with `internal`, not `busy`, so that
+  nobody retries it without asking. It waits at most 60 seconds each time and starts each
+  step over at most three times. After that it returns the recognized words with a
+  `notice` and no `refinementModel`, or answers `busy` when there are none. Work in the Transcribe window,
+  a cleanup and quitting end it at once. A service that fails is not asked again.
 - `transcribe` waits by default and prints the job ID to stderr first, also with
   `--progress none`. Losing the connection does not cancel the job; Control-C does. `--detach` returns the ID;
   `jobs wait <id> --output-dir …` collects the results later.

@@ -185,6 +185,7 @@ struct TranscribeViolation: Error {
         case continues = "Everything unfinished can be finished later"
         case rightWords = "A transcript holds the words of its own recording, each once"
         case heardOnce = "Speech whose words are saved is not sent again, and they are refined"
+        case answerAwaited = "A dictation does not stop a service that has all of a queued section"
         case keepsWhatWasAsked = "A job leaves in Transcribe what it was asked to keep"
         case providerCopies = "No provider keeps audio that nothing here names"
         case staysFinished = "A transcript with all its words stays finished"
@@ -396,6 +397,10 @@ private struct TranscribeSpeech: Transcriber {
     func prepare() async throws {}
     func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         let number = TranscribeSound.number(samples)
+        // As `TranscriptionHTTP.upload` does. These settings use an online service (AD-423).
+        let uploads = SpeechUploads.current, request = try uploads?.begin()
+        defer { if let request { uploads?.ended(request) } }
+        if let request { uploads?.sent(request) }
         if number != TranscribeSound.dictation { desk.heard.withLock { $0[number, default: 0] += 1 } }
         let answer = try await desk.ask(number == TranscribeSound.dictation ? .dictation : .text)
         if answer == .fails { throw TranscribeRefusal() }
@@ -535,6 +540,7 @@ final class TranscribeLaunch {
         let pipeline = pipeline
         queue = TranscriptionQueue(history: history, directory: directory, runner: queueRunner,
             resolve: { try await pipeline.mediaRequest(for: $0) }, allowed: { pipeline.allowsQueuedMedia },
+            awaitsAnswer: { !pipeline.isProcessingMedia && !pipeline.isMaintainingData },
             now: { clock.date }, sleep: { try await clock.sleep(Double($0.components.seconds)) })
         meeting = MeetingController(directory: directory, history: history, workspace: workspace,
             canStart: { !pipeline.isBusy && !pipeline.isSavingHistory && !pipeline.isFinishingDelivery })
@@ -643,6 +649,7 @@ final class TranscribeSequenceWorld {
         case cleanupCut = "cleanup cut short", quitWhileWorking = "quit while working", crashedWhileWorking = "crashed while working"
         case dayPassed = "day passed", audioMissing = "audio missing"
         case stoppedRefining = "stopped while refining", refinedLater = "refined after a stop"
+        case answerAwaited = "answer awaited during a dictation"
         case copyListed = "copy left to the list", copyRemained = "finished, copy not deleted"
         case askedWhileAdding = "quit question while adding a file", askedWhileSummarizing = "quit question while summarizing"
         case jobCancelled = "job cancelled", jobResumed = "job resumed", jobRetried = "job retried", jobRemoved = "job removed"
@@ -691,6 +698,8 @@ final class TranscribeSequenceWorld {
     /// Transcripts that waited for refinement at the last check, with how often their sound had been sent.
     private var unrefined: [String: Int] = [:]
     private var stoppedRefining: Set<String> = []
+    /// The last step began a dictation while a service had all of a queued section.
+    private var awaitsAnswer = false
     private var unpolished: Set<Int> = []
     private var knownAssets: Set<String> = []
     private var knownDocuments: Set<String> = []
@@ -778,6 +787,7 @@ final class TranscribeSequenceWorld {
     private func skip() { didNothing = true }
 
     private func perform(_ step: TranscribeStep) async throws {
+        awaitsAnswer = false
         switch step {
         case .record, .recordSlowly:
             guard !pipeline.isBusy, !launch.meeting.isBusy else { return skip() }
@@ -898,7 +908,11 @@ final class TranscribeSequenceWorld {
         case .dictate:
             guard !pipeline.isBusy else { return skip() }
             let samples = TranscribeSound.samples(TranscribeSound.dictation, seconds: 1)
-            if queue.activity != nil { reached.insert(.queueYielded) }
+            if queue.activity != nil {
+                reached.insert(.queueYielded)
+                awaitsAnswer = launch.desk.waiting.contains(.text)
+                if awaitsAnswer { reached.insert(.answerAwaited) }
+            }
             pipeline.retranscribe(loadSamples: { samples })
         case .cancelDictation: pipeline.cancel()
         case .changeSetup: launch.settings.asr.language = launch.settings.asr.language == "en" ? "ja" : "en"
@@ -1236,6 +1250,7 @@ final class TranscribeSequenceWorld {
     private func check() throws {
         try checkQuitQuestion()
         try checkAwake()
+        if awaitsAnswer, !launch.desk.waiting.contains(.text) { throw fail(.answerAwaited, "The section was given up") }
         let entries = try entries()
         let documents = entries.flatMap(\.documents)
         let assets = Dictionary(uniqueKeysWithValues: entries.compactMap(\.asset).map { ($0.id, $0) })

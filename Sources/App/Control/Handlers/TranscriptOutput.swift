@@ -142,6 +142,13 @@ enum CommandFailure {
                 ControlError(.notFound, "No speech was recognized, so there is no text. The recording is kept.",
                              next: "glyvox dictate recordings retry")
             case .busy: busyDictating
+            case .stopped:
+                ControlError(.busy, "A dictation, a recording or other work came first, so this stopped without a text. "
+                    + "Wait until activity is idle, then run it once more.", next: "glyvox status")
+            // `busy` would tell an agent to try again.
+            case .stoppedAfterSending:
+                ControlError(.internal, "A dictation, a recording or other work came first, so this stopped without a text. "
+                    + "The online service may already have the audio and could charge for it again, so ask the user before running it again.")
             }
         case is SpeechLanguageError: ControlError(.unsupported, error.localizedDescription, next: "glyvox models list")
         default: nil

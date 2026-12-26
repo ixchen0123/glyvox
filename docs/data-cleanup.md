@@ -135,8 +135,10 @@ without an unfinished-history warning for a database the copy never opened. Idle
 recovery and completed-reset sheets allow AppKit termination; only active cleanup
 prevents it. The delegate also refuses quitting while cleanup is running.
 
-Reset cancels pending model loading, drains the factory lease, closes SQLite and
-then removes managed data. Directory roots cannot be symbolic links; child symlinks
+Reset first stops requests to online speech services that are still ending and waits at
+most five seconds for them, since only they can delete a copy whose ID arrives after the
+list of copies is closed (AD-423). It then cancels pending model loading, drains the
+factory lease, closes SQLite and removes managed data. Directory roots cannot be symbolic links; child symlinks
 are removed without following their targets. Audio export refuses destinations
 inside the entire app-data directory, so exported copies survive full reset.
 

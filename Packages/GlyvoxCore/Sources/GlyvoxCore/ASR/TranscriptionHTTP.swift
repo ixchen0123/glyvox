@@ -45,9 +45,13 @@ struct TranscriptionHTTP: Sendable {
     /// `decode` for a request that carries the recording. A timeout after all of it was sent says
     /// that the provider may charge for it (AD-415).
     func upload<T: Decodable>(_ type: T.Type, _ request: URLRequest) async throws -> T {
-        let watch = UploadWatch()
+        let uploads = SpeechUploads.current, id = try uploads?.begin()
+        defer { if let id { uploads?.ended(id) } }
+        let watch = UploadWatch { if let id { uploads?.sent(id) } }
         do {
             let (data, http) = try await exchange(request, delegate: watch)
+            // The reply can overtake the note that everything was sent.
+            if let id { uploads?.sent(id) }
             try check(http, data)
             return try Self.reply(type, from: data)
         } catch {

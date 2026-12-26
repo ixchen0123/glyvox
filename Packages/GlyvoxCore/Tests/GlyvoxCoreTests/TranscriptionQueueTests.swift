@@ -23,7 +23,11 @@ final class TranscriptionQueueTests: XCTestCase {
         let dictionary: DictionaryStore
         let profiles: ProfileStore
         let gate = Gate()
+        /// Closed while what holds the queue back needs it to stop at once.
+        let patience = Gate()
         let clock = Locked(Date())
+        /// Of the queue made last.
+        weak var runner: MediaJobRunner?
         init(root: URL, suite: String, factory: EngineFactory) throws {
             self.root = root; self.factory = factory
             history = try HistoryStore(directory: root)
@@ -50,11 +54,47 @@ final class TranscriptionQueueTests: XCTestCase {
         }
     }
 
-    private func fixture() throws -> Fixture {
+    /// An online service that the test answers by hand. It reports its upload as `TranscriptionHTTP`
+    /// does; `ProviderTransportTests` checks that with real requests.
+    private struct OnlineSpeech: Transcriber {
+        enum Answer { case text(String), refusal, moreAudio }
+        let id = "queue-online"
+        /// Whether the whole recording leaves this Mac.
+        let sendsAll = Locked(true)
+        /// Whether a dictation, which reports no upload, meets a rate limit.
+        let refusesDictation = Locked(false)
+        let uploads = Locked(0), stopped = Locked(0)
+        let answers = Locked<[Answer]>([])
+        func prepare() async throws {}
+        func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
+            if SpeechUploads.current == nil, refusesDictation.value { throw TranscriberError.http(status: 429, body: "") }
+            let current = SpeechUploads.current, request = try current?.begin()
+            defer { if let request { current?.ended(request) } }
+            if sendsAll.value, let request { current?.sent(request) }
+            uploads.withLock { $0 += 1 }
+            do {
+                while true {
+                    let answer: Answer? = answers.withLock { $0.isEmpty ? nil : $0.removeFirst() }
+                    switch answer {
+                    case .text(let text)?: return Transcript(text: text, engine: id, latencyMs: 1)
+                    case .refusal?: throw TranscriberError.http(status: 500, body: "")
+                    case .moreAudio?: if let next = try current?.begin() { current?.ended(next) }
+                    case nil: try await Task.sleep(for: .milliseconds(5))
+                    }
+                }
+            } catch let error as CancellationError {
+                stopped.withLock { $0 += 1 }
+                throw error
+            }
+        }
+    }
+    private static let groq = ASRConfig(kind: .groq)
+
+    private func fixture(speech: any Transcriber = Speech()) throws -> Fixture {
         let suite = "transcription-queue-\(UUID())"
         let root = TestScratch.directory.appendingPathComponent(suite)
         let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in XCTFail("Read a credential"); return nil },
-                                    transcriberBuilder: { _ in Speech() }, refinerBuilder: { _ in Cleanup() })
+                                    transcriberBuilder: { _ in speech }, refinerBuilder: { _ in Cleanup() })
         let fixture = try Fixture(root: root, suite: suite, factory: factory)
         let history = fixture.history
         addTeardownBlock {
@@ -75,10 +115,11 @@ final class TranscriptionQueueTests: XCTestCase {
         let runner = MediaJobRunner(history: f.history, directory: f.root, factory: f.factory,
                                     credentialReader: { _ in XCTFail("Read a credential"); return nil },
                                     windowDecoder: decode, speakerDecoder: speakers)
-        let gate = f.gate, clock = f.clock
+        f.runner = runner
+        let gate = f.gate, patience = f.patience, clock = f.clock
         return TranscriptionQueue(history: f.history, directory: f.root, runner: runner,
             resolve: resolve ?? { _ in MediaRequest(configuration: MediaConfiguration(identifySpeakers: false)) },
-            allowed: { gate.open }, now: { clock.value }, sleep: { duration in
+            allowed: { gate.open }, awaitsAnswer: { patience.open }, now: { clock.value }, sleep: { duration in
                 if duration > .seconds(60) { try await Task.sleep(for: .seconds(3600)) } else { await delay() }
             })
     }
@@ -200,6 +241,263 @@ final class TranscriptionQueueTests: XCTestCase {
         XCTAssertEqual(document.id, documentID)
         XCTAssertEqual(document.words.count, 2)
         XCTAssertEqual(try f.history.documents().count, 1)
+    }
+
+    // MARK: - A section its online service already has (AD-423)
+
+    /// One text-only file that has been sent to `speech`.
+    private func sendFile(_ f: Fixture, _ speech: OnlineSpeech, config: ASRConfig = TranscriptionQueueTests.groq, refine: Bool = false, seconds: Double = 1,
+                          delay: ManualDelay, prepare: ((LLMConfig) async throws -> RefinementPreparationBackend)? = nil)
+        async throws -> (queue: TranscriptionQueue, job: TranscriptionJob) {
+        f.settings.llm = LLMConfig(kind: .openAI, model: "fixture-model")
+        let pipeline = DictationPipeline(settings: f.settings, dictionary: f.dictionary, profiles: f.profiles, history: f.history,
+            factory: f.factory, requestMicrophoneAccess: { XCTFail("Asked for the microphone"); return false })
+        pipeline.mediaPreflight = { _, _, _ in }
+        pipeline.prepareRefinement = prepare
+        let queue = queue(f, resolve: { [pipeline] in try await pipeline.mediaRequest(for: $0) }, delay: { await delay.wait() })
+        queue.start()
+        let job = try queue.submit([stage(queue, "Online.wav", seconds: seconds)], options: .init(profileID: RefinementProfile.cleanID,
+            speechModel: ProfileSpeechModel(config: config), refine: refine))
+        try await until("upload") { speech.uploads.value == 1 }
+        return (queue, job)
+    }
+
+    /// The provider is paid once, and the dictation gets the refinement model to itself.
+    func testADictationLetsAServiceFinishTheSectionItHas() async throws {
+        let speech = OnlineSpeech(), f = try fixture(speech: speech), delay = ManualDelay()
+        let prepared = Locked(0), discarded = Locked(0)
+        let (queue, job) = try await sendFile(f, speech, refine: true, delay: delay, prepare: { _ in
+            guard prepared.withLock({ $0 += 1; return $0 }) == 1 else { return .unmanaged }
+            do { try await Task.sleep(for: .seconds(3600)) } catch { discarded.withLock { $0 += 1 }; throw error }
+            return .unmanaged
+        })
+        try await until("the refinement model is prepared") { prepared.value == 1 }
+        f.gate.open = false
+        try await until("the refinement model is let go") { discarded.value == 1 }
+        // A second dictation meanwhile neither stops the section nor sends it again.
+        f.gate.open = true
+        try await Task.sleep(for: .milliseconds(50))
+        f.gate.open = false
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(states(queue, job.id), [.running])
+        XCTAssertEqual(speech.stopped.value, 0)
+
+        // Only its words are saved while the dictation goes on.
+        speech.answers.value = [.text("Please check glide vox today")]
+        try await until("pause") { states(queue, job.id) == [.paused] }
+        let paused = try XCTUnwrap(f.history.documents().first)
+        XCTAssertEqual(paused.originalText, "Please check glide vox today")
+        XCTAssertEqual(paused.stage, .paused)
+        XCTAssertNotNil(paused.unrefinedTurn)
+        XCTAssertEqual(paused.issue, TranscriptDocument.pausedNotice)
+        XCTAssertEqual(delay.count, 0, "The dictation is not over")
+
+        f.gate.open = true
+        try await until("resume delay") { delay.count == 1 }
+        delay.fire()
+        try await until("finish") { states(queue, job.id) == [.done] }
+        XCTAssertEqual(try f.history.documents().map(\.text), ["Please check glide vox today [Clean]"])
+        XCTAssertEqual(speech.uploads.value, 1, "The audio is sent once")
+    }
+
+    func testAnAnswerAfterTheDictationStillWaitsForTheNextOne() async throws {
+        let speech = OnlineSpeech(), f = try fixture(speech: speech), delay = ManualDelay()
+        let (queue, job) = try await sendFile(f, speech, refine: true, delay: delay)
+        f.gate.open = false
+        try await Task.sleep(for: .milliseconds(50))
+        f.gate.open = true
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(delay.count, 0, "The file has not stopped, so nothing resumes")
+        speech.answers.value = [.text("Please check the notes today")]
+        try await until("resume delay") { delay.count == 1 }
+        XCTAssertEqual(states(queue, job.id), [.paused])
+        delay.fire()
+        try await until("finish") { states(queue, job.id) == [.done] }
+        XCTAssertEqual(speech.uploads.value, 1)
+    }
+
+    func testTheLastSectionFinishesItsFileDuringTheDictationAndTheNextFileWaits() async throws {
+        let speech = OnlineSpeech(), f = try fixture(speech: speech), delay = ManualDelay()
+        let (queue, job) = try await sendFile(f, speech, delay: delay)
+        let next = try queue.submit([stage(queue, "Next.wav")], options: job.options)
+        f.gate.open = false
+        try await Task.sleep(for: .milliseconds(50))
+        speech.answers.value = [.text("Words")]
+        try await until("finish") { states(queue, job.id) == [.done] }
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(states(queue, next.id), [.queued])
+        XCTAssertEqual(speech.uploads.value, 1)
+        f.gate.open = true
+        try await until("resume delay") { delay.count == 1 }
+        speech.answers.value = [.text("More words")]
+        delay.fire()
+        try await until("next file") { states(queue, next.id) == [.done] }
+        XCTAssertEqual(speech.uploads.value, 2)
+    }
+
+    func testTheNextSectionIsNotSentDuringTheDictation() async throws {
+        let speech = OnlineSpeech(), f = try fixture(speech: speech), delay = ManualDelay()
+        let (queue, job) = try await sendFile(f, speech, seconds: 625, delay: delay)
+        f.gate.open = false
+        try await Task.sleep(for: .milliseconds(50))
+        speech.answers.value = [.text("First")]
+        try await until("pause") { states(queue, job.id) == [.paused] }
+        XCTAssertEqual(speech.uploads.value, 1)
+        XCTAssertGreaterThan(try XCTUnwrap(f.history.documents().first).completedSeconds, 500)
+        f.gate.open = true
+        try await until("resume delay") { delay.count == 1 }
+        speech.answers.value = [.text("Second")]
+        delay.fire()
+        try await until("finish") { states(queue, job.id) == [.done] }
+        XCTAssertEqual(try f.history.documents().first?.turns.map(\.originalText), ["First", "Second"])
+        XCTAssertEqual(speech.uploads.value, 2)
+    }
+
+    /// What has not all been sent stops at once. So does a server the person chose, which may be the
+    /// one the dictation needs.
+    func testADictationStopsWhatItsServiceDoesNotHaveYet() async throws {
+        let own = ASRConfig(kind: .openAICompatible, baseURL: "https://speech.example.com/v1", model: "fixture")
+        for (config, sendsAll) in [(Self.groq, false), (own, true)] {
+            let speech = OnlineSpeech(), f = try fixture(speech: speech), delay = ManualDelay()
+            speech.sendsAll.value = sendsAll
+            let (queue, job) = try await sendFile(f, speech, config: config, delay: delay)
+            f.gate.open = false
+            try await until("pause") { states(queue, job.id) == [.paused] }
+            XCTAssertEqual(speech.stopped.value, 1)
+            f.gate.open = true
+            try await until("resume delay") { delay.count == 1 }
+            speech.answers.value = [.text("Words")]
+            delay.fire()
+            try await until("finish") { states(queue, job.id) == [.done] }
+            XCTAssertEqual(speech.uploads.value, 2)
+        }
+    }
+
+    /// A long answer cut short makes some services want the audio again in halves. That waits.
+    func testAServiceThatNeedsMoreAudioWaitsForTheDictation() async throws {
+        let speech = OnlineSpeech(), f = try fixture(speech: speech), delay = ManualDelay()
+        let (queue, job) = try await sendFile(f, speech, delay: delay)
+        f.gate.open = false
+        try await Task.sleep(for: .milliseconds(50))
+        speech.answers.value = [.moreAudio]
+        try await until("pause") { states(queue, job.id) == [.paused] }
+        XCTAssertNil(queue.job(job.id)?.items[0].error)
+        f.gate.open = true
+        try await until("resume delay") { delay.count == 1 }
+        speech.answers.value = [.moreAudio, .text("Words")]
+        delay.fire()
+        try await until("finish") { states(queue, job.id) == [.done] }
+    }
+
+    /// Only a person sends it again: the provider may have charged for it.
+    func testAServiceThatFailsDuringTheDictationIsNotAskedAgain() async throws {
+        let speech = OnlineSpeech(), f = try fixture(speech: speech), delay = ManualDelay()
+        let (queue, job) = try await sendFile(f, speech, delay: delay)
+        f.gate.open = false
+        try await Task.sleep(for: .milliseconds(50))
+        speech.answers.value = [.refusal]
+        try await until("failure") { states(queue, job.id) == [.failed] }
+        XCTAssertFalse(try XCTUnwrap(queue.job(job.id)?.items[0].error).message.isEmpty)
+        f.gate.open = true
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(delay.count, 0)
+        XCTAssertEqual(states(queue, job.id), [.failed])
+        XCTAssertEqual(speech.uploads.value, 1)
+    }
+
+    /// Quitting while the failure is being saved made it a pause, and the audio was sent again.
+    func testAFailureThatIsStillBeingSavedIsNoPause() async throws {
+        let speech = OnlineSpeech(), f = try fixture(speech: speech), delay = ManualDelay()
+        let (queue, job) = try await sendFile(f, speech, delay: delay)
+        f.gate.open = false
+        try await Task.sleep(for: .milliseconds(50))
+        let isHeld = Locked(false), release = DispatchSemaphore(value: 0), database = f.history.dbQueue
+        defer { release.signal() }
+        DispatchQueue(label: "test.history-holder").async {
+            try? database.write { _ in
+                isHeld.value = true
+                _ = release.wait(timeout: .now() + 60)
+            }
+        }
+        try await until("History is held") { isHeld.value }
+        speech.answers.value = [.refusal]
+        try await until("the failure") { if case .failed? = f.runner?.outcome { true } else { false } }
+        XCTAssertEqual(states(queue, job.id), [.running], "It is not saved yet")
+
+        let isStopping = Locked(false)
+        let quitting = Task { isStopping.value = true; await queue.suspendWork() }
+        try await until("the queue is stopped") { isStopping.value }
+        release.signal()
+        await quitting.value
+        XCTAssertEqual(states(queue, job.id), [.failed])
+        XCTAssertEqual(try f.history.documents().first?.stage, .failed)
+        queue.resumeWork()
+        f.gate.open = true
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(delay.count, 0)
+        XCTAssertEqual(speech.uploads.value, 1)
+    }
+
+    /// Everything but a dictation or a recording ends the wait at once, without an answer.
+    func testTheWaitForAServiceEndsAtOnce() async throws {
+        enum End: CaseIterable { case quit, cleanup, windowWork, windowJob, person }
+        for end in End.allCases {
+            let speech = OnlineSpeech(), f = try fixture(speech: speech), delay = ManualDelay()
+            let (queue, job) = try await sendFile(f, speech, delay: delay)
+            f.gate.open = false
+            try await Task.sleep(for: .milliseconds(50))
+            XCTAssertEqual(states(queue, job.id), [.running], "\(end)")
+            // The test's own limit: without an end, these calls would wait for the service.
+            let watchdog = Task { try await Task.sleep(for: .seconds(20)); speech.answers.value = [.text("Too late")] }
+            defer { watchdog.cancel() }
+            switch end {
+            case .quit: await queue.suspendWork()
+            // Removing history or audio and Reset all begin with this.
+            case .cleanup: await queue.beginDataMaintenance()
+            case .windowWork:
+                let ran = await queue.runFirst { XCTFail("The dictation goes on") }
+                XCTAssertFalse(ran)
+            case .windowJob: f.patience.open = false
+            case .person: try queue.cancel(jobID: job.id)
+            }
+            let expected: TranscriptionItem.State = end == .person ? .cancelled : .paused
+            try await until("\(end)") { states(queue, job.id) == [expected] }
+            XCTAssertEqual(speech.stopped.value, 1, "\(end)")
+            XCTAssertEqual(speech.uploads.value, 1, "\(end)")
+            XCTAssertEqual(try f.history.documents().first?.turns.count, 0, "\(end)")
+        }
+    }
+
+    /// A provider that refuses the dictation, for example with a rate limit, says nothing about the
+    /// section. The dictation keeps its recording.
+    func testADictationRefusedByTheSameServiceLeavesTheSection() async throws {
+        let speech = OnlineSpeech(), f = try fixture(speech: speech), delay = ManualDelay()
+        let (queue, job) = try await sendFile(f, speech, delay: delay)
+        f.gate.open = false
+        try await Task.sleep(for: .milliseconds(50))
+        speech.refusesDictation.value = true
+        f.settings.asr = Self.groq
+        f.settings.llm = LLMConfig(kind: .none)
+        let dictation = DictationPipeline(settings: f.settings, dictionary: f.dictionary, profiles: f.profiles, history: f.history,
+            factory: f.factory, requestMicrophoneAccess: { XCTFail("Asked for the microphone"); return false })
+        dictation.retranscribe(loadSamples: { Array(repeating: 0.125, count: 16_000) })
+        try await until("the refusal") { dictation.recoveries.count == 1 }
+        let kept = try XCTUnwrap(dictation.recoveries.first)
+        XCTAssertEqual(kept.samples.count, 16_000)
+        XCTAssertTrue(kept.info.issue.contains("Captured audio is kept for retry."), kept.info.issue)
+        XCTAssertTrue(kept.info.issue.contains("rate or quota limit"), kept.info.issue)
+        XCTAssertEqual(states(queue, job.id), [.running])
+        XCTAssertEqual(speech.stopped.value, 0)
+        speech.answers.value = [.text("Words")]
+        try await until("finish") { states(queue, job.id) == [.done] }
+        XCTAssertEqual(speech.uploads.value, 1, "Nothing is sent again by itself")
+
+        // The person tries again once the service takes it.
+        speech.refusesDictation.value = false
+        speech.answers.value = [.text("Dictated")]
+        dictation.retryRecording()
+        try await until("the retry") { dictation.recoveries.isEmpty && !dictation.isBusy }
+        XCTAssertEqual(speech.uploads.value, 2)
     }
 
     func testRunningFileContinuesAfterARestart() async throws {
@@ -733,8 +1031,9 @@ final class TranscriptionQueueTests: XCTestCase {
         // The same file through the app's own text-only path gives the same text.
         let direct = try await pipeline.mediaDictation(refine: true, profileID: profile.id,
             speechModel: ProfileSpeechModel(config: ASRConfig(kind: .senseVoiceMultilingual)), language: "ja")
-            .process(Array(repeating: 0.125, count: 32_000))
-        XCTAssertEqual(direct.final, document.text)
+            .recognize(Array(repeating: 0.125, count: 32_000))
+        let refined = try await XCTUnwrap(direct.refinement).run()
+        XCTAssertEqual(refined.text, document.text)
 
         f.gate.open = false
         let orphan = try queue.submit([stage(queue, "B.wav")], options: .init(profileID: profile.id))

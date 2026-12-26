@@ -18,6 +18,13 @@ With `--json`, stdout holds exactly one object:
 
 - A `notice` in `data` or in a job's item says the result differs from what was
   asked, for example the recognized words because refinement failed. Pass it on.
+- `history retranscribe` waits by itself, up to a minute at a time, for a dictation or
+  recording that begins meanwhile, so give it time instead of starting it again. If that
+  takes longer or happens again and again, it returns the recognized words with a `notice`
+  (refine them with `glyvox refine`, not with another transcription) or, without any words
+  yet, answers `busy`: wait for `activity` to be `idle`, then run it once more. When an
+  online service may already have the audio, it ends with exit code 1 instead: sending it
+  again could be charged again, so ask the user first.
 - `activity` from `status` says what keeps Glyvox busy, for example `dictating`,
   `transcribing-file` or `downloading-model`. New values can appear; anything but `idle`
   is busy. A job that runs shows in `glyvox jobs list`, not here.

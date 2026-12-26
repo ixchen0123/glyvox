@@ -59,6 +59,9 @@ enum HistoryHandlers {
         return ControlResult(["count": .int(records.count)], artifacts: [ControlArtifact(name: "history.\(format)", text: text)])
     }
 
+    private static let unrefined = "A dictation, a recording or other work came first, so the text is as recognized. "
+        + "To refine it, pass it to glyvox refine; its audio does not have to be transcribed again."
+
     private static func retranscribe(_ context: ControlContext) async throws -> ControlResult {
         let history = try context.history
         let entry = try await entry(try context.arguments.required("id"), in: history, context)
@@ -68,7 +71,9 @@ enum HistoryHandlers {
             context.progress("Transcribing")
             let result: SavedTranscription
             do {
-                result = try await context.container.pipeline.transcribeSaved(options: options) {
+                result = try await context.container.pipeline.transcribeSaved(options: options, onWaiting: {
+                    context.progress("Waiting for a dictation or recording to finish")
+                }) {
                     switch entry {
                     case .dictation(let record): try history.audioSamples(for: record)
                     case .recording(let asset): try history.audioSamples(for: asset)
@@ -77,7 +82,7 @@ enum HistoryHandlers {
             } catch { throw TranscriptionHandlers.failure(error) }
             var data: [String: JSONValue] = ["text": .string(result.text), "rawText": .string(result.rawText),
                                              "speechModel": .string(result.speechModel), "refinementModel": .optional(result.refinement)]
-            if let notice = result.notice {
+            if let notice = result.isUnrefined ? unrefined : result.notice {
                 context.notice(notice)
                 data["notice"] = .string(notice)
             }

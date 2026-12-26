@@ -26,7 +26,8 @@ extension CommandCatalog {
                     arguments: [dictation],
                     options: [Shared.profile, Shared.model, Shared.language, Shared.refine],
                     result: "text, rawText, speechModel", flags: .streams,
-                    notes: "The original entry is unchanged and nothing is inserted."),
+                    notes: "The original entry is unchanged and nothing is inserted. "
+                        + "A dictation that begins meanwhile comes first."),
         CommandSpec("history delete", "Delete dictations and their audio.",
                     arguments: [Shared.item("id", "Dictation IDs.", repeats: true)],
                     options: [ParameterSpec("audio-only", .flag, "Delete only the saved audio. Any text stays.")],

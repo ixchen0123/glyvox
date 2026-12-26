@@ -108,6 +108,9 @@ public final class MediaJobRunner {
     @ObservationIgnored private var pace = TranscriptionPace()
     /// Decoder reports arrive on their own task; one from an earlier run is ignored.
     @ObservationIgnored private var runID = UUID()
+    /// What the current section still has to send, until its words are saved (AD-423).
+    @ObservationIgnored private var uploads: SpeechUploads?
+    @ObservationIgnored private var isPausing = false
     public init(history: HistoryStore, directory: URL, factory: EngineFactory,
                 credentialReader: @escaping @Sendable (String) async throws -> String? = { try Keychain.read($0) },
                 windowDecoder: WindowDecoder? = nil, speakerDecoder: SpeakerDecoder? = nil,
@@ -132,6 +135,19 @@ public final class MediaJobRunner {
         }
     }
     public func cancel() { task?.cancel() }
+    /// Makes way for a dictation. True when an online service already has all of the current section:
+    /// its answer is still awaited and saved, then the job pauses before it refines or sends anything
+    /// (AD-423). Otherwise this is `cancel()`, which also ends that wait at any time.
+    func pauseAfterAnswer() -> Bool {
+        if isPausing { return true }
+        guard uploads?.hold() == true else { cancel(); return false }
+        isPausing = true
+        return true
+    }
+    private func checkPause() throws {
+        try Task.checkCancellation()
+        if isPausing { throw CancellationError() }
+    }
     /// The person withdrew a service (AD-367): its running job pauses, and the copies it holds of
     /// unfinished transcripts are deleted, so continuing one uploads it again after a new answer.
     public func stopSending(to service: OnlineService) async {
@@ -352,7 +368,7 @@ public final class MediaJobRunner {
     private func begin(keepsAwake: Bool = true) {
         runID = UUID(); pace = TranscriptionPace(); secondsRemaining = nil
         activityLabel = String(localized: "Preparing Media", bundle: .module)
-        isSummarizing = false; isRefining = false; isImporting = false
+        isSummarizing = false; isRefining = false; isImporting = false; isPausing = false; uploads = nil
         document = nil; issue = nil; progress = nil; outcome = nil
         if keepsAwake { letSleep = keepAwake?() }
         isBusy = true; onBusyChanged?(true)
@@ -453,7 +469,7 @@ public final class MediaJobRunner {
         }
         let limit = Double(SpeechInputLimits.recordingSecondsRange.upperBound)
         while let current = document, current.completedSeconds < duration {
-            try Task.checkCancellation()
+            try checkPause()
             let offset = current.completedSeconds
             let samples = try await Task.detached {
                 let window = try MediaAudioWindow.read(url, from: offset,
@@ -464,9 +480,13 @@ public final class MediaJobRunner {
             let end = Double(Int((offset * 16_000).rounded()) + samples.count) / 16_000
             let report = decodeReport(offset: offset, seconds: end - offset, of: duration)
             let speech: MediaDictationRequest.Speech
+            let uploads = SpeechUploads()
             do {
+                self.uploads = uploads
                 speech = try await OperationDeadline.run(seconds: Self.sectionTimeout(seconds: end - offset), sleep: sectionSleep) {
-                    try await DecodeProgress.$report.withValue(report) { try await request.recognize(samples) }
+                    try await SpeechUploads.$current.withValue(uploads) {
+                        try await DecodeProgress.$report.withValue(report) { try await request.recognize(samples) }
+                    }
                 }
             } catch RefinerError.timeout { throw TranscriberError.timedOut }
             defer { speech.refinement?.discard() }
@@ -485,8 +505,9 @@ public final class MediaJobRunner {
             // Without a decoder report this section was silent, or a provider handled all of it.
             pace.skip(to: end, now: now())
             advance(to: end, of: duration, at: now())
+            self.uploads = nil
             guard document?.unrefinedTurn == id, let refinement = speech.refinement else { continue }
-            try Task.checkCancellation()
+            try checkPause()
             try await refineTurn(id, refinement.run)
         }
         // Everything is saved, so a cancellation that arrives now has nothing left to stop (AD-353).

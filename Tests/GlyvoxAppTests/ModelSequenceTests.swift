@@ -54,6 +54,12 @@ final class ModelSequenceTests: XCTestCase {
                            .choose(.cohere), .choose(.whisper), .choose(.cohere), .loadAnswers(works: true), .loadAnswers(works: true)])
     }
 
+    /// AD-423: every online request took the model out of memory, and a dictation waited for its answer.
+    func testADictationRunsWhileTheQueueWaitsForAnOnlineService() async {
+        await assertHolds([.download(.qwen), .loadAnswers(works: true), .askOnline, .dictate, .speechAnswers, .onlineAnswers],
+                          reaches: .dictatedBesideOnline)
+    }
+
     func testAStoppedLoadThatNeverEndsSaysSoOnlyUntilItEnds() async {
         await assertHolds([.stubborn(true), .download(.cohere), .wait(minutes: 3), .load, .wait(minutes: 3), .loadAnswers(works: true)])
     }
@@ -260,7 +266,7 @@ struct ModelSequenceGenerator {
 
     private mutating func scene() -> [ModelStep] {
         let a = model(), b = model()
-        switch pick([(4, 0), (3, 1), (4, 2), (3, 3), (3, 4), (2, 5), (2, 6), (2, 7), (3, 8), (3, 9), (2, 10)]) {
+        switch pick([(4, 0), (3, 1), (4, 2), (3, 3), (3, 4), (2, 5), (2, 6), (2, 7), (3, 8), (3, 9), (2, 10), (2, 11)]) {
         case 0:
             // A download that waits, stops or fails, and one that continues it.
             return [.network(pick([(3, .waits), (1, .offline), (3, .drops)])), next() % 3 == 0 ? .downloadChosen : .download(a),
@@ -284,6 +290,9 @@ struct ModelSequenceGenerator {
             // Newer files that arrive while the older ones are in use.
             return [.delete(.parakeet), .installOlder, .choose(.parakeet), answer(), next() % 2 == 0 ? .dictate : .transcribe(a), .update,
                     interruption(), .speechAnswers, answer(), answer()]
+        case 11:
+            // The queue waits for an online service while a dictation uses a model on this Mac.
+            return [.askOnline, .dictate, answer(), interruption(), .speechAnswers, .onlineAnswers]
         case 6: return [.bindProfile(a), answer(), .download(b), .switchProfile, answer(), .switchProfile]
         default: return [.load, .wait(minutes: 3), .load, answer(), answer()]
         }
@@ -292,7 +301,7 @@ struct ModelSequenceGenerator {
     private mutating func answer() -> ModelStep { .loadAnswers(works: next() % 6 != 0) }
 
     private mutating func interruption() -> ModelStep {
-        switch next() % 21 {
+        switch next() % 22 {
         case 0: .choose(model())
         case 1: .bindProfile(next() % 2 == 0 ? nil : model())
         case 2: .switchProfile
@@ -313,6 +322,7 @@ struct ModelSequenceGenerator {
         case 17: .arrive(model())
         case 18: .update
         case 19: .installOlder
+        case 20: next() % 2 == 0 ? .askOnline : .onlineAnswers
         default: next() % 3 == 0 ? .resetData : .relaunch
         }
     }
