@@ -94,6 +94,8 @@ public struct Transcript: Sendable, Equatable {
     /// The joined text before the casing and final mark an engine's output needs. Live segments
     /// are joined from this, so those are decided once for the whole recording (AD-307).
     var textBeforeNormalization: String?
+    /// The tokens `cues` were built from, for the same reason: a word can go on in the next window.
+    var tokens: [WordConfidence.Token] = []
 
     public init(text: String, language: String? = nil, engine: String, latencyMs: Int,
                 adjustments: [TranscriptAdjustment] = []) {

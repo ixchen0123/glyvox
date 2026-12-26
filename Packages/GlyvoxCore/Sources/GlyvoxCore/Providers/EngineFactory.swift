@@ -321,7 +321,9 @@ public actor EngineFactory {
     /// Loading, inference and unloading share a lease. Actor isolation alone is
     /// insufficient because each await allows another actor call to enter.
     /// `installsLanguage` is for a retry: speech that was just recorded never waits for a download.
+    /// `checksOutput` is off for one window of a recording: the guards judge the whole text (AD-421).
     public func transcribe(_ samples: [Float], hints: TranscriptionHints, config: ASRConfig, installsLanguage: Bool = false,
+                           checksOutput: Bool = true,
                            onPreparing: (@Sendable () async -> Void)? = nil) async throws -> Transcript {
         let started = ProcessInfo.processInfo.systemUptime
         let language = try SpeechLanguagePolicy.resolve(config)
@@ -335,8 +337,9 @@ public actor EngineFactory {
             try Task.checkCancellation()
             await self.markUsed(engine.id)
             // AD-082: empty, wrong-language and looping local output is checked inside the same lease.
-            var result = try await LocalASROutputGuard.transcribe(engine: engine, samples: samples,
-                                                                  hints: effectiveHints, config: config)
+            var result = checksOutput
+                ? try await LocalASROutputGuard.transcribe(engine: engine, samples: samples, hints: effectiveHints, config: config)
+                : try await engine.transcribe(samples: samples, hints: effectiveHints)
             try Task.checkCancellation()
             await self.markUsed(engine.id)
             let finished = ProcessInfo.processInfo.systemUptime
@@ -388,9 +391,10 @@ public actor EngineFactory {
     }
 
     /// AD-123: one committed live-text window decoded the way final transcription
-    /// decodes it (resolved language, the local output guards), but with preview's
-    /// priority: nil when the engine is not loaded or any lease operation is queued
-    /// or running, and cancelled by every other lease operation.
+    /// decodes it (resolved language), but with preview's priority and without the
+    /// output guards, which judge the whole text (AD-421). Nil when the engine is
+    /// not loaded or any lease operation is queued or running, and cancelled by
+    /// every other lease operation.
     public func transcribeLiveSegment(_ samples: [Float], hints: TranscriptionHints, config: ASRConfig) async throws -> Transcript? {
         guard ModelSpeechPreview.supports(config), !samples.isEmpty else { return nil }
         var resolvedHints = hints
@@ -404,8 +408,7 @@ public actor EngineFactory {
             if let sherpa = engine as? SherpaTranscriber, !(await sherpa.isWarm(for: effectiveHints)) { return nil }
             #endif
             try Task.checkCancellation()
-            let result = try await LocalASROutputGuard.transcribe(engine: engine, samples: samples,
-                                                                  hints: effectiveHints, config: config)
+            let result = try await engine.transcribe(samples: samples, hints: effectiveHints)
             try Task.checkCancellation()
             await self.markUsed(engine.id)
             return result

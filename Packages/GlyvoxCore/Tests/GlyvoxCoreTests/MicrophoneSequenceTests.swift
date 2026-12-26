@@ -51,6 +51,40 @@ final class MicrophoneSequenceTests: XCTestCase {
         XCTAssertEqual(world.speech.heard.value.count, 1)
     }
 
+    /// What a restart drained from the converter went into the recording and not to live text, whose
+    /// later windows then began a few milliseconds off (AD-421).
+    func testLiveTextHearsEverySampleOfARestartedRecording() throws {
+        for restarts in 0...2 {
+            let time = Locked(0.0)
+            let microphones = FakeMicrophones(now: { time.value })
+            let recorder = AudioRecorder(surroundings: microphones.surroundings)
+            let heard = Locked<[Float]>([])
+            recorder.samplesHandler = { samples in heard.withLock { $0 += samples } }
+            func run(until end: Double) {
+                while let next = microphones.next, next <= end {
+                    time.value = max(time.value, next)
+                    microphones.runDue()
+                }
+                time.value = end
+            }
+            try recorder.start(microphone: MicrophonePreference(uid: "Built-in", name: "Built-in"))
+            run(until: 1.03)
+            for restart in 0..<restarts {
+                let device = microphones.devices[0]
+                microphones.apply(device.rate == 48_000 ? .rate96 : .rate48, to: 0)
+                run(until: 2.07 + Double(restart))
+            }
+            XCTAssertEqual(microphones.inputs.count, restarts + 1)
+            // As at the release: live text is detached, then the recording stops.
+            recorder.samplesHandler = nil
+            let recording = recorder.stop()
+            XCTAssertGreaterThan(heard.value.count, 14_000)
+            XCTAssertEqual(heard.value, Array(recording.prefix(heard.value.count)), "\(restarts) restarts")
+            // Only the last converter's few milliseconds and the padding are missing.
+            XCTAssertLessThan(recording.count - heard.value.count, Int(AudioRecorder.tailPaddingSeconds * 16_000) + 3_000)
+        }
+    }
+
     /// At 8 kHz the first buffer takes longer than a faster input may stay silent, so a working
     /// microphone was opened again and again until the recording ended.
     func testASlowerRateGetsTimeForItsFirstBuffer() async throws {

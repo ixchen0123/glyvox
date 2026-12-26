@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Synchronization
 
 /// Where live preview text comes from. Live text that matches the recording
@@ -60,9 +61,9 @@ public struct ModelPreviewPolicy: Sendable, Equatable {
 public typealias ModelPreviewDecoder = @Sendable ([Float]) async throws -> String?
 
 /// AD-123: the recording model's own decoders behind a session whose live text
-/// becomes the transcript. Committed windows go through the guarded final path at
-/// preview priority (nil while the engine is busy, so the window waits for the next
-/// tick); the tail left at release goes through the ordinary final path.
+/// becomes the transcript. Committed windows are decoded at preview priority (nil
+/// while the engine is busy, so the window waits for the next tick); the windows
+/// left at release are decoded one by one at the priority of a final transcription.
 public struct ModelPreviewFinals: Sendable {
     public typealias Segment = @Sendable ([Float]) async throws -> (transcript: Transcript, display: String)?
     public typealias Tail = @Sendable ([Float]) async throws -> Transcript
@@ -70,6 +71,8 @@ public struct ModelPreviewFinals: Sendable {
     public var tail: Tail
     /// The recording's dictionary spellings, for engines whose casing is restored after joining.
     var vocabulary: [String] = []
+    /// Asked once about the joined text. No leaves the recording to an ordinary transcription (AD-421).
+    var accepts: @Sendable (Transcript) -> Bool = { _ in true }
     public init(segment: @escaping Segment, tail: @escaping Tail) {
         self.segment = segment
         self.tail = tail
@@ -167,8 +170,8 @@ public enum ModelSpeechPreview {
         { samples in try await factory.transcribePreview(samples, hints: request.hints, config: request.asr) }
     }
 
-    /// AD-123: the guarded segment and tail decoders for a recording whose live
-    /// text becomes its transcript. Display text is cleaned like ordinary preview.
+    /// AD-123: the segment and tail decoders for a recording whose live text
+    /// becomes its transcript. Display text is cleaned like ordinary preview.
     public static func finals(factory: EngineFactory, request: ModelPreviewRequest) -> ModelPreviewFinals {
         var finals = ModelPreviewFinals(segment: { samples in
             guard let transcript = try await factory.transcribeLiveSegment(samples, hints: request.hints, config: request.asr) else {
@@ -176,9 +179,10 @@ public enum ModelSpeechPreview {
             }
             return (transcript, display(transcript.text, hints: request.hints))
         }, tail: { samples in
-            try await factory.transcribe(samples, hints: request.hints, config: request.asr)
+            try await factory.transcribe(samples, hints: request.hints, config: request.asr, checksOutput: false)
         })
         finals.vocabulary = request.hints.vocabulary
+        finals.accepts = { !LocalASROutputGuard.decodesAgain($0, hints: request.hints, config: request.asr) }
         return finals
     }
 
@@ -254,7 +258,7 @@ public enum ModelSpeechPreview {
 /// Model-driven live preview: one decode in flight, a cadence floor, a bounded
 /// window plus committed prefix, and no callback after `cancel()` returns.
 /// With `finals` its committed windows are the recording's transcript (AD-123):
-/// no audio is dropped, and `finishTranscript` decodes only the tail left at release.
+/// no audio is dropped, and `finishTranscript` decodes only the windows left at release.
 public final class ModelPreviewSession: LiveTranscriptSession, Sendable {
     public struct Metrics: Sendable, Equatable {
         public var decodes = 0
@@ -269,16 +273,25 @@ public final class ModelPreviewSession: LiveTranscriptSession, Sendable {
         public var longestWindowSamples = 0
     }
 
+    /// A committed window: what the engine made of it, and which samples it was.
+    private struct Segment {
+        let transcript: Transcript
+        let digest: Int
+    }
+
     private struct State {
         var active = true
+        /// Released: nothing new is decoded, and a window being committed still counts.
+        var finishing = false
+        var isCommitting = false
         /// Uncommitted audio. `segmentStart` is the absolute index of its first sample.
         var segment: [Float] = []
         var segmentStart = 0
         /// Absolute end index of the audio the last provisional decode covered.
         var decodedEnd = 0
         var committed = ""
-        /// AD-123: the committed windows' guarded transcripts, in order.
-        var segments: [Transcript] = []
+        /// AD-123: the committed windows, in order.
+        var segments: [Segment] = []
         var provisional = ""
         var published = ""
         var metrics = Metrics()
@@ -321,6 +334,8 @@ public final class ModelPreviewSession: LiveTranscriptSession, Sendable {
     public var metrics: Metrics { state.withLock { $0.metrics } }
     public var reusesForTranscript: Bool { finals != nil }
     public var isActive: Bool { state.withLock { $0.active } }
+    /// For tests.
+    var isFinishing: Bool { state.withLock { $0.finishing } }
 
     public func append(_ samples: [Float]) {
         guard !samples.isEmpty else { return }
@@ -349,50 +364,92 @@ public final class ModelPreviewSession: LiveTranscriptSession, Sendable {
 
     public func cancel() { stop(issue: nil) }
 
+    /// The transcript of `capture`, or nil when only transcribing it as a whole can tell. It cuts, joins
+    /// and judges as that transcription does, and only decoded some windows earlier (AD-421).
     public func finishTranscript(capture: [Float]) async -> Transcript? {
         let started = now()
-        // Ends live text: no callback after this, and the worker's in-flight decode
-        // either lands before it stops or leaves its window for the tail.
+        // Ends live text: no callback after this. A window being committed is waited for, since it
+        // would only be decoded again; any other decode is for display.
         let worker = callbackLock.withLock { () -> Task<Void, Never>?? in
             guard !stopped else { return nil }
             stopped = true
-            defer { self.worker = nil }
+            let isCommitting = state.withLock { state in
+                state.finishing = true
+                return state.isCommitting
+            }
+            if !isCommitting { self.worker?.cancel() }
             return .some(self.worker)
         }
         guard let worker else { return nil }
-        worker?.cancel()
         await worker?.value
-        let (segments, start) = state.withLock { state -> ([Transcript], Int) in
-            state.active = false
-            defer { state.segment = []; state.segments = []; state.committed = ""; state.provisional = "" }
-            return (state.segments, state.segmentStart)
+        callbackLock.withLock { self.worker = nil }
+        let committed = state.withLock { state -> [Segment]? in
+            defer { state.active = false; state.segment = []; state.segments = []; state.committed = ""; state.provisional = "" }
+            return state.active ? state.segments : nil
         }
-        guard let finals, start <= capture.count, !Task.isCancelled else { return nil }
-        var parts = segments
-        let tail = Array(capture[start...])
-        if tail.contains(where: { $0 != 0 }) {
-            guard let transcript = try? await finals.tail(tail), !Task.isCancelled else { return nil }
-            parts.append(transcript)
+        guard let finals, let committed, !capture.isEmpty, !Task.isCancelled else { return nil }
+        let windows = AudioChunker.split(capture, maxSeconds: SherpaTranscriber.chunkSeconds)
+        guard committed.count <= windows.count,
+              zip(committed, windows).allSatisfy({ $0.digest == Self.digest($1.samples) }) else {
+            Self.log.error("live windows differ from the recording windows=\(committed.count) of \(windows.count)")
+            return nil
         }
-        // Joined as the final path joins its windows, before any mark or casing is added: one
-        // added to each segment would end a sentence wherever the recording was cut.
-        var text = TranscriptJoin.join(parts.map { $0.textBeforeNormalization ?? $0.text })
-        var adjustments = parts.flatMap(\.adjustments)
-        if parts.contains(where: { $0.textBeforeNormalization != nil }) {
-            let normalized = SpokenTextNormalizer.normalizeCapitalizedOutput(text, vocabulary: finals.vocabulary)
-            text = normalized.text
-            adjustments = adjustments.filter { $0 != .casingNormalized && $0 != .punctuationAdded } + normalized.adjustments
+        var parts = committed.map(\.transcript)
+        for window in windows.dropFirst(committed.count) {
+            guard let part = try? await finals.tail(window.samples), !Task.isCancelled else { return nil }
+            parts.append(part)
         }
-        return Transcript(text: text, language: parts.last(where: { $0.language != nil })?.language,
-                          engine: parts.last?.engine ?? "", latencyMs: Int((now() - started) * 1000),
-                          adjustments: adjustments)
+        var transcript = Self.joined(parts, startingAt: windows.map(\.startSeconds), vocabulary: finals.vocabulary)
+        guard finals.accepts(transcript) else { return nil }
+        transcript.latencyMs = Int((now() - started) * 1000)
+        return transcript
     }
+
+    /// Joined as the final path joins its windows, before any mark or casing is added: one
+    /// added to each window would end a sentence wherever the recording was cut.
+    private static func joined(_ parts: [Transcript], startingAt starts: [Double], vocabulary: [String]) -> Transcript {
+        var text = TranscriptJoin.join(parts.map { $0.textBeforeNormalization ?? $0.text })
+        let joined = text
+        let isNormalized = parts.contains { $0.textBeforeNormalization != nil }
+        var adjustments: [TranscriptAdjustment] = []
+        if isNormalized { (text, adjustments) = SpokenTextNormalizer.normalizeCapitalizedOutput(text, vocabulary: vocabulary) }
+        for adjustment in parts.flatMap(\.adjustments) where !adjustments.contains(adjustment) {
+            if isNormalized, adjustment == .casingNormalized || adjustment == .punctuationAdded { continue }
+            adjustments.append(adjustment)
+        }
+        let engine = parts.last?.engine ?? ""
+        var transcript = Transcript(text: text, language: parts.last(where: { $0.language != nil })?.language,
+                                    engine: engine, latencyMs: 0, adjustments: adjustments)
+        if isNormalized { transcript.textBeforeNormalization = joined }
+        transcript.tokens = zip(parts, starts).flatMap { part, start in
+            part.tokens.map { token in
+                var token = token
+                token.start += start
+                token.end += start
+                return token
+            }
+        }
+        transcript.cues = WordConfidence.marked(WordConfidence.words(transcript.tokens), engine: engine)
+        return transcript
+    }
+
+    private static func digest(_ samples: [Float]) -> Int {
+        var hasher = Hasher()
+        samples.withUnsafeBytes { hasher.combine(bytes: $0) }
+        return hasher.finalize()
+    }
+
+    private static let log = Logger(subsystem: AppIdentity.logSubsystem, category: "live-text")
 
     func fail(_ issue: String) { stop(issue: issue) }
 
     private func stop(issue: String?) {
         let task = callbackLock.withLock { () -> Task<Void, Never>? in
-            guard !stopped else { return nil }
+            guard !stopped else {
+                // `finishTranscript` may still wait for a window. It then has nothing to give.
+                state.withLock { $0.active = false }
+                return worker
+            }
             stopped = true
             state.withLock { state in
                 state.active = false
@@ -421,7 +478,7 @@ public final class ModelPreviewSession: LiveTranscriptSession, Sendable {
         let search = Int(policy.commitSearchSeconds * 16_000)
         let minimumNew = Int(policy.minimumNewAudioSeconds * 16_000)
         return state.withLock { state -> Job? in
-            guard state.active else { return nil }
+            guard state.active, !state.finishing else { return nil }
             let end = state.segmentStart + state.segment.count
             if finals != nil {
                 // AD-123: commit exactly where final transcription would cut. Once the
@@ -430,6 +487,7 @@ public final class ModelPreviewSession: LiveTranscriptSession, Sendable {
                 let full = Int(SherpaTranscriber.chunkSeconds * 16_000)
                 if state.segment.count > full + Int(AudioChunker.minimumTailSeconds * 16_000),
                    let first = AudioChunker.split(state.segment, maxSeconds: SherpaTranscriber.chunkSeconds).first {
+                    state.isCommitting = true
                     return .commit(samples: first.samples, end: state.segmentStart + first.samples.count)
                 }
             } else if state.segment.count >= window {
@@ -445,7 +503,7 @@ public final class ModelPreviewSession: LiveTranscriptSession, Sendable {
         var lastEnd = -Double.infinity
         var lastStart: Double?
         var interval = policy.minimumInterval
-        while !Task.isCancelled, isActive {
+        while !Task.isCancelled, state.withLock({ $0.active && !$0.finishing }) {
             let wait = lastEnd + interval - now()
             do { try await sleep(wait > 0 ? wait : policy.pollSeconds) } catch { return }
             guard !Task.isCancelled, isActive else { return }
@@ -464,7 +522,7 @@ public final class ModelPreviewSession: LiveTranscriptSession, Sendable {
             } catch is CancellationError {
                 // Final inference preempted this display-only decode; try again later.
                 lastEnd = now()
-                state.withLock { $0.metrics.preempted += 1 }
+                state.withLock { $0.metrics.preempted += 1; $0.isCommitting = false }
                 continue
             } catch {
                 guard !Task.isCancelled, isActive else { return }
@@ -478,7 +536,7 @@ public final class ModelPreviewSession: LiveTranscriptSession, Sendable {
             let gap = lastStart.map { started - $0 }
             lastStart = started
             guard let text else {
-                state.withLock { $0.metrics.skippedBusy += 1 }
+                state.withLock { $0.metrics.skippedBusy += 1; $0.isCommitting = false }
                 continue
             }
             if elapsed > policy.slowDecodeSeconds {
@@ -494,8 +552,8 @@ public final class ModelPreviewSession: LiveTranscriptSession, Sendable {
 
     private func apply(_ job: Job, text: String, segment: Transcript?, elapsed: Double, gap: Double?) {
         let maximum = policy.maximumCharacters
+        let segment = segment.map { Segment(transcript: $0, digest: Self.digest(job.samples)) }
         callbackLock.withLock {
-            guard !stopped else { return }
             let display = state.withLock { state -> String? in
                 guard state.active else { return nil }
                 state.metrics.decodes += 1
@@ -504,6 +562,7 @@ public final class ModelPreviewSession: LiveTranscriptSession, Sendable {
                 state.metrics.longestWindowSamples = max(state.metrics.longestWindowSamples, job.samples.count)
                 switch job {
                 case .commit(_, let end):
+                    state.isCommitting = false
                     state.metrics.commits += 1
                     state.committed = String(TranscriptJoin.join(state.committed, text).suffix(maximum * 4))
                     if let segment { state.segments.append(segment) }
@@ -517,7 +576,7 @@ public final class ModelPreviewSession: LiveTranscriptSession, Sendable {
                     state.decodedEnd = end
                 }
                 let display = ModelSpeechPreview.tail(TranscriptJoin.join(state.committed, state.provisional), maximum: maximum)
-                guard !display.isEmpty, display != state.published else { return nil }
+                guard !state.finishing, !display.isEmpty, display != state.published else { return nil }
                 state.published = display
                 return display
             }
