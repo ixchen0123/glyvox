@@ -97,6 +97,8 @@ public final class TranscriptionQueue {
     @ObservationIgnored private var networkWatch: Task<Void, Never>?
     /// The jobs whose setup is being watched.
     @ObservationIgnored private var watchedJobs: Set<String> = []
+    /// Only the latest watch counts. An earlier one cannot be ended, and covers fewer jobs.
+    @ObservationIgnored private var setupWatch = 0
     /// Files whose next try a person asked for, by item. Every other try is the queue's own.
     @ObservationIgnored private var requested: Set<String> = []
     /// Files that a service did not take, the latest last. The next try is another file's, so one whose
@@ -398,6 +400,11 @@ public final class TranscriptionQueue {
 
     private var next: (job: TranscriptionJob, item: TranscriptionItem)? {
         let first = waiting { _ in true }
+        guard !self.refused.isEmpty else { return first }
+        // With another model or service since then, a file counts as one that was never refused.
+        let refused = self.refused.filter { entry in
+            jobs.first { $0.items.contains { $0.id == entry.item } }.map { entry.scope.stops(setup($0.options)) } ?? false
+        }
         guard let first, let scope = refused.first(where: { $0.item == first.item.id })?.scope else { return first }
         // Only files that need the same service go before it, and the one refused longest ago comes first.
         if let other = waiting(where: { item in !refused.contains { $0.item == item.id } }, scope: scope) { return other }
@@ -625,9 +632,11 @@ public final class TranscriptionQueue {
         // A job added since may depend on settings that no other one does.
         guard !ids.isSubset(of: watchedJobs) else { return }
         watchedJobs = ids
+        setupWatch += 1
+        let watch = setupWatch
         withObservationTracking { for job in waiting { _ = setup(job.options) } } onChange: { [weak self] in
             Task { @MainActor in
-                guard let self else { return }
+                guard let self, self.setupWatch == watch else { return }
                 self.watchedJobs = []
                 guard !self.holds.isEmpty else { return }
                 self.watchSetups()

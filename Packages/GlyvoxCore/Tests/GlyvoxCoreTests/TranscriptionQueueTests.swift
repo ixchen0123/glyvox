@@ -1344,6 +1344,27 @@ final class TranscriptionQueueTests: XCTestCase {
         XCTAssertEqual(states(queue, job.id), [.done, .done, .done])
     }
 
+    /// A file refused by the service it used before is no longer behind the files that still use it.
+    func testAFileWithAnotherModelKeepsItsPlace() async throws {
+        let speech = ScriptedSpeech(), f = try fixture(speech: speech), waits = Waits(f.clock)
+        f.settings.asr = Self.groq
+        let (queue, _) = holdingQueue(f, waits)
+        queue.start()
+        // Whichever file is asked for second has its key refused.
+        speech.answers.value = [.unsent(URLError(.networkConnectionLost)), .refused(401)]
+        let first = try textJob(queue, files: 1), second = try textJob(queue, files: 1, model: Self.groq)
+        _ = try await hold(queue, first)
+        try await until("the wait") { waits.remaining == [60] }
+        f.settings.asr = ASRConfig(kind: .openAI, model: "gpt-transcribe")
+        try await until("the change is noticed") { waits.remaining.count == 2 }
+        waits.pass(60)
+        try await until("the second job") { queue.job(second.id)?.isFinished == true }
+        XCTAssertEqual(states(queue, second.id), [.done])
+        let own = try await hold(queue, first)
+        XCTAssertEqual(own.reason, .apiKey)
+        XCTAssertEqual(speech.asked.value, 3)
+    }
+
     /// A job added while another waits may depend on settings that the first one never uses.
     func testAJobAddedLaterNoticesItsOwnSettings() async throws {
         let speech = ScriptedSpeech(), f = try fixture(speech: speech), waits = Waits(f.clock)
