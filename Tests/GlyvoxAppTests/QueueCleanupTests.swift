@@ -379,6 +379,7 @@ final class QueueCleanupTests: XCTestCase {
         // Used long ago.
         container.engineStatus.touch(model.engineID, at: Date(timeIntervalSinceNow: -3_600))
         let job = try await startBatch()
+        container.refreshModelBusyState()
         XCTAssertTrue(container.models.dictationBusy)
         XCTAssertTrue(isLoaded(), "The online service leaves the model alone")
         var result = await container.models.respondToMemoryPressure(.critical)
