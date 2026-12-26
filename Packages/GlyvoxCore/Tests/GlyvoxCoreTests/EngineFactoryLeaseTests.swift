@@ -7,7 +7,8 @@ final class EngineFactoryLeaseTests: XCTestCase {
     func testTranscriptionUsesOnePreparedInstanceAndWarmModelsSkipPreparation() async throws {
         // UncachedTranscriptionUsesThePreparedInstanceOnce
         do {
-            let config = ASRConfig(kind: .openAICompatible, model: "fixture")
+            // A server on this Mac takes turns with the models; `testOnlineSpeech…` covers online services.
+            let config = ASRConfig(kind: .openAICompatible, baseURL: "http://localhost:8000/v1", model: "fixture")
             let builds = OSAllocatedUnfairLock(initialState: 0)
             let preparing = OSAllocatedUnfairLock(initialState: 0)
             let factory = factory(status: EngineStatus()) { config in
@@ -410,6 +411,172 @@ final class EngineFactoryLeaseTests: XCTestCase {
         }
     }
 
+    /// AD-423: an online service takes nothing from the models on this Mac, so neither waits for the other.
+    func testOnlineSpeechNeitherWaitsForModelsNorUnloadsThem() async throws {
+        let localConfig = ASRConfig(kind: .parakeet), online = ASRConfig(kind: .groq)
+        // OnlineRequestLeavesTheModelLoadedAndUsable
+        do {
+            let speech = LeaseSpeech(id: localConfig.engineID), service = LeaseSpeech(id: online.engineID, ready: true)
+            let status = EngineStatus(), clock = TestClock()
+            let factory = EngineFactory(status: status, credentialReader: { _ in nil },
+                                        transcriberBuilder: { $0.kind.isLocal ? speech : service }, now: { clock.now })
+            await factory.setIdleUnloadMinutes(5)
+            defer { Task { await factory.setIdleUnloadMinutes(0) } }
+            try await factory.prepare(localConfig)
+            let request = Task { try await factory.transcribe([0.1], hints: .init(), config: online) }
+            defer { request.cancel(); Task { await service.release(); await speech.release() } }
+            try await waitUntil("The online request started") { await service.isTranscribing }
+            XCTAssertEqual(status.state(for: localConfig.engineID), .ready)
+
+            // A dictation with the model on this Mac runs while the service still works.
+            let dictation = Task { try await factory.transcribe([0.1], hints: .init(), config: localConfig) }
+            defer { dictation.cancel() }
+            try await waitUntil("The local model transcribes meanwhile") { await speech.isTranscribing }
+            await speech.release()
+            _ = try await dictation.value
+            var isWaiting = await service.isTranscribing
+            XCTAssertTrue(isWaiting, "The service has not answered yet")
+
+            // Using the service does not count as using the model, which goes when it is idle.
+            clock.advance(6 * 60)
+            await factory.unloadIdle()
+            XCTAssertEqual(status.state(for: localConfig.engineID), .notLoaded)
+            try await factory.prepare(localConfig)
+            let freed = await factory.unloadForMemoryPressure(minimumIdleSeconds: 0)
+            XCTAssertEqual(freed.unloaded, [localConfig.engineID], "Memory pressure does not wait for the service")
+
+            // Changing the model, a reset and quitting do not wait either.
+            try await factory.prepare(localConfig)
+            await factory.unloadAll()
+            XCTAssertEqual(status.state(for: localConfig.engineID), .notLoaded)
+            isWaiting = await service.isTranscribing
+            XCTAssertTrue(isWaiting)
+            await service.release()
+            let answer = try await request.value
+            XCTAssertEqual(answer.engine, online.engineID)
+            let events = await speech.snapshot()
+            XCTAssertEqual(events, [.prepare, .transcribeStarted, .transcribeFinished, .unload, .prepare, .unload, .prepare, .unload])
+        }
+        // OnlineRequestDoesNotWaitForTheModel
+        do {
+            let speech = LeaseSpeech(id: localConfig.engineID)
+            let factory = factory(status: EngineStatus()) { config in
+                if config.kind.isLocal { return speech }
+                return TimedSpeech(id: config.engineID, ready: true)
+            }
+            let dictation = Task { try await factory.transcribe([0.1], hints: .init(), config: localConfig) }
+            defer { dictation.cancel(); Task { await speech.release() } }
+            try await waitUntil("The local model transcribes") { await speech.isTranscribing }
+            let answer = Task { try await factory.transcribe([0.1], hints: .init(), config: online) }
+            defer { answer.cancel() }
+            let ended = Locked(false)
+            Task { _ = try? await answer.value; ended.withLock { $0 = true } }
+            try await waitUntil("The service answers first") { ended.withLock { $0 } }
+            let isTranscribing = await speech.isTranscribing
+            XCTAssertTrue(isTranscribing)
+            await speech.release()
+            _ = try await dictation.value
+            _ = try await answer.value
+            await factory.unloadAll()
+        }
+        // OneCancelledRequestLeavesAnotherToTheSameServiceAlone: neither loads anything, so nothing is retired.
+        do {
+            let services = Locked([LeaseSpeech]()), status = EngineStatus()
+            let factory = factory(status: status) { config in
+                let service = LeaseSpeech(id: config.engineID)
+                services.withLock { $0.append(service) }
+                return service
+            }
+            let segment = Task { try await factory.transcribe([0.1], hints: .init(), config: online) }
+            let dictation = Task { try await factory.transcribe([0.1], hints: .init(), config: online) }
+            defer { segment.cancel(); dictation.cancel() }
+            try await waitUntil("Both requests run at once") {
+                let running = services.withLock { $0 }
+                guard running.count == 2 else { return false }
+                for service in running where !(await service.isTranscribing) { return false }
+                return true
+            }
+            segment.cancel()
+            XCTAssertFalse(status.hasPendingLoad(for: online.engineID))
+            for service in services.withLock({ $0 }) { await service.release() }
+            do { _ = try await segment.value; XCTFail("The cancelled request has no result") } catch is CancellationError {}
+            let answer = try await dictation.value
+            XCTAssertEqual(answer.engine, online.engineID)
+            for service in services.withLock({ $0 }) {
+                let events = await service.snapshot()
+                XCTAssertEqual(events, [.transcribeStarted, .transcribeFinished], "A service is never prepared")
+            }
+            XCTAssertFalse(status.hasPendingLoad(for: online.engineID))
+            XCTAssertFalse(status.isRetiring(online.engineID))
+        }
+        // ServerOnThisMacStillTakesTurns: it needs the same memory.
+        do {
+            let speech = LeaseSpeech(id: localConfig.engineID)
+            let server = ASRConfig(kind: .openAICompatible, baseURL: "http://localhost:8000/v1", model: "fixture")
+            let status = EngineStatus()
+            let factory = factory(status: status) { config in
+                if config.kind.isLocal { return speech }
+                return TimedSpeech(id: config.engineID)
+            }
+            try await factory.prepare(localConfig)
+            _ = try await factory.transcribe([0.1], hints: .init(), config: server)
+            XCTAssertEqual(status.state(for: localConfig.engineID), .notLoaded)
+        }
+        // LiveTextRunsBesideTheService
+        do {
+            let speech = LeaseSpeech(id: localConfig.engineID), service = LeaseSpeech(id: online.engineID, ready: true)
+            let factory = factory(status: EngineStatus()) { config in config.kind.isLocal ? speech : service }
+            try await factory.prepare(localConfig)
+            let preview = Task { try await factory.transcribePreview([0.1], hints: .init(), config: localConfig) }
+            defer { preview.cancel(); Task { await speech.release(); await service.release() } }
+            try await waitUntil("Live text is being decoded") { await speech.isTranscribing }
+            let request = Task { try await factory.transcribe([0.1], hints: .init(), config: online) }
+            defer { request.cancel() }
+            try await waitUntil("The online request started") { await service.isTranscribing }
+            await speech.release()
+            let first = try await preview.value
+            XCTAssertNotNil(first, "The online request must not cancel live text")
+            let next = Task { try await factory.transcribePreview([0.1], hints: .init(), config: localConfig) }
+            defer { next.cancel() }
+            try await waitUntil("Live text goes on") { await speech.isTranscribing }
+            await speech.release()
+            let second = try await next.value
+            XCTAssertNotNil(second)
+            await service.release()
+            _ = try await request.value
+        }
+        // ACancelledRequestIsWaitedForUntilItHasEnded: reset and quitting need its copy to be deleted.
+        do {
+            let service = LeaseSpeech(id: online.engineID, ready: true)
+            let factory = factory(status: EngineStatus()) { _ in service }
+            let request = Task { try await factory.transcribe([0.1], hints: .init(), config: online) }
+            defer { request.cancel(); Task { await service.release() } }
+            try await waitUntil("The online request started") { await service.isTranscribing }
+            request.cancel()
+            let ended = Locked(false)
+            let wait = Task { await factory.endOnlineRequests(); ended.withLock { $0 = true } }
+            await factory.unloadAll()
+            try await Task.sleep(for: .milliseconds(50))
+            XCTAssertFalse(ended.withLock { $0 }, "The request is still letting go")
+            await service.release()
+            await wait.value
+            do { _ = try await request.value; XCTFail("A cancelled request has no result") } catch is CancellationError {}
+            await factory.endOnlineRequests()
+        }
+        // TheKeyIsReadOncePerRequest
+        do {
+            let reads = Locked(0), online = ASRConfig(kind: .openAI, model: "gpt-transcribe")
+            let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in reads.withLock { $0 += 1 }; return nil })
+            for expected in 1...2 {
+                do {
+                    _ = try await factory.transcribe([0.1], hints: .init(), config: online)
+                    XCTFail("Without a key nothing is sent")
+                } catch {}
+                XCTAssertEqual(reads.withLock { $0 }, expected)
+            }
+        }
+    }
+
     private func factory(status: EngineStatus, timeout: TimeInterval = 120,
                          builder: @escaping @Sendable (ASRConfig) -> any Transcriber) -> EngineFactory {
         EngineFactory(status: status, modelLoadTimeout: timeout, credentialReader: { _ in
@@ -423,9 +590,9 @@ private enum LeaseFailure: Error { case timedOut }
 
 private actor TimedSpeech: Transcriber {
     nonisolated let id: String
-    private var ready = false
+    private var ready: Bool
     private(set) var preparations = 0
-    init(id: String) { self.id = id }
+    init(id: String, ready: Bool = false) { self.id = id; self.ready = ready }
     func isReady() -> Bool { ready }
     func prepare() async throws {
         preparations += 1

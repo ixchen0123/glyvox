@@ -167,6 +167,9 @@ extension AppContainer {
             steps += [
                 // The last chance: the next steps remove this list and the keys it needs.
                 .init("cloudCopies", title: String(localized: "Clearing recovery data")) {
+                    // A cancelled request may still be letting go of its copy, and after this list is
+                    // closed only that request could delete it (AD-423).
+                    try? await OperationDeadline.run(seconds: 5) { [factory = self.factory] in await factory.endOnlineRequests() }
                     self.cleanup.notes.copiesLeft = await self.cloudCopies.finishForReset()
                 },
                 .init("models", title: String(localized: "Unloading models")) {

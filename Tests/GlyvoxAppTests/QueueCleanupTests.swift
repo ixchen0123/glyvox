@@ -18,21 +18,32 @@ final class QueueCleanupTests: XCTestCase {
     private final class Engine: Sendable {
         let held = Mutex(false)
         let calls = Mutex(0)
+        /// What a cancelled request still does before it ends, such as noting a copy at its provider.
+        let lettingGo = Mutex<(@Sendable () async -> Void)?>(nil)
+        let mayEnd = Mutex(false)
+        let hasEnded = Mutex(false)
     }
     private struct Speech: Transcriber {
-        let id = "queue-cleanup-speech"
+        var id = "queue-cleanup-speech"
         let engine: Engine
         func prepare() async throws {}
         func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
             engine.calls.withLock { $0 += 1 }
-            while engine.held.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(5)) }
+            do {
+                while engine.held.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(5)) }
+            } catch {
+                await engine.lettingGo.withLock { $0 }?()
+                throw error
+            }
             return Transcript(text: "Words", engine: id, latencyMs: 1)
         }
     }
 
     private func open(seed: (URL) throws -> Void = { _ in }, remoteCleanup: MediaJobRunner.RemoteCleanup? = nil) {
         let engine = engine
-        fixture = IsolatedContainer(seed: seed, remoteCleanup: remoteCleanup, transcriber: { _ in Speech(engine: engine) })
+        fixture = IsolatedContainer(seed: seed, remoteCleanup: remoteCleanup, transcriber: { config in
+            config.kind.isLocal ? Speech(id: config.engineID, engine: engine) : Speech(engine: engine)
+        })
         // A cleanup restarts model upkeep, which has nothing to load for a cloud model.
         container.settings.asr = ASRConfig(kind: .openAI, model: "gpt-transcribe", language: "en")
         container.settings.llm = LLMConfig(kind: .none)
@@ -41,6 +52,7 @@ final class QueueCleanupTests: XCTestCase {
 
     override func tearDown() async throws {
         engine.held.withLock { $0 = false }
+        engine.mayEnd.withLock { $0 = true }
         await container.mediaQueue?.suspendWork()
         fixture.tearDown()
         fixture = nil
@@ -250,6 +262,97 @@ final class QueueCleanupTests: XCTestCase {
         XCTAssertEqual(try ManagedDataFiles.audioBytes(in: container.dataDirectory), after.audioBytes,
                        "The count without a readable History is the same")
         try queue.cancel(jobID: job.id)
+    }
+
+    /// AD-423: a cancelled request that learns only now which copy its provider keeps can still list it,
+    /// so Reset names that provider. Its list closes after the request has ended.
+    func testResetWaitsForACancelledOnlineRequestBeforeItClosesTheListOfCopies() async throws {
+        open()
+        let copies = container.cloudCopies
+        engine.lettingGo.withLock { $0 = { [engine] in
+            // Cancelled, so it cannot sleep.
+            while !engine.mayEnd.withLock({ $0 }) { await Task.yield() }
+            await copies.add(CloudCopy(.sonioxFile, UUID().uuidString))
+        } }
+        _ = try await startBatch()
+        let reset = Task { await container.performCleanup(.reset) }
+        try await until("the step that closes the list") { container.cleanup.completedSteps.contains("meetingDrafts") }
+        try await Task.sleep(for: .milliseconds(100)) // Without the wait, the list closes now.
+        engine.mayEnd.withLock { $0 = true }
+        await reset.value
+        XCTAssertEqual(container.cleanup.finishedScope, .reset, container.cleanup.error ?? "")
+        XCTAssertEqual(container.cleanup.notes.copiesLeft.count, 1)
+        XCTAssertTrue(container.cleanup.notes.copiesLeft.first?.contains("Soniox") == true)
+    }
+
+    /// AD-423: quitting ends the requests to online services, not only the models on this Mac.
+    func testQuittingWaitsForACancelledOnlineRequest() async throws {
+        open()
+        engine.lettingGo.withLock { $0 = { [engine] in
+            try? await Task.detached { try await Task.sleep(for: .milliseconds(500)) }.value
+            engine.hasEnded.withLock { $0 = true }
+        } }
+        let job = try await startBatch()
+        container.beginShutdown()
+        await container.finishShutdown()
+        XCTAssertTrue(engine.hasEnded.withLock { $0 })
+        XCTAssertFalse(try states(job.id).contains { $0.isFinished }, "The next launch goes on with it")
+    }
+
+    /// A normal quit leaves the window's transcription paused, not cut off.
+    func testQuittingWaitsUntilTheWindowsTranscriptionIsSavedAsPaused() async throws {
+        open()
+        engine.held.withLock { $0 = true }
+        let history = try XCTUnwrap(container.history), media = try XCTUnwrap(container.media)
+        let asset = try history.saveRecording(samples: (0..<16_000).map { sinf(Float($0) * 0.09) * 0.3 }, source: .imported)
+        media.transcribeRecording(asset, configuration: MediaConfiguration(identifySpeakers: false),
+                                  dictation: container.pipeline.mediaDictation(refine: false))
+        try await until("recognition") { engine.calls.withLock { $0 } > 0 }
+        // The disk is slow: saving takes longer than ending everything else.
+        var database: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(container.dataDirectory.appendingPathComponent("history.sqlite").path, &database), SQLITE_OK)
+        defer { sqlite3_close(database) }
+        sqlite3_busy_timeout(database, 2_000)
+        XCTAssertEqual(sqlite3_exec(database, "BEGIN IMMEDIATE", nil, nil, nil), SQLITE_OK)
+        let connection = database
+        let slowDisk = Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            XCTAssertEqual(sqlite3_exec(connection, "COMMIT", nil, nil, nil), SQLITE_OK)
+        }
+        container.beginShutdown()
+        await container.finishShutdown()
+        XCTAssertFalse(media.isBusy, "Quitting waited until it was saved")
+        await slowDisk.value
+        await media.finished()
+        XCTAssertEqual(try history.documents().first?.stage, .paused)
+    }
+
+    /// AD-423: an online service may work for hours and leaves the model on this Mac loaded, so memory
+    /// pressure has to free it meanwhile. A dictation or a recording still keeps every model.
+    func testMemoryPressureFreesAnIdleModelDuringAnOnlineBatch() async throws {
+        open()
+        let model = ASRConfig(kind: .parakeet)
+        let isLoaded = { [container] in container.engineStatus.state(for: model.engineID) == .ready }
+        container.models.start(preloadsSpeech: false)
+        try await container.factory.prepare(model)
+        // Used long ago.
+        container.engineStatus.touch(model.engineID, at: Date(timeIntervalSinceNow: -3_600))
+        let job = try await startBatch()
+        XCTAssertTrue(container.models.dictationBusy)
+        XCTAssertTrue(isLoaded(), "The online service leaves the model alone")
+        var result = await container.models.respondToMemoryPressure(.critical)
+        XCTAssertFalse(isLoaded())
+        XCTAssertEqual(result, .deferred, "LM Studio's turn comes after the batch")
+        try queue.cancel(jobID: job.id)
+
+        try await container.factory.prepare(model)
+        container.engineStatus.touch(model.engineID, at: Date(timeIntervalSinceNow: -3_600))
+        container.pipeline.isCapturingMeeting = true
+        defer { container.pipeline.isCapturingMeeting = false }
+        container.refreshModelBusyState()
+        result = await container.models.respondToMemoryPressure(.critical)
+        XCTAssertEqual(result, .deferred)
+        XCTAssertTrue(isLoaded(), "A recording keeps it")
     }
 
     /// The window's runner and a recording end while a batch file still runs.

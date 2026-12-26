@@ -22,6 +22,8 @@ enum ModelStep: Equatable, Sendable, CustomStringConvertible {
     /// Native code that keeps loading after it was told to stop.
     case stubborn(Bool)
     case dictate, transcribe(Model), speechAnswers
+    /// The transcription queue asks an online service, whatever else happens here (AD-423).
+    case askOnline, onlineAnswers
     case wait(minutes: Double)
     case idleCheck, memoryPressure
     case resetData, relaunch
@@ -31,7 +33,7 @@ enum ModelStep: Equatable, Sendable, CustomStringConvertible {
     /// Every kind of step, by its name in code.
     static let names = ["choose", "bindProfile", "switchProfile", "download", "downloadChosen", "cancel", "delete", "network", "arrive",
                         "load", "unload", "loadFromCommand", "loadAnswers", "stubborn", "dictate", "transcribe", "speechAnswers",
-                        "wait", "idleCheck", "memoryPressure", "resetData", "relaunch", "installOlder", "update"]
+                        "askOnline", "onlineAnswers", "wait", "idleCheck", "memoryPressure", "resetData", "relaunch", "installOlder", "update"]
     var name: String { String(description.dropFirst().prefix { $0 != "(" }) }
 
     var description: String {
@@ -53,6 +55,8 @@ enum ModelStep: Equatable, Sendable, CustomStringConvertible {
         case .dictate: ".dictate"
         case .transcribe(let model): ".transcribe(.\(model))"
         case .speechAnswers: ".speechAnswers"
+        case .askOnline: ".askOnline"
+        case .onlineAnswers: ".onlineAnswers"
         case .wait(let minutes): ".wait(minutes: \(minutes))"
         case .idleCheck: ".idleCheck"
         case .memoryPressure: ".memoryPressure"
@@ -76,6 +80,7 @@ struct ModelViolation: Error, CustomStringConvertible {
         case retryWorks = "Trying again works once the cause is gone"
         case oneModel = "At most one speech model is in memory"
         case dictationKeepsModel = "The model of a running dictation stays loaded"
+        case onlineLeavesModels = "A request to an online service leaves the model in memory alone"
         case statusIsTrue = "The state shown is the state in memory"
         case noStrayFiles = "Every file belongs to an installed model or a download that can continue"
         case downloadsContinue = "A download continues with the bytes it already has"
@@ -169,6 +174,16 @@ final class ModelSequenceEngine: Transcriber {
         isTranscribing.store(true, ordering: .sequentiallyConsistent)
         defer { isTranscribing.store(false, ordering: .sequentiallyConsistent) }
         _ = try await speech.wait(stubborn: false)
+        return Transcript(text: "Please add this line to our notes.", engine: id, latencyMs: 0)
+    }
+}
+
+/// Stands for an online service, which needs no memory here.
+struct ModelSequenceService: Transcriber {
+    let id: String, answers: ModelGate
+    func prepare() async throws {}
+    func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
+        _ = try await answers.wait(stubborn: false)
         return Transcript(text: "Please add this line to our notes.", engine: id, latencyMs: 0)
     }
 }
@@ -280,7 +295,7 @@ final class ModelSequenceWorld {
     enum Situation: String, CaseIterable {
         case downloadFinished, downloadFailed, downloadCancelled, downloadContinued, twoDownloads
         case switchedByDownload, newerChoiceKept, earlierDownloadFirst, loadStopping, chosenWhileStopping, loadTimedOut
-        case deleted, deletedFromMemory, deletionRefused, dictated, transcribedWithAnother
+        case deleted, deletedFromMemory, deletionRefused, dictated, transcribedWithAnother, dictatedBesideOnline
         case finishedWhileBusy, unloadedIdle, unloadedUnderPressure, reset, relaunchedUnfinished
         case updated, updateStopped, updateWaited
     }
@@ -299,7 +314,7 @@ final class ModelSequenceWorld {
 
     let root = TestScratch.directory.appendingPathComponent("model-sequence-\(UUID().uuidString)", isDirectory: true)
     let server = ModelSequenceServer(), clock = ModelSequenceClock()
-    let loads = ModelGate(), speech = ModelGate()
+    let loads = ModelGate(), speech = ModelGate(), online = ModelGate()
     private(set) var reached: Set<Situation> = []
     /// How often each kind of step did something.
     private(set) var acted: [String: Int] = [:]
@@ -346,7 +361,7 @@ final class ModelSequenceWorld {
     }
 
     private func open(choosing config: ASRConfig) {
-        let clock = clock, loads = loads, speech = speech, memory = memory
+        let clock = clock, loads = loads, speech = speech, online = online, memory = memory
         let downloader = makeDownloader()
         let store = ModelDownloadStore(download: { try await downloader.download($0, progress: $1) },
                                        downloadBackup: { try await downloader.download($0, fromBackup: true, progress: $1) },
@@ -354,6 +369,7 @@ final class ModelSequenceWorld {
                                        now: { clock.seconds }, sleep: { _ in try await clock.sleep(.infinity) })
         isolated = IsolatedContainer(downloads: store, modelDownloader: downloader) { status in
             EngineFactory(status: status, credentialReader: { _ in nil }, transcriberBuilder: { config in
+                guard config.kind.isLocal else { return ModelSequenceService(id: config.engineID, answers: online) }
                 let engine = ModelSequenceEngine(config, loads: loads, speech: speech,
                                                  isStubborn: { memory.isStubborn.load(ordering: .sequentiallyConsistent) },
                                                  pause: { memory.pauses.withLock { $0[config.engineID] } })
@@ -375,7 +391,7 @@ final class ModelSequenceWorld {
         server.network.withLock { $0 = .offline }
         container.downloads.cancelAll()
         work?.cancel()
-        for _ in 0..<(loads.count + speech.count) { loads.answer(false); speech.answer(false) }
+        for _ in 0..<(loads.count + speech.count + online.count) { loads.answer(false); speech.answer(false); online.answer(false) }
         clock.advance(1_000_000)
         isolated.tearDown()
         PinnedHubArtifact.testFile.withLock { $0 = nil }
@@ -458,6 +474,25 @@ final class ModelSequenceWorld {
         case .speechAnswers:
             guard speech.count > 0 else { return }
             speech.answer(true)
+        case .askOnline:
+            // One section at a time, as in the queue.
+            guard online.count == 0 else { return }
+            let before = live.map(\.id), factory = container.factory
+            background.append(Task {
+                _ = try? await factory.transcribe([0.1, 0.2, 0.1], hints: TranscriptionHints(language: "en"), config: ASRConfig(kind: .groq, language: "en"))
+            })
+            let started = ContinuousClock.now
+            while online.count == 0 {
+                try require(ContinuousClock.now - started < .seconds(20), .workEnds, "The online request waits for the models: \(snapshot)")
+                try await Task.sleep(for: .microseconds(200), tolerance: .zero)
+            }
+            try require(live.map(\.id) == before, .onlineLeavesModels, "\(before) became \(live.map(\.id))")
+        case .onlineAnswers:
+            guard online.count > 0 else { return }
+            let before = live.map(\.id)
+            online.answer(true)
+            try await settle()
+            try require(live.map(\.id) == before, .onlineLeavesModels, "\(before) became \(live.map(\.id))")
         case .wait(let minutes): clock.advance(minutes * 60)
         case .idleCheck:
             // The app's watch runs beside everything else, so a step never waits for it.
@@ -578,6 +613,7 @@ final class ModelSequenceWorld {
                 self?.workIsPrepared = true
                 _ = try await factory.transcribe([0.1, 0.2, 0.1], hints: TranscriptionHints(language: "en"), config: config)
                 if dictation { self?.reached.insert(.dictated) }
+                if dictation, (self?.online.count ?? 0) > 0 { self?.reached.insert(.dictatedBesideOnline) }
             } catch {}
             if let pin { await factory.releaseSessionPin(pin) }
             self?.endWork()
@@ -604,10 +640,11 @@ final class ModelSequenceWorld {
         if container.downloads.isBusy { reached.insert(.relaunchedUnfinished) }
         container.downloads.cancelAll()
         work?.cancel()
-        let models = container.models, running = work
+        let models = container.models, factory = container.factory, running = work
         // Quitting frees the same things, but also tells every CLI tool of this process to stop.
         let downloads = container.downloads
         try await finishing("Quitting") {
+            await factory.endOnlineRequests()
             await running?.value
             try await models.prepareForDataReset()
             while downloads.isBusy { try await Task.sleep(for: .microseconds(200), tolerance: .zero) }
@@ -725,7 +762,7 @@ final class ModelSequenceWorld {
     }
 
     private var snapshot: String {
-        "\(container.engineStatus.states.sorted { $0.key < $1.key }) \(loads.count) \(speech.count) \(server.waiting) \(container.downloads.jobs.mapValues { "\($0.progress?.receivedBytes ?? -1) \($0.error ?? "")" }.sorted { $0.key < $1.key }) \(live.map(\.current)) \(container.settings.asr.engineID)"
+        "\(container.engineStatus.states.sorted { $0.key < $1.key }) \(loads.count) \(speech.count) \(online.count) \(server.waiting) \(container.downloads.jobs.mapValues { "\($0.progress?.receivedBytes ?? -1) \($0.error ?? "")" }.sorted { $0.key < $1.key }) \(live.map(\.current)) \(container.settings.asr.engineID)"
     }
 
     func settle() async throws {
@@ -926,8 +963,9 @@ final class ModelSequenceWorld {
     private func answerEverything() async throws {
         for _ in 0..<40 {
             try await settle()
-            guard loads.count + speech.count > 0 || container.downloads.isBusy else { return }
+            guard loads.count + speech.count + online.count > 0 || container.downloads.isBusy else { return }
             loads.answer(true)
+            online.answer(true)
             speech.answer(true)
         }
         throw ModelViolation(rule: .workEnds, detail: "Work never ends: \(snapshot)")

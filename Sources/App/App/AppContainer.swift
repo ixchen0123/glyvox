@@ -494,9 +494,11 @@ final class AppContainer {
         }
     }
 
-    /// Models stay loaded and unchanged while dictation, a batch or a cleanup works.
+    /// Models stay loaded and unchanged while dictation, a recording or a cleanup works. During a
+    /// transcription alone, memory pressure still frees the idle speech models (AD-423).
     func refreshModelBusyState() {
-        models.setDictationBusy(pipeline.isBusy || mediaQueue?.activity != nil || cleanup.isRunning)
+        models.setDictationBusy(pipeline.isBusy || mediaQueue?.activity != nil || cleanup.isRunning,
+                                onlyTranscribes: !pipeline.isBusyBesidesMedia && !cleanup.isRunning)
     }
 
     /// Shared wiring also lets silent fixtures exercise cancellation during
@@ -642,6 +644,11 @@ final class AppContainer {
         await ScriptDelivery.stopForQuit()
         // Stops at a checkpoint; the next launch goes on from there.
         await mediaQueue?.suspendWork()
+        // The window's own transcription or summary too: it saves that it is paused, not what the network says.
+        if let media {
+            media.cancel()
+            try? await OperationDeadline.run(seconds: quitSaveSeconds.first) { @MainActor in await media.finished() }
+        }
         await meeting?.prepareForQuit()
         await models.shutdown()
         if pipeline.hasWordsToSave {

@@ -58,8 +58,9 @@ public final class DispatchMemoryPressureSource: MemoryPressureSource, @unchecke
 public enum MemoryPressurePassResult: Sendable, Equatable {
     /// The pass ran; models still in use or within their grace period stayed.
     case completed
-    /// Busy work (dictation, media, a meeting, cleanup or a factory lease) made
-    /// the pass touch nothing. Its level waits for `resumeDeferred()`.
+    /// Busy work (dictation, a meeting, cleanup or a factory lease) made the pass
+    /// touch nothing, or a transcription let it free only idle speech models
+    /// (AD-423). Its level waits for `resumeDeferred()`.
     case deferred
 }
 

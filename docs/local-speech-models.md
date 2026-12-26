@@ -281,6 +281,11 @@ and other models can load meanwhile. Choosing that same model again waits outsid
 the old load to return, at most 120 seconds more, and then loads a fresh copy (AD-323). Only
 after that wait does it fail, and that reason goes as soon as the old load returns.
 
+- On a Mac, a request to an online service neither waits for the model in memory nor unloads it,
+  so a dictation runs while such a request waits for its answer (AD-423). The model goes when it
+  is idle, when the chosen model changes, or under memory pressure, also while Transcribe works. A
+  custom server on this Mac takes turns with the models, since it needs the same memory. iPhone
+  unloads the model at the first online request, because only the idle limit would do so there.
 - An unfinished download never counts as a model: every engine checks the marker as well as the
   files, and a finished model is never downloaded again or marked unfinished.
 - A model that arrives while dictation or Transcribe is busy loads when that work ends, if it is

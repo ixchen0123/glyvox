@@ -14,6 +14,8 @@ public actor EngineFactory {
     private var operationTail: Task<Void, Never>?
     /// Lease operations queued or running. Memory pressure never waits behind one.
     private var leaseOperations = 0
+    /// Requests to online services, which run beside the lease until they have really ended (AD-423).
+    private var onlineRequests: [UUID: Task<Transcript, any Error>] = [:]
     /// Cancels the display-only preview decode holding the lease, if any (AD-084).
     private var previewPreemption: (id: UUID, cancel: @Sendable () -> Void)?
     private var idleTask: Task<Void, Never>?
@@ -320,6 +322,7 @@ public actor EngineFactory {
 
     /// Loading, inference and unloading share a lease. Actor isolation alone is
     /// insufficient because each await allows another actor call to enter.
+    /// A request to an online service stays outside it (AD-423, `usesLease`).
     /// `installsLanguage` is for a retry: speech that was just recorded never waits for a download.
     /// `checksOutput` is off for one window of a recording: the guards judge the whole text (AD-421).
     public func transcribe(_ samples: [Float], hints: TranscriptionHints, config: ASRConfig, installsLanguage: Bool = false,
@@ -331,7 +334,7 @@ public actor EngineFactory {
         resolvedHints.language = language.language
         let effectiveHints = resolvedHints
         try await waitForRetirement(of: config.engineID)
-        return try await serialize {
+        let request: @Sendable () async throws -> Transcript = {
             let engine = try await self.prepareExclusive(config, for: installsLanguage ? .installing : .transcribing, onPreparing: onPreparing)
             let prepared = ProcessInfo.processInfo.systemUptime
             try Task.checkCancellation()
@@ -347,6 +350,33 @@ public actor EngineFactory {
             Self.log.notice("engine=\(LogText.engine(engine.id), privacy: .public) totalMs=\(result.latencyMs) preparationMs=\(Int((prepared - started) * 1000)) decodeMs=\(Int((finished - prepared) * 1000)) audioSeconds=\(Double(samples.count) / 16_000)")
             return result
         }
+        guard !Self.usesLease(config) else { return try await serialize(request) }
+        let id = UUID(), task = Task { try await request() }
+        onlineRequests[id] = task
+        defer { onlineRequests[id] = nil }
+        return try await withTaskCancellationHandler { try await task.value } onCancel: { task.cancel() }
+    }
+
+    /// Stops the requests to online services and waits until they have let go of the copies they made
+    /// there: whoever cancelled one has not waited for that. The caller limits the wait.
+    public func endOnlineRequests() async {
+        let requests = Array(onlineRequests.values)
+        for request in requests { request.cancel() }
+        for request in requests { _ = await request.result }
+    }
+
+    /// An online service takes no memory or computing here. On a Mac its request therefore neither waits
+    /// for the models nor takes them out of memory, and they do not wait for its answer (AD-423). A model
+    /// left behind goes when it is idle, under memory pressure or when the chosen model changes. iPhone
+    /// does not do the last two, so there an online request still frees the memory. A custom server on
+    /// this Mac needs the same memory as the models, so it keeps taking turns with them. The lease never
+    /// tells whether an online request is running: `DictationPipeline.isBusy` and its task do.
+    private static func usesLease(_ config: ASRConfig) -> Bool {
+        #if os(macOS)
+        config.runsOnThisMac
+        #else
+        true
+        #endif
     }
 
     /// Display-only live text from the recording's loaded local model (AD-084).
@@ -452,6 +482,13 @@ public actor EngineFactory {
 
     private func prepareExclusive(_ config: ASRConfig, for need: Need, onPreparing: (@Sendable () async -> Void)? = nil) async throws -> any Transcriber {
         try Task.checkCancellation()
+        // An online service loads nothing. Several requests to one may run at once, so none of them may
+        // leave a stopped load behind that another would have to wait for or fail on (AD-423).
+        guard Self.usesLease(config) else {
+            let service = transcriber(for: config), date = now()
+            await MainActor.run { status.set(service.id, .ready, at: date) }
+            return service
+        }
         guard retiringLoads[config.engineID] == nil else {
             let error = TranscriberError.modelLoadStillStopping
             await MainActor.run { if status.isRetiring(config.engineID) { status.set(config.engineID, .failed(error.localizedDescription)) } }

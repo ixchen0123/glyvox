@@ -28,6 +28,8 @@ final class ModelLifecycle {
     private(set) var speechLoadTask: Task<Void, Never>?
     private var llmCleanupGeneration = UUID()
     private(set) var dictationBusy = false
+    /// The only work is a transcription, which may take hours.
+    private var onlyTranscribes = false
     private var started = false
     /// A load asked for while work was busy, such as after a download that finished then.
     private var loadsSpeechWhenIdle = false
@@ -48,7 +50,8 @@ final class ModelLifecycle {
     private var appLoadedLLMInstances: [URL: [String: Date]] = [:]
     private var memoryPressure: MemoryPressureResponder?
 
-    func setDictationBusy(_ busy: Bool) {
+    func setDictationBusy(_ busy: Bool, onlyTranscribes: Bool = false) {
+        self.onlyTranscribes = busy && onlyTranscribes
         if busy && !dictationBusy { llmCleanupGeneration = UUID() }
         dictationBusy = busy
         if !busy && started { handleSettingsChange() }
@@ -86,7 +89,9 @@ final class ModelLifecycle {
     // MARK: Memory pressure
 
     /// One debounced pass. Pinned, loading and in-use models stay; so does
-    /// everything while dictation, media, meeting or cleanup work is running.
+    /// everything while dictation, meeting or cleanup work is running. During a transcription an idle
+    /// speech model goes: an online service may take hours and leaves the model loaded (AD-423), and
+    /// the factory keeps one that is being used. LM Studio's models stay, since it may refine with them.
     /// A pass skipped for busy work, or that found the factory lease busy, is
     /// deferred: it runs again when that work ends (`setDictationBusy(false)` or
     /// the end of a model load), never during quit or reset.
@@ -94,7 +99,7 @@ final class ModelLifecycle {
     func respondToMemoryPressure(_ level: MemoryPressureLevel) async -> MemoryPressurePassResult {
         guard started else { return .completed }
         guard !llmStopping else { return .deferred }
-        guard !dictationBusy else {
+        guard !dictationBusy || onlyTranscribes else {
             Self.log.notice("memoryPressure level=\(level.description, privacy: .public) skipped=pipelineBusy")
             return .deferred
         }
@@ -104,7 +109,7 @@ final class ModelLifecycle {
         let speechResult = await speech
         let elapsed = Int(Date().timeIntervalSince(began) * 1000)
         Self.log.notice("memoryPressure level=\(level.description, privacy: .public) speech=\(speechResult.unloaded.count) llm=\(llm.joined(separator: ","), privacy: .public) durationMs=\(elapsed)")
-        // Work that began during the pass stopped the LLM part early.
+        // Work that began before or during the pass kept the LLM part from finishing.
         return speechResult.skippedBusy || dictationBusy ? .deferred : .completed
     }
 
@@ -454,9 +459,10 @@ final class ModelLifecycle {
         do {
             try await OperationDeadline.run(seconds: 5) { [self] in
                 async let speech: Void = factory.unloadAll()
+                async let online: Void = factory.endOnlineRequests()
                 async let cli: Void = stopCLIs(quitting: true)
                 async let llm: Void = retireLLMOnQuit()
-                _ = await (speech, cli, llm)
+                _ = await (speech, online, cli, llm)
             }
         } catch {
             Self.log.error("Model cleanup reached its deadline; allowing quit")
