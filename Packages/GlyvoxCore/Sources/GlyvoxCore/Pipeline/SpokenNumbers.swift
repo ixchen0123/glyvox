@@ -11,6 +11,9 @@ enum SpokenNumbers {
         /// The numerals, with what the amount cannot be read without (百分之, 半, PM).
         fileprivate(set) var range: NSRange
         fileprivate(set) var display: String
+        /// The amount with its unit: all of 五百公克 and NT$500, and of 3–5 kg for the 3.
+        /// It always holds `range`, so set it last.
+        fileprivate(set) var place: NSRange
         /// What it can mean: "n:50" a number, "p:50" a percentage, "t:3:30" a time that does not say which half
         /// of the day, "T:15:30" one that does, "d:12-25" a date, "f:1/3" a fraction, "s:0912" digits that
         /// begin with zero, "l:5400" a length of time in seconds ("l:18months"), "v:3.12" as written, "u:三二千" what nobody can read.
@@ -177,6 +180,11 @@ enum SpokenNumbers {
         return !a.measures.isDisjoint(with: b.measures)
     }
 
+    /// 700 MB and 700 GB: only the unit tells them apart.
+    static func isSameNumber(_ a: Amount, _ b: Amount) -> Bool {
+        a.quantity != nil && b.quantity != nil && a.magnitude == b.magnitude && a.readings.contains { $0.hasPrefix("n:") && b.readings.contains($0) }
+    }
+
     static func same(_ a: Amount, _ b: Amount) -> Bool {
         if a.needsUnit || b.needsUnit, a.measures.isEmpty != b.measures.isEmpty, !(a.isSpelled && b.isSpelled) { return false }
         // 十五分鐘 is no 15 小時, 35 GB no 35 MB, and 1,000 公尺 are 1 公里.
@@ -247,17 +255,18 @@ enum SpokenNumbers {
             if needsUnit { amount.needsUnit = true }
             let source = text as NSString, start = (range ?? match.range).location, end = NSMaxRange(range ?? match.range)
             // 사흘 and じゅうごふん hold their unit themselves, and in "an hour or two" it stands before.
-            var unitAt = unitAt ?? (written.isInsideWord(end) ? end : nil), rest = source.near(from: min(source.length, NSMaxRange(amount.range)))
+            var unitAt = unitAt ?? (written.isInsideWord(end) ? end : nil), restAt = min(source.length, NSMaxRange(amount.range)), isSource = true, rest = source.near(from: restAt)
             if unitAt == nil, let said = Patterns.unitOr.firstMatch(in: written.text as String, range: NSRange(location: max(0, start - 20), length: min(20, start))), !hasUnit(2, at: end) {
                 unitAt = said.range(withName: "unit").location
-                rest = written.text.near(from: said.range(withName: "unit").location)
+                (restAt, isSource) = (said.range(withName: "unit").location, false)
+                rest = written.text.near(from: restAt)
                 // The 1 of "a cup or two" is only read for the 2.
                 amount.needsUnit = true
-            } else if written.isInsideWord(end) { rest = written.text.near(from: end) }
+            } else if written.isInsideWord(end) { (restAt, isSource, rest) = (end, false, written.text.near(from: end)) }
             // The 3 of 3–5 kg has the unit of the 5.
             if unitAt == nil, let range = written.text.near(from: end).range(of: "^ ?(?:[–—~～〜-]|到|至|to|から|에서) ?[0-9]+(?:[.,][0-9]+)* ?(?=[^\\s0-9])", options: .regularExpression) {
                 let index = end + NSRange(range, in: written.text.near(from: end)).length
-                if hasUnit(2, at: index) { (unitAt, rest) = (index, written.text.near(from: index)) }
+                if hasUnit(2, at: index) { (unitAt, restAt, isSource, rest) = (index, index, false, written.text.near(from: index)) }
             }
             let isMoney = amount.range.location > 0 && "$€£¥₩₽".contains(source.substring(with: NSRange(location: amount.range.location - 1, length: 1)))
             if !readings.contains(where: { $0.hasPrefix("p:") }) {
@@ -266,7 +275,17 @@ enum SpokenNumbers {
                 amount.range.length += found.length
                 amount.display = source.substring(with: amount.range)
             }
-            amount.quantity = quantity(amount, from: start, unitAt: unitAt, before: source)
+            /// Takes `length` characters from `index` into the place of the amount.
+            func take(_ length: Int, from index: Int, isSource: Bool) {
+                guard length > 0, let range = isSource ? NSRange(location: index, length: length) : written.origin(NSRange(location: index, length: length)) else { return }
+                amount.place = NSIntersectionRange(NSUnionRange(amount.place, range), NSRange(location: 0, length: source.length))
+            }
+            amount.place = NSUnionRange(amount.range, written.origin(match.range) ?? amount.range)
+            if let found = quantity(amount, from: start, unitAt: unitAt, before: source) {
+                amount.quantity = found.quantity
+                take(found.quantity.lengthAfter, from: found.end, isSource: found.isSource)
+                take(found.quantity.lengthBefore, from: start - found.quantity.lengthBefore, isSource: false)
+            }
             // 四分之三公里 is 0.75 公里.
             if amount.quantity != nil, !readings.contains(where: { $0.hasPrefix("n:") }) {
                 for (top, bottom) in numbers(readings) where [2, 4, 5, 8, 10].contains(bottom) { amount.part = "n:\(top / bottom)" }
@@ -278,8 +297,14 @@ enum SpokenNumbers {
             if !isMoney, !readings.contains(where: { $0.hasPrefix("l:") }) {
                 let preceding = written.text.near(to: start)
                 for (top, bottom) in numbers(readings) {
-                    if let length = Length.reading(top, over: bottom, before: rest, after: preceding, japanese: style.isJapanese) { amount.readings.insert(length) }
-                    if Length.isDay(rest, numeral: amount.display) { days.insert("day:\(top / bottom)") }
+                    if let found = Length.find(top, over: bottom, before: rest, after: preceding, japanese: style.isJapanese) {
+                        amount.readings.insert(found.reading)
+                        take(found.length, from: restAt, isSource: isSource)
+                    }
+                    if let length = Length.day(rest, numeral: amount.display) {
+                        days.insert("day:\(top / bottom)")
+                        take(length, from: restAt, isSource: isSource)
+                    }
                 }
             }
             // 三個多肉植物 is three plants, so 多 alone counts from ten on.
@@ -303,7 +328,8 @@ enum SpokenNumbers {
             let rest = written.text.near(from: index)
             return Length.reading(value, before: rest, after: "", japanese: false) != nil || SpokenUnits.quantity(of: [value], before: String(rest.prefix(24)), after: "", japanese: false, named: { [] }) != nil
         }
-        func quantity(_ amount: Amount, from start: Int, unitAt: Int?, before source: NSString) -> SpokenUnits.Quantity? {
+        /// The unit, and where the characters it was read from begin, in the text itself or in the one with digits.
+        func quantity(_ amount: Amount, from start: Int, unitAt: Int?, before source: NSString) -> (quantity: SpokenUnits.Quantity, end: Int, isSource: Bool)? {
             let values = numbers(amount.readings).map { $0.top / $0.bottom }
             guard !values.isEmpty else { return nil }
             let scale: Decimal = switch amount.magnitude { case "K": 1_000; case "M": 1_000_000; case "B": 1_000_000_000; default: 1 }
@@ -312,9 +338,10 @@ enum SpokenNumbers {
                 let end = min(end, text.length)
                 return SpokenUnits.quantity(of: values.map { $0 * scale }, before: text.substring(with: NSRange(location: end, length: min(24, text.length - end))), after: before, japanese: style.isJapanese, named: namedCurrencies)
             }
-            if let found = unitAt.flatMap({ read(written.text, $0) }) ?? read(source, NSMaxRange(amount.range)) { return found }
+            if let unitAt, let found = read(written.text, unitAt) { return (found, unitAt, false) }
+            if let found = read(source, NSMaxRange(amount.range)) { return (found, NSMaxRange(amount.range), true) }
             // 500M beside 500 GB
-            return amount.needsMagnitude ? nil : amount.magnitude.flatMap { SpokenUnits.letter($0, after: values) }
+            return amount.needsMagnitude ? nil : amount.magnitude.flatMap { SpokenUnits.letter($0, after: values) }.map { ($0, NSMaxRange(amount.range), true) }
         }
         func each(_ pattern: NSRegularExpression, _ body: (NSTextCheckingResult) -> Void) {
             for match in pattern.matches(in: written.text as String, range: NSRange(location: 0, length: written.text.length))
@@ -798,25 +825,39 @@ enum SpokenNumbers {
         private static func whole(_ text: String) -> NSRange { NSRange(location: 0, length: (text as NSString).length) }
 
         /// 三日 is the third or three days, and never three weeks. 한 일 is something done.
-        static func isDay(_ rest: String, numeral: String) -> Bool {
+        /// How many characters say so; nil where nothing does.
+        static func day(_ rest: String, numeral: String) -> Int? {
             let start = String(rest.prefix(16))
-            return days.firstMatch(in: start, range: whole(start)) != nil && numeral.range(of: "[한두세네섯곱덟홉열물른흔쉰순든]$", options: .regularExpression) == nil
+            guard let match = days.firstMatch(in: start, range: whole(start)), numeral.range(of: "[한두세네섯곱덟홉열물른흔쉰순든]$", options: .regularExpression) == nil else { return nil }
+            return NSMaxRange(match.range)
         }
 
         /// What `value` says before `rest`.
         static func reading(_ value: Decimal, over bottom: Decimal = 1, before rest: String, after preceding: String, japanese: Bool) -> String? {
+            find(value, over: bottom, before: rest, after: preceding, japanese: japanese)?.reading
+        }
+
+        /// The same with how many characters of `rest` name the unit.
+        static func find(_ value: Decimal, over bottom: Decimal = 1, before rest: String, after preceding: String, japanese: Bool) -> (reading: String, length: Int)? {
+            let length = (rest as NSString).length
             guard !value.isNaN, value < SpokenUnits.limit, let rest = SpokenUnits.withoutArticle(rest, after: value / bottom) else { return nil }
+            let article = length - (rest as NSString).length
             let range = NSRange(location: 0, length: min(16, (rest as NSString).length)), last = String(preceding.suffix(8))
             // 2026年 is no length, and 다음 달 칠 일 no seven days.
-            if let unit = units.first(where: { $0.pattern.firstMatch(in: rest, range: range) != nil && ($0.factor != 12 || value < 1_000) }),
-               !(rest.drop { $0 == " " }.hasPrefix("일") && monthBefore.firstMatch(in: last, range: whole(last)) != nil) { return "l:\(value * Decimal(unit.factor) / bottom)" + unit.name }
+            for unit in units where unit.factor != 12 || value < 1_000 {
+                guard let match = unit.pattern.firstMatch(in: rest, range: range) else { continue }
+                if rest.drop(while: { $0 == " " }).hasPrefix("일"), monthBefore.firstMatch(in: last, range: whole(last)) != nil { break }
+                return ("l:\(value * Decimal(unit.factor) / bottom)" + unit.name, article + NSMaxRange(match.range))
+            }
             // 連續七日
-            if rest.hasPrefix("日"), beforeDays.firstMatch(in: last, range: whole(last)) != nil { return "l:\(value * 86_400 / bottom)" }
+            if rest.hasPrefix("日"), beforeDays.firstMatch(in: last, range: whole(last)) != nil { return ("l:\(value * 86_400 / bottom)", article + 1) }
             // 15s is 15 秒, and the 30s may be somebody's age.
-            if rest.range(of: "^ ?s(?![\\p{L}'’])", options: .regularExpression) != nil, bottom == 1, value < 20 || !"\(value)".hasSuffix("0") { return "l:\(value)" }
-            if japanese, rest.hasPrefix("才"), value < 100 { return "l:\(value * 12 / bottom)months" }
+            if let unit = rest.range(of: "^ ?s(?![\\p{L}'’])", options: .regularExpression), bottom == 1, value < 20 || !"\(value)".hasSuffix("0") {
+                return ("l:\(value)", article + NSRange(unit, in: rest).length)
+            }
+            if japanese, rest.hasPrefix("才"), value < 100 { return ("l:\(value * 12 / bottom)months", article + 1) }
             // 90分 is a length in Japanese, and may be points in Chinese.
-            return japanese && rest.range(of: "^分(?!の[0-9一二三四五六七八九十])", options: .regularExpression) != nil ? "l:\(value * 60 / bottom)" : nil
+            return japanese && rest.range(of: "^分(?!の[0-9一二三四五六七八九十])", options: .regularExpression) != nil ? ("l:\(value * 60 / bottom)", article + 1) : nil
         }
     }
 
@@ -1051,6 +1092,12 @@ enum SpokenNumbers {
         func isInsideWord(_ index: Int) -> Bool { index > 0 && index < origins.count && origins[index].length > 1 && origins[index] == origins[index - 1] }
         func hasSpokenPoint(in range: NSRange) -> Bool { points.intersects(integersIn: Range(range)!) }
 
+        /// Where these characters came from.
+        func origin(_ range: NSRange) -> NSRange? {
+            guard range.length > 0, range.location >= 0, NSMaxRange(range) <= origins.count else { return nil }
+            return NSUnionRange(origins[range.location], origins[NSMaxRange(range) - 1])
+        }
+
         func amount(_ range: NSRange, readings: Set<String>, in source: NSString) -> Amount {
             let first = origins[range.location], last = origins[NSMaxRange(range) - 1]
             let origin = NSRange(location: first.location, length: NSMaxRange(last) - first.location)
@@ -1058,7 +1105,7 @@ enum SpokenNumbers {
             // Spelled only where every numeral in it is.
             let digits = unread.contains { $0.range == range } ? Array(units) : units.filter { (0x30...0x39).contains(text.character(at: $0)) }
             let isSpelled = !digits.isEmpty && digits.allSatisfy(spelled.contains)
-            var amount = Amount(range: origin, display: source.substring(with: origin), readings: readings, isSpelled: isSpelled,
+            var amount = Amount(range: origin, display: source.substring(with: origin), place: origin, readings: readings, isSpelled: isSpelled,
                                 isWord: isSpelled && digits.allSatisfy(words.contains), needsUnit: needingUnit.intersects(integersIn: units))
             amount.value = Int(text.substring(with: range))
             if amount.isWord || amount.value.map({ $0 <= 10 }) ?? (text.substring(with: range) == "0.5") {

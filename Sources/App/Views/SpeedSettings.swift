@@ -87,7 +87,7 @@ struct SendSettings: View {
                 }
                 RowDivider()
                 SettingRow(title: "When words need a look",
-                           subtitle: "Numbers, negations and names the cleanup added, and code-like words") {
+                           subtitle: "Changed numbers, units, negations and names, and code-like words") {
                     SoftPicker("When words need a look", selection: $settings.flagHandling,
                                width: SoftPickerWidth.fitting(FlagHandling.allCases.map(\.title), minimum: 180)) {
                         ForEach(FlagHandling.allCases) { Text($0.title).tag($0) }

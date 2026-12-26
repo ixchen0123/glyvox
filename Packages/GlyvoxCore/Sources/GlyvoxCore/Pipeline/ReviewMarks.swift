@@ -92,7 +92,11 @@ public enum ReviewMarks {
             case .insert(let offset, _, _): inserted.insert(offset)
             }
         }
-        struct Hunk { var old: Range<Int>; var new: Range<Int> }
+        struct Hunk {
+            var old: Range<Int>, new: Range<Int>
+            /// What the hunk holds besides its tokens: the $ of $500.
+            var oldPlace: NSRange?, newPlace: NSRange?
+        }
         var hunks: [Hunk] = []
         var pairs: [Int: Int] = [:]
         var i = 0, j = 0
@@ -110,27 +114,53 @@ public enum ReviewMarks {
             j += 1
         }
 
-        // 500 公克 → 500 公斤: the number is written alike and means another amount, so its mark takes in the changed word beside it.
-        func numberKeys(_ tokens: ArraySlice<Token>) -> [String] { tokens.filter { $0.kind == .number }.map(\.key) }
-        func written(_ tokens: ArraySlice<Token>, in text: NSString) -> [String] { tokens.map { fold(text.substring(with: $0.range)) } }
-        for index in hunks.indices.reversed() {
-            let hunk = hunks[index], values = (numberKeys(old[hunk.old]), numberKeys(new[hunk.new]))
-            guard !values.0.isEmpty, !values.1.isEmpty, values.0 != values.1, written(old[hunk.old], in: rawText) == written(new[hunk.new], in: finalText),
-                  let next = [index + 1, index - 1].first(where: { other in
-                      hunks.indices.contains(other) && max(hunks[other].old.lowerBound - hunk.old.upperBound, hunk.old.lowerBound - hunks[other].old.upperBound) <= 3
-                  }) else { continue }
-            let (first, last) = (hunks[min(index, next)], hunks[max(index, next)])
-            hunks.replaceSubrange(min(index, next)...max(index, next), with: [Hunk(old: first.old.lowerBound..<last.old.upperBound, new: first.new.lowerBound..<last.new.upperBound)])
+        // 五百公克 → 500 公斤 is one place: taking only the 五百 back would leave 公斤, which nobody said. The place grows over
+        // the whole unit on both sides, with the words both texts share in between.
+        struct Place { let tokens: Range<Int>, range: NSRange, unit: String, isChanged: Bool }
+        func places(_ amounts: [SpokenNumbers.Amount], _ tokens: [Token], in text: NSString, isChanged: (Int) -> Bool) -> [Place] {
+            amounts.indices.compactMap { index in
+                let amount = amounts[index], covered = tokens.indices.filter { NSIntersectionRange(tokens[$0].range, amount.place).length > 0 }
+                guard let first = covered.first, let last = covered.last else { return nil }
+                let before = NSRange(location: amount.place.location, length: amount.range.location - amount.place.location)
+                let after = NSRange(location: NSMaxRange(amount.range), length: NSMaxRange(amount.place) - NSMaxRange(amount.range))
+                let unit = [before, after].map { fold(text.substring(with: $0)).filter { !$0.isWhitespace } }.joined(separator: "#")
+                return Place(tokens: first..<(last + 1), range: amount.place, unit: unit, isChanged: isChanged(index))
+            }
+        }
+        let oldPlaces = places(numbers.raw, old, in: rawText, isChanged: numbers.isMissing), newPlaces = places(numbers.final, new, in: finalText, isChanged: numbers.isAdded)
+        let origins = Dictionary(uniqueKeysWithValues: pairs.map { ($0.value, $0.key) })
+        func union(_ a: NSRange?, _ b: NSRange?) -> NSRange? { a.map { a in b.map { NSUnionRange(a, $0) } ?? a } ?? b }
+        func union(_ a: Range<Int>, _ b: Range<Int>) -> Range<Int> { a.isEmpty ? b : b.isEmpty ? a : min(a.lowerBound, b.lowerBound)..<max(a.upperBound, b.upperBound) }
+        for index in hunks.indices.reversed() where !(numbers.added.isEmpty && numbers.missing.isEmpty) && hunks.indices.contains(index) {
+            var hunk = hunks[index]
+            while true {
+                let said = oldPlaces.filter { $0.tokens.overlaps(hunk.old) }, wrote = newPlaces.filter { $0.tokens.overlaps(hunk.new) }
+                guard (said + wrote).contains(where: \.isChanged), said.map(\.unit).filter({ $0 != "#" }) != wrote.map(\.unit).filter({ $0 != "#" }) else { break }
+                var next = hunk
+                for place in said { (next.old, next.oldPlace) = (union(next.old, place.tokens), union(next.oldPlace, place.range)) }
+                for place in wrote { (next.new, next.newPlace) = (union(next.new, place.tokens), union(next.newPlace, place.range)) }
+                for token in next.old { if let pair = pairs[token] { next.new = union(next.new, pair..<(pair + 1)) } }
+                for token in next.new { if let pair = origins[token] { next.old = union(next.old, pair..<(pair + 1)) } }
+                for other in hunks where other.old.overlaps(next.old) || other.new.overlaps(next.new) {
+                    next = Hunk(old: union(next.old, other.old), new: union(next.new, other.new), oldPlace: union(next.oldPlace, other.oldPlace), newPlace: union(next.newPlace, other.newPlace))
+                }
+                let isGrown = next.old != hunk.old || next.new != hunk.new
+                hunk = next
+                if !isGrown { break }
+            }
+            let first = hunks.firstIndex { $0.old.overlaps(hunk.old) || $0.new.overlaps(hunk.new) } ?? index
+            let last = hunks.lastIndex { $0.old.overlaps(hunk.old) || $0.new.overlaps(hunk.new) } ?? index
+            hunks.replaceSubrange(first...last, with: [hunk])
         }
 
-        func span(_ tokens: [Token], _ range: Range<Int>, in text: NSString, after: Int?) -> NSRange {
+        func span(_ tokens: [Token], _ range: Range<Int>, in text: NSString, after: Int?, with place: NSRange?) -> NSRange {
             guard let first = range.first, let last = range.last else {
                 // An empty side sits right after the previous token (or at the start).
                 let location = after.map { NSMaxRange(tokens[$0].range) } ?? 0
                 return NSRange(location: min(location, text.length), length: 0)
             }
-            let start = tokens[first].range.location
-            return NSRange(location: start, length: NSMaxRange(tokens[last].range) - start)
+            let covered = NSUnionRange(tokens[first].range, tokens[last].range)
+            return place.map { NSUnionRange(covered, $0) } ?? covered
         }
 
         var marks: [ReviewMark] = []
@@ -140,8 +170,8 @@ public enum ReviewMarks {
             let newTokens = Array(new[hunk.new])
             let oldKey = oldTokens.map(\.key).joined(), newKey = newTokens.map(\.key).joined()
             guard oldKey != newKey, withoutCJKFillers(oldKey) != newKey else { continue }
-            let source = span(old, hunk.old, in: rawText, after: hunk.old.lowerBound > 0 ? hunk.old.lowerBound - 1 : nil)
-            let target = span(new, hunk.new, in: finalText, after: hunk.new.lowerBound > 0 ? hunk.new.lowerBound - 1 : nil)
+            let source = span(old, hunk.old, in: rawText, after: hunk.old.lowerBound > 0 ? hunk.old.lowerBound - 1 : nil, with: hunk.oldPlace)
+            let target = span(new, hunk.new, in: finalText, after: hunk.new.lowerBound > 0 ? hunk.new.lowerBound - 1 : nil, with: hunk.newPlace)
             let before = rawText.substring(with: source), after = finalText.substring(with: target)
             // Joining or splitting words ("swift UI" → SwiftUI) is spacing, except
             // a changed capital inside one identifier (getUserName → getUsername).
@@ -157,7 +187,8 @@ public enum ReviewMarks {
                tokens(in: DictionaryPostProcessor.apply(before, entries: dictionary)).map(\.key).joined() == newKey {
                 continue
             }
-            changedTokens += oldTokens.count + newTokens.count
+            // The words both texts share inside a place are no change.
+            changedTokens += hunk.old.filter { pairs[$0] == nil && !old[$0].isFiller }.count + hunk.new.filter { origins[$0] == nil }.count
             var reasons = Set<ReviewMark.Reason>()
             if oldNumbers != newNumbers { reasons.insert(.number) }
             // 下午的會議三點 → 上午的會議三點: the hour is written alike, so the changed word is marked.
@@ -212,10 +243,18 @@ public enum ReviewMarks {
         let total = old.filter { !$0.isFiller }.count + new.count
         let rewritten = total >= 12 && Double(changedTokens) / Double(total) > 0.6
         if rewritten {
-            // Word-by-word changes mean nothing here. Keep amounts the speech never had.
-            marks = numbers.added.map { number in
-                ReviewMark(level: .check, reasons: [.number], range: number.range, source: nil,
-                           original: "", proposed: number.display)
+            // Word-by-word changes mean nothing here. Keep amounts the speech never had, and beside the same number in
+            // another unit (700 MB → 700 GB) what was said. The 5 of 3–5 kg is listed with the 3.
+            var missing = numbers.missing, listed = 0
+            marks = numbers.added.compactMap { number in
+                guard number.range.location >= listed else { return nil }
+                guard let index = missing.firstIndex(where: { SpokenNumbers.isSameNumber($0, number) }) else {
+                    return ReviewMark(level: .check, reasons: [.number], range: number.range, source: nil, original: "", proposed: number.display)
+                }
+                let source = missing.remove(at: index).place
+                listed = NSMaxRange(number.place)
+                return ReviewMark(level: .check, reasons: [.number], range: number.place, source: source,
+                                  original: rawText.substring(with: source), proposed: finalText.substring(with: number.place))
             }
         } else {
             promoteMovedNegations(raw: raw, final: final, marks: &marks)

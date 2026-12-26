@@ -3749,6 +3749,34 @@
         }
       }
     },
+    "Changed numbers, units, negations and names, and code-like words" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Números, unidades, negaciones y nombres cambiados, y palabras que parecen código"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整形で変わった数字、単位、否定語、名前、およびコードのような語"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改动的数字、单位、否定词、名称，和类似代码的词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改動的數字、單位、否定詞、名稱，以及類似程式碼的字"
+          }
+        }
+      }
+    },
     "Changes could not be saved." : {
       "localizations" : {
         "es" : {
@@ -24835,34 +24863,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "講者人數"
-          }
-        }
-      }
-    },
-    "Numbers, negations and names the cleanup added, and code-like words" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Números, negaciones y nombres que añadió el refinamiento, y palabras que parecen código"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整形で加わった数字、否定語、名前、およびコードのような語"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "润色加入的数字、否定词、名称，以及类似代码的词"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "潤稿時加入的數字、否定詞、名稱，以及類似程式碼的字"
           }
         }
       }

@@ -17,6 +17,8 @@ enum SpokenUnits {
         let readings: Set<String>
         /// 500M is 500 MB beside another file size, and may be anything else.
         var isLoose = false
+        /// How many characters after the number, and before it, name the unit.
+        var lengthAfter = 0, lengthBefore = 0
     }
 
     private struct Unit {
@@ -55,12 +57,12 @@ enum SpokenUnits {
             before = make("(?<!\\p{Latin})(?<![0-9塊块元圓圆錢钱] ?)(?:" + prefixed.compactMap(\.before).map { "(\($0))" }.joined(separator: "|") + ")(?:大概|大約|大约|差不多|約|约|是|共)? ?$")
         }
 
-        func unit(after text: String) -> (unit: Unit, end: Int)? { Self.first(after, in: text, units) }
-        func unit(before text: String) -> Unit? { Self.first(before, in: text, prefixed)?.unit }
+        func unit(after text: String) -> (unit: Unit, range: NSRange)? { Self.first(after, in: text, units) }
+        func unit(before text: String) -> (unit: Unit, range: NSRange)? { Self.first(before, in: text, prefixed) }
 
-        private static func first(_ pattern: NSRegularExpression, in text: String, _ units: [Unit]) -> (unit: Unit, end: Int)? {
+        private static func first(_ pattern: NSRegularExpression, in text: String, _ units: [Unit]) -> (unit: Unit, range: NSRange)? {
             guard let match = pattern.firstMatch(in: text, range: NSRange(location: 0, length: (text as NSString).length)) else { return nil }
-            return units.indices.first { match.range(at: $0 + 1).location != NSNotFound }.map { (units[$0], NSMaxRange(match.range)) }
+            return units.indices.first { match.range(at: $0 + 1).location != NSNotFound }.map { (units[$0], match.range) }
         }
     }
     private static let finder = Finder(units.filter { $0.language != .japanese }), japaneseFinder = Finder(units.filter { $0.language != .chinese })
@@ -337,7 +339,8 @@ enum SpokenUnits {
     ]
 
     /// 100 km/h and 100 MB a second, or 時速 100 公里 with a few words between.
-    private static let rates: [(name: String, distance: Decimal, isSecond: Bool, after: NSRegularExpression, before: NSRegularExpression)] = [
+    private typealias Rate = (name: String, distance: Decimal, isSecond: Bool, after: NSRegularExpression, before: NSRegularExpression)
+    private static let rates: [Rate] = [
         ("h", "0.001", "h(?:(?:ou)?rs?)?|小[時时]|時間?|时|[鐘钟][頭头]|시간?", "[時时]速|시속|[每毎][個个]?(?:小?[時时]|[鐘钟][頭头])|매시간?"),
         ("min", "0.06", "min(?:ute)?s?|分[鐘钟]?|분", "分速|분속|[每毎]分[鐘钟]?|매분"),
         ("s", "3.6", "s(?:ec(?:ond)?s?)?|秒[鐘钟]?|초", "秒速|초속|[每毎]秒[鐘钟]?|매초"),
@@ -371,9 +374,9 @@ enum SpokenUnits {
     /// The unit right after the number, or right before it for money and temperatures. `values` are what the number
     /// can be, both texts the few characters beside it, and `named` the money the text names anywhere: 這台美金報價，總共五百塊.
     static func quantity(of values: [Decimal], before rest: String, after preceding: String, japanese: Bool, named: () -> [String]) -> Quantity? {
-        let rest = values.first.flatMap { withoutArticle(rest, after: $0) } ?? ""
+        let whole = (rest as NSString).length, rest = values.first.flatMap { withoutArticle(rest, after: $0) } ?? "", article = whole - (rest as NSString).length
         let finder = japanese ? japaneseFinder : finder, last = NSRange(location: 0, length: (preceding as NSString).length)
-        let prefix = finder.unit(before: preceding), found = finder.unit(after: rest) ?? (!japanese && preceding.contains("速") ? knots.unit(after: rest) : nil), suffix = found?.unit
+        let before = finder.unit(before: preceding), prefix = before?.unit, found = finder.unit(after: rest) ?? (!japanese && preceding.contains("速") ? knots.unit(after: rest) : nil), suffix = found?.unit
         guard let unit = suffix ?? prefix else { return nil }
         var sizes = unit.sizes, name = unit.name
         if name == "元" { sizes += named().filter { code in !sizes.contains { $0.kind == code } }.map { (kind: $0, size: 1) } }
@@ -383,16 +386,26 @@ enum SpokenUnits {
             if common.isEmpty || prefix.sizes.count < sizes.count { name = prefix.name }
             sizes = common.isEmpty ? prefix.sizes : common
         }
-        let remainder = (rest as NSString).substring(from: found?.end ?? 0), whole = NSRange(location: 0, length: (remainder as NSString).length)
-        if suffix != nil, !sizes.contains(where: { isRate($0.kind) }),
-           let rate = rates.first(where: { $0.after.firstMatch(in: remainder, range: whole) != nil }) ?? rates.first(where: { $0.before.firstMatch(in: preceding, range: last) != nil }) {
+        var (after, start) = (found.map { NSMaxRange($0.range) } ?? 0, before?.range.location ?? last.length)
+        let remainder = (rest as NSString).substring(from: after), whatFollows = NSRange(location: 0, length: (remainder as NSString).length)
+        func rate(_ pattern: (Rate) -> NSRegularExpression, in text: String, _ range: NSRange) -> (rate: Rate, range: NSRange)? {
+            for rate in rates { if let match = pattern(rate).firstMatch(in: text, range: range) { return (rate, match.range) } }
+            return nil
+        }
+        let perTime = suffix == nil || sizes.contains { isRate($0.kind) } ? nil : rate(\.after, in: remainder, whatFollows)
+        if suffix != nil, !sizes.contains(where: { isRate($0.kind) }), let (rate, range) = perTime ?? rate(\.before, in: preceding, last) {
             let speeds = sizes.compactMap { kind, size -> (kind: String, size: Decimal)? in
                 kind == "m" ? ("per h", size * rate.distance) : kind == "byte" && rate.isSecond ? ("per s", size * 8) : nil
             }
-            if !speeds.isEmpty { (name, sizes) = (name + "/" + rate.name, speeds + sizes.filter { ["m", "byte", "byte2"].contains($0.kind) }) }
+            if !speeds.isEmpty {
+                if perTime != nil { after += NSMaxRange(range) } else { start = min(start, range.location) }
+                (name, sizes) = (name + "/" + rate.name, speeds + sizes.filter { ["m", "byte", "byte2"].contains($0.kind) })
+            }
         }
         var quantity = measured(name, values, sizes)
         quantity?.isLoose = unit.isLoose
+        quantity?.lengthAfter = after > 0 ? article + after : 0
+        quantity?.lengthBefore = last.length - start
         return quantity
     }
 

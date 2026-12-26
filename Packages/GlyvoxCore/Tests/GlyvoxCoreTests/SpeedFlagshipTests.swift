@@ -280,6 +280,20 @@ final class HighRiskFlagsTests: XCTestCase {
         XCTAssertEqual(HighRiskFlags.holdingSend(result.flags).map(\.text), ["NASA"])
     }
 
+    /// AD-403: the recording window shows the changed number itself, not the first one written alike, with its whole unit.
+    func testSnippetsShowTheChangedAmountWithItsUnit() {
+        for (raw, final, snippets) in [
+            ("花五百元，買五百公克的麵粉", "花 500 元，買 500 公斤的麵粉", ["…500 元，買 500 公斤的麵粉"]),
+            ("第十五號倉庫有五公克的米", "第 15 號倉庫有 5 公斤的米", ["…15 號倉庫有 5 公斤的米"]),
+            ("it covers about fifty square meters in all", "It covers about 50 square feet in all.", ["…s about 50 square feet…"]),
+            ("i paid six thousand yen", "I paid US$6,000.", ["…paid US$6,000."]),
+        ] {
+            let flags = HighRiskFlags.flags(raw: raw, final: final).filter { $0.kind == .number }
+            XCTAssertEqual(flags.first.map { [$0.snippet] }, snippets, raw)
+            XCTAssertTrue(flags.allSatisfy(\.holdsSend), raw)
+        }
+    }
+
     /// Identifiers flag and can stop holding the send; snippets carry context and are bounded.
     func testIdentifiersFlagAndCanStopHoldingTheSendWithBoundedSnippets() {
         let flags = HighRiskFlags.flags(raw: "open user_settings.json and fix fetchUser", final: "Open user_settings.json and fix fetchUser.")
