@@ -533,6 +533,24 @@ final class PipelineSequenceTests: XCTestCase {
         }
     }
 
+    /// A retry cancelled during the comparison saves nothing, keeps its recording and can be tried again.
+    func testCancellingARetryDuringTheComparisonKeepsItsRecording() async throws {
+        let failed: [SequenceStep] = [.press, .wait(1), .release, .wait(0.4), .speech(.fails), .wait(6)]
+        let cancelled = failed + [.slowComparison(true), .retry(.newest), .speech(.words), .cancel, .slowComparison(false), .wait(5)]
+        await assertHolds(cancelled + [.retry(.newest), .speech(.words)])
+        let world = try PipelineSequenceWorld()
+        defer { world.close() }
+        for step in cancelled { try await world.run(step) }
+        XCTAssertTrue(world.reached.contains(.cancelledComparing))
+        XCTAssertEqual(world.pipeline.recoveries.count, 1)
+        XCTAssertTrue(world.desktop.posted.isEmpty)
+        XCTAssertTrue(try world.history.recent(limit: 10).isEmpty)
+        for step: SequenceStep in [.retry(.newest), .speech(.words), .wait(5)] { try await world.run(step) }
+        XCTAssertTrue(world.pipeline.recoveries.isEmpty)
+        XCTAssertEqual(world.desktop.posted.map(\.text), [SequenceWords.raw(1)])
+        XCTAssertEqual(try world.history.recent(limit: 10).map(\.finalText), [SequenceWords.raw(1)])
+    }
+
     /// Esc is held from the recording into the comparison: the window must not say that the words are gone.
     func testHoldingEscIntoTheComparisonSavesTheText() async throws {
         let world = try PipelineSequenceWorld()

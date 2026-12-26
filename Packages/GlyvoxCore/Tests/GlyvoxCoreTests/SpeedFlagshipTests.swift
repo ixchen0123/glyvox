@@ -980,6 +980,38 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertTrue(try f.history.recent().isEmpty)
     }
 
+    /// The comparison finds what review would ask about. Cancelled before it ends, review never opens (AD-403).
+    func testCancellingDuringTheComparisonNeverOpensReview() async throws {
+        let f = try SpeedFixture(speech: "Use user_service")
+        defer { f.cleanUp() }
+        f.setReview(true)
+        f.pipeline.reviewBeforePaste = { review, _ in XCTFail("Review opened"); return .paste(review.proposed) }
+        let (gate, open) = AsyncStream.makeStream(of: Void.self)
+        var isComparing = false, hasCompared = false
+        f.pipeline.comparisonStarts = {
+            isComparing = true
+            // Not cancelled with the dictation, so its result arrives late.
+            await Task { for await _ in gate { break } }.value
+            hasCompared = true
+        }
+        f.pipeline.startRecording()
+        try await waitUntil("recording") { f.pipeline.isRecording }
+        f.pipeline.stopAndProcess()
+        try await waitUntil("comparing") { isComparing }
+        let processing = try XCTUnwrap(f.pipeline.processingTask)
+        f.pipeline.cancel()
+        open.yield()
+        open.finish()
+        await processing.value
+        await f.pipeline.finishPendingDelivery()
+        XCTAssertTrue(hasCompared)
+        XCTAssertFalse(f.pipeline.isReviewOpen)
+        XCTAssertEqual(f.probe.insertedTexts, [])
+        let rows = try f.history.recent()
+        XCTAssertEqual(rows.map(\.finalText), ["Use user_service"])
+        XCTAssertEqual(rows.map(\.outputSucceeded), [false])
+    }
+
     func testReviewPrecedesAnyWriteThenPastesOnlyEditedTextWithoutReturn() async throws {
         let f = try SpeedFixture(speech: "Use user_service")
         defer { f.cleanUp() }
