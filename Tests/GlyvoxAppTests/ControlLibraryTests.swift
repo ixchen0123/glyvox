@@ -273,6 +273,9 @@ final class ControlLibraryTests: XCTestCase {
         // An ordinary limit is waited out. It is said once, with the time of the next try.
         let retried = try await run("jobs retry", ["job": id])
         XCTAssertEqual(retried.data["requeued"], 2)
+        // On a busy Mac the caller's limit could otherwise end before the service answered.
+        let job = try XCTUnwrap(id.stringValue)
+        try await waitUntil { self.container.mediaQueue?.hold(jobID: job) != nil }
         let notices = Mutex<[JSONValue]>([])
         let refusal: ControlError?
         do {
