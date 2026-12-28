@@ -26,7 +26,7 @@ try FileManager.default.createDirectory(at: output, withIntermediateDirectories:
 
 // AppKit rasterizes an SVG at its declared size, so declare four times the size shown before
 // SwiftUI receives the image. The size comes from the file: a new wordmark must not turn blurry.
-let wordmarkBox = CGSize(width: 126, height: 28)
+let wordmarkBox = CGSize(width: 126, height: 31)
 let wordmark: NSImage = try {
     let file = root.appendingPathComponent("Sources/App/Assets.xcassets/SidebarWordmark.imageset/wordmark.svg")
     let svg = try XMLDocument(contentsOf: file)

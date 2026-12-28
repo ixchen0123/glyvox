@@ -67,6 +67,21 @@ func text(_ value: String, x: CGFloat, top: CGFloat, width: CGFloat,
     )
 }
 
+/// The lettering of the website's wordmark (src/assets/wordmark.svg) without its bars,
+/// which the app icon beside it already shows. Its baseline sits on `baseline` and its
+/// lowercase letters are `xHeight` tall. AppKit rasterizes an SVG at its declared size,
+/// so that size is set in pixels first.
+func lettering(x: CGFloat, baseline: CGFloat, xHeight: CGFloat, hex: String, pixelScale: CGFloat = 1, place: (CGFloat, CGFloat, CGFloat, CGFloat) -> NSRect) {
+    let source = try! String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .appendingPathComponent("../src/assets/wordmark.svg"), encoding: .utf8)
+    let scale = xHeight / 47.2
+    let w = 255.4 * scale, h = 102.1 * scale
+    let sized = source.replacingOccurrences(of: "<svg ", with: "<svg width=\"\(w * pixelScale)\" height=\"\(h * pixelScale)\" ")
+        .replacingOccurrences(of: "viewBox=\"0 0 ", with: "viewBox=\"97.15 0 ").replacingOccurrences(of: "\"97.15 0 352.55 ", with: "\"97.15 0 255.4 ")
+        .replacingOccurrences(of: "currentColor", with: hex)
+    NSImage(data: Data(sized.utf8))!.draw(in: place(x, baseline - 70.8 * scale, w, h))
+}
+
 // The repository preview uses GitHub's 2:1 canvas, separately from website cards.
 let repositoryCard = Card(file: "github-preview.png",
     lines: cards[0].lines, tagline: "Free Mac dictation · Swift · GPL-3.0-only", size: 64)
@@ -104,7 +119,7 @@ NSColor(white: 0.78, alpha: 0.5).setStroke()
 island.lineWidth = 1
 island.stroke()
 
-text("Glyvox", x: 78, top: 72, width: 650, size: 32, weight: .semibold)
+lettering(x: 78, baseline: 104, xHeight: 20, hex: "#222222", place: frame)
 // Two lines sit where the middle of three would, centred beside the icon.
 let firstLine = 162 + CGFloat(3 - card.lines.count) * 38
 for (index, line) in card.lines.enumerated() {

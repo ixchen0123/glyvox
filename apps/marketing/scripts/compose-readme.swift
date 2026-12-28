@@ -123,6 +123,21 @@ func frame(_ shot: Shot, dark: Bool) {
     write(canvas.makeImage()!, "\(shot.page)-\(appearance).png")
 }
 
+/// The lettering of the website's wordmark (src/assets/wordmark.svg) without its bars,
+/// which the app icon beside it already shows. Its baseline sits on `baseline` and its
+/// lowercase letters are `xHeight` tall. AppKit rasterizes an SVG at its declared size,
+/// so that size is set in pixels first.
+func lettering(x: CGFloat, baseline: CGFloat, xHeight: CGFloat, hex: String, pixelScale: CGFloat = 1, place: (CGFloat, CGFloat, CGFloat, CGFloat) -> NSRect) {
+    let source = try! String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .appendingPathComponent("../src/assets/wordmark.svg"), encoding: .utf8)
+    let scale = xHeight / 47.2
+    let w = 255.4 * scale, h = 102.1 * scale
+    let sized = source.replacingOccurrences(of: "<svg ", with: "<svg width=\"\(w * pixelScale)\" height=\"\(h * pixelScale)\" ")
+        .replacingOccurrences(of: "viewBox=\"0 0 ", with: "viewBox=\"97.15 0 ").replacingOccurrences(of: "\"97.15 0 352.55 ", with: "\"97.15 0 255.4 ")
+        .replacingOccurrences(of: "currentColor", with: hex)
+    NSImage(data: Data(sized.utf8))!.draw(in: place(x, baseline - 70.8 * scale, w, h))
+}
+
 func banner(dark: Bool) {
     let scale: CGFloat = 2
     let size = CGSize(width: 880, height: 360)
@@ -168,7 +183,7 @@ func banner(dark: Bool) {
     island.lineWidth = 0.5
     island.stroke()
 
-    text("Glyvox", x: 52, top: 50, size: 20, weight: .semibold)
+    lettering(x: 52, baseline: 70, xHeight: 13, hex: dark ? "#EDEDED" : "#222222", pixelScale: scale, place: rect)
     for (index, line) in ["Dictation for you", "and your AI agents."].enumerated() {
         text(line, x: 51, top: 104 + CGFloat(index) * 48, size: 38, weight: .semibold)
     }
