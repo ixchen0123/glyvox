@@ -103,7 +103,8 @@ export interface Messages {
     words: {
       title: Line;
       lead: Line;
-      lines: [lang: string, ...Line][];
+      /** One sentence in two languages, in turns: `lang` first, then English. */
+      mix: { lang: string; runs: string[] };
       heard: string;
       names: [heard: string, name: string][];
     };
@@ -142,24 +143,26 @@ export interface Messages {
     /** The close: the download, what setup asks for, then the source build. */
     download: {
       title: Line;
-      app: string;
-      note: string;
       notarized: string;
       /** The link to Support's installing answers. */
       help: string;
       action: string;
+      /** The Applications folder, as Finder names it. */
+      folder: string;
       setup: string;
-      facts: Record<
-        "model" | "permissions" | "refinement",
-        [term: string, text: string]
-      >;
+      model: [size: string, text: string];
+      /** The two permissions, by the names macOS gives them. */
+      permissions: [microphone: string, accessibility: string];
+      /** What newer macOS versions call the second one. */
+      renamed: string;
       /** The link to Support's permission steps. */
       permissionsHelp: string;
+      /** What refinement is, beside its switch. */
+      optional: string;
+      /** The link to the build instructions. */
+      build: string;
       /** The Settings window picture's description. */
       window: string;
-      build: string;
-      buildNote: string;
-      buildAction: string;
     };
     faqTitle: string;
     faq: Record<

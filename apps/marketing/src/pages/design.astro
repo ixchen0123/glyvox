@@ -3,11 +3,18 @@
 import Layout from "../layouts/Layout.astro";
 import "../styles/home.css";
 import Said from "../components/Said.astro";
+import FileIcon from "../components/pictures/FileIcon.astro";
+import GuidePicture from "../components/pictures/GuidePicture.astro";
+import Install from "../components/pictures/Install.astro";
+import Wave from "../components/pictures/Wave.astro";
+import Window from "../components/pictures/Window.astro";
 import Brand from "../components/ui/Brand.astro";
 import Button from "../components/ui/Button.astro";
 import Disclosure from "../components/ui/Disclosure.astro";
 import Section from "../components/ui/Section.astro";
 import Surface from "../components/ui/Surface.astro";
+import { guideSlugs } from "../data/guide-slugs";
+import "../styles/guides.css";
 
 // global.css :root. Each swatch follows the current appearance.
 const swatches = [
@@ -70,6 +77,35 @@ const swatches = [
             ink
             room={0.5}
           />
+        </div>
+        <div>
+          <h2 class="label">Voice</h2>
+          <Wave count={40} seed={3} />
+        </div>
+        <div>
+          <h2 class="label">Window</h2>
+          <div class="pictures">
+            <Window title="Mail" note="Clean">
+              <p>What was written.</p>
+            </Window>
+            <Install folder="Applications" />
+          </div>
+        </div>
+        <div>
+          <h2 class="label">Files</h2>
+          <div class="row">
+            <FileIcon name="anna.m4a" kind="sound" />
+            <FileIcon name="anna.txt" kind="text" />
+            <FileIcon name="anna.srt" kind="subtitles" />
+          </div>
+        </div>
+        <div>
+          <h2 class="label">Guides</h2>
+          <div class="pictures">
+            {guideSlugs.map((slug) => (
+              <GuidePicture slug={slug} />
+            ))}
+          </div>
         </div>
         <div>
           <h2 class="label">Keys</h2>
@@ -160,6 +196,11 @@ const swatches = [
     margin-block-end: 8px;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-control);
+  }
+  .pictures {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 24px;
   }
   .stack {
     display: grid;

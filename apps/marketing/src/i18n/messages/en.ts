@@ -46,8 +46,8 @@ export const en: Messages = {
         "Dictation{, um,}|{like,} for you|and your{, uh,}|{what’s it called,}|AI agents.",
     },
     lede: [
-      "Hold a key, speak in any app, and clean text lands at your cursor. Runs on your Mac or the services you choose. Free and open source.",
-      "Hold a key, speak in any{, like, literally any} app, and{, um,} clean text lands at your cursor. Runs on your Mac{, or, uh,} or the services you choose. Free{, yeah,} and open source.",
+      "Hold a key, speak in any app, and clean text lands at your cursor.",
+      "Hold a key, speak in any{, like, literally any} app, and{, um,} clean text lands at your cursor.",
     ],
     hold: {
       idle: "Hold to see what was said",
@@ -61,7 +61,8 @@ export const en: Messages = {
     linkReason: "It installs on a Mac",
     copied: "Link copied. Open it on your Mac.",
     source: "View on GitHub",
-    requirements: "macOS 15+ on Apple silicon · Notarized by Apple",
+    requirements:
+      "Free and open source · Works offline · macOS 15+ on Apple silicon · Notarized by Apple",
     next: "Next, open Glyvox.dmg and drag Glyvox to Applications.",
     ways: {
       title: [
@@ -92,7 +93,7 @@ export const en: Messages = {
           '<span class="item">• Send Maya the draft tomorrow morning</span><span class="item">• Ask to move the check-in to two</span>',
         ],
       ],
-      note: "These examples are scripted. To drop filler words, turn on refinement: an AI model then cleans up what you said.",
+      note: "Scripted examples. Dropping filler words takes refinement, an optional AI step.",
       review: "Check changes before it pastes",
     },
     words: {
@@ -104,23 +105,19 @@ export const en: Messages = {
         "Add a name to Vocabulary once, and Glyvox knows how you write it.",
         "Add a name to{, uh,} Vocabulary once, and Glyvox knows{, like, knows} how you write it.",
       ],
-      lines: [
-        [
-          "zh-Hant",
-          "明天 demo 前先把 API key 換掉，再 push 到 main。",
-          "{呃，}明天 demo 前先把{那個} API key 換掉，{然後}再 push 到 main。",
+      mix: {
+        lang: "zh-Hant",
+        runs: [
+          "明天",
+          "demo",
+          "前先把",
+          "API key",
+          "換掉，再",
+          "push",
+          "到",
+          "main。",
         ],
-        [
-          "ja",
-          "demo の前に API key を差し替えて、main に push してください。",
-          "{えっと、}demo の前に{、あの、}API key を差し替えて、main に push してください。",
-        ],
-        [
-          "es",
-          "Antes de la demo, cambia la API key y haz push a main.",
-          "{Bueno,} antes de la demo, cambia{, eh,} la API key y haz push a main.",
-        ],
-      ],
+      },
       heard: "Heard as",
       names: [
         ["cooper tino", "Cupertino"],
@@ -203,34 +200,23 @@ export const en: Messages = {
     },
     download: {
       title: ["Get Glyvox", "Get{, um, just get} Glyvox"],
-      app: "Download the app",
-      note: "Glyvox is a free, open-source dictation app for Apple silicon Macs with macOS 15 or later. Open the DMG, drag Glyvox to Applications, then launch it to set up your first dictation.",
-      notarized:
-        "Notarized by Apple: checked for malicious software and signed with a Developer ID.",
+      notarized: "Notarized by Apple",
       help: "How to install it",
       action: "Download for Mac",
+      folder: "Applications",
       setup: "What setup asks for",
-      facts: {
-        model: [
-          "A speech model",
-          "Setup downloads one, about 528 MB. The size can vary by language. After that, dictation works offline.",
-        ],
-        permissions: [
-          "Two permissions",
-          "Microphone, to hear you. Accessibility, to notice your shortcut and paste at your cursor. From macOS 27.3 it is called System & App Protection Override: macOS shows a strong warning and asks for your Mac login password.",
-        ],
-        refinement: [
-          "Cleaned-up text (optional)",
-          "Refinement removes filler words. It is off until you turn it on, in the last step or later. It is free on a Mac that supports Apple Intelligence, with macOS 26 or later. Otherwise it uses Claude Code or Codex if you have one installed, your own AI service or a local model.",
-        ],
-      },
+      model: [
+        "528 MB",
+        "A speech model, downloaded once. Then dictation works offline. Size varies by language.",
+      ],
+      permissions: ["Microphone", "Accessibility"],
+      renamed:
+        "From macOS 27.3, Accessibility is called System & App Protection Override.",
+      optional: "Optional and off at first. Removes filler words.",
+      build: "Build it from source",
       permissionsHelp: "How to turn them on",
       window:
         "The Settings window in Glyvox: cards for the microphone and the appearance beside the sidebar.",
-      build: "Build it yourself",
-      buildNote:
-        "The same app from its GPL-3.0 source, to read, change or contribute to. Needs Xcode, and a copy you build doesn’t update itself.",
-      buildAction: "Build instructions",
     },
     faqTitle: "Questions",
     faq: {

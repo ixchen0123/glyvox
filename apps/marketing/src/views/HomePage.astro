@@ -1,10 +1,15 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import "../styles/home.css";
+import Arrow from "../components/Arrow.astro";
 import MacDownload from "../components/MacDownload.astro";
 import Phrases from "../components/Phrases.astro";
 import Rich from "../components/Rich.astro";
 import Said from "../components/Said.astro";
+import FileIcon from "../components/pictures/FileIcon.astro";
+import Install from "../components/pictures/Install.astro";
+import Wave from "../components/pictures/Wave.astro";
+import Window from "../components/pictures/Window.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import Disclosure from "../components/ui/Disclosure.astro";
@@ -18,8 +23,9 @@ import { messages } from "../i18n/messages";
 /**
  * The homepage, in each language (src/pages/index.astro and
  * src/pages/<language>/index.astro). One gesture runs through it: while the
- * key in the corner is held, every line shows how it was spoken; let go, and
- * it is written again (Said.astro, src/scripts/hero-motion.ts). Copy differs
+ * key is held, every line shows how it was spoken; let go, and it is written
+ * again (Said.astro, src/scripts/hero-motion.ts). Pictures carry each section
+ * (src/components/pictures), with as few words as they need. Copy differs
  * (src/i18n/messages); structure and motion are shared. Profile names are the
  * app's own (src/data/app.ts).
  */
@@ -32,6 +38,7 @@ const { gap, home: copy, guideLinks } = messages[locale];
 const { ways, words, where, agent, record, download } = copy;
 
 const languageName: Record<string, string> = {
+  en: "English",
   es: "Español",
   ja: "日本語",
   "zh-Hant": "繁體中文",
@@ -73,6 +80,9 @@ const commands = [
   "glyvox transcribe ~/Interviews --recursive --format srt --output-dir ~/Interviews/subtitles",
 ].map((command) => command.split(/ (?=--|~)/));
 const times = ["0:02", "0:06", "0:13", "0:15"];
+// Who speaks when, in the recording's picture: the host, the guest, in turns.
+const turnEnds = [17, 58, 69, 112, 130, 171, 180, 240];
+const speaker = (bar: number) => turnEnds.findIndex((end) => bar < end) % 2;
 
 const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
   href: href(`/guides/${slug}/`, locale),
@@ -95,8 +105,12 @@ const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
         max={0.8}
         room={0.04}
       />
+      <!-- How it works, in one line: the key (.hold), a voice, the words. -->
+      <div class="voice-line">
+        <Wave count={84} seed={11} groups={5} />
+        <Said class="lede" line={copy.lede} caret ink room={0.5} />
+      </div>
       <div class="hero-foot">
-        <Said class="lede" line={copy.lede} room={1.35} />
         <div class="hero-actions">
           <MacDownload locale={locale} />
           <a href={siteLinks.source}>{copy.source}</a>
@@ -128,12 +142,22 @@ const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
       <p class="lead no-js">
         <Phrases text={ways.once} />
       </p>
+      <div class="fan" aria-hidden="true">
+        <Wave count={40} seed={5} height={72} />
+        <svg viewBox="0 0 300 60" preserveAspectRatio="none">
+          <path d="M150 0V60M150 0C150 40 50 20 50 60M150 0C150 40 250 20 250 60" />
+        </svg>
+      </div>
       <div class="apps" data-arrive>
         {ways.apps.map(([name, profile, text]) => (
-          <Surface as="article" class="app">
-            <h3>
-              {name} <span>{app[profile]}</span>
-            </h3>
+          <Window
+            as="article"
+            title={name}
+            note={app[profile]}
+            heading
+            class={`app is-${profile}`}
+          >
+            <i class="ghost" aria-hidden="true" />
             <Said
               class="letter"
               line={[text, ways.spoken]}
@@ -141,7 +165,7 @@ const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
               ink
               room={0.4}
             />
-          </Surface>
+          </Window>
         ))}
       </div>
       <p class="fine">{ways.note}</p>
@@ -167,34 +191,42 @@ const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
         room={0.5}
       />
       <Said class="lead" line={words.lead} room={1.6} />
-      <div class="rows">
-        {words.lines.map(([lang, written, spoken]) => (
-          <div>
-            <p class="label" lang={lang}>
-              {languageName[lang]}
-            </p>
-            <Said
-              class="big"
-              lang={lang}
-              line={[written, spoken]}
-              ink
-              room={0.9}
-            />
-          </div>
-        ))}
+      <div class="rows words">
         <div>
-          <p class="label">{words.heard}</p>
-          <dl class="names">
-            {words.names.map(([heard, name]) => (
-              <div>
-                <dt>{heard}</dt>
-                <Said as="dd" line={[name, `{${heard}}`]} ink room={0.1} />
-              </div>
-            ))}
-          </dl>
+          <ul class="tongues" aria-hidden="true">
+            <li>{languageName[words.mix.lang]}</li>
+            <li>{languageName.en}</li>
+          </ul>
+          <p class="mix" lang={words.mix.lang}>
+            {words.mix.runs.map(
+              (text, index) =>
+                text && [
+                  <span lang={index % 2 ? "en" : undefined}>{text}</span>,
+                  " ",
+                ],
+            )}
+          </p>
         </div>
       </div>
-      <p class="links aside">
+      <dl class="names">
+        {words.names.map(([heard, name], index) => (
+          <div>
+            <dt>
+              <Wave
+                count={18}
+                seed={21 + index}
+                height={40}
+                step={8}
+                width={4}
+              />
+              <span class="visually-hidden">{words.heard} </span>
+              {heard}
+            </dt>
+            <Said as="dd" line={[name, `{${heard}}`]} ink room={0.1} />
+          </div>
+        ))}
+      </dl>
+      <p class="links">
         {[guide("mixed-chinese-english-dictation")].map((link) => (
           <a href={link.href}>{link.label}</a>
         ))}
@@ -215,49 +247,73 @@ const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
         max={0.86}
         room={0.5}
       />
-      <div class="rows where">
-        {steps.map((step) => (
-          <div>
-            <p class="label">{step.name}</p>
-            <div>
-              <fieldset class="js-only" data-choice={`where-${step.id}`}>
-                <legend class="visually-hidden">{step.name}</legend>
-                <div class="segmented">
-                  {step.options.map((option, index) => (
-                    <label>
-                      <input
-                        type="radio"
-                        name={`where-${step.id}`}
-                        checked={index === 0}
-                        data-growth={option.growth}
-                        data-text={option.text}
-                      />
-                      {option.name}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <p
-                class="big morphs js-only"
-                id={`where-${step.id}`}
-                data-ink
-                aria-live="polite"
-              >
-                <span class="written" set:html={step.options[0].text} />
-              </p>
-              <ul class="no-js">
-                {step.options.map((option) => (
-                  <li>
-                    <strong>{option.name}</strong>{" "}
-                    <Fragment set:html={option.text} />
-                  </li>
+      <!-- The choice is the picture: each step sits in the place it runs. -->
+      <div class="where js-only">
+        <div class="places">
+          <svg
+            class="mac"
+            viewBox="0 0 400 300"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path d="M24 262V18A16 16 0 0 1 40 2H360a16 16 0 0 1 16 16V262M2 262H398V276a16 16 0 0 1-16 16H18A16 16 0 0 1 2 276ZM160 262v5a6 6 0 0 0 6 6h68a6 6 0 0 0 6-6v-5" />
+          </svg>
+          <svg
+            class="cloud"
+            viewBox="0 0 300 300"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path d="M74 262A60 60 0 0 1 44 152A66 66 0 0 1 92 62A78 78 0 0 1 226 74A66 66 0 0 1 262 168A54 54 0 0 1 232 262Z" />
+          </svg>
+          {steps.map((step) => (
+            <fieldset
+              data-choice={`where-${step.id}`}
+              class={`lane is-${step.id}`}
+            >
+              <legend>{step.name}</legend>
+              <div class="segmented">
+                {step.options.map((option, index) => (
+                  <label class={`at-${option.growth.split("-")[1]}`}>
+                    <input
+                      type="radio"
+                      name={`where-${step.id}`}
+                      checked={index === 0}
+                      data-growth={option.growth}
+                      data-text={option.text}
+                    />
+                    {option.name}
+                  </label>
                 ))}
-              </ul>
-            </div>
+              </div>
+            </fieldset>
+          ))}
+        </div>
+        {steps.map((step) => (
+          <div class={`told is-${step.id}`}>
+            <h3>{step.name}</h3>
+            <p class="morphs" id={`where-${step.id}`} aria-live="polite">
+              <span class="written" set:html={step.options[0].text} />
+            </p>
           </div>
         ))}
       </div>
-      <p class="links aside">
+      <div class="rows no-js">
+        {steps.map((step) => (
+          <div>
+            <p class="label">{step.name}</p>
+            <ul>
+              {step.options.map((option) => (
+                <li>
+                  <strong>{option.name}</strong>{" "}
+                  <Fragment set:html={option.text} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p class="links">
         {[
           guide("local-vs-cloud-dictation"),
           guide("offline-dictation-on-mac"),
@@ -282,33 +338,28 @@ const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
         room={0.5}
       />
       <Said class="lead" line={agent.lead} room={1.6} />
-      <div class="ask aside">
+      <Window title="~/Interviews" class="ask">
         <Said line={agent.ask} ink room={0.3} />
         <div class="commands">
           {commands.map((command) => (
             <p>{command.map((part) => [<span>{part}</span>, " "])}</p>
           ))}
         </div>
-      </div>
-      <ul class="rows files" data-agent>
+      </Window>
+      <ul class="files" data-agent>
         {files.map((file, index) => (
           <li>
-            <span class="label">{file}.m4a</span>
-            <Said
-              as="span"
-              class="big"
-              line={agent.files[index]}
-              ink
-              room={0.3}
-            />
-            <span class="made">
-              <span>{file}.txt</span>
-              <span>{file}.srt</span>
-            </span>
+            <div class="turned">
+              <FileIcon name={`${file}.m4a`} kind="sound" seed={31 + index} />
+              <Arrow direction="right" />
+              <FileIcon name={`${file}.txt`} kind="text" />
+              <FileIcon name={`${file}.srt`} kind="subtitles" />
+            </div>
+            <Said line={agent.files[index]} ink room={0.8} />
           </li>
         ))}
       </ul>
-      <div class="aside">
+      <div>
         <p class="fine">{agent.note}</p>
         <p class="links">
           {[
@@ -346,6 +397,20 @@ const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
             <span>vtt</span>
           </span>
         </header>
+        <div class="tracks" aria-hidden="true">
+          {record.speakers.map((_, side) => (
+            <Wave
+              count={240}
+              seed={7}
+              height={48}
+              step={6}
+              width={3}
+              from
+              only={(bar) => speaker(bar) === side}
+            />
+          ))}
+          <i class="caret" />
+        </div>
         <ol>
           {record.turns.map((text, index) => (
             <li>
@@ -405,32 +470,12 @@ const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
       />
       <div class="get">
         <div class="offer">
-          <h3>{download.app}</h3>
-          <p>{download.note}</p>
+          <Install folder={download.folder} />
           <MacDownload locale={locale} footer />
           <p class="fine">
-            {download.notarized}{" "}
+            {download.notarized} ·{" "}
             <a href={href("/support/#install", locale)}>{download.help}</a>
           </p>
-          <h3>{download.setup}</h3>
-          <dl>
-            {Object.entries(download.facts).map(([id, [term, text]]) => (
-              <div>
-                <dt>{term}</dt>
-                <dd>
-                  <Fragment set:html={text} />
-                  {id === "permissions" && (
-                    <>
-                      {gap}
-                      <a href={href("/support/#permissions", locale)}>
-                        {download.permissionsHelp}
-                      </a>
-                    </>
-                  )}
-                </dd>
-              </div>
-            ))}
-          </dl>
         </div>
         <!-- The real Settings window (scripts/render-app-window.sh), light or
              dark with the page. -->
@@ -448,16 +493,41 @@ const guide = (slug: GuideSlug, label = guideLinks.labels[slug]) => ({
           ))}
         </div>
       </div>
-      <div class="rows build">
-        <div>
-          <h3>{download.build}</h3>
-          <div>
-            <p>{download.buildNote}</p>
-            <a href={siteLinks.build}>{download.buildAction}</a>
-          </div>
-        </div>
-      </div>
-      <p class="links aside">
+      <h3 class="setup-title">{download.setup}</h3>
+      <ul class="setup">
+        <li>
+          <p class="big">{download.model[0]}</p>
+          <p>{download.model[1]}</p>
+        </li>
+        <li>
+          <ul class="switches">
+            {download.permissions.map((name) => (
+              <li>
+                {name}
+                <i class="switch is-on" />
+              </li>
+            ))}
+          </ul>
+          <p>
+            {download.renamed}
+            {gap}
+            <a href={href("/support/#permissions", locale)}>
+              {download.permissionsHelp}
+            </a>
+          </p>
+        </li>
+        <li>
+          <ul class="switches">
+            <li>
+              {where.refinement}
+              <i class="switch" />
+            </li>
+          </ul>
+          <p>{download.optional}</p>
+        </li>
+      </ul>
+      <p class="links">
+        <a href={siteLinks.build}>{download.build}</a>
         {[guide("compare-mac-dictation-apps")].map((link) => (
           <a href={link.href}>{link.label}</a>
         ))}

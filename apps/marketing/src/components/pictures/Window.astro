@@ -1,0 +1,38 @@
+---
+/**
+ * A drawn window: the frame that tells which app a sample is in. `title` is a
+ * heading; `note` stands at the far end of the title bar.
+ */
+interface Props {
+  as?: "article" | "div";
+  title: string;
+  heading?: boolean;
+  note?: string;
+  class?: string;
+}
+const {
+  as: Tag = "div",
+  title,
+  heading = false,
+  note,
+  class: className,
+} = Astro.props;
+const Title = heading ? "h3" : "p";
+---
+
+<Tag class:list={["win", className]}>
+  <div class="win-bar">
+    <svg viewBox="0 0 44 10" width="44" height="10" aria-hidden="true">
+      <circle cx="5" cy="5" r="4.5"></circle>
+      <circle cx="22" cy="5" r="4.5"></circle>
+      <circle cx="39" cy="5" r="4.5"></circle>
+    </svg>
+    <Title>
+      {title}
+      {note && [" ", <span>{note}</span>]}
+    </Title>
+  </div>
+  <div class="win-body">
+    <slot />
+  </div>
+</Tag>

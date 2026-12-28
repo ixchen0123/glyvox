@@ -48,8 +48,8 @@ export const es: Messages = {
       phone: "Dictado{, eh,}|para ti|y tus{, o sea,}|agentes de IA.",
     },
     lede: [
-      "Mantén pulsada una tecla, habla en cualquier app y el texto limpio aparece donde está el cursor. Funciona en tu Mac o con los servicios que elijas. Gratis y de código abierto.",
-      "Mantén pulsada una tecla, habla en cualquier{, o sea, cualquier} app y{, eh,} el texto limpio aparece donde está el cursor. Funciona en tu Mac{, o, bueno,} o con los servicios que elijas. Gratis{, sí,} y de código abierto.",
+      "Mantén pulsada una tecla, habla en cualquier app y el texto limpio aparece donde está el cursor.",
+      "Mantén pulsada una tecla, habla en cualquier{, o sea, cualquier} app y{, eh,} el texto limpio aparece donde está el cursor.",
     ],
     hold: {
       idle: "Mantén pulsado: así se dijo",
@@ -63,7 +63,8 @@ export const es: Messages = {
     linkReason: "Se instala en un Mac",
     copied: "Enlace copiado. Ábrelo en tu Mac.",
     source: "Ver en GitHub",
-    requirements: "macOS 15+ con chip de Apple · Certificada por Apple",
+    requirements:
+      "Gratis y de código abierto · Funciona sin conexión · macOS 15+ con chip de Apple · Certificada por Apple",
     next: "Ahora abre Glyvox.dmg y arrastra Glyvox a Aplicaciones.",
     ways: {
       title: [
@@ -94,7 +95,7 @@ export const es: Messages = {
           '<span class="item">• Enviar a Maya el borrador mañana por la mañana</span><span class="item">• Preguntarle si la reunión puede pasar a las dos</span>',
         ],
       ],
-      note: "Los ejemplos están escritos de antemano. Las muletillas desaparecen al activar el refinamiento: un modelo de IA limpia lo que has dicho.",
+      note: "Ejemplos escritos de antemano. Las muletillas las quita el refinamiento, un paso opcional con IA.",
       review: "Revisa los cambios antes de pegar",
     },
     words: {
@@ -106,23 +107,19 @@ export const es: Messages = {
         "Añade un nombre al Vocabulario y Glyvox sabrá cómo lo escribes.",
         "Añade un nombre al{, eh,} Vocabulario y Glyvox sabrá{, o sea, sabrá} cómo lo escribes.",
       ],
-      lines: [
-        [
-          "es",
-          "Antes de la demo, cambia la API key y haz push a main.",
-          "{Bueno,} antes de la demo, cambia{, eh,} la API key y haz push a main.",
+      mix: {
+        lang: "es",
+        runs: [
+          "Antes de la",
+          "demo,",
+          "cambia la",
+          "API key",
+          "y haz",
+          "push",
+          "a",
+          "main.",
         ],
-        [
-          "ja",
-          "demo の前に API key を差し替えて、main に push してください。",
-          "{えっと、}demo の前に{、あの、}API key を差し替えて、main に push してください。",
-        ],
-        [
-          "zh-Hant",
-          "明天 demo 前先把 API key 換掉，再 push 到 main。",
-          "{呃，}明天 demo 前先把{那個} API key 換掉，{然後}再 push 到 main。",
-        ],
-      ],
+      },
       heard: "Oído como",
       names: [
         ["cooper tino", "Cupertino"],
@@ -205,34 +202,23 @@ export const es: Messages = {
     },
     download: {
       title: ["Obtener Glyvox", "Obtener{, eh, obtener} Glyvox"],
-      app: "Descarga la app",
-      note: "Glyvox es una app de dictado gratuita y de código abierto para Mac con chip de Apple y macOS 15 o posterior. Abre el DMG, arrastra Glyvox a Aplicaciones y abre la app para practicar tu primer dictado.",
-      notarized:
-        "Certificada por Apple: comprobada en busca de software malicioso y firmada con un Developer ID.",
+      notarized: "Certificada por Apple",
       help: "Cómo instalarla",
       action: "Descargar para Mac",
+      folder: "Aplicaciones",
       setup: "Qué pide la configuración",
-      facts: {
-        model: [
-          "Un modelo de voz",
-          "La configuración descarga uno, de unos 528 MB. El tamaño puede variar según el idioma. Después, el dictado funciona sin conexión.",
-        ],
-        permissions: [
-          "Dos permisos",
-          "Micrófono, para oírte. Accesibilidad, para detectar el atajo y pegar en el cursor. Desde macOS 27.3 se llama «Anulación de las protecciones del sistema y las apps»: macOS muestra una advertencia seria y pide la contraseña de inicio de sesión del Mac.",
-        ],
-        refinement: [
-          "Texto pulido (opcional)",
-          "El refinamiento quita las muletillas. Está desactivado hasta que lo activas, en el último paso o más tarde. Es gratis en un Mac compatible con Apple Intelligence, con macOS 26 o posterior. Si no, usa Claude Code o Codex si tienes alguno instalado, tu propio servicio de IA o un modelo local.",
-        ],
-      },
+      model: [
+        "528 MB",
+        "Un modelo de voz, que se descarga una vez. Después, el dictado funciona sin conexión. El tamaño varía según el idioma.",
+      ],
+      permissions: ["Micrófono", "Accesibilidad"],
+      renamed:
+        "Desde macOS 27.3, Accesibilidad se llama «Anulación de las protecciones del sistema y las apps».",
+      optional: "Opcional y desactivado al principio. Quita las muletillas.",
+      build: "Compílala desde el código",
       permissionsHelp: "Cómo activarlos",
       window:
         "La ventana de ajustes de Glyvox: tarjetas para el micrófono y el aspecto junto a la barra lateral.",
-      build: "Compílala tú",
-      buildNote:
-        "La misma app desde su código GPL-3.0, para leerla, cambiarla o contribuir. Necesita Xcode, y la copia que compilas no se actualiza sola.",
-      buildAction: "Instrucciones de compilación",
     },
     faqTitle: "Preguntas",
     faq: {

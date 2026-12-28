@@ -3,6 +3,7 @@ import Layout from "./Layout.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import GuideLinks from "../components/GuideLinks.astro";
+import GuidePicture from "../components/pictures/GuidePicture.astro";
 import GuideToc from "../components/GuideToc.astro";
 import Section from "../components/ui/Section.astro";
 import type { Guide } from "../data/guides";
@@ -18,7 +19,7 @@ import "../styles/guides.css";
 
 /**
  * A guide page in any language: the way back to the guides, the title alone
- * (no intro line), then the guide's sections (GuideSection) beside "On this
+ * (no intro line), its picture, then the guide's sections (GuideSection) beside "On this
  * page" (GuideToc), then the other guides.
  */
 interface Props {
@@ -57,6 +58,7 @@ const body = phraseHeadings(await Astro.slots.render("default"));
       <div class="guide-layout">
         <GuideToc html={body} label={copy.onThisPage} />
         <article class="guide-article" aria-label={guide.title}>
+          <GuidePicture slug={guide.slug} />
           <Fragment set:html={body} />
         </article>
       </div>

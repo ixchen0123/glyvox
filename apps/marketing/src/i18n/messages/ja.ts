@@ -49,8 +49,8 @@ export const ja: Messages = {
       phone: "あなたと{、えっと、}|AI エージェントの|{あの、}音声入力。",
     },
     lede: [
-      "キーを押しながらどのアプリでも話すだけで、整った文章がカーソル位置に入ります。Mac 上でも、選んだサービスでも動きます。無料のオープンソースです。",
-      "キーを押しながら{、えっと、}どのアプリでも話すだけで、{その、}整った文章がカーソル位置に入ります。Mac 上でも、{あの、}選んだサービスでも動きます。{あと、}無料のオープンソースです。",
+      "キーを押しながら話すだけ。どのアプリでも、整った文章がカーソル位置に入ります。",
+      "キーを押しながら{、えっと、}話すだけ。どのアプリでも、{その、}整った文章がカーソル位置に入ります。",
     ],
     hold: {
       idle: "押している間、話したまま",
@@ -64,7 +64,8 @@ export const ja: Messages = {
     linkReason: "Mac に入れて使います",
     copied: "コピーしました。Mac で開いてください",
     source: "GitHub で見る",
-    requirements: "macOS 15 以降・Apple シリコン・Apple の公証済み",
+    requirements:
+      "無料のオープンソース・オフラインでも動作・macOS 15 以降・Apple シリコン・Apple の公証済み",
     next: "Glyvox.dmg を開き、Glyvox を「アプリケーション」にドラッグ。",
     ways: {
       title: [
@@ -95,7 +96,7 @@ export const ja: Messages = {
           '<span class="item">• 明日の朝、Maya にドラフトを送る</span><span class="item">• 打ち合わせを 2 時に変更できるか聞く</span>',
         ],
       ],
-      note: "例文はあらかじめ用意したものです。「整形」をオンにすると、AI が文章を整え、言いよどみを消します。",
+      note: "例文はあらかじめ用意したものです。言いよどみを消すのは、任意でオンにする AI の「整形」です。",
       review: "ペースト前に変更を確認",
     },
     words: {
@@ -107,23 +108,20 @@ export const ja: Messages = {
         "名前を「語彙」に追加すれば、その書き方を覚えます。",
         "名前を{、あの、}「語彙」に追加すれば、{えっと、}その書き方を覚えます。",
       ],
-      lines: [
-        [
-          "ja",
-          "demo の前に API key を差し替えて、main に push してください。",
-          "{えっと、}demo の前に{、あの、}API key を差し替えて、main に push してください。",
+      mix: {
+        lang: "ja",
+        runs: [
+          "",
+          "demo",
+          "の前に",
+          "API key",
+          "を差し替えて、",
+          "main",
+          "に",
+          "push",
+          "してください。",
         ],
-        [
-          "zh-Hant",
-          "明天 demo 前先把 API key 換掉，再 push 到 main。",
-          "{呃，}明天 demo 前先把{那個} API key 換掉，{然後}再 push 到 main。",
-        ],
-        [
-          "es",
-          "Antes de la demo, cambia la API key y haz push a main.",
-          "{Bueno,} antes de la demo, cambia{, eh,} la API key y haz push a main.",
-        ],
-      ],
+      },
       heard: "聞き取り",
       names: [
         ["クパチーノ", "Cupertino"],
@@ -207,34 +205,23 @@ export const ja: Messages = {
     },
     download: {
       title: ["Glyvox を入手", "{えっと、}Glyvox を入手"],
-      app: "アプリをダウンロード",
-      note: "Glyvox は、macOS 15 以降の Apple シリコン搭載 Mac で使える、無料でオープンソースの音声入力アプリです。DMG を開き、Glyvox を「アプリケーション」にドラッグして起動すると、音声入力の練習ができます。",
-      notarized:
-        "Apple の公証済み。悪意のあるソフトウェアの検査を受け、Developer ID で署名されています。",
+      notarized: "Apple の公証済み",
       help: "インストールの方法",
       action: "Mac 版をダウンロード",
+      folder: "アプリケーション",
       setup: "初回設定で必要なもの",
-      facts: {
-        model: [
-          "音声モデル 1 つ",
-          "設定中にダウンロードします。約 528 MB で、言語によって変わることがあります。その後はオフラインでも音声入力できます。",
-        ],
-        permissions: [
-          "2 つの権限",
-          "「マイク」は声を聞くため、「アクセシビリティ」はショートカットを検知し、カーソル位置にペーストするためです。後者は macOS 27.3 から「システムとアプリの保護の上書き」という名前になり、強い警告が表示され、Mac のログインパスワードの入力を求められます。",
-        ],
-        refinement: [
-          "テキストの整形（任意）",
-          "「整形」は言いよどみを取り除きます。初期状態ではオフで、最後のステップか、あとからオンにできます。macOS 26 以降で Apple Intelligence に対応した Mac なら無料で使えます。それ以外では、インストール済みの Claude Code か Codex、ご自身の AI サービス、またはローカルモデルを使います。",
-        ],
-      },
+      model: [
+        "528 MB",
+        "音声モデルを一度だけダウンロード。その後はオフラインで使えます。サイズは言語によって変わります。",
+      ],
+      permissions: ["マイク", "アクセシビリティ"],
+      renamed:
+        "macOS 27.3 から、アクセシビリティは「システムとアプリの保護の上書き」という名前です。",
+      optional: "任意で、初期状態ではオフ。言いよどみを取り除きます。",
+      build: "ソースからビルド",
       permissionsHelp: "権限をオンにする方法",
       window:
         "Glyvox の「設定」ウインドウ。サイドバーの横に、マイクと外観のカードが並んでいます。",
-      build: "自分でビルド",
-      buildNote:
-        "同じアプリを GPL-3.0 のソースからビルドできます。読む、変更する、貢献するのも自由です。Xcode が必要で、自分でビルドしたものは自動ではアップデートされません。",
-      buildAction: "ビルド手順",
     },
     faqTitle: "よくある質問",
     faq: {

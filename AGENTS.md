@@ -257,7 +257,9 @@ and Local releases below.
   labels for that language. `href()` refuses a missing translation, so nothing
   links to English or carries an "(English)" mark. The language menu (header globe
   key) is as wide as its names; the footer has no language row. No right-to-left language ships yet; styles use logical properties so one can.
-  The site is a flat manuscript (AD-230; `DESIGN.md`). Never add a shadow, gradient, raised or
+  The site is a flat manuscript with line drawings (AD-230, AD-434; `DESIGN.md`). A homepage
+  section is a title, one picture and at most one sentence: draw a step, place or result with the
+  parts in `src/components/pictures/`, never a picture that only fills space. Never add a shadow, gradient, raised or
   carved surface, or a box around prose. The one hue is the blue caret (`--accent`):
   it marks where text lands and what is current, never text, fills or focus rings.
   Use the tokens in `src/styles/global.css` and its two breakpoints (1000 and 700 px);
@@ -277,7 +279,7 @@ and Local releases below.
   tracking code, never forwards the IP and never creates a GitHub issue:
   the maintainer turns actionable messages into issues. Support's reporting
   section leads to it first and GitHub second; works without JavaScript. The
-  homepage has one gesture: while the visitor holds ⌃⌥ or the key in the corner,
+  homepage has one gesture: while the visitor holds ⌃⌥ or the key under the promise,
   every line shows how it was spoken; let go, and it is written again (`DESIGN.md`, The
   homepage and Motion). The written line is always the page's real text and keeps its box.
   VoiceOver's ⌃⌥ commands never set it off. Every language writes its own spoken

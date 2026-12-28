@@ -49,8 +49,8 @@ export const zhTw: Messages = {
       phone: "你用它{，呃，}|聽寫，{然後}|AI agent{ 喔}|{也，}也能用。",
     },
     lede: [
-      "按住一個鍵，在任何 App 裡說話，整理好的文字就出現在游標處。可以在 Mac 上執行，也能用你選的服務。免費開源。",
-      "{就}按住一個鍵，在任何{，呃，任何} App 裡說話，{然後}整理好的文字就出現在游標處。可以在 Mac 上執行，{不然}也能用你選的服務。{對了，}免費開源。",
+      "按住一個鍵，在任何 App 裡說話，整理好的文字就出現在游標處。",
+      "{就}按住一個鍵，在任何{，呃，任何} App 裡說話，{然後}整理好的文字就出現在游標處。",
     ],
     hold: {
       idle: "按住，看原話",
@@ -64,7 +64,8 @@ export const zhTw: Messages = {
     linkReason: "要裝在 Mac 上",
     copied: "已複製，在 Mac 上開啟",
     source: "在 GitHub 查看原始碼",
-    requirements: "Apple 晶片、macOS 15 以上 · 已通過 Apple 公證",
+    requirements:
+      "免費開源 · 可離線使用 · Apple 晶片、macOS 15 以上 · 已通過 Apple 公證",
     next: "下載完成後，打開 Glyvox.dmg，把 Glyvox 拖進「應用程式」。",
     ways: {
       title: ["一句話，<wbr>三種寫法", "{就}一句話{喔}，{呃，}三種寫法"],
@@ -92,7 +93,7 @@ export const zhTw: Messages = {
           '<span class="item">• 明天早上把 draft 寄給 Maya</span><span class="item">• 問 Maya 能不能把 check-in 改到兩點</span>',
         ],
       ],
-      note: "示範例句是預先寫好的。開啟「潤稿」後，AI 才會整理文字、拿掉贅字。",
+      note: "示範例句。拿掉贅字的是選用的 AI「潤稿」。",
       review: "貼上前先確認改了什麼",
     },
     words: {
@@ -104,23 +105,19 @@ export const zhTw: Messages = {
         "人名和術語加進「詞彙」，Glyvox 就知道你要怎麼寫。",
         "人名和{那個，}術語加進「詞彙」，{呃，}Glyvox 就知道你{，你}要怎麼寫。",
       ],
-      lines: [
-        [
-          "zh-Hant",
-          "明天 demo 前先把 API key 換掉，再 push 到 main。",
-          "{呃，}明天 demo 前先把{那個} API key 換掉，{然後}再 push 到 main。",
+      mix: {
+        lang: "zh-Hant",
+        runs: [
+          "明天",
+          "demo",
+          "前先把",
+          "API key",
+          "換掉，再",
+          "push",
+          "到",
+          "main。",
         ],
-        [
-          "zh-Hans",
-          '这个 PR 先不要 merge，等<span class="keep">测试跑完再说。</span>',
-          "{嗯，}这个 PR 先不要{，不要} merge，等{那个}测试跑完再说。",
-        ],
-        [
-          "ja",
-          'demo の前に API key を<span class="keep">差し替えて</span>ください。',
-          "{えっと、}demo の前に{、あの、}API key を差し替えてください。",
-        ],
-      ],
+      },
       heard: "聽成",
       names: [
         ["cooper tino", "Cupertino"],
@@ -185,33 +182,21 @@ export const zhTw: Messages = {
     },
     download: {
       title: ["取得 Glyvox", "{呃，}取得{，取得} Glyvox"],
-      app: "下載 App",
-      note: "Glyvox 是免費開源的聽寫 App，適用於搭載 Apple 晶片、macOS 15 以上的 Mac。打開 DMG，把 Glyvox 拖進「應用程式」，再開啟 App 跟著引導練習聽寫。",
-      notarized:
-        "已通過 Apple 公證：經過惡意軟體檢查，並以 Developer ID 簽署。",
+      notarized: "已通過 Apple 公證",
       help: "如何安裝",
       action: "下載 Mac 版",
+      folder: "應用程式",
       setup: "第一次設定會遇到",
-      facts: {
-        model: [
-          "一個語音模型",
-          '設定時會下載，約 528 MB，依語言可能不同。之後<span class="keep">不用網路也能聽寫。</span>',
-        ],
-        permissions: [
-          "兩項權限",
-          "「麥克風」用來聽你說話，「輔助使用」用來偵測快速鍵，並把文字貼到游標處。後者從 macOS 27.3 起叫「覆蓋系統與 App 防護」，macOS 會顯示嚴重警告，並要你輸入 Mac 的登入密碼。",
-        ],
-        refinement: [
-          "整理文字（選用）",
-          "「潤稿」會拿掉贅字。預設關閉，可以在最後一步或之後開啟。macOS 26 以上、支援 Apple Intelligence 的 Mac 可以免費使用；其他情況要用你自己的 AI 服務、已安裝的 Claude Code 或 Codex，或本機模型。",
-        ],
-      },
+      model: [
+        "528 MB",
+        "一個語音模型，只下載一次，之後可離線聽寫。大小依語言而異。",
+      ],
+      permissions: ["麥克風", "輔助使用"],
+      renamed: "從 macOS 27.3 起，「輔助使用」改稱「覆蓋系統與 App 防護」。",
+      optional: "選用，預設關閉。拿掉贅字。",
+      build: "從原始碼編譯",
       permissionsHelp: "如何開啟權限",
       window: "Glyvox 的「設定」視窗：側邊欄旁是麥克風與外觀的卡片。",
-      build: "自行編譯",
-      buildNote:
-        "同一個 App，從 GPL-3.0 原始碼編譯，可以閱讀、修改或參與開發。需要 Xcode，自行編譯的版本不會自動更新。",
-      buildAction: "編譯說明",
     },
     faqTitle: "常見問題",
     faq: {

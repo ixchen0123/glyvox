@@ -1,0 +1,125 @@
+---
+import type { GuideSlug } from "../../data/guide-slugs";
+
+/**
+ * What a guide is about, drawn from the homepage's parts: a voice, a Mac, a
+ * cloud, a window, a file. Dark lines are the subject, light ones the rest,
+ * and the blue caret still marks where text lands.
+ */
+interface Props {
+  slug: GuideSlug;
+}
+const { slug } = Astro.props;
+
+/** Upright bars, 7 apart, around the line `y`. */
+const voice = (x: number, y: number, ...bars: number[]) =>
+  bars.map((bar, i) => `M${x + i * 7} ${y - bar / 2}v${bar}`).join("");
+const laptop = (x: number, y: number, w: number, h: number) =>
+  `M${x + 8} ${y + h}V${y + 6}a6 6 0 0 1 6-6h${w - 28}a6 6 0 0 1 6 6v${h - 6}M${x} ${y + h}h${w}v3a6 6 0 0 1-6 6H${x + 6}a6 6 0 0 1-6-6Z`;
+const file = (x: number, y: number) =>
+  `M${x + 5} ${y}h15l10 10v23a5 5 0 0 1-5 5H${x + 5}a5 5 0 0 1-5-5V${y + 5}a5 5 0 0 1 5-5ZM${x + 20} ${y}v6a4 4 0 0 0 4 4h6`;
+
+interface Drawing {
+  /** Where it begins, so that every drawing starts at the same edge. */
+  left: number;
+  /** Outlines, bars of a voice, quiet lines, and the caret. */
+  line?: string;
+  voice?: string;
+  soft?: string;
+  caret?: string;
+}
+const drawings: Record<GuideSlug, Drawing> = {
+  "review-dictation-before-pasting": {
+    left: 18,
+    soft: "M20 22h150M20 50h44M142 50h38M20 78h96",
+    line: "M80 34h44a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H80a8 8 0 0 1-8-8V42a8 8 0 0 1 8-8ZM84 50h22",
+    caret: "M114 42v16",
+  },
+  "offline-dictation-on-mac": {
+    left: 31,
+    line: laptop(32, 8, 136, 76),
+    voice: voice(73, 47, 10, 24, 42, 18, 34, 46, 22, 8),
+  },
+  "mixed-chinese-english-dictation": {
+    left: 16,
+    voice: voice(18, 50, 14, 38, 62, 44, 20) + voice(116, 50, 20, 52, 34, 12),
+    soft:
+      voice(60, 50, 16, 44, 70, 30, 54, 18) + voice(151, 50, 24, 60, 40, 16, 8),
+  },
+  "dictate-to-claude-code-and-terminals": {
+    left: 23,
+    line: "M34 10h132a10 10 0 0 1 10 10v60a10 10 0 0 1-10 10H34a10 10 0 0 1-10-10V20a10 10 0 0 1 10-10ZM24 28h152M42 44l9 8-9 8M62 52h58",
+    soft: "M42 74h70",
+    caret: "M128 43v18",
+  },
+  "let-ai-agents-use-glyvox": {
+    left: 19,
+    line:
+      file(20, 8) +
+      file(20, 54) +
+      file(110, 8) +
+      file(110, 54) +
+      "M66 50h26m-7-6 7 6-7 6",
+    voice: voice(28, 32, 4, 12, 8) + voice(28, 78, 8, 14, 5),
+    soft: "M118 26h14M118 33h10M118 72h14M118 79h10M158 16h24M158 32h16M158 62h24M158 78h12",
+  },
+  "local-vs-cloud-dictation": {
+    left: 11,
+    line:
+      laptop(12, 26, 84, 48) +
+      "M132 76a15 15 0 0 1-5-29a18 18 0 0 1 16-22a21 21 0 0 1 36 6a17 17 0 0 1 9 26a13 13 0 0 1-9 19Z",
+    voice: voice(40, 50, 8, 20, 28, 14, 6),
+    soft: voice(140, 54, 6, 16, 22, 10),
+  },
+  "free-source-or-official-app": {
+    left: 21,
+    line: "M36 20h40a14 14 0 0 1 14 14v32a14 14 0 0 1-14 14H36a14 14 0 0 1-14-14V34a14 14 0 0 1 14-14ZM137 36l-14 14 14 14M165 36l14 14-14 14M157 28l-12 44",
+    voice: voice(42, 50, 10, 24, 38, 22, 12),
+  },
+  "private-meeting-transcription": {
+    left: 16,
+    voice: voice(18, 28, 8, 22, 34, 18) + voice(109, 28, 14, 34, 26, 10),
+    soft:
+      voice(46, 72, 10, 28, 36, 20, 32, 14, 24, 8, 12) +
+      voice(137, 72, 16, 34, 24, 38, 18, 8),
+    caret: "M82 10v80",
+  },
+  "mac-dictation-not-working": {
+    left: 20,
+    line: "M42 12a11 11 0 0 1 11 11v22a11 11 0 0 1-22 0V23a11 11 0 0 1 11-11ZM21 44a21 21 0 0 0 42 0M42 65v21M31 86h22",
+    soft: voice(
+      86,
+      50,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+    ),
+  },
+  "compare-mac-dictation-apps": {
+    left: 18,
+    line: "M82 34l5 5 9-10M82 78l5 5 9-10M120 56l5 5 9-10M158 34l5 5 9-10M158 56l5 5 9-10",
+    soft: "M20 12h30M82 12h14M120 12h14M158 12h14M20 34h36M20 56h28M20 78h40M84 56h10M122 34h10M122 78h10M160 78h10",
+  },
+};
+const drawing = drawings[slug];
+---
+
+<svg
+  class="guide-picture"
+  viewBox={`${drawing.left} 0 200 100`}
+  aria-hidden="true"
+>
+  {drawing.soft && <path class="soft" d={drawing.soft} />}
+  {drawing.line && <path d={drawing.line} />}
+  {drawing.voice && <path class="voice" d={drawing.voice} />}
+  {drawing.caret && <path class="mark" d={drawing.caret} />}
+</svg>

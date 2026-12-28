@@ -255,6 +255,32 @@
     white-space: nowrap;
   }
 
+  /* What a guide is about (pictures/GuidePicture.astro). */
+  .guide-picture {
+    display: block;
+    width: 160px;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .guide-picture :is(.voice, .soft) {
+    stroke-width: 3px;
+  }
+  .guide-picture .soft {
+    stroke: var(--line-strong);
+  }
+  .guide-picture .mark {
+    stroke: var(--accent);
+    stroke-width: 2px;
+    stroke-linecap: butt;
+  }
+  .guide-article > .guide-picture {
+    width: 260px;
+    margin-block-end: -40px;
+  }
+
   /* The guides (GuideLinks.astro): one row each, the whole row its link. */
   .guide-list {
     border-block-start: 1px solid var(--line);
@@ -264,8 +290,8 @@
   }
   .guide-list a {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: baseline;
+    grid-template-columns: var(--side) minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
     gap: 6px var(--gap);
     padding-block: 26px;
     text-decoration: none;
@@ -359,7 +385,16 @@
   }
   @media (max-width: 1000px) {
     .guide-list a {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: 160px minmax(0, 1fr);
+    }
+    .guide-list .guide-picture {
+      grid-row: span 2;
+    }
+    .guide-list :is(h2, h3) {
+      align-self: end;
+    }
+    .guide-list p {
+      align-self: start;
     }
   }
   /* Phones: "On this page" stands above the article and scrolls with it. */
@@ -408,7 +443,15 @@
       white-space: nowrap;
     }
     .guide-list a {
+      grid-template-columns: 96px minmax(0, 1fr);
+      column-gap: 20px;
       padding-block: 20px;
+    }
+    .guide-list .guide-picture {
+      width: 96px;
+    }
+    .guide-article > .guide-picture {
+      width: 220px;
     }
     .guide-list :is(h2, h3) {
       font-size: var(--step-2);

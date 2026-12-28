@@ -1,6 +1,6 @@
 ---
 name: Glyvox website
-description: A manuscript. Ink on paper, one blue caret, no material effects.
+description: A manuscript with line drawings. Ink on paper, one blue caret, no material effects.
 colors:
   paper: "#ffffff"
   ink: "#0b0b0c"
@@ -33,9 +33,10 @@ rounded:
 ## Overview
 
 The site is a manuscript (AD-230): large ink type on clean paper, hairlines,
-white space and one blue caret. What Glyvox does is shown by the text itself:
-hold the key and every line turns into how it was spoken, let go and it is
-written again. Nothing else on the page asks for attention.
+white space and one blue caret. What Glyvox does is shown, not described
+(AD-434): a voice drawn as bars becomes text in the window it lands in, and
+holding the key turns every line into how it was spoken. A section is a title,
+one picture and at most one sentence.
 
 - **Flat.** Solid colours only. No shadow, gradient, glow, bevel, blur, texture
   or 3D anywhere, except the ink filter while letters move (Motion).
@@ -113,8 +114,9 @@ pages take measured values through `src/locales/es/numbers.ts`.
   48 px under its title or lead (32 on phones), so that a title and what it is
   about share a screen.
 - Rows (`.rows`) between hairlines are the default for anything listed. A card
-  (`Surface`) is for something that is one object: a letter, a transcript.
-  Never a card inside a card.
+  (`Surface`) is for something that is one object, such as a transcript, and a
+  drawn window (`pictures/Window.astro`) for a sample inside an app. Never a card
+  inside a card.
 - Radii: cards and menus 18, controls 8, the thumb inside a track 6. A row in a
   menu is 8 inside 10 px of padding, so corners stay concentric.
 
@@ -148,8 +150,8 @@ pages take measured values through `src/locales/es/numbers.ts`.
   and guide lists are rows; lists use a short stroke; commands sit on `--track`
   and scroll on their own. A table too wide for its space becomes one block of
   labelled lines per row, never a sideways scroll.
-- **Guide list (`GuideLinks.astro`)**: one row per guide, title and one line,
-  the whole row its link, no picture.
+- **Guide list (`GuideLinks.astro`)**: one row per guide, its drawing, title and
+  one line, the whole row its link. The guide opens with the same drawing.
 - **Changelog**: one row per version, with version, date and the caret in the
   label column. Feature releases have a large title; patches show none (it stays
   for screen readers). The Versions menu is a native `popover`. Never add a
@@ -166,7 +168,7 @@ with the real Settings window, then questions. The download, the source link
 and the requirements are in the first screen at every size. On a Mac, pressing
 the download puts the next step in the requirements' place, which always holds
 the taller of the two lines, so nothing moves. Nothing is said
-twice: the questions answer only what the sections above leave open, and no two
+twice, in words or in a picture and words: the questions answer only what the sections above leave open, and no two
 samples share a sentence. A word of the app's own (profile, refinement) is
 explained in the line where it first appears.
 
@@ -177,8 +179,8 @@ with Reduce Motion never meet the spoken one. Without its `{…}` the spoken lin
 must read as the written one, and a word appears in both spellings only where
 recognition really hears it wrong ("cooper tino").
 
-The key (⌃⌥, the app's own shortcut) stands in the corner of the first screen.
-Once the page scrolls it shrinks into the empty margin beside the content, so it
+The key (⌃⌥, the app's own shortcut) starts the line at the foot of the first
+screen: the key, a voice, the sentence it becomes. Once the page scrolls it shrinks into the empty margin beside the content, so it
 never covers text; at 1000 px and below, where the margin is too narrow, it is a
 bar across the bottom that leaves with the last sample, before Get Glyvox.
 Holding it, on the keyboard or the screen, shows the spoken page; a third key,
@@ -186,6 +188,11 @@ scrolling away or changing the appearance lets go. Assistive technology gets one
 named button whose name says that only the look changes. Three profiles, two
 languages in one sentence, an agent's four files and a transcript are examples
 written by us, not measurements.
+
+Get Glyvox says only what a visitor needs before pressing: the open disk image,
+the download, Notarized by Apple and a link to installing. What setup asks for is
+three small pictures with one line each: the size of the speech model, the two
+permissions as switches that are on, refinement as a switch that is off.
 
 ## Motion
 
@@ -228,6 +235,17 @@ language; key caps, the wordmark and the app's window stay left to right.
 
 ## Pictures
 
+- Drawings live in `src/components/pictures/` and are inline SVG or plain boxes
+  in the page's own colours, so they follow light and dark: `Wave` (a voice),
+  `Window`, `FileIcon`, `Install`, `GuidePicture`. Lines are 1.5 px, ends round.
+  Ink is the subject, `--line-strong` the rest, and blue is still only the caret.
+- A voice is always the same bars (`src/lib/wave.ts`), fixed by a seed. It is
+  drawn, not measured; never call it a recording.
+- A drawing shows a step, a place or a result. Never one that only fills space,
+  and no icon beside a title. It is hidden from assistive technology when the
+  words beside it say the same; otherwise it has a name.
+- On phones where each step runs is drawn from top to bottom, the Mac above the
+  cloud, so its shapes keep their proportions.
 - The Settings window is a real render of the app in the page's language and
   appearance (`scripts/render-app-window.sh`, empty data, grayscale), cut by the
   section's end. Never a mock-up, never with personal data.
@@ -238,8 +256,8 @@ language; key caps, the wordmark and the app's window stay left to right.
 
 ## Do and don't
 
-- Do let the text carry the page. Cut a line that changes no decision, restates
-  a title or describes the page.
+- Do show it before you say it. Cut a line that changes no decision, restates a
+  title or a picture, or describes the page.
 - Do extend a shared part before writing a new one; `/design/` shows them.
 - Do keep one primary key and one focal point in view.
 - Don't add a shadow, gradient, badge, icon tile, small heading above a title,

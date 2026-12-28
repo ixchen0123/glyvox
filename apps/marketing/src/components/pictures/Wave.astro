@@ -1,0 +1,47 @@
+---
+import { bars, levels } from "../../lib/wave";
+
+/**
+ * A voice, drawn as bars (src/lib/wave.ts). It keeps its height and is cut at
+ * its start when its place is narrower, or at its end with `from`. `only` draws
+ * some of the bars, for one of several speakers. `groups` lets the bars move
+ * while the key is held.
+ */
+interface Props {
+  count: number;
+  seed: number;
+  height?: number;
+  step?: number;
+  width?: number;
+  groups?: number;
+  from?: boolean;
+  only?: (index: number) => boolean;
+  class?: string;
+}
+const {
+  count,
+  seed,
+  height = 84,
+  step = 10,
+  width = 5,
+  groups = 1,
+  from = false,
+  only = () => true,
+  class: className,
+} = Astro.props;
+const list = levels(count, seed).map((level, i) => (only(i) ? level : 0));
+---
+
+<svg
+  class:list={["wave", className]}
+  viewBox={`0 0 ${count * step} ${height}`}
+  height={height}
+  width={count * step}
+  preserveAspectRatio={`${from ? "xMin" : "xMax"}YMid slice`}
+  stroke-width={width}
+  aria-hidden="true"
+>
+  {bars(list, { height, step, width, groups }).map((d) => (
+    <path d={d} />
+  ))}
+</svg>

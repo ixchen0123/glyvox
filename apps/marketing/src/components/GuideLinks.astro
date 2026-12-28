@@ -3,10 +3,11 @@ import { guidesFor } from "../data/guides";
 import type { Locale } from "../i18n";
 import "../styles/guides.css";
 import Phrases from "./Phrases.astro";
+import GuidePicture from "./pictures/GuidePicture.astro";
 
 /**
- * The guides as a list, one row each: the title and one line on what it
- * answers. The whole row is the link, named by the title.
+ * The guides as a list, one row each: a picture, the title and one line on
+ * what it answers. The whole row is the link, named by the title.
  */
 interface Props {
   exclude?: string;
@@ -31,6 +32,7 @@ const entries = guidesFor(locale).filter((guide) => guide.slug !== exclude);
         aria-labelledby={id(guide.slug)}
         aria-describedby={`guide-${guide.slug}-summary`}
       >
+        <GuidePicture slug={guide.slug} />
         <Heading id={id(guide.slug)}>
           <Phrases text={guide.title} />
         </Heading>

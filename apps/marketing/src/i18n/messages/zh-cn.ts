@@ -49,8 +49,8 @@ export const zhCn: Messages = {
       phone: "你用它{，呃，}|听写，{然后}|AI 智能体{啊}|{也，}也能用。",
     },
     lede: [
-      "按住一个键，在任何 App 里说话，整理好的文字就会出现在光标处。可以在 Mac 上运行，也可以用你选择的服务。免费开源。",
-      "{就}按住一个键，在任何{，呃，任何} App 里说话，{然后}整理好的文字就会出现在光标处。可以在 Mac 上运行，{或者}也可以用你选择的服务。{对了，}免费开源。",
+      "按住一个键，在任何 App 里说话，整理好的文字就会出现在光标处。",
+      "{就}按住一个键，在任何{，呃，任何} App 里说话，{然后}整理好的文字就会出现在光标处。",
     ],
     hold: {
       idle: "按住，看原话",
@@ -64,7 +64,8 @@ export const zhCn: Messages = {
     linkReason: "要装在 Mac 上",
     copied: "链接已复制，请在 Mac 上打开",
     source: "在 GitHub 查看源码",
-    requirements: "macOS 15 及以上、Apple 芯片 · 已通过 Apple 公证",
+    requirements:
+      "免费开源 · 可离线使用 · Apple 芯片、macOS 15 及以上 · 已通过 Apple 公证",
     next: "下载完成后，打开 Glyvox.dmg，把 Glyvox 拖进“应用程序”。",
     ways: {
       title: ["一句话，<wbr>三种写法", "{就}一句话{啊}，{呃，}三种写法"],
@@ -92,7 +93,7 @@ export const zhCn: Messages = {
           '<span class="item">• 明天早上把 draft 发给 Maya</span><span class="item">• 问 Maya 能不能把 check-in 改到两点</span>',
         ],
       ],
-      note: "示例是预先写好的。开启“润色”后，AI 才会整理文字、去掉口头语。",
+      note: "示例句。去掉口头语的是可选的 AI“润色”。",
       review: "粘贴前先确认改了什么",
     },
     words: {
@@ -104,23 +105,19 @@ export const zhCn: Messages = {
         "人名和术语加进“词汇”，Glyvox 就知道你要怎么写。",
         "人名和{那个，}术语加进“词汇”，{呃，}Glyvox 就知道你{，你}要怎么写。",
       ],
-      lines: [
-        [
-          "zh-Hans",
-          "明天 demo 前先把 API key 换掉，再 push 到 main。",
-          "{呃，}明天 demo 前先把{那个} API key 换掉，{然后}再 push 到 main。",
+      mix: {
+        lang: "zh-Hans",
+        runs: [
+          "明天",
+          "demo",
+          "前先把",
+          "API key",
+          "换掉，再",
+          "push",
+          "到",
+          "main。",
         ],
-        [
-          "zh-Hant",
-          '這個 PR 先不要 merge，等<span class="keep">測試跑完再說。</span>',
-          "{嗯，}這個 PR 先不要{，不要} merge，等{那個}測試跑完再說。",
-        ],
-        [
-          "ja",
-          'demo の前に API key を<span class="keep">差し替えて</span>ください。',
-          "{えっと、}demo の前に{、あの、}API key を差し替えてください。",
-        ],
-      ],
+      },
       heard: "听成",
       names: [
         ["cooper tino", "Cupertino"],
@@ -185,33 +182,21 @@ export const zhCn: Messages = {
     },
     download: {
       title: ["获取 Glyvox", "{呃，}获取{，获取} Glyvox"],
-      app: "下载 App",
-      note: "Glyvox 是免费开源的听写 App，适用于搭载 Apple 芯片、macOS 15 及以上的 Mac。打开 DMG，把 Glyvox 拖进“应用程序”，再打开 App 跟随引导练习听写。",
-      notarized:
-        "已通过 Apple 公证：经过恶意软件检查，并以 Developer ID 签名。",
+      notarized: "已通过 Apple 公证",
       help: "如何安装",
       action: "下载 Mac 版",
+      folder: "应用程序",
       setup: "首次设置会遇到",
-      facts: {
-        model: [
-          "一个语音模型",
-          '设置时会下载，约 528 MB，不同语言可能不同。之后<span class="keep">不用联网也能听写。</span>',
-        ],
-        permissions: [
-          "两项权限",
-          "“麦克风”用来听你说话，“辅助功能”用来检测快捷键，并把文字粘贴到光标处。后者从 macOS 27.3 起叫“系统与 App 保护覆盖”，macOS 会显示严重警告，并要求输入 Mac 的登录密码。",
-        ],
-        refinement: [
-          "整理文字（可选）",
-          "“润色”会去掉口头语。默认关闭，可以在最后一步或以后开启。在 macOS 26 及以上、支持 Apple Intelligence 的 Mac 上可以免费使用；其他情况需要你自己的 AI 服务、已安装的 Claude Code 或 Codex，或本地模型。",
-        ],
-      },
+      model: [
+        "528 MB",
+        "一个语音模型，只下载一次，之后可离线听写。大小因语言而异。",
+      ],
+      permissions: ["麦克风", "辅助功能"],
+      renamed: "从 macOS 27.3 起，“辅助功能”改称“系统与 App 保护覆盖”。",
+      optional: "可选，默认关闭。去掉口头语。",
+      build: "从源代码编译",
       permissionsHelp: "如何开启权限",
       window: "Glyvox 的“设置”窗口：边栏旁是麦克风和外观的卡片。",
-      build: "自己编译",
-      buildNote:
-        "同一个 App，从 GPL-3.0 源代码编译，可以阅读、修改或参与贡献。需要 Xcode，自己编译的版本不会自动更新。",
-      buildAction: "自行编译说明",
     },
     faqTitle: "常见问题",
     faq: {

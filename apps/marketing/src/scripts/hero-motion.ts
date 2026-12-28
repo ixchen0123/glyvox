@@ -1036,7 +1036,7 @@ const finish = () => {
 };
 addEventListener("glyvox:theme", finish);
 
-// The keys leave the corner before the first section, 120 px or more under the
+// The keys leave their place under the promise before the first section, 120 px or more under the
 // first screen, comes up to them (home.css).
 const deep = () => root.classList.toggle("is-down", scrollY > 120);
 addEventListener("scroll", deep, { passive: true });
