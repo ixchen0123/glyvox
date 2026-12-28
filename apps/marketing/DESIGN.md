@@ -121,7 +121,7 @@ pages take measured values through `src/locales/es/numbers.ts`.
 ## Components
 
 - **Wordmark (`ui/Brand.astro`)** draws `src/assets/wordmark.svg`, the mark and
-  the lettering as one SVG, in the header (40 px, 34 on phones) and the footer.
+  the lettering as one SVG, in the header (42 px, 34 on phones) and the footer.
   Every stroke is equally wide with round ends. The g's bowl is the same circle
   as the o, on the same line, and y and v share their top. The bars stand apart
   from the letters. Replace that one file to change it on every page:

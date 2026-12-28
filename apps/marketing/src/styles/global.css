@@ -558,7 +558,7 @@
   }
   .wordmark {
     display: block;
-    height: var(--wordmark, 40px);
+    height: var(--wordmark, 42px);
   }
   .wordmark svg {
     width: auto;

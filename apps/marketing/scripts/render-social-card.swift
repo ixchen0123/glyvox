@@ -75,9 +75,9 @@ func lettering(x: CGFloat, baseline: CGFloat, xHeight: CGFloat, hex: String, pix
     let source = try! String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .appendingPathComponent("../src/assets/wordmark.svg"), encoding: .utf8)
     let scale = xHeight / 47.2
-    let w = 255.4 * scale, h = 102.1 * scale
+    let w = 244.4 * scale, h = 102.1 * scale
     let sized = source.replacingOccurrences(of: "<svg ", with: "<svg width=\"\(w * pixelScale)\" height=\"\(h * pixelScale)\" ")
-        .replacingOccurrences(of: "viewBox=\"0 0 ", with: "viewBox=\"97.15 0 ").replacingOccurrences(of: "\"97.15 0 352.55 ", with: "\"97.15 0 255.4 ")
+        .replacingOccurrences(of: "viewBox=\"0 0 ", with: "viewBox=\"97.15 0 ").replacingOccurrences(of: "\"97.15 0 341.55 ", with: "\"97.15 0 244.4 ")
         .replacingOccurrences(of: "currentColor", with: hex)
     NSImage(data: Data(sized.utf8))!.draw(in: place(x, baseline - 70.8 * scale, w, h))
 }
