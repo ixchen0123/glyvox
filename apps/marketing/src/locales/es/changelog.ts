@@ -17,6 +17,11 @@ export const changelog: ChangelogText = {
         description:
           "Si dictabas una pregunta o una petición, a veces el refinamiento la respondía o la cumplía en lugar de escribirla. Con el perfil Limpio y sus instrucciones originales, Glyvox reconoce ahora muchas de esas respuestas e inserta lo que dijiste. Las respuestas muy cortas, como un sí o un no, aún pueden pasar.",
       },
+      {
+        title: "El nombre de Glyvox estrena letras",
+        description:
+          "La ventana que se abre con la descarga, donde arrastras Glyvox a Aplicaciones, muestra el nombre de Glyvox con letras nuevas de trazo uniforme. El sitio web también las usa. El icono de la app no cambia.",
+      },
     ],
   },
   "0-38-14": {

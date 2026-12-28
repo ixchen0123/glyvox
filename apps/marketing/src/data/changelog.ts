@@ -64,6 +64,12 @@ export const changelog: ChangelogEntry[] = [
           "If you dictated a question or a request, refinement sometimes answered it or carried it out instead of writing it down. With the Clean profile and its original instructions, Glyvox now recognizes many of these answers and inserts what you said. Very short answers, such as a yes or no, can still get through.",
         kind: "fixed",
       },
+      {
+        title: "Glyvox’s name is redrawn",
+        description:
+          "The window that opens with the download, where you drag Glyvox into Applications, shows Glyvox’s name in new, even lettering. The website uses it too. The app’s icon stays the same.",
+        kind: "improved",
+      },
     ],
     source: {
       label: "Release notes",
