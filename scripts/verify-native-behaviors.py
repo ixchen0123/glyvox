@@ -616,13 +616,15 @@ enum HUDStyle: String, CaseIterable {
             let panel = NSApp.windows.first { $0 is NSPanel && $0.isVisible }!
             precondition(panel.ignoresMouseEvents, "Recording must stay click-through")
             let compact = panel.frame
+            let asked = ContinuousClock.now
             update(.failed(message))
             failedAt = .now
             let host = panel.contentView as! NSHostingView<RecordingHUDView>
             let expanded = NSHostingView(rootView: host.rootView).fittingSize
             let isExpanding = try await eventually { panel.frame.width > compact.width }
             precondition(isExpanding, "An error must expand the native panel")
-            if isInTime(failedAt, before: .milliseconds(250), "an error expands through intermediate frames") {
+            // The curve starts fast: after about 210 of its 280 milliseconds less than half a point is left.
+            if isInTime(asked, before: .milliseconds(150), "an error expands through intermediate frames") {
                 precondition(panel.frame.width < expanded.width - 0.5,
                              "An error must visibly expand through intermediate native panel frames")
             }
