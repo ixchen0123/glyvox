@@ -74,7 +74,7 @@ The layout is fixed, with coordinates measured in Finder content points:
 | Glyvox icon | 112 pt, at x 220 / y 270 |
 | Applications link | 112 pt, at x 540 / y 270 |
 | Outer / inner capsule | 574 × 194 / 544 × 164 pt, centered at x 380 / y 278 |
-| Wordmark | 126 × 28 pt, centered at x 380 / y 51 |
+| Wordmark | 126 × 31 pt, centered at x 380 / y 51 |
 | Welcome heading | Centered at x 380 / y 110 |
 | Arrow | 54 × 20 pt, centered at x 380 / y 264 |
 | Installation / opening instructions | Centered at x 380 / y 414 and y 443 |

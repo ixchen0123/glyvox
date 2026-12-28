@@ -40,7 +40,7 @@ written again. Nothing else on the page asks for attention.
 - **Flat.** Solid colours only. No shadow, gradient, glow, bevel, blur, texture
   or 3D anywhere, except the ink filter while letters move (Motion).
 - **One hue.** Blue belongs to the caret: at the end of the promise and the
-  three letters, on the current page, section or release, and in the wordmark.
+  three letters, and on the current page, section or release.
   Never text, fills, links or focus rings. `scripts/check-neutral.mjs` fails on
   any other hue.
 - **The app's Flat style is its sibling.** The same corners, segmented choice
@@ -121,11 +121,13 @@ pages take measured values through `src/locales/es/numbers.ts`.
 ## Components
 
 - **Wordmark (`ui/Brand.astro`)** draws `src/assets/wordmark.svg`, the mark and
-  the lettering as one SVG, in the header (24 px, 20 on phones) and the footer.
-  Round strokes cross and leave the overlap open, like wet ink; the caret stands
-  in for the l. Replace that one file to change it everywhere: `currentColor`
-  for the ink, `var(--glyvox-caret)` for the caret, cropped to the ink and at
-  most 144 px wide (120 on phones), which sets the height in `global.css`.
+  the lettering as one SVG, in the header (40 px, 34 on phones) and the footer.
+  Every stroke is equally wide with round ends. The g's bowl is the same circle
+  as the o, on the same line, and y and v share their top. The bars stand apart
+  from the letters. Replace that one file to change it on every page:
+  `currentColor` for the ink, no other colour, cropped to the ink and at most
+  144 px wide (120 on phones), which sets the height in `global.css`. The social
+  cards and the README banner draw the same letters without the bars.
 - **Keys (`ui/Button.astro`)**: `primary` is solid ink, one per screen, and only
   for the download or a form's send; `secondary` has a hairline edge; `quiet` is
   an underlined link. 40 px tall, 52 for `lg`; icon keys have a 44 px target and

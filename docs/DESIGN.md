@@ -174,10 +174,10 @@ parameter scales the mark and its shadow depth for other surfaces; the sidebar
 size is unchanged.
 
 The outlined `SidebarWordmark.imageset/wordmark.svg` remains the installer
-wordmark, and `apps/marketing/scripts/render-brand.py` takes the website's
-lettering from it. Regenerate that asset with
-`swift scripts/render-sidebar-wordmark.swift`; sidebar branding no longer
-renders it.
+wordmark, and `apps/marketing/scripts/render-brand.py` takes the lettering of
+`glyvox-logo.svg` from it. Its letters are those of the website's wordmark,
+`apps/marketing/src/assets/wordmark.svg`; change both together. Sidebar branding
+no longer renders it.
 
 The profile name is the editor's only visible heading. Long names can truncate
 in the heading. Its tooltip and accessibility value retain the full name.

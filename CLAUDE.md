@@ -413,9 +413,10 @@ and Local releases below.
   its symbol aligned to the page leading inset and its center on the heading row;
   it never moves into the titlebar. Always inset the page heading beside the toggle
   so their hit areas stay separate.
-  The website has its own wordmark. The outlined `SidebarWordmark.imageset` SVG remains the installer
-  wordmark. Regenerate that asset with `swift scripts/render-sidebar-wordmark.swift`;
-  keep its capsule strokes and lowercase lettering paths intact.
+  The website's wordmark, `apps/marketing/src/assets/wordmark.svg`, is the drawing of the name: one
+  stroke width, the g's bowl the same circle as the o, and y and v sharing their top. The outlined
+  `SidebarWordmark.imageset` SVG remains the installer wordmark: the capsule with that same lettering.
+  Never typeset the name again; a changed drawing goes into both files, the social cards and the README banner.
 
 ## Rules
 

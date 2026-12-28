@@ -12,8 +12,8 @@ site; the site itself draws the logo with ui/Brand.astro):
 The capsule mirrors scripts/render-app-icon.swift: neutral grays only, raised
 gray bars and a graphite caret, lit from the top left. Change both together.
 The lettering is read from the app's wordmark asset
-(Sources/App/Assets.xcassets/SidebarWordmark.imageset/wordmark.svg, outlined
-SF Pro), so it is never re-typeset here.
+(Sources/App/Assets.xcassets/SidebarWordmark.imageset/wordmark.svg), whose
+letters are the website wordmark's, so it is never re-typeset here.
 
 Usage, from the repo root:  uv run apps/marketing/scripts/render-brand.py
 """
