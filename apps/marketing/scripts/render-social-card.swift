@@ -1,6 +1,7 @@
 // Render the 1200 x 630 sharing image in each website language, using the
 // existing app icon: social-card.png (English) and social-card-<code>.png.
-// Uses the website's neutral chrome/island colors and native SF typography.
+// Uses the website's neutral chrome/island colors and its typeface, DM Sans, with
+// the system's Chinese and Japanese faces. Run `pnpm install` first.
 // No model output, user data, price, or distribution claim appears in the card.
 // From the repository root:
 // swift apps/marketing/scripts/render-social-card.swift
@@ -45,6 +46,35 @@ guard let icon = NSImage(contentsOf: publicDirectory.appendingPathComponent("gly
     fatalError("The existing app icon is required.")
 }
 
+// The website's own font file (src/layouts/Layout.astro).
+let fontFile = repository.appendingPathComponent(
+    "apps/marketing/node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-opsz-normal.woff2")
+guard let fontData = try? Data(contentsOf: fontFile),
+      let typeface = (CTFontManagerCreateFontDescriptorsFromData(fontData as CFData) as? [CTFontDescriptor])?.first else {
+    fatalError("DM Sans is missing: run pnpm install.")
+}
+
+/// Each card's own Chinese or Japanese face: punctuation sits differently in each, and the
+/// system would choose by this Mac's language.
+var eastAsian = "PingFang TC"
+
+func font(_ size: CGFloat, _ weight: NSFont.Weight) -> NSFont {
+    let fallback = NSFontDescriptor(fontAttributes: [
+        .family: eastAsian,
+        .traits: [NSFontDescriptor.TraitKey.weight: weight.rawValue],
+    ])
+    let number: CGFloat = weight == .semibold ? 600 : weight == .medium ? 500 : 400
+    let axes: [NSNumber: NSNumber] = [
+        0x77676874: NSNumber(value: Double(number)), // wght
+        0x6f70737a: NSNumber(value: Double(min(max(size, 9), 40))), // opsz
+    ]
+    let descriptor = CTFontDescriptorCreateCopyWithAttributes(typeface, [
+        kCTFontVariationAttribute: axes,
+        kCTFontCascadeListAttribute: [fallback],
+    ] as CFDictionary)
+    return CTFontCreateWithFontDescriptor(descriptor, size, nil) as NSFont
+}
+
 func frame(_ x: CGFloat, _ top: CGFloat, _ w: CGFloat, _ h: CGFloat) -> NSRect {
     NSRect(x: x, y: CGFloat(height) - top - h, width: w, height: h)
 }
@@ -54,10 +84,10 @@ func text(_ value: String, x: CGFloat, top: CGFloat, width: CGFloat,
     let paragraph = NSMutableParagraphStyle()
     paragraph.lineBreakMode = .byClipping
     let attributes: [NSAttributedString.Key: Any] = [
-        .font: NSFont.systemFont(ofSize: size, weight: weight),
+        .font: font(size, weight),
         .foregroundColor: NSColor(white: gray, alpha: 1),
         .paragraphStyle: paragraph,
-        .kern: size >= 50 ? -1.5 : 0,
+        .kern: size >= 50 ? -0.8 : 0,
     ]
     precondition((value as NSString).size(withAttributes: attributes).width <= width,
                  "Sharing image text exceeds the available width: \(value)")
@@ -87,6 +117,7 @@ let repositoryCard = Card(file: "github-preview.png",
     lines: cards[0].lines, tagline: "Free Mac dictation · Swift · GPL-3.0-only", size: 64)
 for card in cards + [repositoryCard] {
 let isRepository = card.file == repositoryCard.file
+eastAsian = card.file.contains("zh-cn") ? "PingFang SC" : card.file.contains("ja") ? "Hiragino Sans" : "PingFang TC"
 width = isRepository ? 1280 : 1200
 height = isRepository ? 640 : 630
 guard let bitmap = NSBitmapImageRep(
