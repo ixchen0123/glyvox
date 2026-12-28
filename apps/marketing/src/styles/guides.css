@@ -63,7 +63,7 @@
     gap: 26px;
     font-size: 19px;
     line-height: 1.55;
-    letter-spacing: -0.008em;
+    letter-spacing: 0;
   }
   .guide-body:is(:lang(zh), :lang(ja)) {
     font-size: 18px;
@@ -273,7 +273,7 @@
   .guide-list :is(h2, h3) {
     font-size: var(--step-3);
     line-height: 1.3;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
   }
   .guide-list :is(h2, h3):is(:lang(zh), :lang(ja)) {
     letter-spacing: 0;

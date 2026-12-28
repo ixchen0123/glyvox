@@ -72,9 +72,9 @@ header; the choice stays in the browser and is applied before the first paint.
 
 ## Typography
 
-SF Pro on Apple devices, Inter elsewhere, with the system's Chinese and
+DM Sans with its optical sizes, with the system's Chinese and
 Japanese faces. Sizes and spacing are set per script through `lang`, so a
-quoted language sets itself: Latin titles are tight (`-0.045em`, line height
+quoted language sets itself: Latin titles are tight (`-0.02em`, line height
 `0.98`), Chinese and Japanese ones a little smaller and looser. Weights are 600
 for titles and keys, 500 for `.big`, 400 for everything else.
 
@@ -121,7 +121,7 @@ pages take measured values through `src/locales/es/numbers.ts`.
 ## Components
 
 - **Wordmark (`ui/Brand.astro`)** draws `src/assets/wordmark.svg`, the mark and
-  the lettering as one SVG, in the header (42 px, 34 on phones) and the footer.
+  the lettering as one SVG, in the header (38 px) and the footer.
   Every stroke is equally wide with round ends. The g's bowl is the same circle
   as the o, on the same line, and y and v share their top. The bars stand apart
   from the letters. Replace that one file to change it on every page:

@@ -5,7 +5,7 @@
 //   css      its stylesheets
 //   js       scripts it loads at once, with their static imports
 //   later    scripts it loads on demand: the 3D ribbon, GSAP, the fallback
-//   fonts    the Inter subsets its text needs where SF Pro is missing
+//   fonts    the DM Sans subsets its text needs
 //   images   every picture on the page, both appearances
 // `heroMotion` is the first screen's animation program. The redesigned
 // homepage builds it as a chunk of its own named hero-motion (a dynamic import

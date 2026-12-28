@@ -211,10 +211,9 @@ and immutable caching for Astro's hashed assets.
   Debug build in every language, light and dark.
 - `scripts/render-app-icon.swift` writes the website's `glyvox-icon.png` and
   `favicon.png` along with the app's icon set.
-- Text uses SF Pro through the system font stack on Apple devices. Inter is
-  self-hosted through `@fontsource-variable/inter` as the fallback elsewhere, under
-  its included SIL Open Font License, copied to `public/fonts/inter-OFL.txt`; it is
-  only downloaded where the system face is missing. No third-party font requests
+- Text uses DM Sans, self-hosted through `@fontsource-variable/dm-sans` under its
+  included SIL Open Font License, copied to `public/fonts/dm-sans-OFL.txt`. Chinese
+  and Japanese characters use the visitor's system faces. No third-party font requests
   are included. See [anonymous counters](GROWTH.md) for first-party totals. The privacy
   page discloses that Cloudflare may measure visits and page performance.
   The feedback form's

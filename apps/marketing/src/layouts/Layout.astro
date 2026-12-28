@@ -1,7 +1,8 @@
 ---
-// SF Pro comes from the system on Apple devices; Inter is only downloaded where
-// the system face is missing.
-import "@fontsource-variable/inter";
+// DM Sans with its optical sizes, served from this site. Chinese and Japanese
+// characters come from the visitor's own system (global.css).
+import "@fontsource-variable/dm-sans/opsz.css";
+import latinFont from "@fontsource-variable/dm-sans/files/dm-sans-latin-opsz-normal.woff2?url";
 import "../styles/global.css";
 import {
   canonicalURL,
@@ -121,6 +122,13 @@ const verification =
     {verification?.bing && (
       <meta name="msvalidate.01" content={verification.bing} />
     )}
+    <link
+      rel="preload"
+      href={latinFont}
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="icon" type="image/png" href="/favicon.png" sizes="64x64" />
     <link rel="apple-touch-icon" href="/glyvox-icon.png" />
     <link

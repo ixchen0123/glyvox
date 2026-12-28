@@ -98,28 +98,28 @@
     padding-block: clamp(8px, 2svh, 28px) var(--foot);
   }
   .display {
-    margin-inline-start: -0.055em;
-    /* As large as the longest line (6.4em) and the window's height allow. */
+    margin-inline-start: -0.045em;
+    /* As large as the longest line (6.83em) and the window's height allow. */
     font-size: clamp(
       72px,
-      min(var(--content) / 6.45, (100svh - 350px) / 2.79),
+      min(var(--content) / 6.9, (100svh - 350px) / 2.79),
       340px
     );
     line-height: 0.93;
-    letter-spacing: -0.042em;
+    letter-spacing: -0.018em;
     text-wrap: initial;
   }
   .display:is(:lang(zh), :lang(ja)) {
     margin-inline-start: -0.03em;
     font-size: clamp(64px, min(13.4vw, (100svh - 354px) / 3.24), 296px);
     line-height: 1.08;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
   }
   /* The longest line, AI エージェントの, stays in one piece. */
   .display:lang(ja) {
     font-size: clamp(
       64px,
-      min(var(--content) / 7.9, (100svh - 354px) / 3.24),
+      min(var(--content) / 7.95, (100svh - 354px) / 3.24),
       296px
     );
   }
@@ -351,7 +351,7 @@
     font-size: clamp(22px, 1.95vw, 30px);
     font-weight: 500;
     line-height: 1.28;
-    letter-spacing: -0.022em;
+    letter-spacing: -0.01em;
   }
   .letter:is(:lang(zh), :lang(ja)) {
     min-height: 6em;
@@ -392,7 +392,7 @@
     font-size: clamp(28px, 3.3vw, 50px);
     font-weight: 600;
     line-height: 1.15;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.015em;
     white-space: nowrap;
   }
 
@@ -415,7 +415,7 @@
     font-size: clamp(27px, 3.75vw, 58px);
     font-weight: 500;
     line-height: 1.16;
-    letter-spacing: -0.034em;
+    letter-spacing: -0.015em;
   }
   .ask > :first-child:is(:lang(zh), :lang(ja)) {
     font-size: clamp(26px, 3.4vw, 52px);
@@ -519,7 +519,7 @@
   .offer > h3 {
     margin-block-end: 14px;
     font-size: var(--step-3);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
   }
   .offer > h3:is(:lang(zh), :lang(ja)) {
     letter-spacing: 0;
@@ -597,7 +597,7 @@
     padding-block-start: 16px;
     font-size: var(--step-2);
     line-height: 1.5;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.005em;
   }
 }
 

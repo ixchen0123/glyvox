@@ -1042,10 +1042,7 @@ const deep = () => root.classList.toggle("is-down", scrollY > 120);
 addEventListener("scroll", deep, { passive: true });
 deep();
 
-let width = innerWidth;
-addEventListener("resize", () => {
-  if (innerWidth === width) return;
-  width = innerWidth;
+const remeasure = () => {
   finish();
   for (const block of blocks) {
     const waiting = block.busy && block.state === "said";
@@ -1053,7 +1050,15 @@ addEventListener("resize", () => {
     if (waiting) block.go("said", { instant: true });
   }
   prepare();
+};
+let width = innerWidth;
+addEventListener("resize", () => {
+  if (innerWidth === width) return;
+  width = innerWidth;
+  remeasure();
 });
 prepare();
+// Letters measured before DM Sans arrived would be in the wrong places.
+if (document.fonts.status !== "loaded") document.fonts.ready.then(remeasure);
 
 export {};

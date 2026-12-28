@@ -153,41 +153,41 @@
     }
   }
 
-  /* Type by script. SF Pro on Apple devices, Inter elsewhere; Chinese and
-     Japanese run looser and a little smaller. Any element with its own `lang`
+  /* Type by script. DM Sans, with the system's Chinese and Japanese faces for
+     the characters it does not have; those run looser and a little smaller. Any element with its own `lang`
      gets its script's settings, so quoted languages set themselves. */
   :root,
   [lang="en"],
   [lang="es"] {
     --font:
-      -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable",
-      "Segoe UI", system-ui, sans-serif;
+      "DM Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI",
+      system-ui, sans-serif;
     --page-title: clamp(44px, min(var(--content) * 0.092, 17svh), 162px);
     --page-title-long: clamp(38px, min(var(--content) * 0.066, 13svh), 116px);
     --title: clamp(40px, 6.7vw, 104px);
     --title-leading: 0.98;
-    --title-track: -0.045em;
+    --title-track: -0.02em;
     --heading: clamp(28px, 2.9vw, 42px);
     --heading-leading: 1.12;
-    --heading-track: -0.032em;
+    --heading-track: -0.015em;
     --big: clamp(24px, 2.6vw, 40px);
     --big-leading: 1.22;
-    --big-track: -0.026em;
+    --big-track: -0.012em;
     --lead: 20px;
     --lead-leading: 1.45;
-    --lead-track: -0.012em;
+    --lead-track: 0em;
     --body-leading: 1.55;
   }
   [lang|="zh"],
   [lang="ja"] {
     --font:
-      -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable",
-      "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      "DM Sans Variable", -apple-system, BlinkMacSystemFont, "PingFang TC",
+      "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
     --page-title: clamp(42px, min(var(--content) * 0.088, 16svh), 154px);
     --page-title-long: clamp(34px, min(var(--content) * 0.062, 12svh), 108px);
     --title: clamp(38px, 6.2vw, 96px);
     --title-leading: 1.12;
-    --title-track: -0.015em;
+    --title-track: -0.005em;
     --heading: clamp(26px, 2.7vw, 38px);
     --heading-leading: 1.3;
     --heading-track: 0em;
@@ -201,13 +201,13 @@
   }
   [lang|="zh-Hans"] {
     --font:
-      -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable",
-      "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+      "DM Sans Variable", -apple-system, BlinkMacSystemFont, "PingFang SC",
+      "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
   }
   [lang="ja"] {
     --font:
-      -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable",
-      "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+      "DM Sans Variable", -apple-system, BlinkMacSystemFont, "Hiragino Sans",
+      "Noto Sans JP", system-ui, sans-serif;
   }
   [lang] {
     font-family: var(--font);
@@ -278,7 +278,7 @@
   h3 {
     font-size: var(--step-2);
     line-height: 1.35;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.005em;
   }
   h3:is(:lang(zh), :lang(ja)) {
     letter-spacing: 0;
@@ -444,7 +444,7 @@
     font-size: var(--step-0);
     font-weight: 600;
     line-height: 1.25;
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
     text-align: center;
     text-decoration: none;
     transition:
@@ -558,7 +558,7 @@
   }
   .wordmark {
     display: block;
-    height: var(--wordmark, 42px);
+    height: 38px;
   }
   .wordmark svg {
     width: auto;
@@ -810,7 +810,7 @@
     padding-block: 14px;
     font-size: 19px;
     line-height: 1.4;
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
     list-style: none;
   }
   summary:is(:lang(zh), :lang(ja)) {
@@ -946,9 +946,6 @@
     .site-header-inner {
       gap: 8px;
     }
-    .wordmark {
-      --wordmark: 34px;
-    }
     /* The links, the language and Get Glyvox fold into a sheet of paper under
        the header: a native popover, so it opens, closes on Escape and returns
        focus without JavaScript. */
@@ -986,7 +983,7 @@
       font-size: 34px;
       font-weight: 600;
       line-height: 1.2;
-      letter-spacing: -0.03em;
+      letter-spacing: -0.014em;
     }
     .site-menu-pages a:is(:lang(zh), :lang(ja)) {
       letter-spacing: 0;
