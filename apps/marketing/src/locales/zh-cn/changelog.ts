@@ -3,6 +3,21 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-38-15": {
+    title: "在线服务拒绝时，文件会先等着",
+    changes: [
+      {
+        title: "一个文件被拒绝，不再让整批失败",
+        description:
+          "用 glyvox 命令一次转录多个文件时，以前只要密钥被拒绝、余额用完或断网，剩下的文件就会全部标为失败。现在会遇到同样问题的文件会先等着，“转录”页也会说明原因。断网的，恢复连接后会自动继续；遇到用量上限，Glyvox 会自动重试几次。需要你处理的，处理好后按“继续”。服务可能已经收费的文件，不会自动重新发送。",
+      },
+      {
+        title: "润色的回答，更少取代你说的话",
+        description:
+          "你口述一个问题或要求时，润色有时会直接回答或照着做，没有把你的话写下来。现在使用“整理”模式和它原本的指令时，Glyvox 能认出许多这类情况，并改为插入你说的原话。很短的回答，例如“有”或“没有”，仍然可能漏掉。",
+      },
+    ],
+  },
   "0-38-14": {
     title: "自动发送更懂你的改口",
     changes: [

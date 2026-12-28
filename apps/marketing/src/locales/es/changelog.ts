@@ -3,6 +3,22 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-38-15": {
+    title: "Los archivos esperan cuando un servicio los rechaza",
+    changes: [
+      {
+        title: "Un archivo rechazado ya no hace fallar todo el lote",
+        description:
+          "Al transcribir varios archivos con el comando glyvox, una clave rechazada, un saldo agotado o una conexión perdida marcaba como fallidos todos los que quedaban. Ahora los archivos que tendrían el mismo problema esperan, y Transcribir explica el motivo. Si se perdió la conexión, continúan solos cuando vuelve; si se alcanzó un límite de uso, Glyvox lo intenta de nuevo varias veces. Si tienes que resolver algo, pulsa Continuar después. Un archivo que el servicio quizá ya haya cobrado no se vuelve a enviar solo.",
+      },
+      {
+        title:
+          "Las respuestas del refinamiento sustituyen menos a tus palabras",
+        description:
+          "Si dictabas una pregunta o una petición, a veces el refinamiento la respondía o la cumplía en lugar de escribirla. Con el perfil Limpio y sus instrucciones originales, Glyvox reconoce ahora muchas de esas respuestas e inserta lo que dijiste. Las respuestas muy cortas, como un sí o un no, aún pueden pasar.",
+      },
+    ],
+  },
   "0-38-14": {
     title: "El envío entiende mejor las correcciones al hablar",
     changes: [

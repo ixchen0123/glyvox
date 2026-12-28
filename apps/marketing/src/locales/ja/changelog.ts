@@ -4,6 +4,21 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order. App labels are the app's ja catalog values;
 // releases before the Japanese interface quote their English labels.
 export const changelog: ChangelogText = {
+  "0-38-15": {
+    title: "オンラインサービスに断られたファイルは待機します",
+    changes: [
+      {
+        title: "1 つのファイルが断られても、残りが失敗しなくなりました",
+        description:
+          "glyvox コマンドで複数のファイルを文字起こしするとき、これまではキーの拒否、残高不足、接続切れがあると、残りのファイルもすべて失敗になっていました。これからは、同じ問題にあたるファイルは待機し、「文字起こし」に理由が表示されます。接続が切れた場合は、戻ると自動で再開します。利用制限の場合は、Glyvox が何回か再試行します。対応が必要な場合は、済ませてから「続ける」を押してください。サービスがすでに課金した可能性のあるファイルは、自動では送り直しません。",
+      },
+      {
+        title: "整形の返答が、話した言葉と置き換わることが減りました",
+        description:
+          "質問や依頼を音声入力すると、整形がそれを書き起こさず、答えたり実行したりすることがありました。「クリーン」モードを元の指示のまま使っている場合、Glyvox はこうした返答の多くを見分け、話したとおりの言葉を挿入します。「はい」のようなごく短い返答は、見逃すことがあります。",
+      },
+    ],
+  },
   "0-38-14": {
     title: "送信前の確認が、言い直しをより正しく判断",
     changes: [

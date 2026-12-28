@@ -47,6 +47,30 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-38-15",
+    version: "0.38.15",
+    date: "2026-12-28",
+    title: "Files wait when an online service says no",
+    changes: [
+      {
+        title: "One refused file no longer fails the whole batch",
+        description:
+          "When you transcribe several files with the glyvox command, a rejected key, a used-up balance or a lost connection used to mark every remaining file as failed. Now the files that would meet the same problem wait, and Transcribe says why. After a lost connection they continue by themselves; after a rate limit Glyvox tries again a few times. When you need to fix something, press Continue afterwards. A file that a service may already have charged for is not sent again by itself.",
+        kind: "improved",
+      },
+      {
+        title: "Refinement’s answers no longer replace your words as often",
+        description:
+          "If you dictated a question or a request, refinement sometimes answered it or carried it out instead of writing it down. With the Clean profile and its original instructions, Glyvox now recognizes many of these answers and inserts what you said. Very short answers, such as a yes or no, can still get through.",
+        kind: "fixed",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-38-14",
     version: "0.38.14",
     date: "2026-12-26",

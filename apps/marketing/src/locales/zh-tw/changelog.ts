@@ -5,6 +5,21 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-38-15": {
+    title: "線上服務拒絕時，檔案會先等著",
+    changes: [
+      {
+        title: "一個檔案被拒絕，不再讓整批失敗",
+        description:
+          "用 glyvox 指令一次轉錄多個檔案時，以前只要金鑰被拒絕、餘額用完或斷線，剩下的檔案就會全部標成失敗。現在會遇到同樣問題的檔案會先等著，「轉錄」頁也會說明原因。斷線的，恢復連線後會自動繼續；遇到用量上限，Glyvox 會自動重試幾次。需要你處理的，處理好後按「繼續」。服務可能已經收費的檔案，不會自動重新傳送。",
+      },
+      {
+        title: "潤稿的回答，比較少取代你說的話",
+        description:
+          "你口述一個問題或要求時，潤稿有時會直接回答或照著做，沒有把你的話寫下來。現在使用「整理」模式和它原本的指示時，Glyvox 能認出許多這類情況，並改為插入你說的原話。很短的回答，例如「有」或「沒有」，仍然可能漏掉。",
+      },
+    ],
+  },
   "0-38-14": {
     title: "自動送出更懂你的改口",
     changes: [
