@@ -2762,11 +2762,12 @@ windows keep skipping only exact digital silence. Groq Whisper requests
 `verbose_json` and drops segments Whisper rates as non-speech (no-speech
 probability above 0.8, or above 0.6 with average log probability below -1) and an
 opening segment that continues the script prompt; custom endpoints keep `json`.
-A recording of 3 seconds or more without words never ends in silence (AD-266,
-`wordlessNoticeSeconds`): with sound it is kept for retry and counts as a kept recording,
-without sound the notice names the microphone. A retry without words keeps its recording;
-practice and History's review always say why. Practice without words that lasted
-about a second or less explains the shortcut instead (`practiceTooShortNotice`, AD-369).
+On Mac a completed dictation with no recognized words is discarded at any
+length (AD-435), including a retry. It never opens Home, uses a retry slot,
+writes History or delivers text. At 3 seconds or more (`wordlessNoticeSeconds`)
+explain the empty result, naming the microphone for silence. Practice and
+History's review always say why. Reviewing saved audio never deletes the original.
+Practice without words that lasted about a second or less explains the shortcut instead (`practiceTooShortNotice`, AD-369).
 
 Microphone dictation has a hard 600-second maximum. Keep Settings and persisted
 settings within `SpeechInputLimits.recordingSecondsRange` (10–600 seconds), with the
@@ -2831,22 +2832,20 @@ under the earlier result asks to say it again. Leave that line out when the pers
 the earlier dictation, when its limit notice already says it and when quitting; an open review
 has its own message. VoiceOver waits until the microphone is off. Never keep the press to start
 later: the first words would be missing without a sign.
-Keep failed speech audio in memory for explicit retry or discard, and warn before
-quitting with recoverable audio or unsaved changes. A kept recording never blocks
-new dictation: keep at most `DictationPipeline.maximumPendingRecordings` (3)
+Keep audio from technical speech failures in memory for explicit retry or discard, and warn before
+quitting with recoverable audio or unsaved changes. Bound pending audio at `DictationPipeline.maximumPendingRecordings` (3)
 dictation recoveries or `maximumPendingRecordingSeconds` (900) of audio.
 Each entry keeps its own failure text, insertion target and delivery policy; Home,
 the menu and retry act on the newest entry by ID, and a failed retry keeps the
-same entry as the newest. The bound is hard but shortens rather than blocks: a
-new recording captures at most min(its effective limit, 900 s − kept audio), stops
+same entry as the newest. Within that bound, a new recording captures at most min(its effective limit, 900 s − kept audio), stops
 there with a notice saying why (appended to the failure and its recovery issue
 when speech recognition then fails), and is refused (message, Home) only when three
-dictations are kept or less than 10 s remain. Never drop kept audio. A retry for a
+dictations are kept or less than 10 s remain. Never evict audio for space. A retry for a
 caretless target copies with a notice instead of re-activating and pasting into
 whatever that window shows now; caret targets are still verified by read-back.
-A retry resolves its entry only once the result is delivered and held for History
-(or set as the review outcome), so cancelling during refinement keeps the audio. Cancellation never discards kept audio; only Discard
-Recording or audio cleanup does.
+A retry with words resolves its entry only once the result is delivered and held for History
+(or set as the review outcome), so cancelling during refinement keeps the audio.
+A completed wordless dictation retry releases only its own entry, just like an explicit discard.
 A dictation kept for retry survives Remove History as audio only, without its destination
 or app. Retrying it saves the text in History as not delivered, says so, never pastes or
 runs a script, and releases the audio only once that text is saved (AD-296). History's failed review is a single separate

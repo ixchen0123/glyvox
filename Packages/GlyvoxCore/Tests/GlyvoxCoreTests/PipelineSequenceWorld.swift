@@ -1063,8 +1063,7 @@ final class PipelineSequenceWorld {
         case .speech(let answer):
             if answer == .nothing, speech.decodes.count > 0 { reached.insert(.noWords) }
             if answer == .words, let active, recordings[active]?.isRetry == true { reached.insert(.retried) }
-            if answer == .nothing, let active, speech.decodes.count == 1, seconds(active) < 3, !hasGap(active),
-               recordings[active]?.isRetry == false { recordings[active]?.givenUp = "a short recording without words" }
+            if answer == .nothing, let active, speech.decodes.count == 1, recordings[active]?.isReview == false { recordings[active]?.givenUp = "a recording without words" }
             speech.decodes.answer(.success(answer))
         case .refinement(let answer): answers.answer(.success(answer))
         case .stubborn(let on): speech.stubborn.value = on
@@ -1437,7 +1436,7 @@ final class PipelineSequenceWorld {
                 || desktop.pasted.contains { $0.text.contains(marker) && desktop.places[$0.place].showsCaret }
                 || desktop.posted.contains { $0.text.contains(marker) && $0.place == 2 })
         let isShort = recording.reachedRecording && seconds < 3 && !recording.isRetry && !recording.isReview
-        let hasNoWords = recorder.silent.contains(number) || recording.givenUp == "a short recording without words" || seconds < 0.3
+        let hasNoWords = recorder.silent.contains(number) || recording.givenUp == "a recording without words" || seconds < 0.3
         if delivered, !misses { return }
         // Nothing was lost by stopping it early either; only a gap may have held words.
         if isShort, hasNoWords, !hasGap(number) { return }

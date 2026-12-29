@@ -1946,14 +1946,15 @@ final class SpeedPipelineTests: XCTestCase {
         }
     }
 
-    /// A kept recording stays cut short through failed retries, whichever way it ended early.
-    func testAKeptRecordingRemembersThatItWasCutShort() async throws {
+    /// Even a cut-short recording is discarded when a retry returns no words.
+    func testWordlessRetryReleasesACutShortRecording() async throws {
         let fixture = try SpeedFixture(speech: "")
         defer { fixture.cleanUp() }
         fixture.pipeline.retain(Array(repeating: 0.125, count: 16_000), context: .empty, target: nil, issue: "Stopped", isCutShort: true)
         fixture.pipeline.retryRecording()
         try await waitUntil("The retry finds no words") { !fixture.pipeline.isBusy && fixture.pipeline.recoveries.last?.info.issue != "Stopped" }
-        XCTAssertEqual(fixture.pipeline.recoveries.map(\.isCutShort), [true])
+        XCTAssertTrue(fixture.pipeline.recoveries.isEmpty)
+        XCTAssertEqual(fixture.pipeline.lastIssue, "No speech was recognized.")
     }
 
     /// AD-261: a request carries the first 4,000 characters, but the answer replaced the whole selection.

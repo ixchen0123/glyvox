@@ -182,9 +182,8 @@ extension DictationPipeline {
                                    isCutShort: isCutShort))
     }
 
-    /// Successful processing resolves the recovery a retry was processing, once
-    /// its result is held by History's pending saves or the review outcome.
-    /// Cancellation before that point, or a result without words, keeps the audio.
+    /// Resolve only the entry owned by this retry. A dictation with no words
+    /// ends here too. Cancellation before a result still keeps the audio.
     func resolveRecovery(for token: UUID) {
         guard let retrying = retryingRecovery, retrying.token == token else { return }
         retryingRecovery = nil

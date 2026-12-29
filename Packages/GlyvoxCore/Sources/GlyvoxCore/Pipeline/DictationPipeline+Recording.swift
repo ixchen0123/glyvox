@@ -409,7 +409,7 @@ extension DictationPipeline {
     static let noAudioNoticeSeconds: Double = 1
     /// A recording at least this long says why it gave no words (AD-266). Three
     /// seconds is about one short sentence: below that, saying it again costs less
-    /// than a notice or one of the three places for kept recordings.
+    /// than a notice. The threshold never determines audio retention.
     static let wordlessNoticeSeconds: Double = 3
     /// A practice recording shorter than this without words ended before the person could
     /// say anything: about a second of holding, and the grace after it (AD-369).

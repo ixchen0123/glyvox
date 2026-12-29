@@ -475,7 +475,7 @@ final class PipelineSequenceTests: XCTestCase {
 
     /// The retry itself leaves the clipboard alone; choosing Copy Last Dictation afterwards works.
     func testOnlyThePersonCopiesARetryAfterRemoval() async {
-        let retry: [SequenceStep] = [.press, .wait(12), .release, .wait(0.4), .speech(.nothing), .remove(.history), .retry(.newest), .speech(.words)]
+        let retry: [SequenceStep] = [.press, .wait(12), .release, .wait(0.4), .speech(.fails), .remove(.history), .retry(.newest), .speech(.words)]
         for (steps, isCopied) in [(retry, false), (retry + [.copyLast], true)] {
             await assertWorld(after: steps, line: #line) { world in
                 XCTAssertEqual(world.desktop.clipboard.string(forType: .string)?.contains(SequenceWords.marker(1)), isCopied)

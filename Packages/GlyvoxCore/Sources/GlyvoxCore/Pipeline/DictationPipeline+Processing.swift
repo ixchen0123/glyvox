@@ -492,11 +492,8 @@ extension DictationPipeline {
         return failure + "\n" + notice
     }
 
-    /// AD-266: a recording that gave no words never disappears without a reason, and a
-    /// retry never drops the audio it was given. Sound without words may be speech the
-    /// model missed, so it is kept like a failure; silence has nothing to recognize
-    /// (AD-143). Practice explains itself at any length and keeps nothing: its sentence
-    /// is on screen to say again. Short recordings stay quiet, like accidental presses.
+    /// AD-435: a completed dictation with no words never occupies a retry slot.
+    /// Only a review of existing History audio keeps its own retry state.
     private func finishWithoutWords(_ samples: [Float], seconds: Double, silent: Bool, context: AppContext,
                                     target: InsertionTarget?, token: UUID, snapshot: RecordingSnapshot,
                                     reviewOnly: Bool, delivery: DeliveryPolicy) {
@@ -506,7 +503,7 @@ extension DictationPipeline {
         let retrying = retryingRecovery?.token == token
         // What the microphone missed may have been all of it.
         let isLong = seconds >= Self.wordlessNoticeSeconds || captureGap?.token == token
-        let keeps = retrying || (!silent && !reviewOnly && delivery != .practice && isLong)
+        let keeps = reviewOnly && retrying
         wordlessSession = (token, keeps)
         if keeps {
             keepForRetry(samples, issue: FailureText.sentences(reason, String(localized: "Captured audio is kept for retry.", bundle: .module)),
@@ -515,12 +512,17 @@ extension DictationPipeline {
             // The recording itself stays in History.
             lastIssue = reason
             set(.idle)
+        } else if retrying {
+            resolveRecovery(for: token)
+            fail(explainingRecording(reason, token: token))
         } else if silent, isLong {
             fail(explainingRecording(String(localized: "No sound was heard from \(snapshot.microphone.displayName). Check that it isn’t muted, or choose another microphone.", bundle: .module), token: token))
         } else if delivery == .practice, seconds < Self.practiceTooShortSeconds, recordingNotice(for: token) == nil {
             fail(Self.practiceTooShortNotice(settings.hotkeyBehavior))
         } else if delivery == .practice {
             fail(explainingRecording(String(localized: "No speech was recognized. Try again, a little closer to the microphone.", bundle: .module), token: token))
+        } else if isLong {
+            fail(explainingRecording(reason, token: token))
         } else {
             set(.idle)
         }

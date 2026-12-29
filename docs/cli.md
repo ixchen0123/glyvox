@@ -222,10 +222,10 @@ situation ends differently:
   width, as the app's own search fields do: `reunion` finds "Reunión". Every other
   character stands for itself, `%` and `_` included. The `--app` of the `history` commands
   takes the whole name or bundle ID.
-- `dictate recordings` covers the dictations kept after a failure, or because no
-  words were recognized in 3 s or more of sound; discarding one needs `--yes`.
-  `dictate stop` and a retry without words answer `not_found`, and `next` names
-  the retry when the audio was kept. `record drafts` and `record recover` save an
+- `dictate recordings` lists dictations kept after technical failures.
+  An explicit discard needs `--yes`. When recognition completes without words,
+  `dictate stop` and a retry return `not_found` with no retry action. The audio
+  for that dictation is discarded automatically. `record drafts` and `record recover` save an
   interrupted Transcribe recording. One that holds no audio is removed instead and
   answers `not_found`.
 - `status` names in `activity` what keeps Glyvox busy: `idle`, `starting`, `loading-model`,

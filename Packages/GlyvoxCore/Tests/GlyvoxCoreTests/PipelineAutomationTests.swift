@@ -703,82 +703,48 @@ final class PipelineAutomationTests: XCTestCase {
         }
     }
 
-    /// AD-266: sound without words may be speech the model missed. From three seconds the
-    /// recording waits for a retry; a shorter one ends quietly like an accidental press.
-    func testARecordingWithoutWordsIsKeptAndEveryRetryKeepsItUntilItHasWords() async throws {
-        do { // Kept with its reason, through an empty retry, until a retry finds the words
-            let fixture = try Fixture(speech: AutomationSpeech([.text(""), .text(" \n"), .text("Found words")]))
-            defer { fixture.cleanUp() }
-            fixture.recorder.sampleCount = 48_000
+    /// AD-435: four empty results, including whitespace and the old three-second
+    /// threshold, must leave the next shortcut free without opening Home.
+    func testWordlessDictationsNeverBlockTheNextRecording() async throws {
+        let fixture = try Fixture(speech: AutomationSpeech([.text(""), .text(" \n"), .text(""), .text(""), .text("Next words")]))
+        defer { fixture.cleanUp() }
+        for count in [47_840, 48_000, 64_000, 80_000] {
+            fixture.recorder.sampleCount = count
             try await recordOnce(fixture)
-            let kept = try XCTUnwrap(fixture.pipeline.latestPendingDictation)
-            XCTAssertEqual(kept.issue, "No speech was recognized. Captured audio is kept for retry.")
-            XCTAssertEqual(kept.seconds, 3, accuracy: 0.001)
-            XCTAssertEqual(fixture.pipeline.lastIssue, kept.issue)
-            XCTAssertEqual(fixture.pipeline.state, .failed(kept.issue))
-            XCTAssertEqual(fixture.probe.blockedRecordings, 1, "Home opens with the kept recording")
+            if count < 48_000 {
+                XCTAssertEqual(fixture.pipeline.state, .idle)
+                XCTAssertNil(fixture.pipeline.lastIssue)
+            } else {
+                XCTAssertEqual(fixture.pipeline.lastIssue, "No speech was recognized.")
+            }
+            XCTAssertTrue(fixture.pipeline.canKeepAnotherRecording)
+            XCTAssertTrue(fixture.pipeline.pendingRecordings.isEmpty)
+            XCTAssertEqual(fixture.probe.blockedRecordings, 0)
             XCTAssertTrue(fixture.probe.scripts.isEmpty)
             XCTAssertEqual(try fixture.history.count(), 0)
-
-            fixture.pipeline.retryRecording(kept.id)
-            try await waitUntil("Empty retry ends") { !fixture.pipeline.isBusy }
-            XCTAssertEqual(fixture.pipeline.pendingRecordings.map(\.id), [kept.id], "The same entry stays")
-            XCTAssertEqual(fixture.pipeline.lastIssue, kept.issue)
-
-            fixture.pipeline.retryRecording(kept.id)
-            try await waitUntil("Retry delivers") { fixture.probe.scripts.count == 1 && !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
-            XCTAssertEqual(fixture.probe.scripts.map(\.text), ["Found words"])
-            XCTAssertFalse(fixture.pipeline.hasRecoverableRecording)
         }
+        try await recordOnce(fixture)
+        XCTAssertEqual(fixture.probe.scripts.map(\.text), ["Next words"])
+        XCTAssertEqual(fixture.recorder.startCount, 5)
+    }
 
-        do { // Just under three seconds: as before, no message and nothing kept
-            let fixture = try Fixture(speech: AutomationSpeech([.text("")]))
-            defer { fixture.cleanUp() }
-            fixture.recorder.sampleCount = 47_840
-            try await recordOnce(fixture)
-            XCTAssertEqual(fixture.pipeline.state, .idle)
-            XCTAssertNil(fixture.pipeline.lastIssue)
-            XCTAssertFalse(fixture.pipeline.hasRecoverableRecording)
-        }
-
-        // A kept recording of any length, with words missing or no sound at all, survives its retry.
-        for (amplitude, reason) in [(0.125, "No speech was recognized."), (0, "No sound was heard in this recording.")] as [(Float, String)] {
+    func testRetryWithoutWordsDiscardsOnlyThatDictation() async throws {
+        for amplitude: Float in [0.125, 0] {
             let fixture = try Fixture(speech: AutomationSpeech([.text("")]))
             defer { fixture.cleanUp() }
             fixture.pipeline.retain([Float](repeating: amplitude, count: 8_000), context: .empty, target: nil, issue: "Interrupted")
-            let kept = try XCTUnwrap(fixture.pipeline.latestPendingDictation)
-            fixture.pipeline.retryRecording(kept.id)
-            try await waitUntil("Retry ends") { !fixture.pipeline.isBusy }
-            XCTAssertEqual(fixture.pipeline.pendingRecordings.map(\.id), [kept.id], reason)
-            XCTAssertEqual(fixture.pipeline.latestPendingDictation?.issue, reason + " Captured audio is kept for retry.")
-            XCTAssertEqual(fixture.pipeline.lastIssue, fixture.pipeline.latestPendingDictation?.issue)
-            fixture.pipeline.discardRecording(kept.id)
-            XCTAssertFalse(fixture.pipeline.hasRecoverableRecording, "Only a discard removes it")
+            let first = try XCTUnwrap(fixture.pipeline.latestPendingDictation)
+            fixture.pipeline.retain([Float](repeating: 0.2, count: 16_000), context: .empty, target: nil, issue: "Other")
+            let other = try XCTUnwrap(fixture.pipeline.latestPendingDictation)
+            do {
+                _ = try await fixture.pipeline.retryFromAutomation(first.id)
+                XCTFail("A wordless retry cannot deliver text")
+            } catch { XCTAssertEqual(error as? DictationCommandError, .noSpeech(kept: false)) }
+            XCTAssertEqual(fixture.pipeline.pendingRecordings.map(\.id), [other.id])
+            XCTAssertEqual(fixture.probe.blockedRecordings, 0)
+            XCTAssertTrue(fixture.probe.scripts.isEmpty)
+            XCTAssertEqual(try fixture.history.count(), 0)
         }
-    }
-
-    /// AD-266: a noisy room can fill the three places. The next press says what to do, and
-    /// no kept recording makes room by itself.
-    func testRecordingsWithoutWordsFillTheQueueWithoutDroppingAny() async throws {
-        let fixture = try Fixture(speech: AutomationSpeech([.text(""), .text(""), .text(""), .text("After discard")]))
-        defer { fixture.cleanUp() }
-        fixture.recorder.sampleCount = 48_000
-        for _ in 0..<DictationPipeline.maximumPendingRecordings { try await recordOnce(fixture) }
-        let kept = fixture.pipeline.pendingRecordings
-        XCTAssertEqual(kept.count, DictationPipeline.maximumPendingRecordings)
-        let blocked = fixture.probe.blockedRecordings
-
-        fixture.pipeline.startRecording()
-        XCTAssertEqual(fixture.recorder.startCount, DictationPipeline.maximumPendingRecordings, "No capture starts")
-        XCTAssertEqual(fixture.pipeline.lastIssue,
-                       "Several recordings are waiting for retry. Open Glyvox to retry or discard one before recording again.")
-        XCTAssertEqual(fixture.probe.blockedRecordings, blocked + 1, "Home opens with the kept recordings")
-        XCTAssertEqual(fixture.pipeline.pendingRecordings, kept)
-
-        fixture.pipeline.discardRecording(kept[0].id)
-        try await recordOnce(fixture)
-        XCTAssertEqual(fixture.probe.scripts.map(\.text), ["After discard"])
-        XCTAssertEqual(fixture.pipeline.pendingRecordings.map(\.id), kept.dropFirst().map(\.id))
     }
 
     /// AD-266: History's review says why it has no text, at any length. The recording stays in
@@ -1287,8 +1253,8 @@ final class PipelineAutomationTests: XCTestCase {
             } catch { XCTAssertEqual(error.localizedDescription, fixture.pipeline.lastIssue) }
             XCTAssertNotNil(fixture.pipeline.lastIssue)
         }
-        // Without words the command keeps its own answer, and says whether the audio was kept (AD-266).
-        for (amplitude, kept) in [(0.125, true), (0, false)] as [(Float, Bool)] {
+        // AD-435: no speech and no sound both finish without a retry action.
+        for amplitude: Float in [0.125, 0] {
             let fixture = try Fixture(speech: AutomationSpeech([.text("")]))
             defer { fixture.cleanUp() }
             fixture.recorder.sampleCount = 48_000
@@ -1297,8 +1263,8 @@ final class PipelineAutomationTests: XCTestCase {
             do {
                 _ = try await fixture.pipeline.finishFromAutomation()
                 XCTFail("No words")
-            } catch { XCTAssertEqual(error as? DictationCommandError, .noSpeech(kept: kept)) }
-            XCTAssertEqual(fixture.pipeline.hasRecoverableRecording, kept)
+            } catch { XCTAssertEqual(error as? DictationCommandError, .noSpeech(kept: false)) }
+            XCTAssertFalse(fixture.pipeline.hasRecoverableRecording)
         }
         do { // A cancel while the command waits is not a result
             let refiner = GatedRefiner()
