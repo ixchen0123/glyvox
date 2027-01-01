@@ -270,6 +270,15 @@ and Local releases below.
   have no entrance or scroll motion. Guide bodies in `src/locales/<code>/guides/`
   date their structured data from Git, so restyle them through CSS, not by editing
   their markup.
+  Other pages follow the same idea (AD-436): a step shows the place it happens in, a choice
+  shows where audio and text go, and the words add only what the picture can't say. Draw with
+  `src/components/figures/`, whose settings are named in `src/data/figures.ts` with the labels of
+  the string catalogs and of macOS: a changed label changes there too. `src/styles/pictures.css`
+  holds the drawings every page shares, `figures.css` those of the other pages. The comparison
+  guide's marks (`src/data/comparison-marks.ts`) repeat cells of its sourced tables and change
+  with them; bars stay beside their full table and method. The guide hub's groups are in
+  `src/data/guide-groups.ts`, Support's opening picture in `src/data/support-map.ts`, and the
+  pictures of feature releases in `figures/ReleasePicture.astro`.
   Support quotes the app's catalog labels; add answers rather than squeezing it to
   one screen. Feedback (`/feedback/`,
   AD-154, `apps/marketing/FEEDBACK.md`) is the private intake beside GitHub Issues: a form that
