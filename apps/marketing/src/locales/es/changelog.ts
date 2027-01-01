@@ -17,6 +17,11 @@ export const changelog: ChangelogText = {
           "Elige «Importar…» en Vocabulario y pega una lista o elige un archivo. Antes de añadir nada, ves qué palabras se añadirán. Glyvox no lee los datos de otras apps, así que primero exporta o copia allí la lista.",
       },
       {
+        title: "Añade desde Historial una palabra mal reconocida",
+        description:
+          "Selecciona la palabra en Historial y pulsa el botón del libro, o haz clic en ella con la tecla Control y elige «Añadir a Vocabulario…». Después, escribe la grafía correcta. Cuando la palabra mal reconocida aparezca en próximos dictados, Glyvox la cambiará.",
+      },
+      {
         title: "El refinamiento funciona mejor con un vocabulario largo",
         description:
           "Con muchas palabras en Vocabulario, Apple Intelligence se equivocaba más con los nombres o dejaba tus palabras sin refinar. Ahora cada refinamiento usa como máximo 50, o 300 con los demás proveedores: las que suenan más parecidas a lo que dijiste. Los reemplazos se aplican siempre.",

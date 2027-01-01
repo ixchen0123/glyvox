@@ -65,6 +65,12 @@ export const changelog: ChangelogEntry[] = [
         kind: "new",
       },
       {
+        title: "Add a misheard word from History",
+        description:
+          "Select the word in History and press the book button, or Control-click it and choose Add to Vocabulary…, then type the correct spelling. When the misheard word appears in later dictations, Glyvox replaces it.",
+        kind: "new",
+      },
+      {
         title: "Refinement copes better with a long Vocabulary",
         description:
           "With many words in Vocabulary, Apple Intelligence used to get names wrong more often or leave your words unrefined. Now each refinement uses at most 50 of them, or 300 with other providers: the ones that sound closest to what you said. Replacements always apply.",
