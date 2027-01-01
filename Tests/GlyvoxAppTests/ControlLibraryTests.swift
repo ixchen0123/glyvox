@@ -820,6 +820,41 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertEqual(container.dictionary.entries, before)
     }
 
+    /// A word that a file holds twice is treated as if Vocabulary had it already.
+    func testADictionaryFileWithRepeatedWordsImportsInEveryWay() async throws {
+        let file = #"{"kind":"glyvox-dictionary","version":1,"entries":[{"term":"glyvox","misheard":["g box","glide vox"]},{"term":"Swift","misheard":["sweet"]},"#
+            + #"{"term":"ＳＷＩＦＴ","misheard":["sweet","swift t"],"caseSensitive":true},{"term":"año"},{"term":"ano"}]}"#
+        // Older versions could save one spelling twice: the first one counts.
+        let before = [DictionaryEntry(term: "Glyvox", aliases: ["glide vox"]), DictionaryEntry(term: "GLYVOX")]
+        func imported(_ policy: String) async throws -> [[String?]] {
+            XCTAssertNil(container.dictionary.replaceAll(with: before))
+            let rows = try await run("dictionary import", ["file": .string(file), "on-conflict": .string(policy)]).data["imported"]?.arrayValue ?? []
+            XCTAssertEqual(rows.map { $0.objectValue?["id"]?.stringValue }, [0, 2, 2, 3, 4].map { container.dictionary.entries[$0].id.uuidString })
+            XCTAssertEqual(container.dictionary.entries.map(\.imported), [nil, nil, true, true, true])
+            XCTAssertEqual(container.dictionary.entries[1], before[1])
+            return rows.map { row in ["action", "term", "reason"].map { row.objectValue?[$0]?.stringValue } }
+        }
+        func words() -> [String] { container.dictionary.entries.map { "\($0.term): \($0.aliases.joined(separator: ", "))\($0.caseSensitive ? " (case)" : "")" } }
+
+        var rows = try await imported("merge")
+        XCTAssertEqual(rows, [["merged", "Glyvox", nil], ["created", "Swift", nil], ["merged", "Swift", nil], ["created", "año", nil], ["created", "ano", nil]])
+        XCTAssertEqual(words(), ["Glyvox: glide vox, g box", "GLYVOX: ", "Swift: sweet, swift t", "año: ", "ano: "])
+        rows = try await imported("skip")
+        XCTAssertEqual(rows, [["skipped", "Glyvox", "known"], ["created", "Swift", nil], ["skipped", "Swift", "known"], ["created", "año", nil], ["created", "ano", nil]])
+        XCTAssertEqual(words(), ["Glyvox: glide vox", "GLYVOX: ", "Swift: sweet", "año: ", "ano: "])
+        rows = try await imported("replace")
+        XCTAssertEqual(rows, [["replaced", "glyvox", nil], ["created", "ＳＷＩＦＴ", nil], ["replaced", "ＳＷＩＦＴ", nil], ["created", "año", nil], ["created", "ano", nil]])
+        XCTAssertEqual(words(), ["glyvox: g box, glide vox", "GLYVOX: ", "ＳＷＩＦＴ: sweet, swift t (case)", "año: ", "ano: "])
+
+        for (known, word) in [(before, "glyvox"), ([], "ＳＷＩＦＴ")] {
+            XCTAssertNil(container.dictionary.replaceAll(with: known))
+            let refusal = await error("dictionary import", ["file": .string(file), "on-conflict": "error"])
+            XCTAssertEqual(refusal?.code, .invalidArgument)
+            XCTAssertEqual(refusal?.message.contains("“\(word)”"), true, refusal?.message ?? "")
+            XCTAssertEqual(container.dictionary.entries, known)
+        }
+    }
+
     func testAnImportThatCannotBeSavedAddsNothing() async throws {
         _ = try await run("dictionary add", ["term": "Glyvox"])
         let before = container.dictionary.entries

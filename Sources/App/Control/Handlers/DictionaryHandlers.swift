@@ -81,10 +81,14 @@ enum DictionaryHandlers {
         // The whole file is checked before the dictionary changes.
         var entries = store.entries
         var outcomes: [(id: UUID, action: String)] = []
+        // Older versions could save one spelling twice; the first entry counts.
+        var places = Dictionary(entries.indices.map { (DictionaryStore.spellingKey(entries[$0].term), $0) }) { first, _ in first }
         for item in incoming {
-            guard let index = entries.firstIndex(where: { same($0.term, item.term) }) else {
+            let key = DictionaryStore.spellingKey(item.term)
+            guard let index = places[key] else {
                 var item = item
                 item.imported = true
+                places[key] = entries.count
                 entries.append(item)
                 outcomes.append((item.id, "created"))
                 continue
@@ -104,8 +108,9 @@ enum DictionaryHandlers {
             }
         }
         if let reason = store.replaceAll(with: entries) { throw notImported(reason) }
+        let terms = Dictionary(entries.map { ($0.id, $0.term) }) { first, _ in first }
         return ControlResult(["imported": .array(outcomes.map { outcome in
-            describe(id: outcome.id, term: entries.first { $0.id == outcome.id }?.term, action: outcome.action,
+            describe(id: outcome.id, term: terms[outcome.id], action: outcome.action,
                      reason: outcome.action == "skipped" ? "known" : nil)
         })])
     }
