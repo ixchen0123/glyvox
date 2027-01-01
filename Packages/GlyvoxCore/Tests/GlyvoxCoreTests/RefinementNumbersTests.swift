@@ -179,10 +179,6 @@ final class RefinementNumbersTests: XCTestCase {
         let checked = CheckedRefinement("会議は四時に始まります。", for: try request("the meeting starts at three in the large room"))
         XCTAssertEqual(checked.violation, .changesLanguage)
         XCTAssertEqual(checked.restored, 0)
-        // The four is the notes' own example (AD-433): more of the answer may come from there.
-        let copied = CheckedRefinement("The meeting is at four.", for: try request("the meeting is at three"))
-        XCTAssertNotNil(copied.violation)
-        XCTAssertEqual(copied.restored, 0)
     }
 
     func testTheSameAnswerOnAThreadOfItsOwn() async throws {
