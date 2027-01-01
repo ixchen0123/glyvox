@@ -3,6 +3,66 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-39-0": {
+    title: "Silencio mientras dictas y palabras de otras apps",
+    changes: [
+      {
+        title: "Silencia los demás sonidos mientras dictas",
+        description:
+          "Activa «Silenciar otros sonidos al dictar» en Ajustes → Micrófono, y la música, los vídeos y las llamadas se quedan en silencio mientras hablas. El sonido vuelve en cuanto termina la grabación. Viene desactivado. Algunas salidas, como ciertos monitores, no se pueden silenciar; si es el caso de la tuya, Ajustes te lo dice.",
+      },
+      {
+        title: "Trae tus palabras de otra app",
+        description:
+          "Elige «Importar…» en Vocabulario y pega una lista o elige un archivo. Antes de añadir nada, ves qué palabras se añadirán. Glyvox no lee los datos de otras apps, así que primero exporta o copia allí la lista.",
+      },
+      {
+        title: "El refinamiento funciona mejor con un vocabulario largo",
+        description:
+          "Con muchas palabras en Vocabulario, Apple Intelligence se equivocaba más con los nombres o dejaba tus palabras sin refinar. Ahora cada refinamiento usa como máximo 50, o 300 con los demás proveedores: las que suenan más parecidas a lo que dijiste. Los reemplazos se aplican siempre.",
+      },
+      {
+        title: "Cada servidor tuyo guarda su propia clave de API",
+        description:
+          "Cada servidor propio, de voz o de refinamiento, tiene ahora su propia clave de API. Al cambiar la dirección, la clave anterior ya no pasa al servidor nuevo, y al volver encuentras la que guardaste. Si habías cambiado de servidor antes de actualizar, quizá tengas que escribir una vez más la clave del anterior.",
+      },
+      {
+        title:
+          "Menos espera si un dictado es demasiado largo para Apple Intelligence",
+        description:
+          "Con el perfil Limpio y sus instrucciones originales, si tus dictados anteriores indican que Apple Intelligence claramente no terminará dentro del «Tiempo de espera» fijado en Modelos, Glyvox pega enseguida lo que dijiste y te explica por qué, en lugar de esperar primero.",
+      },
+      {
+        title:
+          "Un número que el refinamiento cambió vuelve a ser el que dijiste",
+        description:
+          "Con el perfil Limpio y sus instrucciones originales, si el refinamiento pone claramente otro número u otro día en lugar del tuyo, como 112 en vez de 120, Glyvox normalmente recupera lo que dijiste y conserva el resto.",
+      },
+      {
+        title:
+          "Es menos probable que una corrección acabe diciendo lo contrario",
+        description:
+          "Si te corriges en inglés, chino, japonés o coreano (todavía no en español) y el refinamiento escribe lo contrario, como «John, not Jane» en lugar de «Jane», Glyvox ahora pega a menudo lo que dijiste, con el perfil Limpio y sus instrucciones originales.",
+      },
+      {
+        title: "«5 PM.» al final de una frase ya no detiene el dictado",
+        description:
+          "Cuando el refinamiento terminaba una frase con una hora, como «9 AM to 5 PM.», Glyvox la leía mal, y «Enviar después de pegar» o «Revisar antes de pegar» podían detenerse ante un resultado correcto. Ahora la lee bien y también nota si ahí aparece un AM o PM que no dijiste.",
+      },
+      {
+        title:
+          "Una palabra larga de Vocabulario ya no deja fuera las siguientes",
+        description:
+          "Cuando una palabra de Vocabulario ya no cabe en lo que admite un modelo de voz de este Mac, Glyvox ahora la omite y envía las más cortas que vienen después, hasta 50 en total como antes, en lugar de dejar fuera todas las siguientes.",
+      },
+      {
+        title:
+          "El chino simplificado usa el nombre que macOS da a Apple Intelligence",
+        description:
+          "La interfaz en chino simplificado dice ahora «Apple 智能», como macOS, así que coincide con lo que ves en Ajustes del Sistema. También se corrigieron algunas frases en japonés, español y chino.",
+      },
+    ],
+  },
   "0-38-16": {
     title: "El refinamiento respeta más lo que dices",
     changes: [

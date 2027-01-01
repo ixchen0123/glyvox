@@ -5,6 +5,61 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-39-0": {
+    title: "聽寫時讓音樂安靜，也能搬入別的 App 的詞彙",
+    changes: [
+      {
+        title: "聽寫時，可以讓其他聲音靜音",
+        description:
+          "在「設定」→「麥克風」開啟「聽寫時將其他聲音靜音」，說話時，音樂、影片和通話就會安靜下來。錄音一停，聲音馬上恢復。這項預設關閉。有些輸出裝置無法靜音，例如某些螢幕；你的裝置不支援時，設定裡會告訴你。",
+      },
+      {
+        title: "把別的 App 的詞彙搬過來",
+        description:
+          "在「詞彙」按「匯入⋯」，貼上清單或選擇檔案就可以。加入前會先讓你看到要加入哪些詞。Glyvox 不會讀取別的 App 的資料，請先在那裡匯出或拷貝清單。",
+      },
+      {
+        title: "詞彙很多時，潤稿比較不會出錯",
+        description:
+          "以前「詞彙」裡的詞一多，Apple Intelligence 就更常寫錯名稱，或整段沒有潤稿。現在每次潤稿最多用 50 個詞（其他供應商是 300 個），挑聽起來最接近你說的話的。取代一律會套用。",
+      },
+      {
+        title: "自己的每台伺服器，各有自己的 API 金鑰",
+        description:
+          "你自己的語音或潤稿伺服器，現在每台各存一把 API 金鑰。換了位址，不會再把原來的金鑰帶過去；換回來時，會找到你存過的那一把。如果你在更新前就換過伺服器，回到先前那台時，可能要再輸入一次金鑰。",
+      },
+      {
+        title: "聽寫太長、Apple Intelligence 來不及潤稿時，不用白等",
+        description:
+          "使用「整理」模式和它原本的指示時，如果從你之前的聽寫看得出，Apple Intelligence 明顯無法在「模型」頁設定的「逾時」內潤完，Glyvox 會馬上貼上你說的原話並說明原因，不再先等到時間用完。",
+      },
+      {
+        title: "潤稿改掉的數字，會換回你說的",
+        description:
+          "使用「整理」模式和它原本的指示時，如果潤稿明顯把你說的數字或日子換成別的，例如把 120 寫成 112，Glyvox 通常會換回你說的，其他潤稿照樣保留。",
+      },
+      {
+        title: "改口後，比較不會貼出相反的意思",
+        description:
+          "你用中文、英文、日文或韓文改口，潤稿卻把意思寫反，例如把「星期四，不對，是星期五」寫成「星期四，不是星期五」時，使用「整理」模式和它原本的指示，Glyvox 現在常會改貼你說的原話。",
+      },
+      {
+        title: "句尾的「5 PM.」不再讓聽寫停下來",
+        description:
+          "潤稿把時間寫在句尾，例如「9 AM to 5 PM.」時，Glyvox 以前會讀錯；使用「貼上後送出」或「貼上前確認」時，正確的結果也可能停下來。現在會讀對，句尾多出你沒說的 AM 或 PM 時也會發現。",
+      },
+      {
+        title: "「詞彙」放不下的長詞，不再擋住後面的詞",
+        description:
+          "用這台 Mac 上的語音模型時，「詞彙」裡如果有放不下的長詞，Glyvox 現在會略過它，改送後面較短的詞，不再連後面的一起漏掉；總共仍然最多 50 個詞。",
+      },
+      {
+        title: "簡體中文介面改用「Apple 智能」",
+        description:
+          "簡體中文介面現在和 macOS 一樣，把 Apple Intelligence 寫成「Apple 智能」，和「系統設定」裡看到的一致。另外也修正了日文、西班牙文和中文的一些句子。",
+      },
+    ],
+  },
   "0-38-16": {
     title: "潤稿更忠於你說的話",
     changes: [

@@ -47,6 +47,79 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-39-0",
+    version: "0.39.0",
+    date: "2027-01-02",
+    title: "Quiet while you dictate, and words from other apps",
+    changes: [
+      {
+        title: "Mute other sounds while you dictate",
+        description:
+          "Turn on Mute other sounds while dictating in Settings → Microphone, and music, videos and calls stay silent while you speak. The sound comes back as soon as recording stops. This is off by default. Some outputs, such as certain displays, can’t be muted, and Settings tells you when yours can’t.",
+        kind: "new",
+      },
+      {
+        title: "Bring your words from another app",
+        description:
+          "Choose Import… in Vocabulary, then paste a list or choose a file. You see what will be added before anything changes. Glyvox doesn’t read other apps’ data, so export or copy the list there first.",
+        kind: "new",
+      },
+      {
+        title: "Refinement copes better with a long Vocabulary",
+        description:
+          "With many words in Vocabulary, Apple Intelligence used to get names wrong more often or leave your words unrefined. Now each refinement uses at most 50 of them, or 300 with other providers: the ones that sound closest to what you said. Replacements always apply.",
+        kind: "improved",
+      },
+      {
+        title: "Each of your own servers keeps its own API key",
+        description:
+          "Each speech or refinement server of your own now has its own API key. Changing the address no longer carries a key over, and going back finds the one you saved. If you switched servers before this update, you may need to enter the earlier server’s key once more.",
+        kind: "improved",
+      },
+      {
+        title:
+          "Less waiting when a dictation is too long for Apple Intelligence",
+        description:
+          "With the Clean profile and its original instructions, if your earlier dictations show that Apple Intelligence clearly can’t finish within the Timeout set in Models, Glyvox now pastes what you said right away and tells you why, instead of waiting first.",
+        kind: "improved",
+      },
+      {
+        title: "A number that refinement changed is put back",
+        description:
+          "With the Clean profile and its original instructions, if refinement clearly writes another number or day in place of yours, such as 112 for 120, Glyvox usually puts back what you said and keeps the rest.",
+        kind: "fixed",
+      },
+      {
+        title: "Correcting yourself is less likely to come out as the opposite",
+        description:
+          "If you correct yourself in English, Chinese, Japanese or Korean and refinement writes the opposite, such as “John, not Jane” for “John, no wait, Jane”, Glyvox now often pastes the words you said instead, with the Clean profile and its original instructions.",
+        kind: "fixed",
+      },
+      {
+        title: "“5 PM.” at the end of a sentence no longer stops a dictation",
+        description:
+          "When refinement ended a sentence with a time, such as “9 AM to 5 PM.”, Glyvox misread it, and Send after pasting or Review before pasting could stop at a correct result. It now reads the time correctly, and also notices an AM or PM there that you didn’t say.",
+        kind: "fixed",
+      },
+      {
+        title: "More of your words reach speech recognition on this Mac",
+        description:
+          "When a word in Vocabulary no longer fits what a speech model on this Mac can take, Glyvox now skips it and sends shorter words after it, up to 50 in all as before, instead of leaving out everything that follows.",
+        kind: "fixed",
+      },
+      {
+        title: "Simplified Chinese uses macOS’s name for Apple Intelligence",
+        description:
+          "The Simplified Chinese interface now says “Apple 智能”, as macOS does, so it matches what you see in System Settings. Some sentences in Japanese, Spanish and Chinese were corrected too.",
+        kind: "improved",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-38-16",
     version: "0.38.16",
     date: "2027-01-02",
