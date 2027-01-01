@@ -3,6 +3,8 @@ import { downloadPath } from "../../../lib/growth";
 import Commands from "../../../components/Commands.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Figure from "../../../components/figures/Figure.astro";
+import Choices from "../../../components/figures/Choices.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { siteLinks } from "../../../data/site";
@@ -113,38 +115,43 @@ const guide = guidesFor(locale).find(
   </GuideSection>
 
   <GuideSection id="privacy" title="AI 智能体能看到什么？">
-    <p>
-      命令只在你的 Mac 内部传给
-      Glyvox，没有对外的网络服务，其他电脑也连不进来。之后会怎样取决于你的智能体：它读到的文字，例如转录稿或“历史记录”里的内容，可能会发送到它背后的
-      AI 服务，即使 Glyvox 是用本地模型转录的也一样。
-    </p>
-    <dl class="guide-decisions">
-      <div>
-        <dt>不让智能体读到私人内容</dt>
-        <dd>
+    <Choices
+      choices={[
+        {
+          sent: "nothing",
+          title: "命令只在你的 Mac 里",
+          text: "命令直接传给 Mac 里的 Glyvox，没有对外的网络服务，其他电脑也连不进来。",
+        },
+        {
+          sent: "text",
+          title: "智能体读到的文字可能会发送出去",
+          text: "例如转录稿或“历史记录”里的内容，可能会发送到智能体背后的 AI 服务，即使 Glyvox 是用本地模型转录的也一样。",
+        },
+      ]}
+    />
+    <div class="question-list">
+      <Disclosure summary="不让智能体读到私人内容">
+        <p>
           让智能体用 <code>--output-dir</code>{" "}
           直接写成文件，并要求它不要打开。必须留在 Mac
           上的录音，请自己在“终端”里运行命令，并使用本地模型。
-        </dd>
-      </div>
-      <div>
-        <dt>删除</dt>
-        <dd>
+        </p>
+      </Disclosure>
+      <Disclosure summary="删除必须加上 --yes">
+        <p>
           删除必须加上 <code>--yes</code>；<code>--dry-run</code>{" "}
           会先列出将要删除的内容。整批清理和重置只能由你在 App 里确认。
-        </dd>
-      </div>
-      <div>
-        <dt>麦克风</dt>
-        <dd>
+        </p>
+      </Disclosure>
+      <Disclosure summary="麦克风有自己的开关，默认关闭">
+        <p>
           开始录音需要另外打开“允许开始录音”，同样默认关闭。录音时屏幕上一定看得到。
-        </dd>
-      </div>
-      <div>
-        <dt>API 密钥</dt>
-        <dd>命令可以在钥匙串中添加、替换或移除密钥，但永远无法读回。</dd>
-      </div>
-    </dl>
+        </p>
+      </Disclosure>
+      <Disclosure summary="API 密钥无法读回">
+        <p>命令可以在钥匙串中添加、替换或移除密钥，但永远无法读回。</p>
+      </Disclosure>
+    </div>
     <p>
       这些开关确保 Glyvox
       不会未经你同意就被控制，但无法保护已经有恶意软件在运行的
@@ -217,35 +224,49 @@ const guide = guidesFor(locale).find(
   </GuideSection>
 
   <GuideSection id="limits" title="使用前要知道的事">
-    <ul>
-      <li>无论 Glyvox 使用哪种界面语言，命令和消息都是英文。</li>
-      <li>
-        用命令转录时，文字不会粘贴或发送。除非加上 <code>--overwrite</code>
-        ，已有的文件不会被覆盖。
-      </li>
-      <li>
-        转录中文录音时，请在“模型”的“语音选项”中把“语言”设为“中文（普通话）”、“粤语”或“自动检测”，或在命令中加上{" "}
-        <code>--language zh</code>
-        。如果选的是其他语言，文字不会按你设置的简体或繁体输出。
-      </li>
-      <li>
-        macOS
-        权限仍然要由你打开。命令可以告诉你缺少哪些权限，但不会弹出授权窗口。
-      </li>
-      <li>
-        音视频文件的限制与“转录”页面相同，请看
-        <a href={href("/guides/private-meeting-transcription/", locale)}>
-          转录录音的说明
-        </a>
-        。
-      </li>
-      <li>
-        有些智能体会在沙盒里运行命令，无法连接其他 App，Codex
-        默认就是这样。请先打开 Glyvox，再允许智能体在沙盒外运行{" "}
-        <code>glyvox</code>。
-      </li>
-      <li>Glyvox 没有 MCP 服务器，智能体是在 shell 里运行命令。</li>
-    </ul>
+    <div class="question-list">
+      <Disclosure summary="文字不会粘贴或发送">
+        <p>
+          用命令转录时，文字不会粘贴或发送。除非加上 <code>--overwrite</code>
+          ，已有的文件不会被覆盖。
+        </p>
+      </Disclosure>
+      <Disclosure summary="中文录音要先设好语言">
+        <p>
+          转录中文录音时，请在“模型”的“语音选项”中把“语言”设为“中文（普通话）”、“粤语”或“自动检测”，或在命令中加上{" "}
+          <code>--language zh</code>
+          。如果选的是其他语言，文字不会按你设置的简体或繁体输出。
+        </p>
+      </Disclosure>
+      <Disclosure summary="Codex 要在沙盒外运行 glyvox">
+        <p>
+          有些智能体会在沙盒里运行命令，无法连接其他 App，Codex
+          默认就是这样。请先打开 Glyvox，再允许智能体在沙盒外运行{" "}
+          <code>glyvox</code>。
+        </p>
+      </Disclosure>
+      <Disclosure summary="macOS 权限仍然要由你打开">
+        <p>
+          macOS
+          权限仍然要由你打开。命令可以告诉你缺少哪些权限，但不会弹出授权窗口。
+        </p>
+      </Disclosure>
+      <Disclosure summary="音视频文件限制与“转录”页面相同">
+        <p>
+          音视频文件的限制与“转录”页面相同，请看
+          <a href={href("/guides/private-meeting-transcription/", locale)}>
+            转录录音的说明
+          </a>
+          。
+        </p>
+      </Disclosure>
+      <Disclosure summary="命令是英文，没有 MCP 服务器">
+        <p>
+          无论 Glyvox 使用哪种界面语言，命令和消息都是英文。Glyvox 没有 MCP
+          服务器，智能体是在 shell 里运行命令。
+        </p>
+      </Disclosure>
+    </div>
     <div class="guide-actions">
       <Button
         href={downloadPath("zh-cn", "let-ai-agents-use-glyvox")}

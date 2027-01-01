@@ -416,6 +416,92 @@
     margin-block: 16px 4px;
   }
 
+  .choices ul {
+    display: grid;
+    gap: 8px;
+    margin-block-start: 10px;
+  }
+
+  /* ---- Where each tool types: one window, or whichever is in front ---- */
+  .places {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 20px;
+    max-width: 25rem;
+    margin-block-end: 24px;
+  }
+  .places-voice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .places-voice kbd {
+    min-width: 44px;
+    height: 44px;
+    padding-inline: 14px;
+    border: 1.5px solid var(--ink);
+    border-radius: 10px;
+    font-size: var(--step-0);
+  }
+  .places-voice .wave {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-inline-start: 12px;
+  }
+  /* One size, each app behind a step up and to the side. */
+  .places-windows {
+    display: grid;
+    min-height: 232px;
+  }
+  .places .win {
+    grid-area: 1 / 1;
+    position: relative;
+    background: var(--paper);
+  }
+  .places .win:nth-last-child(1):not(:first-child) {
+    margin-block-start: 92px;
+    margin-inline-end: 40px;
+  }
+  .places .win:nth-last-child(2) {
+    margin-block: 46px 20px;
+    margin-inline: 20px;
+  }
+  .places .win:nth-last-child(3) {
+    margin-block-end: 40px;
+    margin-inline-start: 40px;
+  }
+  .places .prompt .win-body {
+    align-content: start;
+  }
+  .places .win-body p {
+    font-size: var(--step-0);
+  }
+  .places .prompt .win-body p::before {
+    content: "> ";
+  }
+
+  /* ---- What a measurement listened to ---- */
+  .clips .win-body {
+    display: grid;
+    align-content: center;
+    gap: 18px;
+    min-height: 196px;
+    padding: 24px;
+  }
+  .clips .win-body p {
+    font-weight: 500;
+  }
+  .clips-speakers {
+    display: grid;
+    gap: 10px;
+  }
+  .clips figcaption > span {
+    display: block;
+    margin-block-start: 4px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
   /* ---- What was said, what it became, what happens then ---- */
   .cases {
     border-block-end: 1px solid var(--line);

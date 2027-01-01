@@ -1,0 +1,63 @@
+---
+import "../../styles/figures.css";
+
+/**
+ * Something another app does that Glyvox doesn't, drawn with the lines of
+ * Leaves: several files, a link, other devices, or what the Mac already has.
+ * The title beside it says the same.
+ */
+const voice = (x: number, y: number, ...bars: number[]) =>
+  bars.map((bar, i) => `M${x + i * 6} ${y - bar / 2}v${bar}`).join("");
+const file = (x: number, y: number) =>
+  `M${x + 6} ${y}h22l14 14v36a6 6 0 0 1-6 6H${x + 6}a6 6 0 0 1-6-6V${y + 6}a6 6 0 0 1 6-6ZM${x + 28} ${y}v9a5 5 0 0 0 5 5h9`;
+const box = (x: number, y: number, w: number, h: number, r: number) =>
+  `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1-${r} ${r}h-${w - 2 * r}a${r} ${r} 0 0 1-${r}-${r}v-${h - 2 * r}a${r} ${r} 0 0 1 ${r}-${r}Z`;
+const laptop =
+  "M15 98V13a8 8 0 0 1 8-8h108a8 8 0 0 1 8 8v85M5 98h144v3a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6Z";
+const way = "M152 60h17m-6-6 6 6-6 6";
+
+const drawings = {
+  files: {
+    line:
+      file(5, 42) +
+      file(54, 42) +
+      file(103, 42) +
+      way +
+      box(184, 14, 82, 92, 8),
+    voice:
+      voice(14, 78, 6, 14, 20, 10, 5) +
+      voice(63, 78, 10, 18, 8, 16, 6) +
+      voice(112, 78, 5, 12, 20, 14, 8),
+    text: "M198 40h54M198 60h54M198 80h34",
+  },
+  link: {
+    line: box(5, 14, 134, 92, 10) + "M62 46v28l24-14Z" + way,
+    voice: "",
+    text: "M186 40h74M186 60h74M186 80h44",
+  },
+  devices: {
+    line: laptop + box(178, 15, 50, 92, 9) + "M196 24h14",
+    voice:
+      voice(56, 52, 8, 18, 28, 14, 24, 32, 16, 8) +
+      voice(191, 64, 10, 22, 30, 16, 8),
+    text: "",
+  },
+  "built-in": {
+    line:
+      laptop +
+      "M77 24a9 9 0 0 1 9 9v17a9 9 0 0 1-18 0V33a9 9 0 0 1 9-9ZM60 48a17 17 0 0 0 34 0M77 65v14M68 79h18",
+    voice: "",
+    text: "",
+  },
+};
+interface Props {
+  name: keyof typeof drawings;
+}
+const { line, voice: bars, text } = drawings[Astro.props.name];
+---
+
+<svg class="leaves" viewBox="0 0 272 112" aria-hidden="true">
+  <path d={line}></path>
+  {bars && <path class="voice" d={bars} />}
+  {text && <path class="text" d={text} />}
+</svg>

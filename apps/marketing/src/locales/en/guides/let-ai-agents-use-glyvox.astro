@@ -3,6 +3,8 @@ import { downloadPath } from "../../../lib/growth";
 import Commands from "../../../components/Commands.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Figure from "../../../components/figures/Figure.astro";
+import Choices from "../../../components/figures/Choices.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { siteLinks } from "../../../data/site";
@@ -133,45 +135,48 @@ const guide = guidesFor(locale).find(
   </GuideSection>
 
   <GuideSection id="privacy" title="What can the agent see?">
-    <p>
-      Commands reach Glyvox inside your Mac. There is no server on the network
-      and nothing for another computer to connect to. What happens next depends
-      on your agent: text it reads, such as a transcript or your History, may be
-      sent to the AI service behind it, even when Glyvox transcribed it with a
-      local model.
-    </p>
-    <dl class="guide-decisions">
-      <div>
-        <dt>Keep private text out</dt>
-        <dd>
+    <Choices
+      choices={[
+        {
+          sent: "nothing",
+          title: "Commands stay on your Mac",
+          text: "They reach Glyvox inside it. There is no server on the network and nothing for another computer to connect to.",
+        },
+        {
+          sent: "text",
+          title: "What the agent reads may leave",
+          text: "Text such as a transcript or your History may be sent to the AI service behind your agent, even when Glyvox transcribed it with a local model.",
+        },
+      ]}
+    />
+    <div class="question-list">
+      <Disclosure summary="Keep private text away from the agent">
+        <p>
           Have the agent write files with <code>--output-dir</code> and ask it
           not to open them. For recordings that must stay on your Mac, run the
           command yourself in Terminal and use local models.
-        </dd>
-      </div>
-      <div>
-        <dt>Deleting</dt>
-        <dd>
+        </p>
+      </Disclosure>
+      <Disclosure summary="Deleting needs --yes">
+        <p>
           Deleting needs <code>--yes</code>, and <code>--dry-run</code> shows
           what would go. Only you can confirm a full cleanup or reset, in the
           app.
-        </dd>
-      </div>
-      <div>
-        <dt>Microphone</dt>
-        <dd>
+        </p>
+      </Disclosure>
+      <Disclosure summary="The microphone has its own switch, off by default">
+        <p>
           Starting a recording needs a second switch, Allow starting recordings,
           also off by default. The recording is always visible on screen.
-        </dd>
-      </div>
-      <div>
-        <dt>API keys</dt>
-        <dd>
+        </p>
+      </Disclosure>
+      <Disclosure summary="API keys can’t be read back">
+        <p>
           A command can add, replace or remove a key in your Keychain. It can
           never read one back.
-        </dd>
-      </div>
-    </dl>
+        </p>
+      </Disclosure>
+    </div>
     <p>
       The switches keep Glyvox from being controlled without your choice. They
       don’t protect a Mac that already runs malicious software. Cloud models
@@ -244,39 +249,51 @@ const guide = guidesFor(locale).find(
   </GuideSection>
 
   <GuideSection id="limits" title="What to know first">
-    <ul>
-      <li>
-        Commands and their messages are in English, whatever language Glyvox
-        uses.
-      </li>
-      <li>
-        Transcribing from a command never pastes or sends the text. An existing
-        file stays as it is unless you add <code>--overwrite</code>.
-      </li>
-      <li>
-        For recordings in Chinese, set Language in Models → Speech options to
-        Mandarin Chinese, Cantonese or Detect Automatically, or add{" "}
-        <code>--language zh</code>. With another language selected, the text
-        ignores your Traditional or Simplified setting.
-      </li>
-      <li>
-        macOS permissions still need you. A command can report what is missing,
-        but it never opens a permission prompt.
-      </li>
-      <li>
-        Audio and video files follow the same limits as the Transcribe page: see{" "}
-        <a href={href("/guides/private-meeting-transcription/", locale)}>
-          transcribing recordings
-        </a>
-        .
-      </li>
-      <li>
-        Some agents run commands in a sandbox that can’t reach other apps. Codex
-        does by default. Open Glyvox first, then let the agent run{" "}
-        <code>glyvox</code> outside the sandbox.
-      </li>
-      <li>There is no MCP server. Agents run the command in a shell.</li>
-    </ul>
+    <div class="question-list">
+      <Disclosure summary="Text is never pasted or sent">
+        <p>
+          Transcribing from a command never pastes or sends the text. An
+          existing file stays as it is unless you add <code>--overwrite</code>.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Chinese recordings: set the language first">
+        <p>
+          For recordings in Chinese, set Language in Models → Speech options to
+          Mandarin Chinese, Cantonese or Detect Automatically, or add{" "}
+          <code>--language zh</code>. With another language selected, the text
+          ignores your Traditional or Simplified setting.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Codex: run glyvox outside its sandbox">
+        <p>
+          Some agents run commands in a sandbox that can’t reach other apps.
+          Codex does by default. Open Glyvox first, then let the agent run{" "}
+          <code>glyvox</code> outside the sandbox.
+        </p>
+      </Disclosure>
+      <Disclosure summary="macOS permissions still need you">
+        <p>
+          macOS permissions still need you. A command can report what is
+          missing, but it never opens a permission prompt.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Same file limits as the Transcribe page">
+        <p>
+          Audio and video files follow the same limits as the Transcribe page:
+          see{" "}
+          <a href={href("/guides/private-meeting-transcription/", locale)}>
+            transcribing recordings
+          </a>
+          .
+        </p>
+      </Disclosure>
+      <Disclosure summary="In English, with no MCP server">
+        <p>
+          Commands and their messages are in English, whatever language Glyvox
+          uses. There is no MCP server. Agents run the command in a shell.
+        </p>
+      </Disclosure>
+    </div>
     <div class="guide-actions">
       <Button
         href={downloadPath("en", "let-ai-agents-use-glyvox")}

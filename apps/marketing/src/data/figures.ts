@@ -868,3 +868,38 @@ export const arrivals: {
     apps: ["JetBrains"],
   },
 ];
+
+/**
+ * Where each tool's words can land, the app in front last, and the command
+ * that turns it on there, if any. /voice has no
+ * Chinese, so its Chinese pages show an English prompt.
+ */
+export const places = {
+  voice: {
+    keys: [["Space", "空白鍵", "空格键", "Espacio", "スペース"]],
+    apps: ["Claude Code"],
+    starts: "/voice",
+    types: [
+      "Fix the login test.",
+      "Fix the login test.",
+      "Fix the login test.",
+      "Arregla el login.",
+      "ログインのテストを直して。",
+    ],
+  },
+  glyvox: {
+    keys: ["⌃", "⌥"],
+    apps: [["Mail", "郵件", "邮件", "Mail", "メール"], "Codex", "Claude Code"],
+    starts: "",
+    types: [
+      "Fix the login test.",
+      "把 login 的 test 修好。",
+      "把 login 的 test 修好。",
+      "Arregla el login.",
+      "ログインのテストを直して。",
+    ],
+  },
+} satisfies Record<
+  string,
+  { keys: Words[]; apps: Words[]; starts: string; types: Words }
+>;

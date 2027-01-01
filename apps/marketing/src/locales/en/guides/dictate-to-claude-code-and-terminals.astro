@@ -6,6 +6,7 @@ import Disclosure from "../../../components/ui/Disclosure.astro";
 import Review from "../../../components/figures/Review.astro";
 import Choices from "../../../components/figures/Choices.astro";
 import Arrival from "../../../components/figures/Arrival.astro";
+import Places from "../../../components/figures/Places.astro";
 import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
@@ -91,56 +92,75 @@ const voiceRows = [
       speak. Glyvox works in any Mac app you can paste into: hold a shortcut,
       speak, and the text goes into Claude Code or Codex in your terminal.
     </p>
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="Claude Code’s /voice and Glyvox compared"
-    >
-      <table class="guide-table guide-table-wide" role="table">
-        <caption>/voice and Glyvox side by side</caption>
-        <thead role="rowgroup">
-          <tr role="row">
-            {voiceColumns.map((column) => (
-              <th scope="col" role="columnheader">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody role="rowgroup">
-          {voiceRows.map(([aspect, ...cells]) => (
-            <tr role="row">
-              <th scope="row" role="rowheader">
-                {aspect}
-              </th>
-              {cells.map((cell, index) => (
-                <td role="cell">
-                  <span class="cell-label" aria-hidden="true">
-                    {voiceColumns[index + 1]}
-                  </span>
-                  <span>{cell}</span>
-                </td>
+    <ul class="choices">
+      <li>
+        <Places tool="voice" />
+        <h3>Use /voice if you</h3>
+        <ul>
+          <li>dictate only in Claude Code, also on Linux or Windows</li>
+          <li>speak one of its 20 languages, which don’t include Chinese</li>
+          <li>want nothing to install</li>
+          <li>want it to know your project and branch names already</li>
+          <li>want the words in the prompt as you speak</li>
+        </ul>
+      </li>
+      <li>
+        <Places tool="glyvox" />
+        <h3>Use Glyvox if you</h3>
+        <ul>
+          <li>
+            speak Chinese, also{" "}
+            <a href={href("/guides/mixed-chinese-english-dictation/", locale)}>
+              mixed with English
+            </a>
+          </li>
+          <li>want the audio to stay on your Mac, with a local model</li>
+          <li>also dictate in Codex or other Mac apps</li>
+          <li>work over SSH</li>
+          <li>sign in to Claude Code another way, such as with an API key</li>
+        </ul>
+      </li>
+    </ul>
+    <div class="question-list">
+      <Disclosure summary="Compare all nine points">
+        <div
+          class="guide-table-scroll"
+          tabindex="0"
+          role="region"
+          aria-label="Claude Code’s /voice and Glyvox compared"
+        >
+          <table class="guide-table guide-table-wide" role="table">
+            <caption>/voice and Glyvox side by side</caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                {voiceColumns.map((column) => (
+                  <th scope="col" role="columnheader">
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {voiceRows.map(([aspect, ...cells]) => (
+                <tr role="row">
+                  <th scope="row" role="rowheader">
+                    {aspect}
+                  </th>
+                  {cells.map((cell, index) => (
+                    <td role="cell">
+                      <span class="cell-label" aria-hidden="true">
+                        {voiceColumns[index + 1]}
+                      </span>
+                      <span>{cell}</span>
+                    </td>
+                  ))}
+                </tr>
               ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+            </tbody>
+          </table>
+        </div>
+      </Disclosure>
     </div>
-    <p>
-      Use /voice if you dictate only into Claude Code in one of those languages.
-      There is nothing to install, and it already knows your project and branch
-      names.
-    </p>
-    <p>
-      Use Glyvox to speak Chinese, keep audio on your Mac, sign in to Claude
-      Code another way, work over SSH or dictate into other apps too. For
-      Chinese mixed with English, see the{" "}
-      <a href={href("/guides/mixed-chinese-english-dictation/", locale)}>
-        model measurements
-      </a>
-      .
-    </p>
     <p>
       If it is your Mac’s own Dictation that stopped working in a terminal, see{" "}
       <a

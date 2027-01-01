@@ -6,6 +6,7 @@ import Disclosure from "../../../components/ui/Disclosure.astro";
 import Review from "../../../components/figures/Review.astro";
 import Choices from "../../../components/figures/Choices.astro";
 import Arrival from "../../../components/figures/Arrival.astro";
+import Places from "../../../components/figures/Places.astro";
 import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
@@ -92,54 +93,75 @@ const voiceRows = [
       種語言沒有中文。要用中文說提示詞，可以用 Glyvox：在 Mac
       上按住快速鍵說話，文字就會貼進終端機裡的 Claude Code、Codex，或其他 App。
     </p>
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="Claude Code 的 /voice 與 Glyvox 對照"
-    >
-      <table class="guide-table guide-table-wide" role="table">
-        <caption>/voice 與 Glyvox 對照</caption>
-        <thead role="rowgroup">
-          <tr role="row">
-            {voiceColumns.map((column) => (
-              <th scope="col" role="columnheader">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody role="rowgroup">
-          {voiceRows.map(([aspect, ...cells]) => (
-            <tr role="row">
-              <th scope="row" role="rowheader">
-                {aspect}
-              </th>
-              {cells.map((cell, index) => (
-                <td role="cell">
-                  <span class="cell-label" aria-hidden="true">
-                    {voiceColumns[index + 1]}
-                  </span>
-                  <span>{cell}</span>
-                </td>
+    <ul class="choices">
+      <li>
+        <Places tool="voice" />
+        <h3>這些情況用 /voice</h3>
+        <ul>
+          <li>只在 Claude Code 裡聽寫，在 Linux 或 Windows 上也行</li>
+          <li>說的是它支援的 20 種語言，其中沒有中文</li>
+          <li>不想另外安裝</li>
+          <li>想讓它自動知道專案和分支名稱</li>
+          <li>想讓文字邊說邊出現在提示列</li>
+        </ul>
+      </li>
+      <li>
+        <Places tool="glyvox" />
+        <h3>這些情況用 Glyvox</h3>
+        <ul>
+          <li>
+            說中文，或
+            <a href={href("/guides/mixed-chinese-english-dictation/", locale)}>
+              中英混說
+            </a>
+          </li>
+          <li>想把音訊留在 Mac（使用本機模型）</li>
+          <li>也要在 Codex 或其他 Mac App 裡聽寫</li>
+          <li>透過 SSH 工作</li>
+          <li>用 API 金鑰等其他方式登入 Claude Code</li>
+        </ul>
+      </li>
+    </ul>
+    <div class="question-list">
+      <Disclosure summary="九項完整對照">
+        <div
+          class="guide-table-scroll"
+          tabindex="0"
+          role="region"
+          aria-label="Claude Code 的 /voice 與 Glyvox 對照"
+        >
+          <table class="guide-table guide-table-wide" role="table">
+            <caption>/voice 與 Glyvox 對照</caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                {voiceColumns.map((column) => (
+                  <th scope="col" role="columnheader">
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {voiceRows.map(([aspect, ...cells]) => (
+                <tr role="row">
+                  <th scope="row" role="rowheader">
+                    {aspect}
+                  </th>
+                  {cells.map((cell, index) => (
+                    <td role="cell">
+                      <span class="cell-label" aria-hidden="true">
+                        {voiceColumns[index + 1]}
+                      </span>
+                      <span>{cell}</span>
+                    </td>
+                  ))}
+                </tr>
               ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+            </tbody>
+          </table>
+        </div>
+      </Disclosure>
     </div>
-    <p>
-      只在 Claude Code 裡聽寫，而且說的是上面 20 種語言之一，用 /voice
-      就好：不必安裝，也已經知道你的專案和分支名稱。
-    </p>
-    <p>
-      要說中文、把音訊留在 Mac、以其他方式登入 Claude Code、透過 SSH
-      工作，或也要在其他 App 聽寫，請用 Glyvox。中英混說可以看
-      <a href={href("/guides/mixed-chinese-english-dictation/", locale)}>
-        模型測量
-      </a>
-      。
-    </p>
     <p>
       如果是 Mac 內建的聽寫在終端機裡沒反應，請看
       <a

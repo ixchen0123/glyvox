@@ -82,11 +82,11 @@
     display: grid;
     gap: 12px;
   }
-  .guide-body > ul:not([class]) > li {
+  :is(.guide-body > ul:not([class]), .choices ul) > li {
     position: relative;
     padding-inline-start: 26px;
   }
-  .guide-body > ul:not([class]) > li::before {
+  :is(.guide-body > ul:not([class]), .choices ul) > li::before {
     content: "";
     position: absolute;
     inset-block-start: 0.78em;
@@ -265,7 +265,7 @@
   .guide-sources a {
     color: var(--ink);
   }
-  .guide-sources time {
+  .guide-body time {
     white-space: nowrap;
   }
 
@@ -518,13 +518,12 @@
     .guide-table:not(.guide-table-wide) th[scope="row"] {
       width: 34%;
     }
-    /* Each command stays on one line. */
-    .guide-table.guide-table-pair:not(.guide-table-wide) th[scope="row"] {
-      width: 50%;
+    /* Each command stays on one line where it fits, clear of its meaning. */
+    .guide-table.guide-table-pair:not(.guide-table-wide) th:first-child {
+      width: 60%;
     }
     .guide-table-pair code {
       font-size: 13px;
-      white-space: nowrap;
     }
     .guide-list a {
       grid-template-columns: 96px minmax(0, 1fr);

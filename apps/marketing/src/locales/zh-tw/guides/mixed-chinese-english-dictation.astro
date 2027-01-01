@@ -3,6 +3,7 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Disclosure from "../../../components/ui/Disclosure.astro";
 import Bars from "../../../components/figures/Bars.astro";
+import Clips from "../../../components/figures/Clips.astro";
 import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
@@ -162,53 +163,80 @@ const measured = mixedAsrResults.filter(
   </GuideSection>
 
   <GuideSection id="results" title="測量結果">
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="中英混說本機模型測量結果"
-    >
-      <table class="guide-table guide-table-wide" role="table">
-        <caption>
-          Glyvox 自行測量，Apple M4 Pro，{study.date}（SenseVoice 為{" "}
-          {study.followup.date}
-          ）。「語言」設為「自動偵測」、輸出繁體中文、關閉潤稿。錯誤率越低越好。
-        </caption>
-        <thead role="rowgroup">
-          <tr role="row">
-            {columns.map((column) => (
-              <th scope="col" role="columnheader">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody role="rowgroup">
-          {mixedAsrResults.map((row) => (
-            <tr role="row">
-              <th scope="row" role="rowheader">
-                {row.model}
-                {row.note && <span class="row-note">{row.note[locale]}</span>}
-              </th>
-              {cells(row).map((cell, index) => (
-                <td role="cell">
-                  <span class="cell-label" aria-hidden="true">
-                    {columns[index + 1]}
-                  </span>
-                  {cell}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div class="bar-groups">
+      <Bars
+        title={columns[3]!}
+        max={25}
+        bars={measured.map((row) => ({
+          name: row.model,
+          value: row.ttsMer,
+          text: cells(row)[2]!,
+        }))}
+      />
+      <Bars
+        title={columns[5]!}
+        max={700}
+        bars={measured.map((row) => ({
+          name: row.model,
+          value: row.medianMs,
+          text: cells(row)[4]!,
+        }))}
+      />
     </div>
+    <p class="fine">
+      兩項都是越低越好。與上方是同一次測量；時間只適合模型之間互相比較。
+    </p>
     <p>
-      錯誤率以參考文字中的每個中文字與英文詞為一個單位，計算需要修改的比例。真實中英混說上，
+      真實中英混說上，
       {qwenGapText}台灣用語句子的結果方向一致。Qwen3-ASR 1.7B
       的「語言」設為「自動偵測」或「中文（華語）」，在真實語音上沒有可分辨的差異。
     </p>
     <div class="question-list">
+      <Disclosure summary="所有模型與數字">
+        <div
+          class="guide-table-scroll"
+          tabindex="0"
+          role="region"
+          aria-label="中英混說本機模型測量結果"
+        >
+          <table class="guide-table guide-table-wide" role="table">
+            <caption>
+              Glyvox 自行測量，Apple M4 Pro，{study.date}（SenseVoice 為{" "}
+              {study.followup.date}
+              ）。「語言」設為「自動偵測」、輸出繁體中文、關閉潤稿。錯誤率越低越好。
+            </caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                {columns.map((column) => (
+                  <th scope="col" role="columnheader">
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {mixedAsrResults.map((row) => (
+                <tr role="row">
+                  <th scope="row" role="rowheader">
+                    {row.model}
+                    {row.note && (
+                      <span class="row-note">{row.note[locale]}</span>
+                    )}
+                  </th>
+                  {cells(row).map((cell, index) => (
+                    <td role="cell">
+                      <span class="cell-label" aria-hidden="true">
+                        {columns[index + 1]}
+                      </span>
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Disclosure>
       <Disclosure summary="SenseVoice / SenseVoice Cantonese">
         <p>
           本指南 {study.date} 的 SenseVoice 數字，測的是 0.11.0 及更早版本以
@@ -219,7 +247,10 @@ const measured = mixedAsrResults.filter(
           {caseText}
         </p>
       </Disclosure>
-      <Disclosure summary="時間、記憶體與下載大小怎麼算">
+      <Disclosure summary="錯誤率、時間、記憶體與下載大小怎麼算">
+        <p>
+          錯誤率以參考文字中的每個中文字與英文詞為一個單位，計算需要修改的比例。
+        </p>
         <p>
           轉錄時間是模型載入後，把每段 2.5 到 15
           秒語音轉成文字的時間；測量時這台 Mac
@@ -235,27 +266,31 @@ const measured = mixedAsrResults.filter(
   </GuideSection>
 
   <GuideSection id="method" title="怎麼測的">
-    <ul>
-      <li>
-        每段語音都經過 App 本身的轉錄流程（Debug 版、獨立測試資料），關閉潤稿與
-        App 情境，詞彙清單為空，輸出預設的繁體中文。
-      </li>
-      <li>
-        真實語音：取自 ASCEND 資料集（CAiRE，CC BY-SA 4.0）的{" "}
-        {study.realUtterances} 句中英混說對話，共五位香港與中國大陸的說話者。
-      </li>
-      <li>
-        台灣用語：{study.ttsSentences}{" "}
-        句台灣職場與開發者常說的句子，例如「我等一下把 PR merge 到 main
-        branch」，由 macOS 的 zh_TW 美佳語音念出。
-      </li>
-      <li>比較前統一字形、大小寫與標點；英文大小寫正確率另外計算。</li>
-      <li>
-        {study.followup.date} 以同樣流程重新測量 SenseVoice 與 SenseVoice
-        Cantonese；原始模型經由 App 本身的下載功能安裝，安裝前會核對大小與
-        SHA-256。
-      </li>
-    </ul>
+    <Clips
+      real={{
+        title: `真實語音：${study.realUtterances} 句`,
+        text: "ASCEND 資料集（CAiRE，CC BY-SA 4.0）的中英混說對話，共五位香港與中國大陸的說話者。",
+      }}
+      read={{
+        title: `台灣用語：${study.ttsSentences} 句`,
+        text: "台灣職場與開發者常說的句子，由 macOS 的 zh_TW 美佳語音念出。",
+      }}
+    />
+    <div class="question-list">
+      <Disclosure summary="語音怎麼處理與比較">
+        <p>
+          每段語音都經過 App 本身的轉錄流程（Debug
+          版、獨立測試資料），關閉潤稿與 App
+          情境，詞彙清單為空，輸出預設的繁體中文。
+        </p>
+        <p>比較前統一字形、大小寫與標點；英文大小寫正確率另外計算。</p>
+        <p>
+          {study.followup.date} 以同樣流程重新測量 SenseVoice 與 SenseVoice
+          Cantonese；原始模型經由 App 本身的下載功能安裝，安裝前會核對大小與
+          SHA-256。
+        </p>
+      </Disclosure>
+    </div>
     <p>
       完整方法、逐句結果與重現步驟見
       <a href={study.methodURL}>原始碼儲存庫的 eval/mixed-asr</a>
@@ -268,23 +303,33 @@ const measured = mixedAsrResults.filter(
   </GuideSection>
 
   <GuideSection id="limits" title="這次測量的限制">
-    <ul>
-      <li>
-        真實語音只有五位說話者，都是香港與中國大陸口音的對話；台灣口音只以合成語音代替，音質乾淨、沒有贅詞，英文發音標準。
-      </li>
-      <li>
-        只在一台 M4 Pro（48 GB）上測量，沒有測試較低階的 Mac；Qwen3-ASR 在 GPU
-        較弱的 Mac 上會明顯變慢。
-      </li>
-      <li>
-        Glyvox 從 Hugging Face 的固定版本下載 Qwen3-ASR 與
-        Whisper，安裝前逐一核對檔案大小與
-        SHA-256。測量用的模型檔與這些固定版本的 SHA-256 一致，結果即對應 App
-        安裝的檔案。0.10.2 及更早版本則下載當時儲存庫裡的最新檔案。
-      </li>
-      <li>結果為未經潤稿的辨識輸出；Cohere Transcribe 未納入測試。</li>
-      <li>這是 Glyvox 模型之間的比較，不是與其他聽寫 App 的比較。</li>
-    </ul>
+    <div class="question-list">
+      <Disclosure summary="五位說話者，沒有真實的台灣口音">
+        <p>
+          真實語音只有五位說話者，都是香港與中國大陸口音的對話；台灣口音只以合成語音代替，音質乾淨、沒有贅詞，英文發音標準。
+        </p>
+      </Disclosure>
+      <Disclosure summary="只用一台 Mac：M4 Pro，48 GB">
+        <p>
+          只在一台 M4 Pro（48 GB）上測量，沒有測試較低階的 Mac；Qwen3-ASR 在 GPU
+          較弱的 Mac 上會明顯變慢。
+        </p>
+      </Disclosure>
+      <Disclosure summary="未經潤稿的辨識輸出">
+        <p>結果為未經潤稿的辨識輸出；Cohere Transcribe 未納入測試。</p>
+      </Disclosure>
+      <Disclosure summary="只比 Glyvox 自己的模型">
+        <p>這是 Glyvox 模型之間的比較，不是與其他聽寫 App 的比較。</p>
+      </Disclosure>
+      <Disclosure summary="測的就是 App 安裝的檔案">
+        <p>
+          Glyvox 從 Hugging Face 的固定版本下載 Qwen3-ASR 與
+          Whisper，安裝前逐一核對檔案大小與
+          SHA-256。測量用的模型檔與這些固定版本的 SHA-256 一致，結果即對應 App
+          安裝的檔案。0.10.2 及更早版本則下載當時儲存庫裡的最新檔案。
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="setup" title="設定方式">

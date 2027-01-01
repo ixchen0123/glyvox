@@ -3,6 +3,8 @@ import { downloadPath } from "../../../lib/growth";
 import Commands from "../../../components/Commands.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Figure from "../../../components/figures/Figure.astro";
+import Choices from "../../../components/figures/Choices.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { siteLinks } from "../../../data/site";
@@ -124,41 +126,45 @@ const guide = guidesFor(locale).find(
   </GuideSection>
 
   <GuideSection id="privacy" title="エージェントには何が見えますか？">
-    <p>
-      コマンドは Mac の中だけで Glyvox
-      に届きます。ネットワーク上のサーバーはなく、ほかのコンピュータから接続されることもありません。その先はエージェントによって変わります。文字起こしや「履歴」など、エージェントが読み取ったテキストは、Glyvox
-      がローカルモデルで文字起こししたものでも、エージェントの AI
-      サービスに送信されることがあります。
-    </p>
-    <dl class="guide-decisions">
-      <div>
-        <dt>私的な内容を読ませない</dt>
-        <dd>
+    <Choices
+      choices={[
+        {
+          sent: "nothing",
+          title: "コマンドは Mac の中だけ",
+          text: "Mac の中の Glyvox に直接届きます。ネットワーク上のサーバーはなく、ほかのコンピュータから接続されることもありません。",
+        },
+        {
+          sent: "text",
+          title: "エージェントが読んだテキストは外に出ることがある",
+          text: "文字起こしや「履歴」などは、Glyvox がローカルモデルで文字起こししたものでも、エージェントの AI サービスに送信されることがあります。",
+        },
+      ]}
+    />
+    <div class="question-list">
+      <Disclosure summary="私的な内容を読ませない">
+        <p>
           <code>--output-dir</code>{" "}
           でファイルに書き出し、中身は開かないようエージェントに頼みます。Mac
           の外に出せない録音は、自分で「ターミナル」からコマンドを実行し、ローカルモデルを使ってください。
-        </dd>
-      </div>
-      <div>
-        <dt>削除</dt>
-        <dd>
+        </p>
+      </Disclosure>
+      <Disclosure summary="削除には --yes が必要">
+        <p>
           削除には <code>--yes</code> が必要です。<code>--dry-run</code>{" "}
           を付けると、削除される内容を先に確認できます。全体の消去とリセットは、アプリの中であなただけが確定できます。
-        </dd>
-      </div>
-      <div>
-        <dt>マイク</dt>
-        <dd>
+        </p>
+      </Disclosure>
+      <Disclosure summary="マイクには別の設定があり、初期設定はオフ">
+        <p>
           録音を始めるには「録音の開始を許可」もオンにする必要があります。こちらも初期設定はオフです。録音中は必ず画面に表示されます。
-        </dd>
-      </div>
-      <div>
-        <dt>API キー</dt>
-        <dd>
+        </p>
+      </Disclosure>
+      <Disclosure summary="API キーは読み出せない">
+        <p>
           コマンドはキーチェーンのキーを追加、置き換え、削除できますが、読み出すことはできません。
-        </dd>
-      </div>
-    </dl>
+        </p>
+      </Disclosure>
+    </div>
     <p>
       これらの設定は、あなたの意思なしに Glyvox
       が操作されることを防ぎます。すでに悪意のあるソフトウェアが動いている Mac
@@ -231,38 +237,51 @@ const guide = guidesFor(locale).find(
   </GuideSection>
 
   <GuideSection id="limits" title="使う前に知っておくこと">
-    <ul>
-      <li>Glyvox の表示言語にかかわらず、コマンドとメッセージは英語です。</li>
-      <li>
-        コマンドで文字起こししたテキストが、ペーストされたり送信されたりすることはありません。
-        <code>--overwrite</code>{" "}
-        を付けない限り、既存のファイルは上書きされません。
-      </li>
-      <li>
-        中国語の録音では、「モデル」→「音声のオプション」の「言語」を「標準中国語」「広東語」「自動検出」のいずれかにするか、
-        <code>--language zh</code>{" "}
-        を付けてください。ほかの言語を選んでいると、繁体字と簡体字の設定が反映されません。
-      </li>
-      <li>
-        macOS
-        の権限は自分でオンにする必要があります。コマンドは足りない権限を知らせますが、許可を求める画面は出しません。
-      </li>
-      <li>
-        音声と動画のファイルの制限は「文字起こし」ページと同じです。
-        <a href={href("/guides/private-meeting-transcription/", locale)}>
-          録音を文字起こしする方法
-        </a>
-        を確認してください。
-      </li>
-      <li>
-        一部のエージェントは、ほかのアプリに接続できないサンドボックス内でコマンドを実行します。Codex
-        は初期設定でそうなっています。先に Glyvox を開き、エージェントが{" "}
-        <code>glyvox</code> をサンドボックスの外で実行できるようにしてください。
-      </li>
-      <li>
-        MCP サーバーはありません。エージェントはシェルでコマンドを実行します。
-      </li>
-    </ul>
+    <div class="question-list">
+      <Disclosure summary="テキストはペーストも送信もされない">
+        <p>
+          コマンドで文字起こししたテキストが、ペーストされたり送信されたりすることはありません。
+          <code>--overwrite</code>{" "}
+          を付けない限り、既存のファイルは上書きされません。
+        </p>
+      </Disclosure>
+      <Disclosure summary="中国語の録音では先に言語を設定">
+        <p>
+          中国語の録音では、「モデル」→「音声のオプション」の「言語」を「標準中国語」「広東語」「自動検出」のいずれかにするか、
+          <code>--language zh</code>{" "}
+          を付けてください。ほかの言語を選んでいると、繁体字と簡体字の設定が反映されません。
+        </p>
+      </Disclosure>
+      <Disclosure summary="Codex ではサンドボックスの外で実行">
+        <p>
+          一部のエージェントは、ほかのアプリに接続できないサンドボックス内でコマンドを実行します。Codex
+          は初期設定でそうなっています。先に Glyvox を開き、エージェントが{" "}
+          <code>glyvox</code>{" "}
+          をサンドボックスの外で実行できるようにしてください。
+        </p>
+      </Disclosure>
+      <Disclosure summary="macOS の権限は自分でオンにする">
+        <p>
+          macOS
+          の権限は自分でオンにする必要があります。コマンドは足りない権限を知らせますが、許可を求める画面は出しません。
+        </p>
+      </Disclosure>
+      <Disclosure summary="ファイルの制限は「文字起こし」ページと同じ">
+        <p>
+          音声と動画のファイルの制限は「文字起こし」ページと同じです。
+          <a href={href("/guides/private-meeting-transcription/", locale)}>
+            録音を文字起こしする方法
+          </a>
+          を確認してください。
+        </p>
+      </Disclosure>
+      <Disclosure summary="コマンドは英語、MCP サーバーはなし">
+        <p>
+          Glyvox の表示言語にかかわらず、コマンドとメッセージは英語です。MCP
+          サーバーはありません。エージェントはシェルでコマンドを実行します。
+        </p>
+      </Disclosure>
+    </div>
     <div class="guide-actions">
       <Button
         href={downloadPath("ja", "let-ai-agents-use-glyvox")}

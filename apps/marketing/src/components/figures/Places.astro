@@ -1,0 +1,42 @@
+---
+import "../../styles/pictures.css";
+import "../../styles/figures.css";
+import Wave from "../pictures/Wave.astro";
+import Window from "../pictures/Window.astro";
+import { places, say } from "../../data/figures";
+import { localeOf } from "../../i18n";
+
+/**
+ * The key each tool is held with and where its words can land: /voice in
+ * Claude Code alone, Glyvox in whichever app is in front. The list under it
+ * says the same.
+ */
+interface Props {
+  tool: keyof typeof places;
+}
+const { keys, apps, types, starts } = places[Astro.props.tool];
+const locale = localeOf(Astro.url.pathname);
+const front = apps.length - 1;
+---
+
+<div class="places" aria-hidden="true">
+  <div class="places-voice">
+    {keys.map((key) => (
+      <kbd>{say(key, locale)}</kbd>
+    ))}
+    <Wave count={18} seed={4} height={40} step={8} width={3.5} from />
+  </div>
+  <div class="places-windows">
+    {apps.map((app, index) => (
+      <Window title={say(app, locale)} class={index === front ? "prompt" : ""}>
+        {index === front && starts && <p>{starts}</p>}
+        {index === front && (
+          <p>
+            {say(types, locale)}
+            <span class="caret" />
+          </p>
+        )}
+      </Window>
+    ))}
+  </div>
+</div>

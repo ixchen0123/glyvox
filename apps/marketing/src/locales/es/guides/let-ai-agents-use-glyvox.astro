@@ -3,6 +3,8 @@ import { downloadPath } from "../../../lib/growth";
 import Commands from "../../../components/Commands.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Figure from "../../../components/figures/Figure.astro";
+import Choices from "../../../components/figures/Choices.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { siteLinks } from "../../../data/site";
@@ -137,46 +139,49 @@ const guide = guidesFor(locale).find(
   </GuideSection>
 
   <GuideSection id="privacy" title="¿Qué puede ver el agente?">
-    <p>
-      Los comandos llegan a Glyvox dentro de tu Mac. No hay ningún servidor en
-      la red ni nada a lo que pueda conectarse otro ordenador. Lo que pasa
-      después depende de tu agente: el texto que lee, como una transcripción o
-      tu Historial, puede enviarse a su servicio de IA, aunque Glyvox lo haya
-      transcrito con un modelo local.
-    </p>
-    <dl class="guide-decisions">
-      <div>
-        <dt>Deja fuera el texto privado</dt>
-        <dd>
+    <Choices
+      choices={[
+        {
+          sent: "nothing",
+          title: "Los comandos no salen de tu Mac",
+          text: "Llegan a Glyvox dentro de él. No hay ningún servidor en la red ni nada a lo que pueda conectarse otro ordenador.",
+        },
+        {
+          sent: "text",
+          title: "Lo que lee el agente puede salir",
+          text: "Un texto como una transcripción o tu Historial puede enviarse al servicio de IA de tu agente, aunque Glyvox lo haya transcrito con un modelo local.",
+        },
+      ]}
+    />
+    <div class="question-list">
+      <Disclosure summary="Deja fuera el texto privado">
+        <p>
           Pide al agente que escriba archivos con <code>--output-dir</code> y
           que no los abra. Para grabaciones que no deben salir del Mac, ejecuta
           tú el comando en Terminal y usa modelos locales.
-        </dd>
-      </div>
-      <div>
-        <dt>Borrar</dt>
-        <dd>
+        </p>
+      </Disclosure>
+      <Disclosure summary="Para borrar hace falta --yes">
+        <p>
           Para borrar hace falta <code>--yes</code>, y <code>--dry-run</code>{" "}
           muestra qué se eliminaría. Solo tú puedes confirmar una limpieza
           completa o un restablecimiento, en la app.
-        </dd>
-      </div>
-      <div>
-        <dt>Micrófono</dt>
-        <dd>
+        </p>
+      </Disclosure>
+      <Disclosure summary="El micrófono tiene su propio ajuste, desactivado al principio">
+        <p>
           Para iniciar una grabación hay que activar además «Permitir iniciar
           grabaciones», también desactivado al principio. La grabación siempre
           se ve en pantalla.
-        </dd>
-      </div>
-      <div>
-        <dt>Claves de API</dt>
-        <dd>
+        </p>
+      </Disclosure>
+      <Disclosure summary="Las claves de API no se pueden leer">
+        <p>
           Un comando puede añadir, reemplazar o eliminar una clave del llavero.
           Nunca puede leerla.
-        </dd>
-      </div>
-    </dl>
+        </p>
+      </Disclosure>
+    </div>
     <p>
       Estos ajustes evitan que Glyvox se controle sin que tú lo decidas. No
       protegen un Mac en el que ya se ejecuta software malicioso. Los modelos en
@@ -250,41 +255,53 @@ const guide = guidesFor(locale).find(
   </GuideSection>
 
   <GuideSection id="limits" title="Antes de empezar">
-    <ul>
-      <li>
-        Los comandos y sus mensajes están en inglés, sea cual sea el idioma de
-        Glyvox.
-      </li>
-      <li>
-        Al transcribir con un comando, el texto nunca se pega ni se envía. Un
-        archivo que ya existe no cambia a menos que añadas{" "}
-        <code>--overwrite</code>.
-      </li>
-      <li>
-        Para grabaciones en chino, en Modelos → «Opciones de voz», pon «Idioma»
-        en «Chino mandarín», «Cantonés» o «Detectar automáticamente», o añade{" "}
-        <code>--language zh</code>. Con otro idioma, el texto no sigue tu ajuste
-        de chino tradicional o simplificado.
-      </li>
-      <li>
-        Los permisos de macOS siguen dependiendo de ti. Un comando puede decir
-        cuál falta, pero nunca abre un aviso de permiso.
-      </li>
-      <li>
-        Los archivos de audio y vídeo tienen los mismos límites que en la página
-        Transcribir: consulta{" "}
-        <a href={href("/guides/private-meeting-transcription/", locale)}>
-          cómo transcribir grabaciones
-        </a>
-        .
-      </li>
-      <li>
-        Algunos agentes ejecutan los comandos en un entorno aislado que no puede
-        conectarse a otras apps. Codex lo hace por omisión. Abre Glyvox y deja
-        que el agente ejecute <code>glyvox</code> fuera de ese entorno.
-      </li>
-      <li>No hay servidor MCP. Los agentes ejecutan el comando en un shell.</li>
-    </ul>
+    <div class="question-list">
+      <Disclosure summary="El texto nunca se pega ni se envía">
+        <p>
+          Al transcribir con un comando, el texto nunca se pega ni se envía. Un
+          archivo que ya existe no cambia a menos que añadas{" "}
+          <code>--overwrite</code>.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Grabaciones en chino: elige antes el idioma">
+        <p>
+          Para grabaciones en chino, en Modelos → «Opciones de voz», pon
+          «Idioma» en «Chino mandarín», «Cantonés» o «Detectar automáticamente»,
+          o añade <code>--language zh</code>. Con otro idioma, el texto no sigue
+          tu ajuste de chino tradicional o simplificado.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Codex: ejecuta glyvox fuera de su entorno aislado">
+        <p>
+          Algunos agentes ejecutan los comandos en un entorno aislado que no
+          puede conectarse a otras apps. Codex lo hace por omisión. Abre Glyvox
+          y deja que el agente ejecute <code>glyvox</code> fuera de ese entorno.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Los permisos de macOS siguen dependiendo de ti">
+        <p>
+          Los permisos de macOS siguen dependiendo de ti. Un comando puede decir
+          cuál falta, pero nunca abre un aviso de permiso.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Los mismos límites de archivo que en Transcribir">
+        <p>
+          Los archivos de audio y vídeo tienen los mismos límites que en la
+          página Transcribir: consulta{" "}
+          <a href={href("/guides/private-meeting-transcription/", locale)}>
+            cómo transcribir grabaciones
+          </a>
+          .
+        </p>
+      </Disclosure>
+      <Disclosure summary="En inglés y sin servidor MCP">
+        <p>
+          Los comandos y sus mensajes están en inglés, sea cual sea el idioma de
+          Glyvox. No hay servidor MCP. Los agentes ejecutan el comando en un
+          shell.
+        </p>
+      </Disclosure>
+    </div>
     <div class="guide-actions">
       <Button
         href={downloadPath("es", "let-ai-agents-use-glyvox")}

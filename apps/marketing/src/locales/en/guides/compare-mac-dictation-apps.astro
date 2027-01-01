@@ -4,6 +4,8 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Disclosure from "../../../components/ui/Disclosure.astro";
 import Products from "../../../components/figures/Products.astro";
+import Review from "../../../components/figures/Review.astro";
+import Strength from "../../../components/figures/Strength.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
@@ -292,61 +294,84 @@ const groups: Group[] = [
   </GuideSection>
 
   <GuideSection id="better" title="Where the others are better">
-    <ul>
+    <ul class="choices">
       <li>
-        VoiceInk, MacWhisper Pro and OpenWhispr take several files at once in
-        their windows. Glyvox’s window takes one; to queue a folder, use{" "}
-        <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
-          the glyvox command
-        </a>
-        .
+        <Strength name="files" />
+        <h3>Several files at once</h3>
+        <p>
+          VoiceInk, MacWhisper Pro and OpenWhispr take them in their windows.
+          Glyvox’s window takes one; to queue a folder, use{" "}
+          <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
+            the glyvox command
+          </a>
+          .
+        </p>
       </li>
       <li>
-        MacWhisper Pro and OpenWhispr can start from a YouTube link. Glyvox
-        needs the file.
+        <Strength name="link" />
+        <h3>From a YouTube link</h3>
+        <p>
+          MacWhisper Pro and OpenWhispr can start from one. Glyvox needs the
+          file.
+        </p>
       </li>
       <li>
-        Wispr Flow, Typeless, Superwhisper and OpenWhispr cover computers and
-        phones. Handy also runs on Windows and Linux.
+        <Strength name="devices" />
+        <h3>Phones and other computers</h3>
+        <p>
+          Wispr Flow, Typeless, Superwhisper and OpenWhispr cover computers and
+          phones. Handy also runs on Windows and Linux.
+        </p>
       </li>
       <li>
-        Apple Dictation is already on your Mac, and Claude Code has{" "}
-        <a
-          href={
-            href("/guides/dictate-to-claude-code-and-terminals/", locale) +
-            "#voice"
-          }
-        >
-          its own /voice
-        </a>
-        . If Dictation stopped responding,{" "}
-        <a href={href("/guides/mac-dictation-not-working/", locale)}>
-          check its settings
-        </a>{" "}
-        before installing anything.
+        <Strength name="built-in" />
+        <h3>Nothing to install</h3>
+        <p>
+          Apple Dictation is already on your Mac, and Claude Code has{" "}
+          <a
+            href={
+              href("/guides/dictate-to-claude-code-and-terminals/", locale) +
+              "#voice"
+            }
+          >
+            its own /voice
+          </a>
+          . If Dictation stopped responding,{" "}
+          <a href={href("/guides/mac-dictation-not-working/", locale)}>
+            check its settings
+          </a>{" "}
+          first.
+        </p>
       </li>
     </ul>
   </GuideSection>
 
   <GuideSection id="glyvox" title="Where Glyvox is different">
-    <p>
-      Before you send a prompt, try a sentence like “Do not deploy.” With review
-      on for a profile, Glyvox stops before pasting when cleanup changes a
-      negation, number, name or code word, marks it in the sentence and lets you
-      pick the cleaned or the original wording; text with nothing to check
-      pastes straight away. Review can miss a word misheard with confidence when
-      cleanup left it unchanged.
-    </p>
-    <p>
-      <a
-        href={
-          href("/guides/dictate-to-claude-code-and-terminals/", locale) +
-          "#review"
-        }
-      >
-        Review and per-app setup
-      </a>
-    </p>
+    <div class="beside">
+      <Review />
+      <div>
+        <p>
+          Try a sentence like “Do not deploy.” With review on for a profile,
+          Glyvox stops before pasting when cleanup changes a negation, number,
+          name or code word, and lets you pick the cleaned or the original
+          wording. Text with nothing to check pastes straight away.
+        </p>
+        <p>
+          Review can miss a word misheard with confidence when cleanup left it
+          unchanged.
+        </p>
+        <p>
+          <a
+            href={
+              href("/guides/dictate-to-claude-code-and-terminals/", locale) +
+              "#review"
+            }
+          >
+            Review and per-app setup
+          </a>
+        </p>
+      </div>
+    </div>
   </GuideSection>
 
   <GuideSection id="gaps" title="What Glyvox lacks today">
@@ -371,13 +396,17 @@ const groups: Group[] = [
   </GuideSection>
 
   <GuideSection id="sources" title="Sources and check dates">
-    <ol class="guide-sources">
-      {sources.map((source) => (
-        <li>
-          {source.number}. <a href={source.url}>{source.label}</a>, checked{" "}
-          <time datetime={source.checked}>{source.checked}</time>
-        </li>
-      ))}
-    </ol>
+    <div class="question-list">
+      <Disclosure summary={`${sources.length} sources`}>
+        <ol class="guide-sources">
+          {sources.map((source) => (
+            <li>
+              {source.number}. <a href={source.url}>{source.label}</a>, checked{" "}
+              <time datetime={source.checked}>{source.checked}</time>
+            </li>
+          ))}
+        </ol>
+      </Disclosure>
+    </div>
   </GuideSection>
 </GuideLayout>

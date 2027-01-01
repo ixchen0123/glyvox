@@ -6,6 +6,7 @@ import Disclosure from "../../../components/ui/Disclosure.astro";
 import Review from "../../../components/figures/Review.astro";
 import Choices from "../../../components/figures/Choices.astro";
 import Arrival from "../../../components/figures/Arrival.astro";
+import Places from "../../../components/figures/Places.astro";
 import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
@@ -93,56 +94,76 @@ const voiceRows = [
       Mac のアプリ全般で使えます。ショートカットを押したまま話すと、ターミナルの
       Claude Code や Codex にテキストが入ります。
     </p>
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="Claude Code の /voice と Glyvox の比較"
-    >
-      <table class="guide-table guide-table-wide" role="table">
-        <caption>/voice と Glyvox の比較</caption>
-        <thead role="rowgroup">
-          <tr role="row">
-            {voiceColumns.map((column) => (
-              <th scope="col" role="columnheader">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody role="rowgroup">
-          {voiceRows.map(([aspect, ...cells]) => (
-            <tr role="row">
-              <th scope="row" role="rowheader">
-                {aspect}
-              </th>
-              {cells.map((cell, index) => (
-                <td role="cell">
-                  <span class="cell-label" aria-hidden="true">
-                    {voiceColumns[index + 1]}
-                  </span>
-                  <span>{cell}</span>
-                </td>
+    <ul class="choices">
+      <li>
+        <Places tool="voice" />
+        <h3>/voice が向いている場合</h3>
+        <ul>
+          <li>Claude Code だけで使う（Linux や Windows でも可）</li>
+          <li>対応する 20 言語のどれかで話す（中国語は含まれません）</li>
+          <li>何もインストールしたくない</li>
+          <li>プロジェクト名とブランチ名を最初から認識してほしい</li>
+          <li>話しながらプロンプトに文字を表示したい</li>
+        </ul>
+      </li>
+      <li>
+        <Places tool="glyvox" />
+        <h3>Glyvox が向いている場合</h3>
+        <ul>
+          <li>
+            中国語や、
+            <a href={href("/guides/mixed-chinese-english-dictation/", locale)}>
+              中国語と英語の混在
+            </a>
+            で話す
+          </li>
+          <li>音声を Mac に残したい（ローカルモデルを使用）</li>
+          <li>Codex やほかの Mac アプリでも音声入力する</li>
+          <li>SSH で作業する</li>
+          <li>API キーなど別の方法で Claude Code にサインインしている</li>
+        </ul>
+      </li>
+    </ul>
+    <div class="question-list">
+      <Disclosure summary="9 項目をすべて比較">
+        <div
+          class="guide-table-scroll"
+          tabindex="0"
+          role="region"
+          aria-label="Claude Code の /voice と Glyvox の比較"
+        >
+          <table class="guide-table guide-table-wide" role="table">
+            <caption>/voice と Glyvox の比較</caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                {voiceColumns.map((column) => (
+                  <th scope="col" role="columnheader">
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {voiceRows.map(([aspect, ...cells]) => (
+                <tr role="row">
+                  <th scope="row" role="rowheader">
+                    {aspect}
+                  </th>
+                  {cells.map((cell, index) => (
+                    <td role="cell">
+                      <span class="cell-label" aria-hidden="true">
+                        {voiceColumns[index + 1]}
+                      </span>
+                      <span>{cell}</span>
+                    </td>
+                  ))}
+                </tr>
               ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+            </tbody>
+          </table>
+        </div>
+      </Disclosure>
     </div>
-    <p>
-      Claude Code だけで、上の 20 言語のどれかで話すなら /voice
-      が便利です。インストールは不要で、プロジェクト名とブランチ名も最初から認識します。
-    </p>
-    <p>
-      中国語で話す、音声を Mac に残す、別の方法で Claude Code
-      にサインインしている、SSH
-      で作業する、ほかのアプリでも音声入力する。このような場合は Glyvox
-      を使ってください。中国語と英語を混ぜて話す場合は、
-      <a href={href("/guides/mixed-chinese-english-dictation/", locale)}>
-        モデルの測定結果
-      </a>
-      をご覧ください。
-    </p>
     <p>
       Mac 標準の音声入力がターミナルで使えなくなった場合は、
       <a

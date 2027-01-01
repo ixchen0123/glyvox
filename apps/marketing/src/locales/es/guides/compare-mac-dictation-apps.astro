@@ -4,6 +4,8 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Disclosure from "../../../components/ui/Disclosure.astro";
 import Products from "../../../components/figures/Products.astro";
+import Review from "../../../components/figures/Review.astro";
+import Strength from "../../../components/figures/Strength.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
@@ -299,62 +301,85 @@ const groups: Group[] = [
   </GuideSection>
 
   <GuideSection id="better" title="En qué son mejores los demás">
-    <ul>
+    <ul class="choices">
       <li>
-        VoiceInk, MacWhisper Pro y OpenWhispr aceptan varios archivos a la vez
-        en su ventana. La de Glyvox acepta uno; para poner una carpeta en cola
-        necesitas{" "}
-        <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
-          el comando glyvox
-        </a>
-        .
+        <Strength name="files" />
+        <h3>Varios archivos a la vez</h3>
+        <p>
+          VoiceInk, MacWhisper Pro y OpenWhispr los aceptan en su ventana. La de
+          Glyvox acepta uno; para poner una carpeta en cola necesitas{" "}
+          <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
+            el comando glyvox
+          </a>
+          .
+        </p>
       </li>
       <li>
-        MacWhisper Pro y OpenWhispr pueden partir de un enlace de YouTube.
-        Glyvox necesita el archivo.
+        <Strength name="link" />
+        <h3>Desde un enlace de YouTube</h3>
+        <p>
+          MacWhisper Pro y OpenWhispr pueden partir de uno. Glyvox necesita el
+          archivo.
+        </p>
       </li>
       <li>
-        Wispr Flow, Typeless, Superwhisper y OpenWhispr funcionan en ordenadores
-        y móviles. Handy también está en Windows y Linux.
+        <Strength name="devices" />
+        <h3>Móviles y otros ordenadores</h3>
+        <p>
+          Wispr Flow, Typeless, Superwhisper y OpenWhispr funcionan en
+          ordenadores y móviles. Handy también está en Windows y Linux.
+        </p>
       </li>
       <li>
-        El dictado de Apple ya está en tu Mac, y Claude Code tiene{" "}
-        <a
-          href={
-            href("/guides/dictate-to-claude-code-and-terminals/", locale) +
-            "#voice"
-          }
-        >
-          su propio /voice
-        </a>
-        . Si el dictado ha dejado de responder,{" "}
-        <a href={href("/guides/mac-dictation-not-working/", locale)}>
-          revisa sus ajustes
-        </a>{" "}
-        antes de instalar nada.
+        <Strength name="built-in" />
+        <h3>Sin instalar nada</h3>
+        <p>
+          El dictado de Apple ya está en tu Mac, y Claude Code tiene{" "}
+          <a
+            href={
+              href("/guides/dictate-to-claude-code-and-terminals/", locale) +
+              "#voice"
+            }
+          >
+            su propio /voice
+          </a>
+          . Si el dictado ha dejado de responder,{" "}
+          <a href={href("/guides/mac-dictation-not-working/", locale)}>
+            revisa sus ajustes
+          </a>{" "}
+          antes de nada.
+        </p>
       </li>
     </ul>
   </GuideSection>
 
   <GuideSection id="glyvox" title="En qué se diferencia Glyvox">
-    <p>
-      Prueba con «No lo publiques». Con la revisión activada en un perfil,
-      Glyvox se detiene antes de pegar cuando la limpieza cambia una negación,
-      cifra, nombre o palabra de código, lo marca en la frase y te deja elegir
-      la versión limpia o la original; si no hay nada que comprobar, pega
-      directamente. Puede pasar por alto una palabra mal reconocida con
-      seguridad si la limpieza no la cambió.
-    </p>
-    <p>
-      <a
-        href={
-          href("/guides/dictate-to-claude-code-and-terminals/", locale) +
-          "#review"
-        }
-      >
-        Configurar la revisión y los perfiles por app
-      </a>
-    </p>
+    <div class="beside">
+      <Review />
+      <div>
+        <p>
+          Prueba con «No lo publiques». Con la revisión activada en un perfil,
+          Glyvox se detiene antes de pegar cuando la limpieza cambia una
+          negación, cifra, nombre o palabra de código, y te deja elegir la
+          versión limpia o la original. Si no hay nada que comprobar, pega
+          directamente.
+        </p>
+        <p>
+          Puede pasar por alto una palabra mal reconocida con seguridad si la
+          limpieza no la cambió.
+        </p>
+        <p>
+          <a
+            href={
+              href("/guides/dictate-to-claude-code-and-terminals/", locale) +
+              "#review"
+            }
+          >
+            Configurar la revisión y los perfiles por app
+          </a>
+        </p>
+      </div>
+    </div>
   </GuideSection>
 
   <GuideSection id="gaps" title="Lo que le falta hoy a Glyvox">
@@ -380,13 +405,18 @@ const groups: Group[] = [
   </GuideSection>
 
   <GuideSection id="sources" title="Fuentes y fechas de comprobación">
-    <ol class="guide-sources">
-      {sources.map((source) => (
-        <li>
-          {source.number}. <a href={source.url}>{source.label}</a>, comprobado
-          el <time datetime={source.checked}>{source.checked}</time>
-        </li>
-      ))}
-    </ol>
+    <div class="question-list">
+      <Disclosure summary={`${sources.length} fuentes`}>
+        <ol class="guide-sources">
+          {sources.map((source) => (
+            <li>
+              {source.number}. <a href={source.url}>{source.label}</a>,
+              comprobado el{" "}
+              <time datetime={source.checked}>{source.checked}</time>
+            </li>
+          ))}
+        </ol>
+      </Disclosure>
+    </div>
   </GuideSection>
 </GuideLayout>

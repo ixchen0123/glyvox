@@ -4,6 +4,8 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Disclosure from "../../../components/ui/Disclosure.astro";
 import Products from "../../../components/figures/Products.astro";
+import Review from "../../../components/figures/Review.astro";
+import Strength from "../../../components/figures/Strength.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
@@ -254,58 +256,76 @@ const groups: Group[] = [
   </GuideSection>
 
   <GuideSection id="better" title="别人做得更好的地方">
-    <ul>
+    <ul class="choices">
       <li>
-        VoiceInk、MacWhisper Pro 和 OpenWhispr
-        可以在窗口里一次放入多个文件。Glyvox
-        的窗口一次只收一个，整个文件夹要排队，得用{" "}
-        <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
-          glyvox 命令
-        </a>
-        。
+        <Strength name="files" />
+        <h3>一次放入多个文件</h3>
+        <p>
+          VoiceInk、MacWhisper Pro 和 OpenWhispr 的窗口都可以。Glyvox
+          的窗口一次只收一个，整个文件夹要排队，得用{" "}
+          <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
+            glyvox 命令
+          </a>
+          。
+        </p>
       </li>
       <li>
-        MacWhisper Pro 和 OpenWhispr 可以直接转录 YouTube 链接，Glyvox
-        需要文件。
+        <Strength name="link" />
+        <h3>直接转录 YouTube 链接</h3>
+        <p>MacWhisper Pro 和 OpenWhispr 可以，Glyvox 需要文件。</p>
       </li>
       <li>
-        Wispr Flow、Typeless、Superwhisper 和 OpenWhispr
-        同时支持电脑和手机，Handy 也能在 Windows 和 Linux 上使用。
+        <Strength name="devices" />
+        <h3>手机和其他电脑</h3>
+        <p>
+          Wispr Flow、Typeless、Superwhisper 和 OpenWhispr
+          同时支持电脑和手机，Handy 也能在 Windows 和 Linux 上使用。
+        </p>
       </li>
       <li>
-        Apple 听写已经在你的 Mac 里，Claude Code 也有
-        <a
-          href={
-            href("/guides/dictate-to-claude-code-and-terminals/", locale) +
-            "#voice"
-          }
-        >
-          内置的 /voice
-        </a>
-        。如果自带的听写没反应，可以先
-        <a href={href("/guides/mac-dictation-not-working/", locale)}>
-          检查设置
-        </a>
-        ，不必急着安装别的 App。
+        <Strength name="built-in" />
+        <h3>无需安装</h3>
+        <p>
+          Apple 听写已经在你的 Mac 里，Claude Code 也有
+          <a
+            href={
+              href("/guides/dictate-to-claude-code-and-terminals/", locale) +
+              "#voice"
+            }
+          >
+            内置的 /voice
+          </a>
+          。如果自带的听写没反应，可以先
+          <a href={href("/guides/mac-dictation-not-working/", locale)}>
+            检查设置
+          </a>
+          ，不必急着安装别的 App。
+        </p>
       </li>
     </ul>
   </GuideSection>
 
   <GuideSection id="glyvox" title="Glyvox 的不同之处">
-    <p>
-      试着口述“先不要部署”。为模式开启粘贴前确认后，润色改动否定词、数字、名字或代码词时，Glyvox
-      会在粘贴前停下来，在句子里标出，让你选润色或原文；没有疑点就直接粘贴。语音模型很有把握地听错、润色也没改到的字，仍可能漏掉。
-    </p>
-    <p>
-      <a
-        href={
-          href("/guides/dictate-to-claude-code-and-terminals/", locale) +
-          "#review"
-        }
-      >
-        设置粘贴前确认和按 App 切换模式
-      </a>
-    </p>
+    <div class="beside">
+      <Review />
+      <div>
+        <p>
+          试着口述“先不要部署”。为模式开启粘贴前确认后，润色改动否定词、数字、名字或代码词时，Glyvox
+          会在粘贴前停下来，让你选润色或原文；没有疑点就直接粘贴。
+        </p>
+        <p>语音模型很有把握地听错、润色也没改到的字，仍可能漏掉。</p>
+        <p>
+          <a
+            href={
+              href("/guides/dictate-to-claude-code-and-terminals/", locale) +
+              "#review"
+            }
+          >
+            设置粘贴前确认和按 App 切换模式
+          </a>
+        </p>
+      </div>
+    </div>
   </GuideSection>
 
   <GuideSection id="gaps" title="Glyvox 目前还缺什么">
@@ -327,13 +347,17 @@ const groups: Group[] = [
   </GuideSection>
 
   <GuideSection id="sources" title="来源与核查日期">
-    <ol class="guide-sources">
-      {sources.map((source) => (
-        <li>
-          {source.number}. <a href={source.url}>{source.label}</a>，核查于{" "}
-          <time datetime={source.checked}>{source.checked}</time>
-        </li>
-      ))}
-    </ol>
+    <div class="question-list">
+      <Disclosure summary={`${sources.length} 个来源`}>
+        <ol class="guide-sources">
+          {sources.map((source) => (
+            <li>
+              {source.number}. <a href={source.url}>{source.label}</a>，核查于{" "}
+              <time datetime={source.checked}>{source.checked}</time>
+            </li>
+          ))}
+        </ol>
+      </Disclosure>
+    </div>
   </GuideSection>
 </GuideLayout>

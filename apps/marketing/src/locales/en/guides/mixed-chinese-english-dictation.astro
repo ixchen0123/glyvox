@@ -3,6 +3,7 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Disclosure from "../../../components/ui/Disclosure.astro";
 import Bars from "../../../components/figures/Bars.astro";
+import Clips from "../../../components/figures/Clips.astro";
 import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
@@ -173,51 +174,77 @@ const measured = mixedAsrResults.filter(
   </GuideSection>
 
   <GuideSection id="results" title="Measured results">
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="Local model results on mixed Chinese and English"
-    >
-      <table class="guide-table guide-table-wide" role="table">
-        <caption>{captionText}</caption>
-        <thead role="rowgroup">
-          <tr role="row">
-            {columns.map((column) => (
-              <th scope="col" role="columnheader">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody role="rowgroup">
-          {mixedAsrResults.map((row) => (
-            <tr role="row">
-              <th scope="row" role="rowheader">
-                {row.model}
-                {row.note && <span class="row-note">{row.note[locale]}</span>}
-              </th>
-              {cells(row).map((cell, index) => (
-                <td role="cell">
-                  <span class="cell-label" aria-hidden="true">
-                    {columns[index + 1]}
-                  </span>
-                  {cell}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div class="bar-groups">
+      <Bars
+        title={columns[3]!}
+        max={25}
+        bars={measured.map((row) => ({
+          name: row.model,
+          value: row.ttsMer,
+          text: cells(row)[2]!,
+        }))}
+      />
+      <Bars
+        title={columns[5]!}
+        max={700}
+        bars={measured.map((row) => ({
+          name: row.model,
+          value: row.medianMs,
+          text: cells(row)[4]!,
+        }))}
+      />
     </div>
+    <p class="fine">
+      Lower is better in both. The same measurement as above; compare the times
+      with each other only.
+    </p>
     <p>
-      The error rate counts each Chinese character and English word in the
-      reference as one unit and measures the share that needed an edit. On real
-      mixed speech, {qwenGapText} The Taiwan-style sentences point the same way.
-      For Qwen3-ASR 1.7B, Language set to Detect Automatically or Mandarin
-      Chinese made no measurable difference on real speech.
+      On real mixed speech, {qwenGapText} The Taiwan-style sentences point the
+      same way. For Qwen3-ASR 1.7B, Language set to Detect Automatically or
+      Mandarin Chinese made no measurable difference on real speech.
     </p>
     <div class="question-list">
+      <Disclosure summary="All models and numbers">
+        <div
+          class="guide-table-scroll"
+          tabindex="0"
+          role="region"
+          aria-label="Local model results on mixed Chinese and English"
+        >
+          <table class="guide-table guide-table-wide" role="table">
+            <caption>{captionText}</caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                {columns.map((column) => (
+                  <th scope="col" role="columnheader">
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {mixedAsrResults.map((row) => (
+                <tr role="row">
+                  <th scope="row" role="rowheader">
+                    {row.model}
+                    {row.note && (
+                      <span class="row-note">{row.note[locale]}</span>
+                    )}
+                  </th>
+                  {cells(row).map((cell, index) => (
+                    <td role="cell">
+                      <span class="cell-label" aria-hidden="true">
+                        {columns[index + 1]}
+                      </span>
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Disclosure>
       <Disclosure summary="SenseVoice / SenseVoice Cantonese">
         <p>
           0.11.0 and earlier installed a Cantonese fine-tune of SenseVoice under
@@ -227,7 +254,11 @@ const measured = mixedAsrResults.filter(
           statistically tied on mixed speech: {tieText} {caseText}
         </p>
       </Disclosure>
-      <Disclosure summary="How time, memory and download size were counted">
+      <Disclosure summary="How errors, time, memory and download size were counted">
+        <p>
+          The error rate counts each Chinese character and English word in the
+          reference as one unit and measures the share that needed an edit.
+        </p>
         <p>
           Median time is transcription after loading for clips of 2.5 to 15
           seconds, measured while the Mac was also running builds, so compare
@@ -246,33 +277,35 @@ const measured = mixedAsrResults.filter(
   </GuideSection>
 
   <GuideSection id="method" title="How we measured">
-    <ul>
-      <li>
-        Each clip went through the app’s own transcription pipeline (a Debug
-        build with isolated data), with refinement and app context off, an empty
-        vocabulary and the default Traditional script.
-      </li>
-      <li>
-        Real speech: {study.realUtterances} conversational mixed sentences from
-        the ASCEND dataset (CAiRE, CC BY-SA 4.0), from five speakers in Hong
-        Kong and Mainland China.
-      </li>
-      <li>
-        Taiwan-style: {study.ttsSentences} workplace and developer sentences,
-        such as “我等一下把 PR merge 到 main branch”, spoken by the macOS zh_TW
-        Meijia voice.
-      </li>
-      <li>
-        Script, case and punctuation were normalized before comparison; the
-        share of English words with their original case is counted separately.
-      </li>
-      <li>
-        On {study.followup.date}, SenseVoice and SenseVoice Cantonese were
-        measured again through the same pipeline. The original model was
-        installed through the app’s own download, which checks its size and
-        SHA-256.
-      </li>
-    </ul>
+    <Clips
+      real={{
+        title: `Real speech: ${study.realUtterances} sentences`,
+        text: "Conversation from the ASCEND dataset (CAiRE, CC BY-SA 4.0), five speakers in Hong Kong and Mainland China.",
+      }}
+      read={{
+        title: `Taiwan-style: ${study.ttsSentences} sentences`,
+        text: "Workplace and developer sentences, spoken by the macOS zh_TW Meijia voice.",
+      }}
+    />
+    <div class="question-list">
+      <Disclosure summary="How the clips were run and compared">
+        <p>
+          Each clip went through the app’s own transcription pipeline (a Debug
+          build with isolated data), with refinement and app context off, an
+          empty vocabulary and the default Traditional script.
+        </p>
+        <p>
+          Script, case and punctuation were normalized before comparison; the
+          share of English words with their original case is counted separately.
+        </p>
+        <p>
+          On {study.followup.date}, SenseVoice and SenseVoice Cantonese were
+          measured again through the same pipeline. The original model was
+          installed through the app’s own download, which checks its size and
+          SHA-256.
+        </p>
+      </Disclosure>
+    </div>
     <p>
       The full method, per-sentence results and steps to reproduce them are in{" "}
       <a href={study.methodURL}>eval/mixed-asr in the source repository</a>,
@@ -285,33 +318,43 @@ const measured = mixedAsrResults.filter(
   </GuideSection>
 
   <GuideSection id="limits" title="Limits of this measurement">
-    <ul>
-      <li>
-        Real speech comes from five speakers with Hong Kong and Mainland accents
-        in conversation. Taiwanese accents are covered only by a synthetic
-        voice, with clean audio, no hesitations and textbook English
-        pronunciation.
-      </li>
-      <li>
-        It ran on one M4 Pro with 48 GB. Lower-end Macs were not measured, and
-        Qwen3-ASR will be noticeably slower on Macs with smaller GPUs.
-      </li>
-      <li>
-        Glyvox downloads Qwen3-ASR and Whisper from fixed Hugging Face revisions
-        and checks every file’s size and SHA-256 before installing it. The
-        measured model files have the same SHA-256 digests, so the results apply
-        to the files the app installs. 0.10.2 and earlier downloaded whatever
-        the repositories held at the time.
-      </li>
-      <li>
-        The results are speech output without refinement. Cohere Transcribe was
-        not tested.
-      </li>
-      <li>
-        It compares Glyvox’s models with each other, not Glyvox with other
-        dictation apps.
-      </li>
-    </ul>
+    <div class="question-list">
+      <Disclosure summary="Five speakers, no real Taiwanese accent">
+        <p>
+          Real speech comes from five speakers with Hong Kong and Mainland
+          accents in conversation. Taiwanese accents are covered only by a
+          synthetic voice, with clean audio, no hesitations and textbook English
+          pronunciation.
+        </p>
+      </Disclosure>
+      <Disclosure summary="One Mac: an M4 Pro with 48 GB">
+        <p>
+          It ran on one M4 Pro with 48 GB. Lower-end Macs were not measured, and
+          Qwen3-ASR will be noticeably slower on Macs with smaller GPUs.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Speech output without refinement">
+        <p>
+          The results are speech output without refinement. Cohere Transcribe
+          was not tested.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Only Glyvox’s own models">
+        <p>
+          It compares Glyvox’s models with each other, not Glyvox with other
+          dictation apps.
+        </p>
+      </Disclosure>
+      <Disclosure summary="The same files the app installs">
+        <p>
+          Glyvox downloads Qwen3-ASR and Whisper from fixed Hugging Face
+          revisions and checks every file’s size and SHA-256 before installing
+          it. The measured model files have the same SHA-256 digests, so the
+          results apply to the files the app installs. 0.10.2 and earlier
+          downloaded whatever the repositories held at the time.
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="setup" title="Set it up">

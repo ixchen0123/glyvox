@@ -4,6 +4,8 @@ import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Disclosure from "../../../components/ui/Disclosure.astro";
 import Products from "../../../components/figures/Products.astro";
+import Review from "../../../components/figures/Review.astro";
+import Strength from "../../../components/figures/Strength.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
@@ -274,60 +276,84 @@ const groups: Group[] = [
   </GuideSection>
 
   <GuideSection id="better" title="ほかのアプリのほうが優れている点">
-    <ul>
+    <ul class="choices">
       <li>
-        VoiceInk、MacWhisper Pro、OpenWhispr
-        は、ウインドウに複数のファイルをまとめて入れられます。Glyvox
-        のウインドウは 1 ファイルずつで、フォルダをまとめて処理するには{" "}
-        <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
-          glyvox コマンド
-        </a>
-        が必要です。
+        <Strength name="files" />
+        <h3>複数のファイルをまとめて</h3>
+        <p>
+          VoiceInk、MacWhisper Pro、OpenWhispr
+          はウインドウに入れられます。Glyvox のウインドウは 1
+          ファイルずつで、フォルダをまとめて処理するには{" "}
+          <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
+            glyvox コマンド
+          </a>
+          が必要です。
+        </p>
       </li>
       <li>
-        MacWhisper Pro と OpenWhispr は YouTube
-        リンクから文字起こしできます。Glyvox にはファイルが必要です。
+        <Strength name="link" />
+        <h3>YouTube リンクから</h3>
+        <p>
+          MacWhisper Pro と OpenWhispr は文字起こしできます。Glyvox
+          にはファイルが必要です。
+        </p>
       </li>
       <li>
-        Wispr Flow、Typeless、Superwhisper、OpenWhispr
-        はパソコンとスマートフォンの両方で使えます。Handy は Windows と Linux
-        でも動きます。
+        <Strength name="devices" />
+        <h3>スマートフォンやほかのパソコン</h3>
+        <p>
+          Wispr Flow、Typeless、Superwhisper、OpenWhispr
+          はパソコンとスマートフォンの両方で使えます。Handy は Windows と Linux
+          でも動きます。
+        </p>
       </li>
       <li>
-        Apple の音声入力はすでに Mac に入っており、Claude Code にも
-        <a
-          href={
-            href("/guides/dictate-to-claude-code-and-terminals/", locale) +
-            "#voice"
-          }
-        >
-          標準の /voice
-        </a>{" "}
-        があります。標準の音声入力が反応しない場合は、ほかのアプリを入れる前に
-        <a href={href("/guides/mac-dictation-not-working/", locale)}>
-          設定を確認
-        </a>
-        してください。
+        <Strength name="built-in" />
+        <h3>インストール不要</h3>
+        <p>
+          Apple の音声入力はすでに Mac に入っており、Claude Code にも
+          <a
+            href={
+              href("/guides/dictate-to-claude-code-and-terminals/", locale) +
+              "#voice"
+            }
+          >
+            標準の /voice
+          </a>{" "}
+          があります。標準の音声入力が反応しない場合は、先に
+          <a href={href("/guides/mac-dictation-not-working/", locale)}>
+            設定を確認
+          </a>
+          してください。
+        </p>
       </li>
     </ul>
   </GuideSection>
 
   <GuideSection id="glyvox" title="Glyvox が違う点">
-    <p>
-      「公開しないで」と話してみてください。モードでペースト前の確認をオンにすると、整形で否定表現、数字、名前、コードの語が変わったときに
-      Glyvox
-      はペースト前に止まり、文中にマークして整形後か元の語かを選べます。確認する箇所がなければそのままペーストされます。音声モデルが自信を持って聞き間違え、整形でも変わらなかった語は見落とす場合があります。
-    </p>
-    <p>
-      <a
-        href={
-          href("/guides/dictate-to-claude-code-and-terminals/", locale) +
-          "#review"
-        }
-      >
-        ペースト前の確認とアプリ別の設定
-      </a>
-    </p>
+    <div class="beside">
+      <Review />
+      <div>
+        <p>
+          「公開しないで」と話してみてください。モードでペースト前の確認をオンにすると、整形で否定表現、数字、名前、コードの語が変わったときに
+          Glyvox
+          はペースト前に止まり、整形後か元の語かを選べます。確認する箇所がなければそのままペーストされます。
+        </p>
+        <p>
+          音声モデルが自信を持って聞き間違え、整形でも変わらなかった語は見落とす場合があります。
+        </p>
+        <p>
+          <a
+            href={
+              href("/guides/dictate-to-claude-code-and-terminals/", locale) +
+              "#review"
+            }
+          >
+            ペースト前の確認とアプリ別の設定
+          </a>
+        </p>
+      </div>
+    </div>
   </GuideSection>
 
   <GuideSection id="gaps" title="Glyvox にいま足りないもの">
@@ -351,13 +377,17 @@ const groups: Group[] = [
   </GuideSection>
 
   <GuideSection id="sources" title="出典と確認日">
-    <ol class="guide-sources">
-      {sources.map((source) => (
-        <li>
-          {source.number}. <a href={source.url}>{source.label}</a>（
-          <time datetime={source.checked}>{source.checked}</time> に確認）
-        </li>
-      ))}
-    </ol>
+    <div class="question-list">
+      <Disclosure summary={`${sources.length} 件の出典`}>
+        <ol class="guide-sources">
+          {sources.map((source) => (
+            <li>
+              {source.number}. <a href={source.url}>{source.label}</a>（
+              <time datetime={source.checked}>{source.checked}</time> に確認）
+            </li>
+          ))}
+        </ol>
+      </Disclosure>
+    </div>
   </GuideSection>
 </GuideLayout>

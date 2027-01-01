@@ -1,0 +1,43 @@
+---
+import "../../styles/pictures.css";
+import "../../styles/figures.css";
+import Wave from "../pictures/Wave.astro";
+import Window from "../pictures/Window.astro";
+
+/**
+ * What the mixed Chinese–English measurement listened to (eval/mixed-asr): five
+ * people in conversation, and one sample sentence read by a macOS voice.
+ */
+interface Props {
+  real: { title: string; text: string };
+  read: { title: string; text: string };
+}
+const { real, read } = Astro.props;
+const speakers = [3, 8, 14, 21, 27];
+---
+
+<div class="two-ways clips">
+  <figure>
+    <Window title="ASCEND">
+      <div class="clips-speakers" aria-hidden="true">
+        {speakers.map((seed) => (
+          <Wave count={64} seed={seed} height={20} step={7} width={2.5} from />
+        ))}
+      </div>
+    </Window>
+    <figcaption>
+      {real.title}
+      <span>{real.text}</span>
+    </figcaption>
+  </figure>
+  <figure>
+    <Window title="macOS zh_TW Meijia">
+      <p lang="zh-TW">我等一下把 PR merge 到 main branch</p>
+      <Wave count={56} seed={5} height={40} step={8} width={3.5} from />
+    </Window>
+    <figcaption>
+      {read.title}
+      <span>{read.text}</span>
+    </figcaption>
+  </figure>
+</div>

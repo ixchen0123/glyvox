@@ -3,6 +3,8 @@ import { downloadPath } from "../../../lib/growth";
 import Commands from "../../../components/Commands.astro";
 import GuideSection from "../../../components/GuideSection.astro";
 import Figure from "../../../components/figures/Figure.astro";
+import Choices from "../../../components/figures/Choices.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { siteLinks } from "../../../data/site";
@@ -113,39 +115,43 @@ const guide = guidesFor(locale).find(
   </GuideSection>
 
   <GuideSection id="privacy" title="AI agent 看得到什麼？">
-    <p>
-      指令只在你的 Mac 裡傳給
-      Glyvox，沒有對外的網路服務，其他電腦也連不進來。之後會怎樣取決於你的
-      agent：它讀到的文字，例如逐字稿或「記錄」裡的內容，可能會送到它背後的 AI
-      服務，即使 Glyvox 是用本機模型轉錄的也一樣。
-    </p>
-    <dl class="guide-decisions">
-      <div>
-        <dt>不讓 agent 讀到私人內容</dt>
-        <dd>
+    <Choices
+      choices={[
+        {
+          sent: "nothing",
+          title: "指令只在你的 Mac 裡",
+          text: "指令直接傳給 Mac 裡的 Glyvox，沒有對外的網路服務，其他電腦也連不進來。",
+        },
+        {
+          sent: "text",
+          title: "agent 讀到的文字可能會送出去",
+          text: "例如逐字稿或「記錄」裡的內容，可能會送到 agent 背後的 AI 服務，即使 Glyvox 是用本機模型轉錄的也一樣。",
+        },
+      ]}
+    />
+    <div class="question-list">
+      <Disclosure summary="不讓 agent 讀到私人內容">
+        <p>
           請 agent 用 <code>--output-dir</code>{" "}
           直接寫成檔案，並要求它不要打開。必須留在 Mac
           上的錄音，請自己在「終端機」執行指令，並使用本機模型。
-        </dd>
-      </div>
-      <div>
-        <dt>刪除</dt>
-        <dd>
+        </p>
+      </Disclosure>
+      <Disclosure summary="刪除必須加上 --yes">
+        <p>
           刪除必須加上 <code>--yes</code>；<code>--dry-run</code>{" "}
           會先列出將刪除的內容。整批清理與重置只能由你在 App 裡確認。
-        </dd>
-      </div>
-      <div>
-        <dt>麥克風</dt>
-        <dd>
+        </p>
+      </Disclosure>
+      <Disclosure summary="麥克風有自己的開關，預設關閉">
+        <p>
           開始錄音需要另外開啟「允許開始錄音」，同樣預設關閉。錄音時畫面上一定看得到。
-        </dd>
-      </div>
-      <div>
-        <dt>API 金鑰</dt>
-        <dd>指令可以在鑰匙圈新增、取代或移除金鑰，但永遠無法讀回。</dd>
-      </div>
-    </dl>
+        </p>
+      </Disclosure>
+      <Disclosure summary="API 金鑰無法讀回">
+        <p>指令可以在鑰匙圈新增、取代或移除金鑰，但永遠無法讀回。</p>
+      </Disclosure>
+    </div>
     <p>
       這些開關確保 Glyvox
       不會在你沒有選擇的情況下被控制，但無法保護已經有惡意軟體在執行的
@@ -218,35 +224,49 @@ const guide = guidesFor(locale).find(
   </GuideSection>
 
   <GuideSection id="limits" title="使用前要知道的事">
-    <ul>
-      <li>不論 Glyvox 使用哪種介面語言，指令與訊息都是英文。</li>
-      <li>
-        用指令轉錄時，文字不會貼上或送出。除非加上 <code>--overwrite</code>
-        ，已存在的檔案不會被覆蓋。
-      </li>
-      <li>
-        轉錄中文錄音時，請在「模型」→「語音選項」把「語言」設為「中文（華語）」、「粵語」或「自動偵測」，或在指令加上{" "}
-        <code>--language zh</code>
-        。如果選的是其他語言，文字不會依你設定的繁體或簡體輸出。
-      </li>
-      <li>
-        macOS
-        權限仍然要由你開啟。指令可以告訴你缺少哪些權限，但不會跳出授權視窗。
-      </li>
-      <li>
-        影音檔的限制與「轉錄」頁相同，請看
-        <a href={href("/guides/private-meeting-transcription/", locale)}>
-          轉錄錄音的說明
-        </a>
-        。
-      </li>
-      <li>
-        有些 agent 會在沙盒裡執行指令，無法連到其他 App，Codex
-        預設就是這樣。請先打開 Glyvox，再允許 agent 在沙盒外執行{" "}
-        <code>glyvox</code>。
-      </li>
-      <li>Glyvox 沒有 MCP server，agent 是在 shell 裡執行指令。</li>
-    </ul>
+    <div class="question-list">
+      <Disclosure summary="文字不會貼上或送出">
+        <p>
+          用指令轉錄時，文字不會貼上或送出。除非加上 <code>--overwrite</code>
+          ，已存在的檔案不會被覆蓋。
+        </p>
+      </Disclosure>
+      <Disclosure summary="中文錄音要先設好語言">
+        <p>
+          轉錄中文錄音時，請在「模型」→「語音選項」把「語言」設為「中文（華語）」、「粵語」或「自動偵測」，或在指令加上{" "}
+          <code>--language zh</code>
+          。如果選的是其他語言，文字不會依你設定的繁體或簡體輸出。
+        </p>
+      </Disclosure>
+      <Disclosure summary="Codex 要在沙盒外執行 glyvox">
+        <p>
+          有些 agent 會在沙盒裡執行指令，無法連到其他 App，Codex
+          預設就是這樣。請先打開 Glyvox，再允許 agent 在沙盒外執行{" "}
+          <code>glyvox</code>。
+        </p>
+      </Disclosure>
+      <Disclosure summary="macOS 權限仍然要由你開啟">
+        <p>
+          macOS
+          權限仍然要由你開啟。指令可以告訴你缺少哪些權限，但不會跳出授權視窗。
+        </p>
+      </Disclosure>
+      <Disclosure summary="影音檔限制與「轉錄」頁相同">
+        <p>
+          影音檔的限制與「轉錄」頁相同，請看
+          <a href={href("/guides/private-meeting-transcription/", locale)}>
+            轉錄錄音的說明
+          </a>
+          。
+        </p>
+      </Disclosure>
+      <Disclosure summary="指令是英文，沒有 MCP server">
+        <p>
+          不論 Glyvox 使用哪種介面語言，指令與訊息都是英文。Glyvox 沒有 MCP
+          server，agent 是在 shell 裡執行指令。
+        </p>
+      </Disclosure>
+    </div>
     <div class="guide-actions">
       <Button
         href={downloadPath("zh-tw", "let-ai-agents-use-glyvox")}
