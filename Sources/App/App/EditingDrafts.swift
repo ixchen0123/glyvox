@@ -184,11 +184,11 @@ final class EditingDrafts {
 
     /// Takes the place of what the editor held, unless the file cannot be read or its window is closed.
     func openList(_ file: URL, for id: UUID) async {
-        let result = await Task.detached { Result { try WordList(contentsOf: file) } }.value
-        guard id == wordListID else { return }
-        switch result {
-        case .success(let list): (wordList, wordListProblem) = (list, nil)
-        case .failure(let error): wordListProblem = FailureText.reason(error)
+        do {
+            let list = try await WordList(contentsOf: file)
+            if id == wordListID { (wordList, wordListProblem) = (list, nil) }
+        } catch {
+            if id == wordListID { wordListProblem = FailureText.reason(error) }
         }
     }
 
@@ -425,12 +425,10 @@ struct WordList: Equatable, Sendable {
 }
 
 extension WordList {
-    init(contentsOf file: URL) throws {
-        let name = file.lastPathComponent, limit = VocabularyList.maximumBytes
-        let size = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize
-        guard size ?? 0 <= limit else { throw WordListError.tooLarge(name) }
-        guard let data = try? Data(contentsOf: file) else { throw WordListError.unreadable(name) }
-        guard data.count <= limit else { throw WordListError.tooLarge(name) }
+    init(contentsOf file: URL) async throws {
+        let name = file.lastPathComponent
+        guard let data = await VocabularyList.data(in: file) else { throw WordListError.unreadable(name) }
+        guard data.count <= VocabularyList.maximumBytes else { throw WordListError.tooLarge(name) }
         guard let text = TextFile.text(in: data) else { throw WordListError.notText(name) }
         self.init(text: text, fileName: name, isCSV: file.pathExtension.lowercased() == "csv")
     }

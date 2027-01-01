@@ -270,6 +270,36 @@ final class VocabularyImportTests: XCTestCase {
         XCTAssertEqual(store.entries.map(\.term), ["Glyvox", "kestrel"])
     }
 
+    /// A pipe that nobody writes to is like a network drive that does not answer.
+    @MainActor func testAFileThatDoesNotAnswerHoldsNoSharedThread() async throws {
+        let pipe = TestScratch.directory.appendingPathComponent("words-\(UUID().uuidString)")
+        XCTAssertEqual(mkfifo(pipe.path, 0o600), 0)
+        defer { try? FileManager.default.removeItem(at: pipe) }
+        let data = try await FewThreads.leave(1, atMost: 20) {
+            async let data = VocabularyList.data(in: pipe)
+            for _ in 0..<20 { await Task.detached {}.value }
+            let writer = try FileHandle(forWritingTo: pipe)
+            try writer.write(contentsOf: Data("Glyvox".utf8))
+            try writer.close()
+            return await data
+        }
+        XCTAssertEqual(data, Data("Glyvox".utf8))
+    }
+
+    func testReadsNoMoreThanIsAllowed() async throws {
+        let file = TestScratch.directory.appendingPathComponent("words-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: file) }
+        for (size, read) in [(0, 0), (1, 1), (VocabularyList.maximumBytes, VocabularyList.maximumBytes), (3 * VocabularyList.maximumBytes, VocabularyList.maximumBytes + 1)] {
+            try Data(count: size).write(to: file)
+            let data = await VocabularyList.data(in: file)
+            XCTAssertEqual(data?.count, read)
+        }
+        for unreadable in [TestScratch.directory, file.appendingPathExtension("missing")] {
+            let data = await VocabularyList.data(in: unreadable)
+            XCTAssertNil(data)
+        }
+    }
+
     /// Words that begin alike took minutes when each was compared with every other.
     func testThousandsOfWordsTakeLittleTime() throws {
         let entries = (0..<2_000).map { DictionaryEntry(term: "Known\($0)", aliases: ["term heard \($0)"]) }

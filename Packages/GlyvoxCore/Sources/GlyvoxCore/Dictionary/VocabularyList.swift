@@ -23,6 +23,17 @@ public enum VocabularyList {
     /// The largest file that is read, which is also what a command can send.
     public static let maximumBytes = 1 << 20
 
+    /// What a file holds, up to one byte more than is allowed; nil when it cannot be read. On a thread of
+    /// its own: a network drive that does not answer would keep one of the few that Swift shares (AD-332).
+    public static func data(in file: URL) async -> Data? {
+        await withTaskExecutorPreference(BlockingWorkQueue(label: "com.ixchen.glyvox.word-list")) {
+            guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
+            defer { try? handle.close() }
+            // Nothing at all at the end of an empty file.
+            do { return try handle.read(upToCount: maximumBytes + 1) ?? Data() } catch { return nil }
+        }
+    }
+
     /// JSON is never a list of words: read as one, every line of it would become a word.
     public static func isJSON(_ text: String) -> Bool {
         text.first { !$0.isWhitespace && $0 != "\u{FEFF}" }.map("{[".contains) ?? false
