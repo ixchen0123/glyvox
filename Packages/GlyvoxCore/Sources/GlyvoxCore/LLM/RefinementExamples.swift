@@ -392,17 +392,6 @@ private final class NoteCopy {
                 }
             }
         }
-        return isCJK && request.speechLanguages.contains("ja") && Self.reading(request.transcript).contains(Self.reading(text))
-    }
-
-    /// 水曜, すいよう and 水溶 are all "suiyou".
-    private static func reading(_ text: String) -> String {
-        let length = CFStringGetLength(text as CFString)
-        guard length > 0, let tokenizer = CFStringTokenizerCreate(nil, text as CFString, CFRange(location: 0, length: length), kCFStringTokenizerUnitWord, Locale(identifier: "ja") as CFLocale) else { return text }
-        var result = ""
-        while !CFStringTokenizerAdvanceToNextToken(tokenizer).isEmpty {
-            result += CFStringTokenizerCopyCurrentTokenAttribute(tokenizer, kCFStringTokenizerAttributeLatinTranscription) as? String ?? " "
-        }
-        return result
+        return isCJK && request.speechLanguages.contains("ja") && RefinementFidelity.japaneseReading(request.transcript).contains(RefinementFidelity.japaneseReading(text))
     }
 }

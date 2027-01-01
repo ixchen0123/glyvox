@@ -60,6 +60,9 @@ public enum RefinementFidelity {
         if actsOnSpeech(request.transcript, in: checked.text, vocabulary: request.dictionary.map(\.term), speechLanguages: request.speechLanguages) {
             return Checked(text: checked.text, violation: .actsOnSpeech)
         }
+        if holdsNothingSaid(of: request.transcript, in: checked.text, vocabulary: request.dictionary.map(\.term), speechLanguages: request.speechLanguages) {
+            return Checked(text: checked.text, violation: .addsUnspoken)
+        }
         return checked
     }
 

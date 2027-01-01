@@ -52,6 +52,11 @@ So is an answer that acted on the speech (`RefinementFidelity.actsOnSpeech`), he
 dictated question that comes back as something that no longer asks and says what the speaker did not, or a
 longer text of which at least half is new. A short yes or no, a short letter and one added closing line are
 not recognised.
+So is an answer that holds nothing that was said (`RefinementFidelity.holdsNothingSaid`), such as a model's
+sentence that it cannot work on the text, held to the same condition. No list of such sentences is kept: fewer than
+a fifth of its words, and of its sounds written in Latin letters, are in the speech. Speech of fewer than about ten
+words or Chinese characters, Cantonese, an answer that holds an amount that was said, and a refusal that repeats
+part of the speech are let through.
 So is an answer that copied the language notes (`RefinementFidelity.copiesNotes`), whatever the instructions,
 unless the profile has a TASK or text is selected. The examples ("A" -> B) and lines are read from the notes that
 were sent, edited ones included. A name, a time, a weekday, a number with its unit or product, or a whole line
