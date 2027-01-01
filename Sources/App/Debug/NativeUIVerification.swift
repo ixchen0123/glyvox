@@ -91,6 +91,7 @@ enum NativeUIVerification {
         }
         verifyMicrophones(container, gate: gate, directory: directory)
         verifyReadiness(container, directory: directory)
+        verifyServerKey(container)
         verifyPractice(container, directory: directory)
         verifyOnboardingFlow(container, gate: gate, recorder: recorder, directory: directory)
         verifySetupLoginItem(directory: directory)
@@ -153,6 +154,56 @@ enum NativeUIVerification {
         window.attachedSheet.map(window.endSheet)
         pump()
         print("NATIVE_UI_PASS vocabulary-return duplicate-stays paste-opens-import")
+    }
+
+    /// Another server has a key of its own (AD-469). Going from its new address to the key field reads that
+    /// key, and what is typed next must still arrive there.
+    private static func verifyServerKey(_ container: AppContainer) {
+        let settings = container.settings, before = (settings.llm, settings.asr)
+        RenderMode.drawsPicture = true
+        defer { RenderMode.drawsPicture = false; (settings.llm, settings.asr) = before }
+        func textFields(in view: NSView) -> [NSTextField] { [view as? NSTextField].compactMap(\.self) + view.subviews.flatMap(textFields) }
+        func check<V: View>(_ page: V, height: CGFloat, address: () -> String, account: () -> String) {
+            var accounts: [String] = []
+            let editor = CredentialEditor(read: { _, _ in
+                // Long enough for the field to be drawn while it is off.
+                try await Task.sleep(for: .milliseconds(60))
+                return nil
+            }, write: { _, _ in preconditionFailure("Nothing may be saved") })
+            let window = show(page.environment(container).environment(\.credentialEditor, editor), width: Theme.windowWidth, height: height)
+            defer { close(window) }
+            func field(_ matches: (NSTextField) -> Bool) -> NSTextField {
+                guard let found = window.contentView.map(textFields)?.first(where: matches) else { preconditionFailure("No field for a server") }
+                return found
+            }
+            for (server, leavesWithTab) in [("http://office.example:1234/v1", true), ("http://studio.example:1234/v1", false)] {
+                accounts.append(account())
+                window.makeFirstResponder(field { $0.stringValue == address() })
+                pump()
+                if leavesWithTab {
+                    type(server, key: "\t", code: 48, in: window)
+                } else {
+                    (window.firstResponder as? NSTextView)?.insertText(server, replacementRange: NSRange(location: 0, length: address().utf16.count))
+                    window.makeFirstResponder(field { $0 is NSSecureTextField })
+                }
+                wait { address() == server && !editor.isBusy && (window.firstResponder as? NSTextView)?.delegate is NSSecureTextField }
+                pump()
+                precondition(address() == server && !accounts.contains(account()), "Another server must get a key of its own")
+                guard let typing = window.firstResponder as? NSTextView, typing.delegate is NSSecureTextField else {
+                    preconditionFailure("The key field must keep the keyboard when the server changes")
+                }
+                typing.insertText("new-key", replacementRange: NSRange(location: 0, length: 0))
+                pump()
+                precondition(editor.value == "new-key", "The typed key must arrive in its field")
+            }
+        }
+        settings.llm.select(.openAICompatible)
+        check(RefinementSettings(), height: 620, address: { settings.llm.baseURL }, account: { settings.llm.keyRef })
+        settings.llm.select(.none)
+        settings.asr = ASRConfig(kind: .openAICompatible, baseURL: "http://localhost:9000/v1", model: "speech", apiKeyRef: ASRConfig.customKeyRef)
+        container.navigation.page = .models
+        check(MainWindowView(), height: 1400, address: { settings.asr.baseURL }, account: { settings.asr.keyRef })
+        print("NATIVE_UI_PASS server-key-focus refinement speech")
     }
 
     private static func verifyProfileHeading(_ container: AppContainer, directory: URL) {

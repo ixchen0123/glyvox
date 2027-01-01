@@ -116,7 +116,7 @@ struct RefinementSettings: View {
         // The key belongs to the server at this address, so it waits for one.
         if RecordingPrerequisites.isValidEndpoint(llm.baseURL) {
             SettingRow(title: "API key", subtitle: "Usually optional locally") {
-                APIKeyField(account: llm.keyRef).id(llm.keyRef)
+                APIKeyField(account: llm.keyRef)
             }
             RowDivider()
         }
@@ -269,10 +269,29 @@ struct UnsavedAPIKey: PreferenceKey {
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
+/// Checks put an editor of their own in place of the one that uses the Keychain.
+private struct CredentialEditorKey: EnvironmentKey {
+    static let defaultValue: CredentialEditor? = nil
+}
+
+extension EnvironmentValues {
+    var credentialEditor: CredentialEditor? {
+        get { self[CredentialEditorKey.self] }
+        set { self[CredentialEditorKey.self] = newValue }
+    }
+}
+
+/// The saved key of a provider or a server of one's own.
+///
+/// It stays the same field when `account` changes. With an `id` for each account it was replaced while the
+/// keyboard was on its way here from Base URL, and the key typed next was lost (AD-469).
 struct APIKeyField: View {
     let account: String
     var console: URL? = nil
-    @State private var editor = CredentialEditor()
+    @Environment(\.credentialEditor) private var replacement
+    @State private var ownEditor = CredentialEditor()
+    @FocusState private var isEditing: Bool
+    private var editor: CredentialEditor { replacement ?? ownEditor }
 
     private var needsAccess: Bool { editor.needsAccess || rendersLocked }
     private var message: String? { editor.message ?? (rendersLocked ? CredentialEditor.accessMessage : nil) }
@@ -283,7 +302,8 @@ struct APIKeyField: View {
         VStack(alignment: .trailing, spacing: Theme.controlSpacing) {
             HStack(spacing: 8) {
                 SecureField("Enter API key", text: $editor.value)
-                    .softField().fieldWidth().disabled(editor.isBusy)
+                    .focused($isEditing)
+                    .softField(focused: isEditing).fieldWidth().disabled(editor.isBusy)
                     .accessibilityLabel("API key")
                     .onSubmit {
                         guard !RenderMode.excludesCredentials else { return }
@@ -319,8 +339,11 @@ struct APIKeyField: View {
         .preference(key: UnsavedAPIKey.self, value: editor.hasUnsavedKey)
         .disabled(!RenderMode.offersKeyedProviders)
         .task(id: account) {
-            guard !RenderMode.isActive, !RenderMode.excludesCredentials else { return }
+            guard replacement != nil || (!RenderMode.isActive && !RenderMode.excludesCredentials) else { return }
+            // The field is off while the key of another server is read, which takes the keyboard from it.
+            let wasEditing = isEditing
             await editor.load(account: account)
+            if wasEditing, !Task.isCancelled { isEditing = true }
         }
         .onReceive(NotificationCenter.default.publisher(for: Keychain.didChange).receive(on: DispatchQueue.main)) { note in
             guard !RenderMode.excludesCredentials,

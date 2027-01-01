@@ -464,7 +464,7 @@ struct ModelsPage: View {
     private func speechServerKeyRow(_ key: SpeechServerKey, isOnly: Bool = false) -> some View {
         SettingRow(title: "API key", detail: isOnly ? String(localized: "Audio is sent to your configured endpoint")
                    : key.servers.formatted(.list(type: .and, width: .narrow))) {
-            APIKeyField(account: key.account).id(key.account)
+            APIKeyField(account: key.account)
         }
     }
 }
