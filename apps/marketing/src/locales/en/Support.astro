@@ -64,27 +64,24 @@ const help = callRecordingHelp(locale);
   <div class="question-list">
     <Disclosure id="no-text" summary="Nothing appears after I let go">
       <p>
-        Glyvox needs Accessibility to insert text. Turn it on in System Settings
-        ▸ Privacy & Security ▸ Accessibility. In macOS 27.0 to 27.2, that page
-        is called Device Control and Data Access. From macOS 27.3, it is called
-        System & App Protection Override: choose “Override System Protections”
-        there, not “Choose Apps”.
-      </p>
-      <p>
-        If you rebuilt the app with different signing, the old grant no longer
-        applies. Run <code>tccutil reset Accessibility com.ixchen.glyvox</code>,
-        then grant it again.
+        If your words are in History, copy them from there. If not, Glyvox
+        recognized none, and it doesn’t say so when a recording is under three
+        seconds. Try again, and hold the shortcut until you finish speaking.
       </p>
     </Disclosure>
-    <Disclosure
-      id="no-response"
-      summary="It says allowed, but the shortcut or pasting doesn’t work"
-    >
+    <Disclosure id="no-response" summary="The shortcut or pasting doesn’t work">
       <div class="guide-body">
         <p>
-          From macOS 27.3, you can let Glyvox control every app or only some.
-          With only some apps, Glyvox shows “Some apps only”. Versions before
-          0.35.0 may still say it is allowed. Either way:
+          Glyvox needs Accessibility for its default shortcut and to insert
+          text. Turn it on in System Settings ▸ Privacy & Security ▸
+          Accessibility, called Device Control and Data Access in macOS 27.0 to
+          27.2.
+        </p>
+        <p>
+          From macOS 27.3, the page is called System & App Protection Override,
+          and you can let Glyvox control every app or only some. With only some
+          apps, Glyvox shows “Some apps only”. Versions before 0.35.0 may still
+          say it is allowed. Either way:
         </p>
         <ul>
           <li>
@@ -128,8 +125,14 @@ const help = callRecordingHelp(locale);
           more only when you turn on Read app context or use the Edit shortcut.
         </p>
         <p>
-          Privacy & Security also has a page called Accessibility. That one is
-          for apps such as screen readers, and Glyvox doesn’t appear there.
+          From macOS 27.3, the page called Accessibility is for apps such as
+          screen readers, and Glyvox doesn’t appear there.
+        </p>
+        <p>
+          If you rebuilt the app with different signing, the old grant no longer
+          applies. Run{" "}
+          <code>tccutil reset Accessibility com.ixchen.glyvox</code>, then grant
+          it again.
         </p>
       </div>
     </Disclosure>
@@ -146,6 +149,11 @@ const help = callRecordingHelp(locale);
         Glyvox in System Settings ▸ Privacy & Security ▸ Microphone. Choose the
         input from the microphone button in the sidebar, the menu bar, or
         Settings ▸ Microphone.
+      </p>
+      <p>
+        If Glyvox heard no sound or received no audio, check the mute switch on
+        your headset. Then click the microphone button in the sidebar, speak,
+        and choose a microphone whose meter moves.
       </p>
       <p>
         Glyvox records one dictation at a time. While it is still processing the
@@ -303,6 +311,14 @@ const help = callRecordingHelp(locale);
         profile; Verbatim never refines.
       </p>
     </Disclosure>
+    <Disclosure id="raw-text" summary="It says “raw text inserted”">
+      <p>
+        Refinement failed, so you got your words as they were recognized. If it
+        took too long, choose a faster model or raise Timeout in Models ▸
+        Refinement. If the service reached its usage limit, wait or choose
+        another provider there.
+      </p>
+    </Disclosure>
     <Disclosure summary="Local refinement is slow">
       <p>
         Reasoning models can think for 10 to 60 seconds before a one-line
@@ -316,6 +332,12 @@ const help = callRecordingHelp(locale);
       <p>
         Detect Automatically picks the language from what you say. If it guesses
         wrong, choose your language in Models ▸ Speech options ▸ Language.
+      </p>
+    </Disclosure>
+    <Disclosure id="names" summary="Names and terms come out wrong">
+      <p>
+        Add them in Vocabulary: type what Glyvox wrote, then the right spelling
+        under Replace with.
       </p>
     </Disclosure>
     <Disclosure summary="Chinese comes out in the wrong script">

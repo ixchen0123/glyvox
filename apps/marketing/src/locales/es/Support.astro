@@ -70,30 +70,26 @@ const help = callRecordingHelp(locale);
   <div class="question-list">
     <Disclosure id="no-text" summary="No aparece nada al soltar">
       <p>
-        Glyvox necesita Accesibilidad para insertar texto. Actívala en Ajustes
-        del Sistema ▸ Privacidad y seguridad ▸ Accesibilidad. Esa página se
-        llama «Control de dispositivos y acceso a datos» en macOS 27.0 a 27.2 y
-        «Anulación de las protecciones del sistema y las apps» desde la 27.3. En
-        la 27.3 o posterior, elige ahí «Anular protecciones del sistema», no
-        «Seleccionar apps».
-      </p>
-      <p>
-        Si volviste a compilar la app con otra firma, el permiso anterior ya no
-        sirve. Ejecuta{" "}
-        <code>tccutil reset Accessibility com.ixchen.glyvox</code> y vuelve a
-        concederlo.
+        Si tus palabras están en Historial, cópialas desde ahí. Si no, Glyvox no
+        reconoció ninguna, y no lo avisa cuando la grabación dura menos de tres
+        segundos. Vuelve a intentarlo y mantén pulsado el atajo hasta que
+        termines de hablar.
       </p>
     </Disclosure>
-    <Disclosure
-      id="no-response"
-      summary="Dice que tiene permiso, pero el atajo o el pegado no funcionan"
-    >
+    <Disclosure id="no-response" summary="El atajo o el pegado no funcionan">
       <div class="guide-body">
         <p>
-          Desde macOS 27.3, puedes dejar que Glyvox controle todas las apps o
-          solo algunas. Con solo algunas, Glyvox muestra «Solo algunas apps».
-          Las versiones anteriores a la 0.35.0 pueden seguir indicando que tiene
-          permiso. En ambos casos:
+          Glyvox necesita Accesibilidad para su atajo predeterminado y para
+          insertar texto. Actívala en Ajustes del Sistema ▸ Privacidad y
+          seguridad ▸ Accesibilidad, que en macOS 27.0 a 27.2 se llama «Control
+          de dispositivos y acceso a datos».
+        </p>
+        <p>
+          Desde macOS 27.3, la página se llama «Anulación de las protecciones
+          del sistema y las apps», y puedes dejar que Glyvox controle todas las
+          apps o solo algunas. Con solo algunas, Glyvox muestra «Solo algunas
+          apps». Las versiones anteriores a la 0.35.0 pueden seguir indicando
+          que tiene permiso. En ambos casos:
         </p>
         <ul>
           <li>
@@ -139,8 +135,14 @@ const help = callRecordingHelp(locale);
           más si activas «Leer el contexto de la app» o usas el atajo «Editar».
         </p>
         <p>
-          Privacidad y seguridad tiene también una página llamada Accesibilidad.
-          Es para apps como los lectores de pantalla, y Glyvox no aparece ahí.
+          Desde macOS 27.3, la página llamada Accesibilidad es para apps como
+          los lectores de pantalla, y Glyvox no aparece ahí.
+        </p>
+        <p>
+          Si volviste a compilar la app con otra firma, el permiso anterior ya
+          no sirve. Ejecuta{" "}
+          <code>tccutil reset Accessibility com.ixchen.glyvox</code> y vuelve a
+          concederlo.
         </p>
       </div>
     </Disclosure>
@@ -157,6 +159,12 @@ const help = callRecordingHelp(locale);
         activa Glyvox en Ajustes del Sistema ▸ Privacidad y seguridad ▸
         Micrófono. Elige la entrada con el botón del micrófono de la barra
         lateral, en la barra de menús o en Ajustes ▸ Micrófono.
+      </p>
+      <p>
+        Si Glyvox no oyó ningún sonido o no le llegó audio, comprueba que tus
+        auriculares no estén silenciados. Después haz clic en el botón del
+        micrófono de la barra lateral, habla y elige un micrófono cuyo medidor
+        se mueva.
       </p>
       <p>
         Glyvox graba un solo dictado a la vez. Mientras procesa el anterior,
@@ -321,6 +329,14 @@ const help = callRecordingHelp(locale);
         transcripción» esté activado en tu perfil; «Literal» nunca refina.
       </p>
     </Disclosure>
+    <Disclosure id="raw-text" summary="Dice «se insertó el texto sin procesar»">
+      <p>
+        El refinamiento falló y tus palabras se insertaron tal como se
+        reconocieron. Si tardó demasiado, elige un modelo más rápido o aumenta
+        «Tiempo de espera» en Modelos ▸ Refinamiento. Si el servicio alcanzó su
+        límite de uso, espera o elige ahí otro proveedor.
+      </p>
+    </Disclosure>
     <Disclosure summary="El refinamiento local es lento">
       <p>
         Los modelos de razonamiento pueden pensar de 10 a 60 segundos antes de
@@ -332,6 +348,12 @@ const help = callRecordingHelp(locale);
       <p>
         «Detectar automáticamente» deduce el idioma de lo que dices. Si se
         equivoca, elige tu idioma en Modelos ▸ Opciones de voz ▸ Idioma.
+      </p>
+    </Disclosure>
+    <Disclosure id="names" summary="Los nombres y términos salen mal">
+      <p>
+        Añádelos en Vocabulario: escribe lo que puso Glyvox y, en «Reemplazar
+        por», la forma correcta.
       </p>
     </Disclosure>
     <Disclosure summary="El chino sale con la escritura equivocada">

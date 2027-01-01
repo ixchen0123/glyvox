@@ -61,22 +61,21 @@ const help = callRecordingHelp(locale);
   <div class="question-list">
     <Disclosure id="no-text" summary="放開快速鍵後什麼都沒出現">
       <p>
-        Glyvox
-        需要「輔助使用」權限才能貼上文字。請到「系統設定」▸「隱私權與安全性」▸「輔助使用」開啟。這一頁在
-        macOS 27.0 到 27.2 叫「裝置控制和資料取用」，從 27.3 起叫「覆蓋系統與
-        App 防護」；請在那裡選「覆蓋系統防護」，不要選「選擇 App」。
-      </p>
-      <p>
-        如果你用不同的簽署重新編譯 App，原本的授權就不再適用。請執行{" "}
-        <code>tccutil reset Accessibility com.ixchen.glyvox</code>
-        ，再重新授權一次。
+        文字如果在「記錄」裡，就從那裡拷貝。如果沒有，表示 Glyvox
+        沒有辨識出文字；錄音不到 3 秒時不會提示。請再試一次，說完再放開快速鍵。
       </p>
     </Disclosure>
-    <Disclosure id="no-response" summary="顯示已授權，但快速鍵或貼上沒反應">
+    <Disclosure id="no-response" summary="快速鍵或貼上沒反應">
       <div class="guide-body">
         <p>
-          從 macOS 27.3 起，你可以讓 Glyvox 控制所有 App，或只控制部分
-          App。只授權部分 App 時，Glyvox 會顯示「只限部分 App」，0.35.0
+          Glyvox
+          的預設快速鍵和貼上文字都需要「輔助使用」權限。請到「系統設定」▸「隱私權與安全性」▸「輔助使用」開啟；這一頁在
+          macOS 27.0 到 27.2 叫「裝置控制和資料取用」。
+        </p>
+        <p>
+          從 macOS 27.3 起，這一頁叫「覆蓋系統與 App 防護」，你可以讓 Glyvox
+          控制所有 App，或只控制部分 App。只授權部分 App 時，Glyvox
+          會顯示「只限部分 App」，0.35.0
           之前的版本則可能仍顯示已授權。這時會有這些狀況：
         </p>
         <ul>
@@ -110,8 +109,13 @@ const help = callRecordingHelp(locale);
           情境」或使用編輯快速鍵時，才會讀取更多內容。
         </p>
         <p>
-          「隱私權與安全性」裡另有一頁「輔助使用」，那是給螢幕朗讀器這類 App
+          從 macOS 27.3 起，名叫「輔助使用」的那一頁是給螢幕朗讀器這類 App
           用的，Glyvox 不會出現在那裡。
+        </p>
+        <p>
+          如果你用不同的簽署重新編譯 App，原本的授權就不再適用。請執行{" "}
+          <code>tccutil reset Accessibility com.ixchen.glyvox</code>
+          ，再重新授權一次。
         </p>
       </div>
     </Disclosure>
@@ -125,6 +129,9 @@ const help = callRecordingHelp(locale);
         macOS
         詢問時請允許使用麥克風。如果之前按過不允許，請到「系統設定」▸「隱私權與安全性」▸「麥克風」開啟
         Glyvox。輸入裝置可以在側邊欄的麥克風按鈕、選單列或「設定」▸「麥克風」中選擇。
+      </p>
+      <p>
+        顯示沒有聽到聲音或沒有收到音訊時，先檢查耳機是否靜音。再按側邊欄的麥克風按鈕並說話，選音量格會動的那一支。
       </p>
       <p>
         Glyvox
@@ -253,6 +260,11 @@ const help = callRecordingHelp(locale);
         沒有比較過這些模型，所以不推薦哪一個。也請到「模式」確認你用的模式已開啟「為逐字稿潤稿」；「逐字」模式不會潤稿。
       </p>
     </Disclosure>
+    <Disclosure id="raw-text" summary="畫面顯示「已插入原始文字」">
+      <p>
+        潤稿沒有成功，所以插入的是未經潤稿的文字。時間過長時，請在「模型」▸「潤稿」換較快的模型，或調高「逾時」。已達用量上限時，請稍後再用，或在同一頁換供應商。
+      </p>
+    </Disclosure>
     <Disclosure summary="本機潤稿很慢">
       <p>
         推理模型可能先思考 10 到 60
@@ -262,6 +274,11 @@ const help = callRecordingHelp(locale);
     <Disclosure id="wrong-language" summary="辨識出來的語言不對">
       <p>
         「自動偵測」會依你說的話判斷語言。如果判斷錯了，請在「模型」▸「語音選項」▸「語言」選擇你的語言。
+      </p>
+    </Disclosure>
+    <Disclosure id="names" summary="人名和術語老是寫錯">
+      <p>
+        請加到「詞彙」：先輸入 Glyvox 寫錯的字詞，再到「取代為」輸入正確的寫法。
       </p>
     </Disclosure>
     <Disclosure summary="輸出的中文繁簡不對">

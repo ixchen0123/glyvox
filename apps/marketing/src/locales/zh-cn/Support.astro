@@ -62,22 +62,21 @@ const help = callRecordingHelp(locale);
   <div class="question-list">
     <Disclosure id="no-text" summary="松开快捷键后什么都没出现">
       <p>
-        Glyvox 需要辅助功能权限才能插入文字。请在“系统设置” ▸ “隐私与安全性” ▸
-        “辅助功能”中开启。在 macOS 27.0 到 27.2
-        中，这一页叫“设备控制和数据访问”。从 macOS 27.3 起，请在“隐私与安全” ▸
-        “系统与 App 保护覆盖”中开启，并选“覆盖系统保护”，不要选“选取 App”。
-      </p>
-      <p>
-        如果你用不同的签名重新编译了 App，之前授予的权限就不再适用。请运行{" "}
-        <code>tccutil reset Accessibility com.ixchen.glyvox</code>
-        ，然后重新授权。
+        文字如果在“历史记录”里，就从那里复制。如果没有，说明 Glyvox
+        没有识别出文字；录音不到 3 秒时不会提示。请再试一次，说完再松开快捷键。
       </p>
     </Disclosure>
-    <Disclosure id="no-response" summary="显示已授权，但快捷键或粘贴没反应">
+    <Disclosure id="no-response" summary="快捷键或粘贴没反应">
       <div class="guide-body">
         <p>
-          从 macOS 27.3 起，你可以让 Glyvox 控制所有 App，或只控制部分
-          App。只授权部分 App 时，Glyvox 会显示“仅限部分 App”，0.35.0
+          Glyvox 的默认快捷键和插入文字都需要辅助功能权限。请在“系统设置” ▸
+          “隐私与安全性” ▸ “辅助功能”中开启；在 macOS 27.0 到 27.2
+          中，这一页叫“设备控制和数据访问”。
+        </p>
+        <p>
+          从 macOS 27.3 起，这一页叫“系统与 App 保护覆盖”，你可以让 Glyvox
+          控制所有 App，或只控制部分 App。只授权部分 App 时，Glyvox
+          会显示“仅限部分 App”，0.35.0
           之前的版本则可能仍显示已授权。这时会有这些情况：
         </p>
         <ul>
@@ -114,6 +113,11 @@ const help = callRecordingHelp(locale);
           “隐私与安全”里另有一页“无障碍”，那是给屏幕朗读器这类 App 用的，Glyvox
           不会出现在那里。
         </p>
+        <p>
+          如果你用不同的签名重新编译了 App，之前授予的权限就不再适用。请运行{" "}
+          <code>tccutil reset Accessibility com.ixchen.glyvox</code>
+          ，然后重新授权。
+        </p>
       </div>
     </Disclosure>
     <Disclosure summary="菜单栏图标出现感叹号">
@@ -127,6 +131,9 @@ const help = callRecordingHelp(locale);
         “隐私与安全”（旧版 macOS 中为“隐私与安全性”）▸ “麦克风”中开启
         Glyvox。可以在边栏的麦克风按钮、菜单栏或“设置” ▸
         “麦克风”中选择输入设备。
+      </p>
+      <p>
+        提示没有听到声音或没有收到音频时，先检查耳机是否静音。再点按边栏的麦克风按钮并说话，选择音量格会动的那一个。
       </p>
       <p>
         Glyvox
@@ -254,6 +261,12 @@ const help = callRecordingHelp(locale);
         没有比较过这些模型，所以不推荐哪一个。也请在“模式”中确认你用的模式已开启“润色转录文本”；“逐字”模式不会润色。
       </p>
     </Disclosure>
+    <Disclosure id="raw-text" summary="显示“已插入原始文本”">
+      <p>
+        润色没有成功，所以插入的是未经润色的文字。时间过长时，请在“模型” ▸
+        “润色”中换一个更快的模型，或调高“超时”。已达用量上限时，请稍后再用，或在同一页换提供商。
+      </p>
+    </Disclosure>
     <Disclosure summary="本地润色很慢">
       <p>
         推理模型整理一句简短的话，可能也要先思考 10 到 60 秒。请在“模型” ▸
@@ -264,6 +277,11 @@ const help = callRecordingHelp(locale);
       <p>
         “自动检测”会根据你说的话判断语言。如果判断错了，请在“模型” ▸ “语音选项”
         ▸ “语言”中选择你的语言。
+      </p>
+    </Disclosure>
+    <Disclosure id="names" summary="人名和术语总是写错">
+      <p>
+        请添加到“词汇”：先输入 Glyvox 写错的字词，再在“替换为”中输入正确的写法。
       </p>
     </Disclosure>
     <Disclosure summary="输出的中文简繁体不对">
