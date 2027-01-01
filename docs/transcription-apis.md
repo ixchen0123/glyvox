@@ -59,8 +59,10 @@ A retiring model stays in the catalogue: once removed, it would read as a model
 Glyvox does not know, without its title or languages. Its successor stands above it in
 the list as a choice of its own, which nobody is moved to. The reminders say that it can be
 chosen now: the row's details and `glyvox doctor` for Soniox and AssemblyAI, and Home as well
-for OpenAI and Mistral, which move nobody and name the replacement (`successor`) themselves.
-Mistral's is a public preview. OpenAI names `gpt-transcribe` and `gpt-live-transcribe`; only the
+for OpenAI and Mistral, which name the replacement (`successor`) themselves. OpenAI moves nobody.
+Mistral [says](https://docs.mistral.ai/inference/model-lifecycle) that a retired model either fails
+or goes to its replacement at the replacement's price, without saying which one applies here
+(checked January 2, 2027); its replacement is a public preview. OpenAI names `gpt-transcribe` and `gpt-live-transcribe`; only the
 first takes a finished recording, so it is the one Glyvox mentions (checked December 25, 2026).
 OpenRouter has named none, so those entries have no `successor`.
 
@@ -114,7 +116,7 @@ audio without a guess; otherwise the row reads **See pricing** and the billing n
 | [Soniox](https://docs.soniox.com/stt/models) | `stt-async-v6` | ≈$0.10 | Mixed-language speech, including Chinese/English; [63 languages](https://docs.soniox.com/stt/concepts/supported-languages), without Cantonese | Comparable file latency not published; asynchronous job processing |
 | [Soniox](https://docs.soniox.com/stt/models) | `stt-async-v5` | ≈$0.10 | Mixed-language speech, including Chinese/English; the same 63 languages | Comparable file latency not published; asynchronous job processing |
 | [AssemblyAI](https://www.assemblyai.com/docs/getting-started/models) | `assemblyai-stt-3-7` | $0.21, or $0.26 with vocabulary | 32 languages | Comparable file latency not published |
-| [AssemblyAI](https://www.assemblyai.com/docs/getting-started/models) | `universal-3-5-pro` | See pricing | 18 languages. The price list no longer has it; it was $0.21 [at launch](https://www.assemblyai.com/blog/universal-3-5-pro-async) | Comparable file latency not published |
+| [AssemblyAI](https://www.assemblyai.com/docs/getting-started/models) | `universal-3-5-pro` | See pricing | 18 languages. $0.21 [at launch](https://www.assemblyai.com/blog/universal-3-5-pro-async), and [listed again](https://www.assemblyai.com/pricing) at that price as deprecated (checked January 2, 2027) | Comparable file latency not published |
 | [AssemblyAI](https://www.assemblyai.com/docs/getting-started/models) | `universal-3-6-pro-preview` | See pricing | Not found on any AssemblyAI page on December 24, 2026; listed only where it is in use | Comparable file latency not published |
 | [Cartesia](https://docs.cartesia.ai/pricing) | `ink-whisper` | See pricing | 100 languages. One credit per two seconds of audio; a credit's price depends on the plan | Comparable file latency not published |
 | [Speechmatics](https://www.speechmatics.com/pricing) | `enhanced` | $0.75 | 56 languages. $0.50 only after opting in to model training | Comparable file latency not published |
