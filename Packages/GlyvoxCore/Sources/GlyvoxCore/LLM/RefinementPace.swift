@@ -42,8 +42,9 @@ public struct RefinementPace: Equatable, Sendable {
 }
 
 extension HistoryStore {
-    /// From the latest dictations. One with an error may hold words that the model did not write. An edit or
-    /// a summary reads much and writes little, or the other way round, and says nothing about cleanup.
+    /// From the latest dictations. One with an error may hold words that the model did not write. A summary is
+    /// much shorter than what was said and an edit much longer than its instruction: both write new words,
+    /// which takes longer than repeating what was said.
     func refinementPace(engine: String) throws -> RefinementPace {
         try dbQueue.read { db in
             let rows = try Row.fetchAll(db, sql: """

@@ -71,6 +71,38 @@ final class RefinementPaceTests: XCTestCase {
         }
     }
 
+    /// Someone who mostly has key points made of their words, or edits selected text, must not lose cleanup
+    /// for it. Thirds of a token said and written, and the seconds, as Apple Intelligence took them.
+    func testSummariesAndEditsDoNotMakeCleanupLookSlow() async throws {
+        typealias Past = (said: Int, written: Int, seconds: Double)
+        let summaries: [Past] = [(8_990, 863, 10.1), (4_496, 1_232, 9.6), (1_798, 390, 2.4), (3_000, 733, 3.7)]
+        let edits: [Past] = [(18, 2_968, 24.3), (18, 3_130, 27.1), (18, 1_198, 7.2), (21, 2_950, 12.9)]
+        let cleanups: [Past] = [(1_839, 1_839, 8.9), (2_018, 2_019, 7.7), (2_212, 2_212, 8.1), (1_490, 1_485, 6.8)]
+        func pace(_ past: [Past]) async throws -> RefinementPace {
+            let directory = TestScratch.directory.appendingPathComponent("glyvox.pace.\(UUID().uuidString)")
+            let history = try HistoryStore(directory: directory)
+            defer { try? history.close(); try? FileManager.default.removeItem(at: directory) }
+            for (age, one) in (past + [(said: 40, written: 40, seconds: 0.7)]).enumerated() {
+                try history.save(DictationRecord(createdAt: Date(timeIntervalSinceNow: -Double(age)), mode: "Key points", family: "general",
+                                                 rawTranscript: String(repeating: "a", count: one.said), refinedText: String(repeating: "a", count: one.written),
+                                                 finalText: "a", asrEngine: "fixture", llmEngine: AppleIntelligenceRefiner.engineID,
+                                                 audioSeconds: 1, asrMs: 1, llmMs: Int(one.seconds * 1000), inserted: true))
+            }
+            let read = await RefinementPace.read(from: history, for: LLMConfig(kind: .appleIntelligence))
+            return try XCTUnwrap(read)
+        }
+        let long = try request(String(repeating: "a", count: 8_000))
+        for (name, others) in [("summaries", summaries), ("edits", edits), ("both", summaries + edits)] {
+            let alone = try await pace(others)
+            XCTAssertNil(alone.seconds(for: 2_000), name)
+            XCTAssertFalse(alone.isTooSlow(for: long, limit: 1), "\(name): nothing tells how long cleanup takes, so it is sent")
+            let clean = try await pace(cleanups), mixed = try await pace(zip(others, cleanups).flatMap { [$0, $1] } + others)
+            XCTAssertEqual(mixed, clean, name)
+            XCTAssertTrue(mixed.isTooSlow(for: long, limit: 20), name)
+            XCTAssertFalse(mixed.isTooSlow(for: long, limit: 30), name)
+        }
+    }
+
     func testOnlyPlainCleanupThatIsClearlyTooLongIsNotSent() throws {
         // A second, and then 300 thirds of a token a second: 100 Chinese characters.
         let pace = RefinementPace(samples: Array(repeating: .init(written: 3_000, seconds: 11), count: 3) + [.init(written: 90, seconds: 1)])

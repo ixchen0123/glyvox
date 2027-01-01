@@ -295,8 +295,9 @@ time a person set it to wait for. Waiting that long and then pasting the recogni
 words arrive at once, with the reason and what to do.
 
 - The speed comes from the latest 200 dictations in History: those that Apple Intelligence refined without
-  an error and that came out between half and twice as long as they were said. An edit or a summary reads
-  much and writes little, which would look slow. No number measured on another device is ever used.
+  an error and that came out between half and twice as long as they were said. That leaves out summaries and
+  edits of selected text, which write new words: measured with Chinese text, half as fast as cleanup, which
+  mostly repeats what was said. No number measured on another device is ever used.
 - Only dictations at least a tenth as long as the new text count, and of the latest nine the third fastest,
   so a busy Mac or an older, slower system model changes little. With fewer than three the words are sent.
 - Only an estimate of more than 1.25 times the limit stops a request.
