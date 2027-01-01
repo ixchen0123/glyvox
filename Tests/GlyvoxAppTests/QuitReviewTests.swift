@@ -365,9 +365,10 @@ final class QuitReviewTests: XCTestCase {
             drafts.typeName("Travel notes")
             drafts.word = "Glyvoks"
             drafts.type("Only fix typos.", for: .base, in: app.profiles)
+            drafts.type("http://studio.example:9000/v1", for: .refinementAddress, in: app.settings)
         }
         func assertLeftAlone(_ isolated: IsolatedContainer, _ message: String) throws {
-            let app = isolated.container
+            let app = isolated.container, refinement = app.settings.llm
             try type(in: app)
             XCTAssertTrue(app.navigation.drafts.hasUnsavedText(in: app.profiles), message)
             let file = isolated.root.appendingPathComponent("data/profiles.json")
@@ -375,6 +376,7 @@ final class QuitReviewTests: XCTestCase {
             QuitReview.finishEditing(in: app)
             XCTAssertEqual(QuitReview.pending(in: app), [], message)
             XCTAssertFalse(app.profiles.profiles.contains { $0.name == "Travel notes" }, message)
+            XCTAssertEqual(app.settings.llm, refinement, message)
             XCTAssertEqual(try? Data(contentsOf: file), before, message)
         }
         let reset = IsolatedContainer()

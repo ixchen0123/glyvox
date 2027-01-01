@@ -33,6 +33,10 @@ enum PreviewData {
             if container.dictionary.entries.isEmpty { container.dictionary.add(spelling: "Glyvox", misheardAs: ["gly vox"]) }
             drafts.word = container.dictionary.entries.first?.term.lowercased() ?? ""
             drafts.addWord(to: container.dictionary)
+        case "models", "refinement":
+            for field in [EditingDrafts.ServerField.speechAddress, .refinementAddress] {
+                drafts.type("http://office.example:1234/v1", for: field, in: container.settings)
+            }
         default: break
         }
     }

@@ -438,14 +438,11 @@ struct ModelsPage: View {
                         if isInUse || key != sharedKeys.last { RowDivider() }
                     }
                     if isInUse {
+                        // Above its key, as for refinement: a new key saved first would go to the server before.
+                        ServerAddressRow(field: .speechAddress)
+                        RowDivider()
                         SettingRow(title: "API key", subtitle: "Audio is sent to your configured endpoint") {
                             APIKeyField(account: settings.asr.apiKeyRef).id(settings.asr.apiKeyRef)
-                        }
-                        RowDivider()
-                        SettingRow(title: "Base URL") {
-                            TextField("Base URL", text: Binding(get: { settings.asr.baseURL }, set: { settings.asr.changeServer(to: $0) })).softField()
-                                .labelsHidden().frame(width: Theme.fieldWidth)
-                                .accessibilityLabel("Base URL")
                         }
                         RowDivider()
                         ModelField(title: "Model", model: $settings.asr.model, baseURL: settings.asr.baseURL, apiKeyRef: settings.asr.apiKeyRef, speechOnly: true)

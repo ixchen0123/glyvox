@@ -229,7 +229,9 @@ English copy: on a Mac set to another language, add
 and a cleanup scope (`history`, `audio`, `historyAndAudio`, `reset`) with
 `configuration`. It shows the window briefly and answers nothing.
 `GLYVOX_RENDER_UNSAVED=1` leaves text that cannot be saved as it is on
-`profiles`, `base-prompt`, `language-notes` or `vocabulary`, with the reason beside it.
+`profiles`, `base-prompt`, `language-notes` or `vocabulary`, with the reason beside it, and on `models` and
+`refinement` the address of a server of one's own that waits for Return (`GLYVOX_RENDER_ASR` or
+`GLYVOX_RENDER_LLM=openAICompatible`).
 With `GLYVOX_RENDER_MEDIA=1` it leaves changes to a transcript on `meetings` and `media-editor`,
 one of which was also made elsewhere.
 `GLYVOX_RENDER_SHORT_WORD=1` types a misheard word on `vocabulary` that is too

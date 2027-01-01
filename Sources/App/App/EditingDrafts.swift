@@ -2,7 +2,7 @@ import Foundation
 import GlyvoxCore
 import Observation
 
-/// What was typed on Profiles, Vocabulary and Transcribe and is not saved yet (AD-326). It belongs to
+/// What was typed on Profiles, Vocabulary, Transcribe and Models and is not saved yet (AD-326). It belongs to
 /// `Navigation` instead of a page, so a blocked dictation, a menu command or a closed window
 /// that takes the page away never takes the words with it.
 @MainActor
@@ -218,6 +218,103 @@ final class EditingDrafts {
         guard draft.isEdited else { return discardTranscript(id) }
         transcripts[id] = draft
         if !editedTranscripts.contains(id) { editedTranscripts.insert(id) }
+    }
+
+    // MARK: - Servers and models
+
+    /// The address of a server or the ID of a model. Much of the app contacts the server in the settings
+    /// as soon as they change, so they get an address or a model only when typing ends (AD-467).
+    enum ServerField: Hashable, CaseIterable {
+        case speechAddress, speechModel, refinementAddress, refinementModel
+
+        /// The server this belongs to.
+        var address: Self { [.speechAddress, .speechModel].contains(self) ? .speechAddress : .refinementAddress }
+        var model: Self { address == .speechAddress ? .speechModel : .refinementModel }
+    }
+    private struct ServerEdit {
+        /// What was saved when typing began. Another server or model chosen meanwhile, as by a command, wins.
+        let basis: [String]
+        var text: String
+        /// An address that was unfinished when another app came forward. The person may have gone to copy
+        /// the rest of it, so leaving the field no longer uses it.
+        var needsReturn = false
+    }
+    private var servers: [ServerField: ServerEdit] = [:]
+
+    private static func saved(_ field: ServerField, in settings: AppSettings) -> String {
+        switch field {
+        case .speechModel: settings.asr.model
+        case .speechAddress: settings.asr.baseURL
+        case .refinementModel: settings.llm.model
+        case .refinementAddress: settings.llm.baseURL
+        }
+    }
+
+    private static func basis(_ field: ServerField, in settings: AppSettings) -> [String] {
+        switch field {
+        case .speechModel: [settings.asr.kind.rawValue, settings.asr.baseURL, settings.asr.model]
+        case .speechAddress: [settings.asr.kind.rawValue, settings.asr.baseURL]
+        case .refinementModel: [settings.llm.kind.rawValue, settings.llm.baseURL, settings.llm.model]
+        case .refinementAddress: [settings.llm.kind.rawValue, settings.llm.baseURL]
+        }
+    }
+
+    private func typed(_ field: ServerField, in settings: AppSettings) -> String? {
+        servers[field].flatMap { $0.basis == Self.basis(field, in: settings) ? $0.text : nil }
+    }
+
+    /// The typed text, or the saved one.
+    func text(_ field: ServerField, in settings: AppSettings) -> String {
+        typed(field, in: settings) ?? Self.saved(field, in: settings)
+    }
+
+    func type(_ text: String, for field: ServerField, in settings: AppSettings) {
+        // A field that gets the focus reports its text again.
+        guard text != self.text(field, in: settings) else { return }
+        servers[field] = text == Self.saved(field, in: settings) ? nil
+            : ServerEdit(basis: Self.basis(field, in: settings), text: text)
+    }
+
+    /// The field shows something that is not used yet.
+    func isTyping(_ field: ServerField, in settings: AppSettings) -> Bool { typed(field, in: settings) != nil }
+
+    /// Return, Reload and quitting use what was typed.
+    func finish(_ field: ServerField, in settings: AppSettings) {
+        // A model typed beside an unfinished address is for that server and waits for it.
+        guard field == field.address || !isTyping(field.address, in: settings) else { return }
+        let address = take(field.address, in: settings), model = take(field.model, in: settings)
+        var speech = settings.asr, refinement = settings.llm
+        if field.address == .speechAddress {
+            if let model { speech.model = model }
+            if let address { speech.changeServer(to: address) }
+        } else {
+            if let model { refinement.model = model }
+            if let address { refinement.baseURL = address }
+        }
+        if speech != settings.asr { settings.asr = speech }
+        if refinement != settings.llm { settings.llm = refinement }
+    }
+
+    private func take(_ field: ServerField, in settings: AppSettings) -> String? {
+        guard servers[field] != nil else { return nil }
+        defer { servers[field] = nil }
+        return typed(field, in: settings)?.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    func finishServers(in settings: AppSettings) {
+        finish(.speechAddress, in: settings)
+        finish(.refinementAddress, in: settings)
+    }
+
+    /// The field lost the focus or its page went away. What is not used then stays in the field.
+    func leave(_ field: ServerField, in settings: AppSettings) {
+        if servers[field]?.needsReturn != true { finish(field, in: settings) }
+    }
+
+    /// Another app comes forward. A model goes only to the server in use, so a dictation there can
+    /// already use it; half an address would get the key.
+    func switchApp(_ field: ServerField, in settings: AppSettings) {
+        if field == field.model { finish(field, in: settings) } else { servers[field]?.needsReturn = true }
     }
 
     // MARK: - Leaving

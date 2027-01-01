@@ -27545,6 +27545,34 @@
         }
       }
     },
+    "Press Return to use this address" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulsa Return para usar esta dirección"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return を押すと、このアドレスを使います"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按 Return 使用此地址"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按 Return 使用這個位址"
+          }
+        }
+      }
+    },
     "Press Shift while recording to press Return once the text is confirmed" : {
       "localizations" : {
         "es" : {

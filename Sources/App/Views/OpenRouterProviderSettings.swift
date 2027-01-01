@@ -196,9 +196,8 @@ struct OpenRouterProviderSettings: View {
         loading = true
         defer { if key == taskKey, !Task.isCancelled { loading = false } }
         do {
-            // Debounce custom model typing. Cancellation also prevents an old model's
-            // response from replacing the newly selected model's details.
-            try await Task.sleep(for: .milliseconds(250))
+            // Cancellation prevents an old model's response from replacing the newly selected
+            // model's details.
             let result = try await OpenRouterCatalog.fetch(model: requestedModel)
             guard key == taskKey, !Task.isCancelled else { return }
             endpoints = result

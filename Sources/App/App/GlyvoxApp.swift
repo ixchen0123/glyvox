@@ -28,6 +28,7 @@ struct QuitReview {
         // After a reset the stores still hold what was deleted; saving would bring it back.
         guard app.dataLease != nil, !app.cleanup.needsReopening else { return }
         app.navigation.drafts.commitName(in: app.profiles)
+        app.navigation.drafts.finishServers(in: app.settings)
     }
 
     /// What stops in Transcribe. The queue has a runner of its own and keeps its files itself.

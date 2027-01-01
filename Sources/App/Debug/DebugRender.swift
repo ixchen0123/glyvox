@@ -202,7 +202,7 @@ enum DebugRender {
             }
         }
         // Text that is not saved yet, with the reason beside it (AD-326): profiles, base-prompt,
-        // language-notes and vocabulary.
+        // language-notes and vocabulary. On models and refinement, an address that waits for Return (AD-467).
         if env["GLYVOX_RENDER_UNSAVED"] == "1" { PreviewData.leaveUnsaved(on: pageName, in: container) }
         // A misheard word that is too short to be replaced, typed but not added (AD-393).
         if pageName == "vocabulary", env["GLYVOX_RENDER_SHORT_WORD"] == "1" {

@@ -25,6 +25,13 @@ may need the user's approval once for the stable release identity.
   A server set up in an earlier version may still use the key saved for a provider. `SharedServerKey`
   names it in Models and `glyvox doctor`, and only the person's press changes it (AD-455).
   `GLYVOX_RENDER_ASR=openAICompatible GLYVOX_RENDER_ASR_SERVER_KEY=groq` renders that state.
+- The address of a server and a model ID are used when typing ends: with Return, by leaving the field or
+  its page, with Reload or by quitting. Until then they stay in `Navigation.drafts`, nothing is asked of
+  the server, the model field offers no list and the address says that it waits for Return (AD-467).
+  Another app coming forward uses a typed model but never an unfinished address, which from then on
+  needs Return, Reload or more typing: the person may be copying the rest of it. Fields for them use
+  `ServerAddressRow` and `ServerTextField`. Base URL stands above its API key, so a new key never goes
+  to the server before.
 - Legacy lookup happens only after `errSecItemNotFound`. Passive reads never
   write. Explicit migration uses add-only semantics and re-reads the current
   item if another writer created it. Existing current values always win.

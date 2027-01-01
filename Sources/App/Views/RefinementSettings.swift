@@ -111,11 +111,7 @@ struct RefinementSettings: View {
             }
         }
         RowDivider()
-        SettingRow(title: "Base URL") {
-            TextField("Base URL", text: $settings.llm.baseURL).softField()
-                .accessibilityLabel("Base URL")
-                .labelsHidden().frame(width: Theme.fieldWidth)
-        }
+        ServerAddressRow(field: .refinementAddress)
         RowDivider()
         SettingRow(title: "API key", subtitle: "Usually optional locally") {
             APIKeyField(account: llm.keyRef)
@@ -335,6 +331,7 @@ struct APIKeyField: View {
 /// Model picker for refinement: asks the selected provider what it serves.
 struct RefinementModelRow: View {
     @Environment(AppContainer.self) private var container
+    @Environment(\.serverModelLists) private var lists
     @State private var models: [String] = []
     @State private var cliModels: [CLIModelInfo] = []
     /// `models` is the provider's own answer, not a suggestion.
@@ -391,10 +388,10 @@ struct RefinementModelRow: View {
         Group {
             SettingRow(title: "Model", detail: modelDetail) {
                 HStack(spacing: 6) {
-                    if models.isEmpty || customModel {
-                        TextField(tool == nil ? String(localized: "Model ID or alias") : String(localized: "Empty uses the default"),
-                                  text: $settings.llm.model)
-                            .softField().fieldWidth()
+                    if models.isEmpty || customModel || isNewServer || drafts.isTyping(.refinementModel, in: settings) {
+                        ServerTextField(tool == nil ? String(localized: "Model ID or alias") : String(localized: "Empty uses the default"),
+                                        field: .refinementModel)
+                            .fieldWidth()
                             .accessibilityLabel("Model ID or alias")
                     } else {
                         SoftPicker("Model", selection: $settings.llm.model, width: Theme.fieldWidth) {
@@ -412,7 +409,7 @@ struct RefinementModelRow: View {
                             }
                         }
                     }
-                    if !models.isEmpty {
+                    if !models.isEmpty && !isNewServer {
                         Button { customModel.toggle() } label: {
                             Image(systemName: customModel ? "list.bullet" : "pencil")
                         }
@@ -420,7 +417,10 @@ struct RefinementModelRow: View {
                         .help(customModel ? "Choose from the model list" : "Use a model ID supported by the provider")
                         .accessibilityLabel(customModel ? "Choose a listed model" : "Enter a custom model")
                     }
-                    RefreshButton(loading: loading, help: "Reload the model list from the provider") { refreshID = UUID() }
+                    RefreshButton(loading: loading, help: "Reload the model list from the provider") {
+                        drafts.finish(.refinementAddress, in: settings)
+                        refreshID = UUID()
+                    }
                 }
             }
             RowDivider()
@@ -459,7 +459,12 @@ struct RefinementModelRow: View {
     /// a list can lag, and the choice is the user's (AD-284).
     private var isUnlisted: Bool { listed && !models.isEmpty && !llm.model.isEmpty && !models.contains(llm.model) }
 
+    private var drafts: EditingDrafts { container.navigation.drafts }
+    /// The list is the saved server's, not that of the address being typed.
+    private var isNewServer: Bool { drafts.isTyping(.refinementAddress, in: container.settings) }
+
     private var modelDetail: String? {
+        if isNewServer { return nil }
         if !status.isEmpty { return status }
         if let retirement = RefinementModelRetirement.of(llm.kind, model: llm.model) { return retirement.detail(at: .now) }
         if let notice = container.settings.openRouterDates.notice(for: llm, at: .now) { return notice.detail }
@@ -495,7 +500,7 @@ struct RefinementModelRow: View {
                 info = try await CLIModelCatalog.shared.models(tool: tool, executable: executable, refresh: true)
                 ids = info.map(\.id)
             } else {
-                ids = try await ModelCatalog.refinementModels(for: config)
+                ids = try await lists.refinement(config)
             }
             guard key == taskKey, !Task.isCancelled else { return }
             models = ids

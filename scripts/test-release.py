@@ -1376,6 +1376,20 @@ class ChineseOutputTests(PortableTestCase):
         self.assertEqual(callers, self.COMPARING)
 
 
+class TypedServerTests(PortableTestCase):
+    """AD-467: much of the app contacts the server in the settings as soon as they change."""
+    ROOT = Path(__file__).resolve().parents[1]
+    WRITES = re.compile(r'\b(?:TextField|SecureField|TextEditor)\((?:(?!\btext:).)*?\btext:\s*'
+                        r'(?:\$(?:\w+\.)*settings\.|Binding\((?:(?!\)\)).)*?\bset:\s*\{\s*(?:\w+\.)*settings\.)', re.S)
+
+    def test_no_field_changes_the_settings_letter_by_letter(self):
+        for field in ('TextField("Base URL", text: $settings.llm.baseURL)',
+                      'TextField("Base URL", text: Binding(get: { settings.asr.baseURL }, set: { settings.asr.changeServer(to: $0) }))'):
+            self.assertRegex(field, self.WRITES)
+        found = {path.name for path in (self.ROOT / 'Sources/App').rglob('*.swift') if self.WRITES.search(path.read_text())}
+        self.assertEqual(found, set(), 'Use ServerTextField, or keep the text in Navigation.drafts until typing ends')
+
+
 class DisposableSettingsTests(PortableTestCase):
     """AD-302: a named UserDefaults suite leaves a file in ~/Library/Preferences for good."""
     ROOT = Path(__file__).resolve().parents[1]
