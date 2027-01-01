@@ -1238,6 +1238,16 @@ and Local releases below.
   (`ASRConfig.modelsBeforeChoice`, `speech.soleModelsNamed`); never put the newer one there.
   Transcribe saves its Soniox model, and a transcript or queued file without one is v5 (AD-344).
   Local recommendations stay measured and unchanged.
+- A provider's key goes only to that provider's address (AD-455): choose or change the person's own
+  speech server only through `ASRConfig.select` and `changeServer(to:)`. Another scheme, host or
+  port is another server and never gets a provider's key. One set up earlier that still uses a
+  provider's key is named in Models and `glyvox doctor` (`SharedServerKey`) and changes only when
+  the person presses Use a Separate Key; until then it has no key field. Every other place in
+  `SpeechServerKey.all` has one in Models.
+- The address of a server and a model ID typed by a person stay in `Navigation.drafts` until typing
+  ends (AD-467): use `ServerAddressRow` and `ServerTextField`, never a field bound to the settings,
+  since much of the app contacts the server in the settings as soon as they change. Another app
+  coming forward uses a typed model, never an unfinished address; do not judge that by the focus.
 - Cloud speech jobs read status and results only through `CloudSpeechReader` (AD-290): it
   repeats 408, 429, 5xx and lost connections within the operation's deadline, honours
   `Retry-After` and keeps checks under 60 a minute. Never repeat an upload or job creation.
@@ -1263,6 +1273,10 @@ and Local releases below.
   record the prompt version with `+ai1`. A transcript of Han characters alone follows
   the speech language, or the first three preferred languages under Auto: Chinese, Cantonese,
   Japanese, then Korean, and Chinese when none of them is there (`spokenLanguage`, AD-425).
+  `RefinementFidelity.languageOfHan` is the one place that decides it, also for how numbers in such
+  text are read (AD-428). A text its default guardrail declines is asked for once more with
+  `permissiveContentTransformations` (AD-449). There the model declines in words of its own, so that
+  answer counts only when `isMostlySaid`; never use that guardrail for the first request.
 - Every provider speaks a different contract; the differences that have bitten us are:
   OpenAI-compatible (`Authorization: Bearer`, system as `messages[0]`, `reasoning_effort`),
   Anthropic (`x-api-key` + `anthropic-version`, top-level `system`, required `max_tokens`,
@@ -1295,17 +1309,18 @@ and Local releases below.
   Claude API table lists: Opus 5.5, Fable 5.2 and Mythos 5.2; never Opus 5's beta preview), OpenAI and Gemini `service_tier: "priority"` on the models their fast or
   priority pages list, OpenRouter `service_tier: "priority"` on every model (it falls back to a
   standard endpoint itself). Groq and Cerebras tiers need enterprise or preview access and are not
-  offered. The field rides only on the full request, never the minimal 400 retry. A 400, 403 or 429
-  on the fast request resends the same standard request once; 400 and 403 are remembered in
-  `RefinerCompatibility` per endpoint, model and credential for its five minutes, a 429 is not.
+  offered. The field rides only on the full request, never the minimal 400 retry. A 400, 403, 429
+  or 529 on the fast request resends the same standard request once; 400 and 403 are remembered in
+  `RefinerCompatibility` per endpoint, model and credential for its five minutes, a 429 or 529 is not.
   Claude Code gets `--settings {"fastMode":true}` only where its catalogue reports
-  `supportsFastMode` (billed to usage credits, not the plan), Codex `-c service_tier="fast"` where
+  `supportsFastMode` (billed to usage credits, not the plan), and never for its "default" entry or a name
+  that means Opus 5.6, which would run at standard speed or be billed as Opus 5.5 in fast mode (AD-465), Codex `-c service_tier="fast"` where
   `model/list` offers the fast tier; the warm-session key includes the speed.
 - Subscription CLIs (Claude Code, Codex) are refinement providers too: `CLIRefiner` runs them
   non-interactively in a temp directory. Only Glyvox's own system and user text may reach the
   model (AD-227, `docs/cli-refinement-context.md`): keep Claude Code's `--tools "" --restricted
   --strict-mcp-config --disable-slash-commands --no-session-persistence --safe-mode` and
-  `CLAUDE_CODE_ATTRIBUTION_HEADER=0`, `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` (without them
+  `CLAUDE_CODE_ATTRIBUTION_HEADER=0`, `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1`, `CLAUDE_CODE_DISABLE_ARTIFACT=1` (without them
   it ships tool schemas, skills, settings and a cache write: 15k tokens instead of about 690),
   and Codex's `--ephemeral --ignore-user-config --ignore-rules` with the `-c` overrides,
   including `analytics.enabled=false`. Codex runs in a home of Glyvox's own
@@ -1375,6 +1390,14 @@ and Local releases below.
   saved. Only words gained in one place of the same focused body confirm the paste: a page without
   a focused field looks the same and ignores it (AD-373). Never probe editor
   compatibility with an AX text write; both saved insertion methods use paste.
+  The key of a synthetic ⌘V comes only from `PasteKey`, which reads the keyboard layout in use
+  (AD-443); never post a fixed key code for a letter. Read what another app copied only through
+  `ClipboardReader` (AD-447), never on the main thread: an app that hangs would stop Glyvox as well.
+  After five seconds the words are pasted anyway, and the recording window says so only when nothing
+  of an item arrived. Since that reading may take seconds, the destination is checked again after
+  it, as the last step before the clipboard is written (AD-444). A reviewed paste waits up to a
+  second for its field to have the keyboard back from the panel (AD-445). Tests get their clipboard
+  from `TestScratch.clipboard()`.
   Read application and system-wide focus with matching process ownership. When
   Electron has not exposed its editor, request `AXManualAccessibility` and await
   its field and caret before recording. Wait for native focus too, even when the
@@ -1508,8 +1531,21 @@ and Local releases below.
   spelled letters all make a right answer short. A changed default for Clean's instructions keeps the
   outgoing text in `RefineRequest.cleanInstructions`. An answer that acts on the speech
   (`actsOnSpeech`, AD-430) is rejected under the same condition; let one through rather than reject a
-  right answer. Every answer but a transcript summary, which
-  is meant to be short, is judged through `check(output:for:)`, never with conditions of its own.
+  right answer.
+  So is one that writes much of the speech again as a list under it (`repeatsSpeech`, AD-448): both
+  signs must hold, since what was said twice adds no words and a list may open every line alike. So
+  is one that holds nothing that was said, such as a model's sentence that it cannot work on the
+  text (`holdsNothingSaid`, AD-468): under a fifth of its words and of its sounds were said. Never
+  keep a list of refusals, and never raise `heardShare` for one that repeats half of the speech: a
+  correct sentence put in other words shares as little as a quarter. An answer that copies the
+  language notes is rejected whatever the instructions, except with a TASK or selected text
+  (`copiesNotes`, AD-433). Small models wrote the notes' own examples: "half past three" came back
+  as "at four". It reads the examples and lines from the notes that were sent, edited ones included:
+  never keep a second list of them. A new example is written `"A" -> B`, and
+  `testEveryExampleOfTheDefaultNotesIsRead` must find it. Names, numbers, units and weekdays count
+  as said in any way of writing them, when they sound alike, or when Vocabulary, earlier dictations
+  or nearby text hold them; in doubt let the answer through.
+  Every answer but a transcript summary, which is meant to be short, is judged through `check(output:for:)`, never with conditions of its own.
   Numbers written as digits, spoken signs and dropped fillers are neither another language nor a loss
   (`withoutSpokenForms`, AD-387): both checks read the transcript without them, only while the output
   adds no words, and never to reject what the whole transcript allows. An answer that passes
@@ -1758,6 +1794,8 @@ Profile and Edit shortcuts (AD-104) use the same delay and Hold/Toggle behavior.
 One hold runs one action (`HotkeyService.holder`, AD-328), and whatever hides a release (sleep,
 another user, a changed shortcut, a stopped monitor, a password field) must end the hold; for Esc
 that cancels nothing.
+When the person leaves, `HotkeyService.endHolds` lets go of every shortcut, called only by
+`ScreenPresence.onLeave` (AD-446).
 Letting go of a larger combination starts nothing. A shortcut whose keys include a
 modifier-only one never starts at Trigger Delay 0; `HotkeyService.overlap` says so in Settings and
 changes nothing. Ask macOS only through `HotkeySystem`: tests
@@ -1781,6 +1819,10 @@ dictation complete, and only Try It's real pipeline delivery records success.
 The Permissions step names only the purpose, the warning and where the steps appear; the steps are in the
 panel beside System Settings and in Get Help, and on the page only while VoiceOver is on. Try It says Read
 this aloud only while `PracticeHint` is `.speak` (AD-442).
+Home's Finish Setup (`SetupReadiness.guidedStep`, AD-464) shows only for what the guide can fix: the
+app's own speech model or key, and the two permissions. It resumes where setup was left, no later
+than the missing step, and keeps the answer Set Up Later gave. Return in an `APIKeyField` saves; an
+emptied field never deletes a key.
 Guided setup (AD-179) has its own window (`WindowID.setup`, `SetupWindowView`), and
 while it is open the main window stays closed: `AppContainer.showMainWindow` opens
 whichever of the two applies and dismisses the other only when it exists
@@ -2211,7 +2253,8 @@ scripts and docs cite.
   `GLYVOX_RENDER_INTERFACE_LANGUAGE=<code>` chooses a next-launch language in the
   isolated store, so Settings shows the Language row's Relaunch state.
   `GLYVOX_RENDER_UNSAVED=1` leaves text that cannot be saved as it is on
-  `profiles`, `base-prompt`, `language-notes` or `vocabulary`, with its reason.
+  `profiles`, `base-prompt`, `language-notes` or `vocabulary`, with its reason, and an unfinished
+  server address or model ID on `models` or `refinement`.
   `GLYVOX_RENDER_SHORT_WORD=1` types a misheard word on `vocabulary` that is
   too short to be replaced, with the sentence that says so.
   `GLYVOX_RENDER_HUD_DISCO=1` with `GLYVOX_RENDER_HUD_DISCO_INTENSITY=<0…1>`
@@ -2447,6 +2490,11 @@ generated references and stored properties disagree.
   A new kind of work gets its own case, message and `activity` value, documented in
   `docs/cli.md`; never let it borrow another's reason. A count names what it counts:
   `CleanupPreview` keeps dictations and transcripts apart.
+- Everything a connection sends goes through `ControlWriter` (AD-453): reporting progress never
+  waits for the tool. Removing audio also empties `Control/Staging`, which can hold copies of
+  recordings (AD-452). Text for people passes `HumanOutput.printable` on a terminal; files, pipes
+  and JSON stay exact (AD-454). A custom speech server uses `asr.custom`, never the key of a
+  provider (AD-451).
 - `skills/glyvox` is the public skill, bundled in the app. Write `SKILL.md`,
   `output.md` and `recipes.md` by hand; generate `commands.md` and `settings.md` with
   `scripts/generate-cli-reference.py`. `.agents/skills` holds maintainer skills only.
@@ -2539,6 +2587,8 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
   is no amount in `SpokenNumbers.match`, or `RefinementFidelity` would discard the answer. Characters that may
   belong to other words (`otherWords`: 以前天天, 說明天氣) never prove a change; check a new word against them
   in its language. Keep one pattern per script: a single one for all takes twenty times as long.
+  It reads the halves and parts of a day too (AD-437), but where an hour stands beside one, the hour
+  decides.
   With review off, holding flags keep the
   text pasted and unsent; the HUD lists at most three snippets
   (`FlagHandling.showAndWait`) or only says it was not sent. Ordinary cleanup
@@ -2967,6 +3017,11 @@ out of time starts over on Resume. That limit covers speech only. A section save
 are refined (AD-413): `unrefinedTurn` marks them until refinement ends, and Resume refines them without
 sending the audio again. A refinement that fails has ended. `TranscriptDocument` is encoded by hand and
 writes back top-level fields it does not know.
+Every text nobody waits to paste (Transcribe, a review from History, `glyvox refine`) is refined
+through `RefinementParts` (AD-440): only plain cleanup by Apple Intelligence is divided, each part
+is saved in `refinedPart`, which is cleared together with `unrefinedTurn` and never shown or
+exported, and the time limit follows the length up to 300 seconds. `refinementOutcome` remembers
+what stayed as recognized. Dictation keeps the person's limit.
 Timed transcripts apply Vocabulary after the Chinese script (AD-394), in `rebuildTurns(vocabulary:)`:
 only the edited text changes, never words, times or Original. Read it, like the script, before the job's
 `Task` starts, never inside it: importing a file takes a while, and later changes belong to the next job.
