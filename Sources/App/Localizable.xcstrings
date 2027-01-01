@@ -16241,6 +16241,62 @@
         }
       }
     },
+    "Music, videos and calls stay silent until you stop" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La música, los vídeos y las llamadas quedan en silencio hasta que termines"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音楽、ビデオ、通話の音は、音声入力が終わるまで出ません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音乐、视频和通话会保持静音，直到你停止"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音樂、影片和通話會保持靜音，直到你停止"
+          }
+        }
+      }
+    },
+    "Mute other sounds while dictating" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciar otros sonidos al dictar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力中はほかの音を消音"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写时将其他声音静音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽寫時將其他聲音靜音"
+          }
+        }
+      }
+    },
     "Neumorphism" : {
       "localizations" : {
         "es" : {
@@ -40867,6 +40923,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你對此內建模式的變更將被取代。"
+          }
+        }
+      }
+    },
+    "Your current speakers can’t be muted" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los altavoces actuales no se pueden silenciar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在のスピーカーは消音できません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前的扬声器无法静音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前的揚聲器無法靜音"
           }
         }
       }

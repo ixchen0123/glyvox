@@ -61,8 +61,11 @@ struct MicrophonePicker: View {
 struct MicrophoneSettings: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.revealSearchSettings) private var revealSearchSettings
+    /// Followed outside the body, since asking macOS can take a moment.
+    @State private var canMuteOutput = true
 
     var body: some View {
+        @Bindable var settings = container.settings
         let store = container.microphones
         let preference = container.settings.microphone
         PageSection("Microphone") {
@@ -97,7 +100,16 @@ struct MicrophoneSettings: View {
                     RowDivider()
                     EmptyNote("Microphone unavailable. Connect it or choose another.")
                 }
+                RowDivider()
+                SettingRow(title: "Mute other sounds while dictating",
+                           detail: canMuteOutput ? String(localized: "Music, videos and calls stay silent until you stop") : String(localized: "Your current speakers can’t be muted")) {
+                    Toggle("Mute other sounds while dictating", isOn: $settings.mutesOtherSounds)
+                        .labelsHidden().toggleStyle(.softSwitch)
+                }
             }
+        }
+        .task {
+            for await canMute in container.outputs.canMuteUpdates() { canMuteOutput = canMute }
         }
     }
 }
