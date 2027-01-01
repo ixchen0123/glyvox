@@ -214,6 +214,19 @@ final class SpeechLanguagePolicyTests: XCTestCase {
                 XCTAssertEqual(try SpeechLanguagePolicy.resolve(config).language, "zh")
             }
         }
+        // Soniox refuses a hint with a code it does not list, after the recording is uploaded.
+        do {
+            for model in ["stt-async-v6", "stt-async-v5"] {
+                for (chosen, sent) in [("fil", "tl"), ("nb", "no"), ("zh-TW", "zh"), ("sw", "sw")] {
+                    XCTAssertEqual(try SpeechLanguagePolicy.resolve(ASRConfig(kind: .soniox, model: model, language: chosen)).language, sent, model)
+                }
+                XCTAssertNil(try SpeechLanguagePolicy.resolve(ASRConfig(kind: .soniox, model: model)).language, model)
+                XCTAssertThrowsError(try SpeechLanguagePolicy.resolve(ASRConfig(kind: .soniox, model: model, language: "yue"))) {
+                    guard case SpeechLanguageError.unsupportedLanguage = $0 else { return XCTFail("\($0)") }
+                }
+            }
+            XCTAssertEqual(Set(SpeechLanguagePolicy.sonioxLanguages).count, SpeechLanguagePolicy.sonioxLanguages.count)
+        }
         do {
             for config in [ASRConfig(kind: .openAICompatible, baseURL: "http://localhost:8787/v1", model: "nvidia/parakeet-tdt-0.6b-v3", language: "zh"),
                            ASRConfig(kind: .qwen3, qwen3Model: "custom/Qwen3-ASR-new", language: "uk")] {

@@ -63,6 +63,14 @@ public enum SpeechLanguagePolicy {
         "af", "ar", "ca", "da", "de", "en", "es", "et", "fa", "fi", "fr", "gl", "he", "hi", "it", "ja",
         "ko", "mr", "nl", "nn", "no", "pt", "ro", "ru", "sv", "tr", "ur", "vi", "xh", "yue", "zh", "zu"
     ]
+    // https://docs.soniox.com/stt/concepts/supported-languages, checked 2027-01-02. Soniox refuses a
+    // request whose hint is another code, and has no Cantonese.
+    static let sonioxLanguages = [
+        "af", "ar", "az", "be", "bg", "bn", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et",
+        "eu", "fa", "fi", "fr", "gl", "gu", "he", "hi", "hr", "hu", "id", "is", "it", "ja", "kk", "kn",
+        "ko", "lt", "lv", "mk", "ml", "mr", "ms", "nl", "no", "pa", "pl", "pt", "ro", "ru", "sk", "sl",
+        "sq", "sr", "su", "sv", "sw", "ta", "te", "th", "tl", "tr", "uk", "ur", "uz", "vi", "zh"
+    ]
     private static let cartesiaLanguages = [
         "en", "zh", "de", "es", "ru", "ko", "fr", "ja", "pt", "tr", "pl", "ca",
         "nl", "ar", "sv", "it", "id", "hi", "fi", "vi", "he", "uk", "el", "ms",
@@ -178,7 +186,7 @@ public enum SpeechLanguagePolicy {
         case .soniox:
             guard let title = ["stt-async-v6": "Soniox v6", "stt-async-v5": "Soniox v5"][cloudModel] else { return unknown(cloudModel) }
             // https://docs.soniox.com/stt/concepts/language-hints
-            return capability(title, nil, true, .hint,
+            return capability(title, sonioxLanguages, true, .hint,
                               String(localized: "Recognizes mixed languages automatically. A selected language is a hint.", bundle: .module))
         case .assemblyAI:
             if cloudModel == "universal-3-6-pro-preview" {
