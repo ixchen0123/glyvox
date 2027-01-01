@@ -1130,7 +1130,8 @@ and Local releases below.
   late readiness. Choosing that model again waits outside the lease for the retired load,
   at most the load timeout, then loads it (AD-323); other models remain selectable. Keep its files protected through
   `EngineStatus.hasPendingLoad`, and let reset/quit wait for retirement within their
-  existing deadlines. `EngineStatus` gives each stopped load a mark of its own, since its end can
+  existing deadlines. Both end with `EngineFactory.stop()`, after which nothing loads again (AD-480);
+  `unloadAll()` only frees memory and never ends a request. `EngineStatus` gives each stopped load a mark of its own, since its end can
   arrive after the next load of that model began: only that end, or `startLoading`, with which every
   load begins, clears it (AD-383). Active inference and its unload still share the factory lease.
   Every wait for Apple Speech goes through `OperationDeadline` with a limit from `AppleSpeechDeadline`
@@ -1528,6 +1529,10 @@ and Local releases below.
   at once or none is. A word a list created keeps `imported` until a person changes it (AD-471); no other
   word ever gets it. The page names what it leaves out before anything is added. A change to it runs
   `VocabularyImportTests` and `ProfileSequenceTests` with `GLYVOX_LONG_TESTS=1`.
+- A misheard word picked in History goes into Vocabulary through `EditingDrafts.correction` (AD-461):
+  by the rules of `VocabularyImport`, saved with `DictionaryStore.replaceAll` and never marked
+  imported. Pressing a button ends the selection, so `HistoryCardState` keeps the word while the
+  pointer is on the button; a card never observes each change of the selection.
 - Chinese that a person receives goes through `ChineseScriptConverter.written`, never `convert`,
   which is only for comparing two texts (AD-404; `test-release.py` checks). It judges each sentence
   alone: one already in the chosen script keeps the characters both scripts write (范, 于, 干), one
