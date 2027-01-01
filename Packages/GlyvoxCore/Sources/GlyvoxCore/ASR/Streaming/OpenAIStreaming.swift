@@ -29,7 +29,7 @@ struct OpenAIStreaming: StreamingSpeechProvider {
 
     func startFrames() -> [StreamingFrame] {
         var transcription: [String: Any] = ["model": Self.model, "delay": "low"]
-        if let language = hints.isoLanguage { transcription["languages"] = [language] }
+        if let language = OpenAITranscriber.languageCode(hints) { transcription["languages"] = [language] }
         // The same keyword rules as the batch request: these characters reject the whole update.
         let forbidden = CharacterSet(charactersIn: "<>\r\n")
         let keywords = hints.vocabularyTerms.filter { $0.rangeOfCharacter(from: forbidden) == nil }

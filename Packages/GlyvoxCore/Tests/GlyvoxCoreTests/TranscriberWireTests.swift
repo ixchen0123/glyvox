@@ -335,6 +335,14 @@ final class TranscriberWireTests: XCTestCase {
             let auto = try OpenAITranscriber(apiKey: "key").makeRequest(samples: samples, hints: .init(language: "  "))
             XCTAssertFalse(body(auto).contains("languages[]"))
         }
+        do { // OpenAI refuses a code it does not know, and documents two-letter ones.
+            for (model, field) in [("gpt-transcribe", "languages[]"), ("gpt-4o-transcribe", "language"), ("gpt-4o-mini-transcribe", "language")] {
+                for (chosen, sent) in [("fil", "tl"), ("fil-PH", "tl"), ("tl", "tl"), ("yue", "yue"), ("nb", "nb")] {
+                    let form = body(try OpenAITranscriber(model: model, apiKey: "key").makeRequest(samples: samples, hints: .init(language: chosen)))
+                    XCTAssertTrue(form.contains("name=\"\(field)\"\r\n\r\n\(sent)\r\n"), "\(model), \(chosen)")
+                }
+            }
+        }
 
         do {
             for model in ["gpt-4o-mini-transcribe", "gpt-4o-transcribe"] {

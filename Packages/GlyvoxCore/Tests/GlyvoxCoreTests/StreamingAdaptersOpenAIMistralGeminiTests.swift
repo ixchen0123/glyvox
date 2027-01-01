@@ -50,6 +50,10 @@ final class StreamingAdaptersOpenAIMistralGeminiTests: XCTestCase {
             as? [String: Any])?["transcription"] as? [String: Any]
         XCTAssertEqual(chineseTranscription?["prompt"] as? String, "以下是繁體中文的內容。")
         XCTAssertNil(chineseTranscription?["keywords"])
+        let filipino = OpenAIStreaming(hints: TranscriptionHints(language: "fil"), engineID: "openAI:gpt-transcribe")
+        let filipinoTranscription = (((filipino.startFrames().first?.jsonObject?["session"] as? [String: Any])?["audio"] as? [String: Any])?["input"]
+            as? [String: Any])?["transcription"] as? [String: Any]
+        XCTAssertEqual(filipinoTranscription?["languages"] as? [String], ["tl"], "As in the batch request")
 
         // 0.1 s at 16 kHz becomes 2,400 PCM16 samples at 24 kHz, base64 in JSON.
         let pcm = CloudLiveTranscript.pcm16(speech(0.1), rate: provider.sampleRate)
