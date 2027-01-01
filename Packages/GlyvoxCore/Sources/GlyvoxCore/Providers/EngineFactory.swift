@@ -23,6 +23,10 @@ public actor EngineFactory {
     private var retiringLoads: [String: Task<Void, Never>] = [:]
     /// Requests for a model whose stopped load has not returned yet.
     private var retirementWaiters: [String: Int] = [:]
+    /// Ends each request that loads a model ahead of the speech, and each that waits for a stopped load (AD-480).
+    private var loadCancellations: [UUID: @Sendable () -> Void] = [:]
+    /// Glyvox was reset or quits: nothing loads any more.
+    private var isStopped = false
     private let transcriberBuilder: (@Sendable (ASRConfig) -> any Transcriber)?
     private let refinerBuilder: (@Sendable (LLMConfig) -> (any Refiner)?)?
     private let credentialReader: @Sendable (String) throws -> String?
@@ -289,7 +293,7 @@ public actor EngineFactory {
             let pinned = activePinnedEngineIDs()
             guard pinned.isEmpty || pinned.contains(config.engineID) else { throw CancellationError() }
         }
-        _ = try await serialize { try await self.prepareExclusive(config, for: installsLanguage ? .installing : .loading) }
+        _ = try await serialize(isLoad: true) { try await self.prepareExclusive(config, for: installsLanguage ? .installing : .loading) }
     }
 
     /// A load that was cancelled or took too long can still run in native code. The same model
@@ -297,19 +301,26 @@ public actor EngineFactory {
     /// afresh: choosing A, B and A again must not end in a failure (AD-323).
     @discardableResult
     private func waitForRetirement(of id: String) async throws -> Bool {
+        guard !isStopped else { throw CancellationError() }
         guard retiringLoads[id] != nil else { return false }
         retirementWaiters[id, default: 0] += 1
+        let wait = Task {
+            try await OperationDeadline.run(seconds: modelLoadTimeout, sleep: sleep) {
+                while let retiring = await self.retiringLoads[id] { await retiring.value }
+            }
+        }
+        let token = UUID()
+        loadCancellations[token] = { wait.cancel() }
         // Only while it still stops: `finishRetiringLoad` ends both in one step, so a request that
         // wakes late never covers the state of the next load.
         await MainActor.run { if status.isRetiring(id) { status.set(id, .loading) } }
         var failure: (any Error)?
         do {
-            try await OperationDeadline.run(seconds: modelLoadTimeout, sleep: sleep) {
-                while let retiring = await self.retiringLoads[id] { await retiring.value }
-            }
+            try await withTaskCancellationHandler { try await wait.value } onCancel: { wait.cancel() }
         } catch {
             failure = Task.isCancelled || error is CancellationError ? CancellationError() : TranscriberError.modelLoadStillStopping
         }
+        loadCancellations[token] = nil
         let left = (retirementWaiters[id] ?? 1) - 1
         retirementWaiters[id] = left > 0 ? left : nil
         guard let failure else { return true }
@@ -445,7 +456,7 @@ public actor EngineFactory {
         }
     }
 
-    private func serialize<Value: Sendable>(preview: Bool = false,
+    private func serialize<Value: Sendable>(preview: Bool = false, isLoad: Bool = false,
                                             _ operation: @escaping @Sendable () async throws -> Value) async throws -> Value {
         // Final inference, loading and unloading always take precedence over preview.
         if !preview, let preemption = previewPreemption {
@@ -459,9 +470,13 @@ public actor EngineFactory {
             try Task.checkCancellation()
             return try await operation()
         }
-        let previewID = UUID()
-        if preview { previewPreemption = (previewID, { task.cancel() }) }
-        defer { if preview, previewPreemption?.id == previewID { previewPreemption = nil } }
+        let id = UUID()
+        if preview { previewPreemption = (id, { task.cancel() }) }
+        if isLoad { loadCancellations[id] = { task.cancel() } }
+        defer {
+            if preview, previewPreemption?.id == id { previewPreemption = nil }
+            loadCancellations[id] = nil
+        }
         operationTail = Task {
             _ = try? await task.value
             self.leaveLease()
@@ -482,6 +497,8 @@ public actor EngineFactory {
 
     private func prepareExclusive(_ config: ASRConfig, for need: Need, onPreparing: (@Sendable () async -> Void)? = nil) async throws -> any Transcriber {
         try Task.checkCancellation()
+        // Queued before `stop`, or done waiting for a stopped load at the same moment.
+        guard !isStopped else { throw CancellationError() }
         // An online service loads nothing. Several requests to one may run at once, so none of them may
         // leave a stopped load behind that another would have to wait for or fail on (AD-423).
         guard Self.usesLease(config) else {
@@ -564,10 +581,21 @@ public actor EngineFactory {
 
     public func unloadAll(except keep: String? = nil) async {
         _ = try? await serialize { await self.unloadAllExclusive(except: keep) }
-        // Reset and quit still wait for owned native work. This wait must stay
+        // Reset and quit (`stop`) still wait for owned native work. This wait must stay
         // outside the lease, so it cannot block an unrelated model selection.
         let pending = Array(retiringLoads.values)
         for task in pending { await task.value }
+    }
+
+    /// Unloads everything for good: before Reset deletes the models, and when Glyvox quits. A request
+    /// that waited for a stopped load went on once that had ended, and loaded its model while the files
+    /// were deleted (AD-480). So whoever only loads or waits ends here, and nothing loads again. A
+    /// transcription that already runs may finish its words. `unloadAll` frees memory for a person or
+    /// the queue, who can load again, so it never ends a request.
+    public func stop() async {
+        isStopped = true
+        for cancel in loadCancellations.values { cancel() }
+        await unloadAll()
     }
 
     /// Frees one model, before its files are deleted.

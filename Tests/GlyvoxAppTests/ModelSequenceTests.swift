@@ -106,6 +106,12 @@ final class ModelSequenceTests: XCTestCase {
                            .choose(.parakeet), .choose(.qwen), .loadFromCommand(.qwen), .stubborn(false), .relaunch])
     }
 
+    /// AD-480: here the command loaded its model again while the reset deleted the files.
+    func testAResetEndsACommandThatWaitsForAStoppedLoad() async {
+        await assertHolds([.download(.qwen), .download(.parakeet), .loadAnswers(works: true), .stubborn(true), .choose(.qwen),
+                           .choose(.parakeet), .choose(.qwen), .loadFromCommand(.qwen), .stubborn(false), .resetData], reaches: .reset)
+    }
+
     /// A second request for a finished model, such as one from the command line, must not leave
     /// it marked unfinished when it is cancelled.
     func testASecondDownloadOfAnInstalledModelKeepsIt() async {

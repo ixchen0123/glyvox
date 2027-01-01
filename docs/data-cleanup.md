@@ -137,8 +137,10 @@ prevents it. The delegate also refuses quitting while cleanup is running.
 
 Reset first stops requests to online speech services that are still ending and waits at
 most five seconds for them, since only they can delete a copy whose ID arrives after the
-list of copies is closed (AD-423). It then cancels pending model loading, drains the
-factory lease, closes SQLite and removes managed data. Directory roots cannot be symbolic links; child symlinks
+list of copies is closed (AD-423). It then ends every model load, also that of a `glyvox`
+command and one that waits for a stopped load, and lets none begin again until Glyvox is
+reopened (`EngineFactory.stop`, AD-480). It drains the factory lease, closes SQLite and
+removes managed data. Directory roots cannot be symbolic links; child symlinks
 are removed without following their targets. Audio export refuses destinations
 inside the entire app-data directory, so exported copies survive full reset.
 

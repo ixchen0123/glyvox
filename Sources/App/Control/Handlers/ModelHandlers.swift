@@ -342,7 +342,16 @@ enum ModelHandlers {
         try await checkInstalled(choice)
         guard !container.models.dictationBusy else { throw ControlError(.busy, "Glyvox is transcribing. Try again when it is done.") }
         context.progress("Loading \(choice.config.fixedName)")
-        do { try await container.factory.prepare(choice.config, installsLanguage: true) } catch is CancellationError { throw CancellationError() } catch {
+        do { try await container.factory.prepare(choice.config, installsLanguage: true) } catch is CancellationError {
+            // Control-C and a closed connection need no reason.
+            guard context.cancellation.reason == nil, !Task.isCancelled else { throw CancellationError() }
+            let name = choice.config.fixedName
+            if container.cleanup.blocksWork {
+                throw ControlError(.busy, "Glyvox is being reset, so “\(name)” was not loaded. Quit Glyvox and open it again first.")
+            }
+            guard container.models.dictationBusy else { throw CancellationError() }
+            throw ControlError(.busy, "“\(name)” was not loaded, because a dictation with another model began meanwhile. Try again when it is done.")
+        } catch {
             throw ControlError(.internal, "The model did not load: \(error.localizedDescription)", next: "glyvox doctor")
         }
         return await result(choice, context)

@@ -91,6 +91,7 @@ actor EngineFactory {
     }
     func prepare(_ config: ASRConfig, installsLanguage: Bool = false) async throws { prepared.append(config.engineID) }
     func unloadAll() async { unloadCount += 1 }
+    func stop() async { await unloadAll() }
     func endOnlineRequests() async {}
     func setIdleUnloadMinutes(_ minutes: Int) async {}
 }

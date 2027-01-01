@@ -443,8 +443,8 @@ final class ModelLifecycle {
     }
 
     private func retireSpeechForReset() async {
+        await factory.stop()
         await speechLoadTask?.value
-        await factory.unloadAll()
     }
 
     // MARK: Quit
@@ -458,7 +458,7 @@ final class ModelLifecycle {
         llmCleanupGeneration = UUID()
         do {
             try await OperationDeadline.run(seconds: 5) { [self] in
-                async let speech: Void = factory.unloadAll()
+                async let speech: Void = factory.stop()
                 async let online: Void = factory.endOnlineRequests()
                 async let cli: Void = stopCLIs(quitting: true)
                 async let llm: Void = retireLLMOnQuit()

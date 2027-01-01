@@ -627,8 +627,19 @@ final class ModelSequenceWorld {
     /// Remove everything: nothing may start or be loaded while the folder goes.
     private func reset() async throws {
         guard !container.downloads.isBusy, !isBusy else { return }
-        let models = container.models
-        try await finishing("A reset") { try await models.prepareForDataReset() }
+        let models = container.models, factory = container.factory, commands = background
+        let opened = memory.engines.withLock { $0.count }
+        background = []
+        try await finishing("A reset") {
+            // A reset ends these first, before it closes the list of copies.
+            await factory.endOnlineRequests()
+            try await models.prepareForDataReset()
+            for command in commands { await command.value }
+        }
+        // Whatever waited for a stopped load ends with it (AD-480).
+        if let engine = memory.engines.withLock({ $0.dropFirst(opened).first }) {
+            throw ModelViolation(rule: .filesInUseStay, detail: "\(engine.id) was opened again during a reset")
+        }
         if let engine = live.first { throw ModelViolation(rule: .filesInUseStay, detail: "\(engine.id) is in memory during a reset") }
         try? FileManager.default.removeItem(at: root)
         installed = []

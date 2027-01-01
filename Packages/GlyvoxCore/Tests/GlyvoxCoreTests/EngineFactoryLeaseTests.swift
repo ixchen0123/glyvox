@@ -229,6 +229,79 @@ final class EngineFactoryLeaseTests: XCTestCase {
         }
     }
 
+    /// AD-480: what waited for a stopped load went on after Reset had unloaded everything, and loaded
+    /// its model while the files were deleted.
+    func testNothingLoadsAfterStop() async throws {
+        let config = ASRConfig(kind: .parakeet), other = ASRConfig(kind: .qwen3, qwen3Model: "fixture/replacement")
+        let stalled = SuspendedLoadSpeech(id: config.engineID)
+        let builds = OSAllocatedUnfairLock(initialState: 0)
+        let status = EngineStatus()
+        let factory = factory(status: status) { config in
+            let isFirst = builds.withLock { count in count += 1; return count == 1 }
+            return isFirst ? stalled as any Transcriber : LeaseSpeech(id: config.engineID)
+        }
+        defer { Task { await stalled.release() } }
+        let loading = Task { try await factory.prepare(config) }
+        try await waitUntil("The load begins") { await stalled.isLoading }
+        loading.cancel()
+        _ = await loading.result
+
+        let ended = EndedRequests()
+        ended.add { try await factory.prepare(config) }
+        ended.add { _ = try await factory.transcribe([0.1], hints: TranscriptionHints(), config: config) }
+        ended.add { _ = try await factory.transcribeMediaWindow([0.1], offset: 0, config: config) }
+        try await waitUntil("All wait for the stopped load") { await factory.pendingRequests.waiting == 3 }
+        let cancelled = Task { try await factory.prepare(config) }
+        try await waitUntil("One more waits") { await factory.pendingRequests.waiting == 4 }
+        cancelled.cancel()
+        try await waitUntil("Only the cancelled one ends") { await factory.pendingRequests.waiting == 3 }
+        XCTAssertEqual(ended.areCancelled, [])
+        let hasStopped = OSAllocatedUnfairLock(initialState: false)
+        let stop = Task { await factory.stop(); hasStopped.withLock { $0 = true } }
+        try await waitUntil("They end at once") { ended.areCancelled.count == 3 }
+        ended.add { try await factory.prepare(config) }
+        try await waitUntil("So does one that comes later") { ended.areCancelled.count == 4 }
+        XCTAssertEqual(ended.areCancelled, [true, true, true, true])
+        XCTAssertEqual(status.state(for: config.engineID), .notLoaded)
+        XCTAssertTrue(status.hasPendingLoad(for: config.engineID))
+        XCTAssertFalse(hasStopped.withLock { $0 }, "The stopped load still reads its files")
+
+        await stalled.release()
+        await stop.value
+        XCTAssertFalse(status.hasPendingLoad(for: config.engineID))
+        for config in [config, other] {
+            do { try await factory.prepare(config); XCTFail("Nothing loads any more") } catch is CancellationError {}
+        }
+        XCTAssertEqual(builds.withLock { $0 }, 1)
+    }
+
+    /// Quitting leaves a running transcription the time to finish its words (AD-327), but ends what
+    /// is queued behind it.
+    func testStopLetsARunningTranscriptionFinish() async throws {
+        let config = ASRConfig(kind: .parakeet), other = ASRConfig(kind: .qwen3, qwen3Model: "fixture/replacement")
+        let engine = LeaseSpeech(id: config.engineID)
+        let status = EngineStatus()
+        let factory = factory(status: status) { config in
+            if config.kind != .parakeet { XCTFail("Nothing may open another model") }
+            return engine
+        }
+        let speech = Task { try await factory.transcribe([0.1], hints: TranscriptionHints(), config: config) }
+        try await waitUntil("The transcription runs") { await engine.isTranscribing }
+        let ended = EndedRequests()
+        ended.add { try await factory.prepare(other) }
+        ended.add { _ = try await factory.transcribe([0.1], hints: TranscriptionHints(), config: other) }
+        try await waitUntil("Both are queued") { await factory.pendingRequests.inLease == 3 }
+        let stop = Task { await factory.stop() }
+        try await waitUntil("The stop is queued") { await factory.pendingRequests.inLease == 4 }
+        await engine.release()
+        let text = try await speech.value.text
+        XCTAssertEqual(text, "Local fixture")
+        try await waitUntil("The others end") { ended.areCancelled.count == 2 }
+        XCTAssertEqual(ended.areCancelled, [true, true])
+        await stop.value
+        XCTAssertEqual(status.state(for: config.engineID), .notLoaded)
+    }
+
     /// The end of a stopped load can reach the interface after the next load began, and once showed
     /// a model that was loading as not loaded, with its files free to delete.
     @MainActor
@@ -639,6 +712,20 @@ private actor SuspendedLoadSpeech: Transcriber {
     func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
         XCTFail("The abandoned model must never transcribe")
         throw LeaseFailure.timedOut
+    }
+}
+
+/// Requests that should end by themselves, so a test never waits for one that does not.
+private final class EndedRequests: Sendable {
+    private let results = OSAllocatedUnfairLock<[Bool]>(initialState: [])
+    var areCancelled: [Bool] { results.withLock { $0 } }
+
+    func add(_ request: @escaping @Sendable () async throws -> Void) {
+        Task { [results] in
+            do { try await request(); results.withLock { $0.append(false) } } catch {
+                results.withLock { $0.append(error is CancellationError) }
+            }
+        }
     }
 }
 
