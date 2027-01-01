@@ -25,6 +25,12 @@ final class VocabularyImportTests: XCTestCase {
         try JSONDecoder().decode([DictionaryEntry].self, from: Data(contentsOf: store.fileURL))
     }
 
+    /// The words that the saved file marks as imported (AD-471).
+    private func marked(_ store: DictionaryStore) throws -> [String] {
+        let list = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: store.fileURL)) as? [[String: Any]])
+        return list.filter { $0["imported"] as? Bool == true }.compactMap { $0["term"] as? String }
+    }
+
     // MARK: - Reading
 
     func testReadsOneWordOnEachLine() {
@@ -245,6 +251,71 @@ final class VocabularyImportTests: XCTestCase {
         store.add(spelling: "Later")
         store.undo(addition)
         XCTAssertEqual(store.entries.map { "\($0.term): \($0.aliases)" }, ["Glyvox: [\"by hand\"]", "Claude: [\"clod\"]", "Kestrels: [\"c d\"]", "Later: []"])
+    }
+
+    func testOnlyWordsThatCameWithAListAreMarked() throws {
+        for existing in [VocabularyImport.Existing.merge, .skip, .replace] {
+            let store = try store([DictionaryEntry(term: "Glyvox", aliases: ["gly vox"])])
+            store.add(spelling: "Claude", misheardAs: ["clod"])
+            store.add(DictionaryEntry(term: "Rust"))
+            let list = try plan("glee vox → glyvox\nclaud → Claude\nRust\nKestrel\na b → Kestrel\nc d → Swift", into: store.entries, existing: existing)
+            guard case .added = store.add(list) else { return XCTFail("Not added") }
+            XCTAssertEqual(try marked(store), ["Kestrel", "Swift"], "\(existing): a word that was there before is not one from the list")
+        }
+    }
+
+    func testAWordThatAPersonChangesIsNoLongerMarked() throws {
+        let store = try store()
+        guard case .added = store.add(try plan("a b → Spelling\nc d → Heard\ne f → Whole\ng h → Removed\ni j → Same", into: [])) else { return XCTFail("Not added") }
+        func entry(_ term: String) -> DictionaryEntry { store.entries.first { $0.term == term }! }
+        XCTAssertEqual(try marked(store).count, 5)
+        store.edit(id: entry("Spelling").id, spelling: "Spellings", misheardAs: ["a b"])
+        store.add(spelling: "Heard", misheardAs: ["by hand"])
+        var whole = entry("Whole")
+        whole.caseSensitive = true
+        store.update(whole)
+        let removal = try XCTUnwrap(store.removeAlias("g h", from: entry("Removed").id))
+        // Nothing of this changes the word.
+        store.edit(id: entry("Same").id, spelling: "Same", misheardAs: ["i j"])
+        store.update(entry("Same"))
+        XCTAssertEqual(store.add(spelling: "Same", misheardAs: ["i j"]), .exists("Same"))
+        XCTAssertEqual(try marked(store), ["Same"])
+
+        // Opening the file again finds the same, and a later list marks none of them again.
+        let again = DictionaryStore(directory: store.fileURL.deletingLastPathComponent())
+        guard case .added = again.add(try plan("k l → Heard\nm n → Whole\no p → Same\nLater", into: again.entries)) else { return XCTFail("Not added") }
+        XCTAssertEqual(try marked(again), ["Same", "Later"])
+
+        store.undo(removal)
+        XCTAssertEqual(try marked(store), ["Removed", "Same"], "Undo brings back the word as it was")
+    }
+
+    func testUndoBringsTheMarkBackOnlyWithTheSameWord() throws {
+        let store = try store()
+        guard case .added(let addition) = store.add(try plan("a b → Kestrel\nc d → Swift\ne f → Go\ng h → Go\nRust", into: [])) else { return XCTFail("Not added") }
+        func id(_ term: String) -> UUID { store.entries.first { $0.term == term }!.id }
+        let whole = try XCTUnwrap(store.remove(id: id("Rust")))
+        store.undo(whole)
+        XCTAssertEqual(try marked(store), ["Kestrel", "Swift", "Go", "Rust"])
+
+        // What was changed after the removal is still a change.
+        let form = try XCTUnwrap(store.removeAlias("a b", from: id("Kestrel")))
+        store.add(spelling: "Kestrel", misheardAs: ["by hand"])
+        store.undo(form)
+        XCTAssertEqual(try marked(store), ["Swift", "Go", "Rust"])
+
+        // Of an entry that is gone altogether, only the removed form comes back.
+        let first = try XCTUnwrap(store.removeAlias("e f", from: id("Go")))
+        store.remove(id: id("Go"))
+        store.undo(first)
+        XCTAssertEqual(try marked(store), ["Swift", "Rust"])
+        // A word that was typed again meanwhile stays the person's own.
+        let swift = try XCTUnwrap(store.remove(id: id("Swift")))
+        store.add(spelling: "Swift")
+        store.undo(swift)
+        XCTAssertEqual(try marked(store), ["Rust"])
+        store.undo(addition)
+        XCTAssertEqual(try marked(store), [])
     }
 
     func testAddsNothingThatCannotBeSaved() throws {

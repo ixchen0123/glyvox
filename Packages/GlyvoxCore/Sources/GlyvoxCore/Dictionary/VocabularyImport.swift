@@ -110,7 +110,7 @@ public struct VocabularyImport: Equatable, Sendable {
                 let isOld = place < entries.count
                 if place == self.entries.count {
                     places[key] = place
-                    self.entries.append(DictionaryEntry(term: word))
+                    self.entries.append(DictionaryEntry(term: word, imported: true))
                     forms.append([])
                     change = .created
                 } else if isOld, existing == .replace, replaced.insert(place).inserted {

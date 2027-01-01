@@ -15,7 +15,7 @@ Older databases are tested too, because data from before the rename was carried 
 | `history.sqlite`, `Recordings/` | v11 recording titles, v12 typed characters | History reports the error; the file is untouched. A change that fails is rolled back and runs again at the next launch |
 | `settings.*` preferences | New keys; three one-time conversions (`refinement.startsOff`, `speech.modelsKept`, `speech.soleModelsNamed`) | The default applies; the saved value stays until the user changes that setting, then moves to `unreadable.settings.<key>`. An unreadable recording retention keeps all recordings |
 | `profiles.json` | Optional fields | Damaged: renamed to `profiles.unreadable-…`, which the page explains until the user dismisses it, also after a relaunch while no new file was saved. Not openable: left alone, and saving is blocked |
-| `dictionary.json` | None | The same as profiles |
+| `dictionary.json` | Optional `imported`, since AD-471: the word came with a list, and nobody has changed it since. It is left out for every other word, and no page or command shows it | The same as profiles |
 | `models.*`, `transcribe.withTimestamps` preferences | `transcribe.withTimestamps` since 0.37.0 | The default applies |
 | `transcription-queue.json`, since 0.33.0 | One optional field (`importedID`), and optional `holds` beside the jobs: why files wait. A reason that this version does not know is left out, and its files are tried again | Damaged: renamed to `transcription-queue.unreadable-…`, and Transcribe says so. Not openable: left alone and read again before new work. A single job that cannot be read is kept, not run, and written back unchanged |
 | `cloud-copies.json`, since 0.37.4 | None | Damaged: set aside. Not openable: left alone and read again at the next use. An entry that cannot be read is written back unchanged |
@@ -28,6 +28,8 @@ release that contains AD-318:
 - Unknown fields of the profiles file, a profile, an app rule or a vocabulary entry are
   kept and written back (`NewerFields`). A field set here meanwhile wins; resetting or
   deleting a profile drops its fields, and Reset All drops them all.
+- The mark of an imported word (`imported`) therefore survives versions from 0.37.3 on that do not know
+  it. They do not take it away from a word that is changed there. Earlier ones drop every mark when they save.
 - A profile bound to an unknown speech engine shows an unavailable model and asks for
   another one. The binding is written back unchanged until the user picks a model.
 - Unknown columns, tables and migrations in the database are ignored and kept.

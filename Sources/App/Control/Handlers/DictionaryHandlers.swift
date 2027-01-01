@@ -83,6 +83,8 @@ enum DictionaryHandlers {
         var outcomes: [(id: UUID, action: String)] = []
         for item in incoming {
             guard let index = entries.firstIndex(where: { same($0.term, item.term) }) else {
+                var item = item
+                item.imported = true
                 entries.append(item)
                 outcomes.append((item.id, "created"))
                 continue

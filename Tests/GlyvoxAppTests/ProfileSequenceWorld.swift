@@ -79,7 +79,11 @@ struct EditExpectation: Equatable {
             bindsSpeech = profile.speechModel != nil
         }
     }
-    struct Word: Equatable { var term: String; var heard: Set<String> }
+    struct Word: Equatable {
+        var term: String; var heard: Set<String>
+        /// It came with a list, and nobody has changed it since (AD-471).
+        var isImported = false
+    }
 
     var profiles: [UUID: Profile] = [:]
     var active = RefinementProfile.cleanID
@@ -97,7 +101,7 @@ struct EditExpectation: Equatable {
         for id in PromptBuilder.languageNoteIDs { notes[id] = store.languageNote(id) }
         choosesByApp = store.choosesProfileByApp
         for rule in store.appRules { rules[Self.key(rule.match)] = rule.profileID }
-        for entry in dictionary.entries { words[entry.id] = Word(term: entry.term, heard: Set(entry.aliases)) }
+        for entry in dictionary.entries { words[entry.id] = Word(term: entry.term, heard: Set(entry.aliases), isImported: entry.imported == true) }
     }
 
     /// As on the first launch.
@@ -429,7 +433,12 @@ final class ProfileSequenceWorld {
             }
             removal = (removed, before, entry.id, heard)
             addedList = nil
-            if let heard { expected.words[entry.id]?.heard.remove(heard) } else { expected.words[entry.id] = nil }
+            if let heard {
+                expected.words[entry.id]?.heard.remove(heard)
+                expected.words[entry.id]?.isImported = false
+            } else {
+                expected.words[entry.id] = nil
+            }
         case .undoRemoval:
             guard page == .vocabulary, let (removed, before, id, heard) = removal else { return false }
             words.undo(removed)
@@ -438,8 +447,10 @@ final class ProfileSequenceWorld {
             if let place = expected.words[id] != nil ? id : expected.word(like: before.term) {
                 let term = expected.words[place]?.term
                 expected.words[place]?.heard.formUnion(returning.filter { $0 != term })
+                // Undo gives back the word as it was, but never takes a later change for the list's.
+                if place == id, term == before.term, expected.words[id]?.heard == before.heard { expected.words[id] = before }
             } else {
-                expected.words[id] = .init(term: before.term, heard: returning)
+                expected.words[id] = .init(term: before.term, heard: returning, isImported: before.isImported && returning == before.heard)
             }
 
         case .openList:
@@ -576,8 +587,9 @@ final class ProfileSequenceWorld {
             }
         case .commandEditWord:
             guard let entry = pick(step.item, words.entries) else { return false }
-            if try await command("dictionary edit", ["entry": .string(entry.id.uuidString), "term": .string(value)]).changed {
+            if try await command("dictionary edit", ["entry": .string(entry.id.uuidString), "term": .string(value)]).changed, expected.words[entry.id]?.term != value.trimmed {
                 expected.words[entry.id]?.term = value.trimmed
+                expected.words[entry.id]?.isImported = false
             }
         case .commandRemoveWord:
             guard let entry = pick(step.item, words.entries) else { return false }
@@ -587,7 +599,7 @@ final class ProfileSequenceWorld {
             let file: JSONValue = ["kind": "glyvox-dictionary", "version": 1, "entries": [["term": .string(value), "misheard": .strings([heard])]]]
             guard try await command("dictionary import", ["file": .string(file.text(pretty: false))]).succeeded else { return true }
             if let id = expected.word(like: value.trimmed) { expected.words[id]?.heard.insert(heard) } else {
-                try adoptWord(.init(term: value.trimmed, heard: [heard]))
+                try adoptWord(.init(term: value.trimmed, heard: [heard], isImported: true))
             }
         case .commandImportList:
             let list = expectList(listText(value, step.item))
@@ -851,6 +863,7 @@ final class ProfileSequenceWorld {
                 return
             }
             expected.words[id]?.heard.formUnion(new)
+            expected.words[id]?.isImported = false
         } else {
             try adoptWord(.init(term: term, heard: heard))
         }
@@ -886,7 +899,7 @@ final class ProfileSequenceWorld {
             let word = (arrow.map { String(row[$0.upperBound...]) } ?? row).trimmed, heard = (arrow.map { String(row[..<$0.lowerBound]) } ?? "").trimmed
             let place = list.words.first { EditExpectation.wordKey($0.value.term) == EditExpectation.wordKey(word) }?.key
             var after = list.words
-            after[place ?? UUID(), default: .init(term: word, heard: [])].heard.formUnion(heard.isEmpty ? [] : [heard])
+            after[place ?? UUID(), default: .init(term: word, heard: [], isImported: true)].heard.formUnion(heard.isEmpty ? [] : [heard])
             let isKnown = place.flatMap { list.words[$0] }.map { heard.isEmpty || heard == $0.term || $0.heard.contains(heard) } ?? false
             let entries = after.sorted { places[$0.key] ?? .max < places[$1.key] ?? .max }.map { DictionaryEntry(id: $0, term: $1.term, aliases: Array($1.heard)) }
             let isReplaced = heard.isEmpty || DictionaryPostProcessor.apply(heard, entries: entries) == place.flatMap { list.words[$0]?.term } ?? word

@@ -557,6 +557,65 @@ final class UpgradePathTests: XCTestCase {
         XCTAssertEqual(DictionaryStore(directory: folder).entries.map(\.term), ["Glyvox", "Added"])
     }
 
+    /// Words without the mark of an import (AD-471) are saved exactly as the versions before it saved them.
+    func testVocabularyWithoutImportedWordsIsSavedAsBefore() throws {
+        let file = folder.appendingPathComponent("dictionary.json")
+        let id = "44444444-0000-4000-8000-000000000001"
+        try Data(#"[{"id":"\#(id)","term":"Glyvox","aliases":["gly vox"],"caseSensitive":true}]"#.utf8).write(to: file)
+        let store = DictionaryStore(directory: folder)
+        store.add(DictionaryEntry(id: UUID(uuidString: "44444444-0000-4000-8000-000000000002")!, term: "Kestrel"))
+        store.edit(id: UUID(uuidString: id)!, spelling: "Glyvox", misheardAs: ["gly vox", "給我 box"])
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), """
+        [
+          {
+            "aliases" : [
+              "gly vox",
+              "給我 box"
+            ],
+            "caseSensitive" : true,
+            "id" : "44444444-0000-4000-8000-000000000001",
+            "term" : "Glyvox"
+          },
+          {
+            "aliases" : [
+
+            ],
+            "caseSensitive" : false,
+            "id" : "44444444-0000-4000-8000-000000000002",
+            "term" : "Kestrel"
+          }
+        ]
+        """)
+    }
+
+    /// Going back to a version without the mark, changing something there and updating again.
+    func testAnOlderVersionKeepsTheMarkOfImportedWords() throws {
+        /// An entry as the versions before the mark know it. Since 0.37.3 they keep other fields.
+        struct Entry: Codable { var id: UUID, term: String, aliases: [String], caseSensitive: Bool }
+        let file = folder.appendingPathComponent("dictionary.json")
+        func marks() throws -> [String: Bool?] {
+            let list = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [[String: Any]])
+            return Dictionary(uniqueKeysWithValues: list.map { ($0["term"] as! String, $0["imported"] as? Bool) })
+        }
+        let store = DictionaryStore(directory: folder)
+        store.add(spelling: "Glyvox")
+        guard case .added = store.add(try VocabularyImport(VocabularyList.lines(in: "a b → Kestrel\nSwift"), into: store.entries)) else { return XCTFail("Not added") }
+        XCTAssertEqual(try marks(), ["Glyvox": nil, "Kestrel": true, "Swift": true])
+
+        let saved = try Data(contentsOf: file), encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        var entries = try JSONDecoder().decode([Entry].self, from: saved)
+        var newer = NewerFields(saved: saved, understood: try JSONEncoder().encode(entries))
+        entries.append(Entry(id: UUID(), term: "Older", aliases: [], caseSensitive: false))
+        try newer.adding(to: encoder.encode(entries)).write(to: file)
+        XCTAssertEqual(try marks(), ["Glyvox": nil, "Kestrel": true, "Swift": true, "Older": nil])
+
+        // Back in this version the mark counts again, and a change takes it away for good.
+        let again = DictionaryStore(directory: folder)
+        again.edit(id: again.entries[1].id, spelling: "Kestrels", misheardAs: ["a b"])
+        XCTAssertEqual(try marks(), ["Glyvox": nil, "Kestrels": nil, "Swift": true, "Older": nil])
+    }
+
     func testFilesThatCannotBeOpenedOrWrittenKeepTheirContent() throws {
         let vocabulary = folder.appendingPathComponent("dictionary.json")
         let original = profiles(), words = Data(#"[{"id":"44444444-0000-4000-8000-000000000001","term":"Glyvox","aliases":[],"caseSensitive":false}]"#.utf8)

@@ -774,6 +774,7 @@ final class ControlLibraryTests: XCTestCase {
         let imported = try await run("dictionary import", ["file": .string(more)]).data["imported"]?.arrayValue
         XCTAssertEqual(imported?.first?.objectValue?["action"], "merged")
         XCTAssertEqual(container.dictionary.entries.first?.aliases, ["glide vox", "gly box"])
+        XCTAssertEqual(container.dictionary.entries.map(\.imported), [nil], "It was there before the import")
         refusal = await error("dictionary import", ["file": "{}"])
         XCTAssertEqual(refusal?.code, .invalidArgument)
         _ = try await run("dictionary remove", ["entry": ["Glyvox"], "yes": true])
@@ -795,6 +796,21 @@ final class ControlLibraryTests: XCTestCase {
         let columns = try await run("dictionary import", ["file": csv, "csv": true]).data["imported"]?.arrayValue?.map { $0.objectValue?["reason"] }
         XCTAssertEqual(columns, ["column_name", nil])
         XCTAssertEqual(container.dictionary.entries.last?.aliases, ["super, base"])
+
+        // Only the words that came with a file are marked, until one of them is changed (AD-471).
+        let json = #"{"kind":"glyvox-dictionary","version":1,"entries":[{"term":"glyvox","misheard":["g box"]},{"term":"Swift","misheard":["sweet"]},{"term":"Rust"}]}"#
+        _ = try await run("dictionary import", ["file": .string(json)])
+        func marked() -> [String] { container.dictionary.entries.filter { $0.imported == true }.map(\.term) }
+        XCTAssertEqual(marked(), ["TypeScript", "Supabase", "Swift", "Rust"])
+        _ = try await run("dictionary edit", ["entry": "Swift", "misheard": ["sweet"]])
+        XCTAssertEqual(marked(), ["TypeScript", "Supabase", "Swift", "Rust"], "Nothing was changed")
+        _ = try await run("dictionary edit", ["entry": "Swift", "misheard": ["sweet", "swift t"]])
+        _ = try await run("dictionary add", ["term": "Alone"])
+        XCTAssertEqual(marked(), ["TypeScript", "Supabase", "Rust"])
+        let shown = try await run("dictionary list").data["entries"]?.arrayValue?.compactMap(\.objectValue) ?? []
+        XCTAssertEqual(Set(shown.flatMap(\.keys)), ["id", "term", "misheard", "caseSensitive"], "No answer mentions it")
+        let exported = try await run("dictionary export").artifacts.first?.text
+        XCTAssertEqual(exported?.contains("imported"), false)
 
         let before = container.dictionary.entries
         for (file, policy) in [("Kestrel\nglyvox", "error"), ("[\"Kestrel\"]", "merge"), ("{ Kestrel", "merge"), ("\n", "merge")] {

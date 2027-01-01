@@ -54,8 +54,7 @@ public final class DictionaryStore {
         }
         let new = aliases.filter { !entries[index].aliases.contains($0) }
         guard entries[index].term == term, !new.isEmpty else { return .exists(entries[index].term) }
-        entries[index].aliases += new
-        save()
+        change(index) { $0.aliases += new }
         return .saved
     }
 
@@ -67,10 +66,20 @@ public final class DictionaryStore {
         // Older versions could save one spelling twice; such an entry can still be edited.
         if !Self.isSameSpelling(entries[index].term, term),
            let other = entries.first(where: { Self.isSameSpelling($0.term, term) }) { return .exists(other.term) }
-        entries[index].term = term
-        entries[index].aliases = Self.aliases(heard, for: term)
-        save()
+        change(index) {
+            $0.term = term
+            $0.aliases = Self.aliases(heard, for: term)
+        }
         return .saved
+    }
+
+    /// An imported word that a person changes is their own from then on (AD-471).
+    private func change(_ index: Int, _ change: (inout DictionaryEntry) -> Void) {
+        var entry = entries[index]
+        change(&entry)
+        if entry != entries[index] { entry.imported = nil }
+        entries[index] = entry
+        save()
     }
 
     /// Several misheard forms typed in one field, separated the way each keyboard does it.
@@ -112,8 +121,7 @@ public final class DictionaryStore {
     public func removeAlias(_ alias: String, from id: UUID) -> Removal? {
         guard let index = entries.firstIndex(where: { $0.id == id }), entries[index].aliases.contains(alias) else { return nil }
         let removal = Removal(entry: entries[index], alias: alias)
-        entries[index].aliases.removeAll { $0 == alias }
-        save()
+        change(index) { $0.aliases.removeAll { $0 == alias } }
         return removal
     }
 
@@ -127,9 +135,13 @@ public final class DictionaryStore {
                 let place = before.aliases.firstIndex(of: alias) ?? .max
                 entries[index].aliases.insert(alias, at: min(place, entries[index].aliases.count))
             }
+            var same = entries[index]
+            same.imported = before.imported
+            if same == before { entries[index] = same }
         } else {
             var entry = before
             entry.aliases = returning
+            if entry != before { entry.imported = nil }
             entries.append(entry)
         }
         save()
@@ -205,8 +217,7 @@ public final class DictionaryStore {
 
     public func update(_ entry: DictionaryEntry) {
         guard let idx = entries.firstIndex(where: { $0.id == entry.id }) else { return }
-        entries[idx] = entry
-        save()
+        change(idx) { $0 = entry }
     }
 
     // MARK: - Persistence
