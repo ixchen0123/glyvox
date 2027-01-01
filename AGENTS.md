@@ -1549,6 +1549,8 @@ and Local releases below.
   alone (`holdsSwap`): a "for" or 네 elsewhere, earlier dictations and nearby text do not explain it, only
   what sounds like it in the same place. Keep real corrections, sums and other ways of writing the same
   time; compare numbers with numbers and weekdays with weekdays.
+  Words that read as a number and still stand in the same place, where they are none (네 알겠습니다),
+  explain none elsewhere.
   Every answer but a transcript summary, which is meant to be short, is judged through `check(output:for:)`, never with conditions of its own.
   Numbers written as digits, spoken signs and dropped fillers are neither another language nor a loss
   (`withoutSpokenForms`, AD-387): both checks read the transcript without them, only while the output
