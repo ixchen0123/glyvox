@@ -566,7 +566,7 @@ public enum SpeakerReconciliation {
 
 public enum MediaError: String, Codable, LocalizedError {
     case invalidAudio, incomplete, multipleTracks, tooLong, unavailable, conflict, busy, missingSpeakerModel, insufficientMemory, unsupportedModel, noSpeakerActivity, emptySummary, summaryIncludesReasoning,
-         summaryTimedOut, summaryModelTimedOut, summaryTooLong, summaryIncomplete, summaryOffline
+         summaryTimedOut, summaryModelTimedOut, summaryTooLong, summaryIncomplete, summaryOffline, summaryDeclined
     public var errorDescription: String? {
         switch self {
         case .emptySummary: return String(localized: "The refinement provider returned an empty summary. Try again or choose another template.", bundle: .module)
@@ -574,6 +574,7 @@ public enum MediaError: String, Codable, LocalizedError {
         case .summaryTimedOut: return String(localized: "The model took too long to write the summary. Try again or choose a faster model in Models.", bundle: .module)
         case .summaryModelTimedOut: return String(localized: "The refinement model took too long to load. Try again or choose another model in Models.", bundle: .module)
         case .summaryTooLong: return String(localized: "Part of the transcript is too long for Apple Intelligence. Choose another refinement provider in Models.", bundle: .module)
+        case .summaryDeclined: return String(localized: "Apple Intelligence declined to summarize this transcript. Choose another refinement provider in Models.", bundle: .module)
         case .summaryIncomplete: return String(localized: "The model stopped before the summary was finished. Try again or choose another model in Models.", bundle: .module)
         case .summaryOffline: return String(localized: "You’re offline. Connect to the internet, then try again.", bundle: .module)
         case .noSpeakerActivity: return String(localized: "No speech regions were identified. Choose Without Speakers to transcribe the full recording.", bundle: .module)

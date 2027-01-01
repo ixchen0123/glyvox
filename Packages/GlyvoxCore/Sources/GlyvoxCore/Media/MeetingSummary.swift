@@ -138,12 +138,41 @@ public enum MeetingSummaryPrompt {
         character.unicodeScalars.reduce(0) { $0 + ($1.value < 0x80 ? 1 : $1.value < 0x250 ? 2 : 3) }
     }
 
+    /// The plain text that was asked for: one mark in front of a bullet, no Markdown emphasis, heading
+    /// marks or line breaks, and no quotation marks around a whole bullet. The words stay as written.
+    static func tidied(_ text: String) -> String {
+        text.components(separatedBy: "\n").map { line in
+            let indent = line.prefix { $0 == " " || $0 == "\t" }
+            var rest = line.dropFirst(indent.count), isBullet = false
+            // Some answers put each whole bullet, its mark included, in quotation marks.
+            while let mark = ["- ", "• ", "* ", "\"- ", "“- ", "「- "].first(where: { rest.hasPrefix($0) && (isBullet || $0.count == 2) }) {
+                rest = rest.dropFirst(mark.count).drop { $0 == " " }; isBullet = true
+                guard mark.count == 3 else { continue }
+                if let last = rest.last, "\"”」".contains(last) { rest = rest.dropLast() }
+            }
+            if !isBullet, let heading = rest.firstMatch(of: /^#{1,6} +/) { rest = rest[heading.range.upperBound...] }
+            var words = String(rest).replacing(/\*\*(\S|\S.*?\S)\*\*/) { $0.output.1 }
+            if isBullet, let (open, close) = [("\"", "\""), ("“", "”"), ("「", "」")].first(where: { words.hasPrefix($0.0) && words.hasSuffix($0.1) }),
+               words.count > 2, !words.dropFirst().dropLast().contains(where: { String($0) == open || String($0) == close }) {
+                words = String(words.dropFirst().dropLast())
+            }
+            while words.last == " " { words.removeLast() }
+            return indent + (isBullet ? "- " : "") + words
+        }.joined(separator: "\n")
+    }
+
     /// Ordered section summaries avoid a second unbounded model request.
-    /// A transcript with gaps says so in its summary, whatever the model wrote.
-    public static func combine(_ parts: [String], for document: TranscriptDocument) -> String {
-        let summary = parts.enumerated().map { parts.count > 1 ? String(localized: "Part \($0.offset + 1)", bundle: .module) + "\n" + $0.element : $0.element }
+    /// A transcript with gaps says so in its summary, whatever the model wrote, and so does a summary
+    /// that leaves out a passage its model would not work with.
+    public static func combine(_ parts: [String], for document: TranscriptDocument, leavesOutPassages: Bool = false) -> String {
+        var summary = parts.enumerated().map { parts.count > 1 ? String(localized: "Part \($0.offset + 1)", bundle: .module) + "\n" + $0.element : $0.element }
             .joined(separator: "\n\n")
-        guard document.hasGaps else { return summary }
-        return summary + "\n\n" + String(localized: "Some parts of the recording couldn’t be transcribed, so this summary may be incomplete.", bundle: .module)
+        if leavesOutPassages {
+            summary += "\n\n" + String(localized: "Apple Intelligence declined to summarize some passages, so this summary may be incomplete.", bundle: .module)
+        }
+        if document.hasGaps {
+            summary += "\n\n" + String(localized: "Some parts of the recording couldn’t be transcribed, so this summary may be incomplete.", bundle: .module)
+        }
+        return summary
     }
 }

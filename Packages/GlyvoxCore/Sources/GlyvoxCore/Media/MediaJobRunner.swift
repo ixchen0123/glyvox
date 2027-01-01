@@ -85,6 +85,8 @@ public final class MediaJobRunner {
     @ObservationIgnored var summaryContextSize: @Sendable (LLMConfig) -> Int? = {
         $0.kind == .appleIntelligence ? AppleIntelligenceRefiner.contextSize : nil
     }
+    /// Tests answer for the system model.
+    @ObservationIgnored var systemModel: @Sendable (_ instructions: String, _ prompt: String) async throws -> String = AppleIntelligenceSummarizer.generate
     @ObservationIgnored private let speakerDecoder: SpeakerDecoder?
     @ObservationIgnored private let history: HistoryStore
     @ObservationIgnored private let directory: URL
@@ -292,12 +294,12 @@ public final class MediaJobRunner {
                 let key = UnfinishedSummary.Key(documentID: id, template: template, configuration: configuration, requests: requests)
                 var work = history.unfinishedSummary(for: key) ?? UnfinishedSummary(key: key, pending: requests)
                 do {
-                    try await writeSections(&work, configuration: configuration)
+                    try await writeSections(&work, of: saved, configuration: configuration)
                     try Task.checkCancellation()
                     let script = saved.summaryScript(current: currentScript)
                     let kept = terms + saved.givenSpeakerNames.values
                     let parts = work.parts.map { part in script.map { ChineseScriptConverter.written(part, in: $0, keeping: kept) } ?? part }
-                    try await persist { $0.summary = MeetingSummaryPrompt.combine(parts, for: saved); $0.summaryTemplate = template; $0.issue = nil }
+                    try await persist { $0.summary = MeetingSummaryPrompt.combine(parts, for: saved, leavesOutPassages: work.leavesOutPassages); $0.summaryTemplate = template; $0.issue = nil }
                 } catch {
                     // Asking again goes on with the sections that are missing (AD-414).
                     try? history.keep(work)
@@ -313,21 +315,29 @@ public final class MediaJobRunner {
     }
 
     /// Asks for the sections still missing, in order. `work` holds only answers that passed every check.
-    private func writeSections(_ work: inout UnfinishedSummary, configuration: LLMConfig) async throws {
+    private func writeSections(_ work: inout UnfinishedSummary, of document: TranscriptDocument, configuration: LLMConfig) async throws {
         // Only saving was left.
         guard !work.pending.isEmpty else { return }
         if !work.parts.isEmpty { progress = work.progress }
         let limit = Self.summaryRequestTimeout(for: configuration)
-        let refiner = try await preparedRefiner(for: configuration, limit: limit)
+        let prepared = try await preparedRefiner(for: configuration, limit: limit)
+        let refiner: any Refiner = prepared is AppleIntelligenceRefiner
+            ? AppleIntelligenceSummarizer(template: work.key.template, document: document, generate: systemModel) : prepared
         while let request = work.pending.first {
             try Task.checkCancellation()
             let reply: String
             do {
                 reply = try await OperationDeadline.run(seconds: limit, sleep: summarySleep) { try await refiner.refine(request).text }
-            } catch where AppleIntelligenceRefiner.isContextSizeExceeded(error) {
+            } catch where AppleIntelligenceRefiner.isContextSizeExceeded(error) || error is AppleIntelligenceSummarizer.AnswerRanOn {
                 // The length in tokens is an estimate, and so is the room the answer needs.
                 guard let halves = MeetingSummaryPrompt.halves(of: request) else { throw MediaError.summaryTooLong }
                 work.pending.replaceSubrange(0..<1, with: halves)
+                continue
+            } catch where AppleIntelligenceSummarizer.isDeclined(error) {
+                // The same request is declined every time, so one passage would cost the whole summary
+                // (AD-438). Dividing finds it, and only that much is left out.
+                work.leavesOutPassages = work.leavesOutPassages || MeetingSummaryPrompt.halves(of: request) == nil
+                work.pending.replaceSubrange(0..<1, with: MeetingSummaryPrompt.halves(of: request) ?? [])
                 continue
             }
             // The same reasoning check as dictation (AD-225); a rejected section
@@ -335,13 +345,14 @@ public final class MediaJobRunner {
             let checked = RefinementFidelity.check(output: reply, transcript: request.transcript, recentDictations: [],
                                                    allowsLanguageChange: true, purpose: .summary)
             guard checked.violation == nil else { throw MediaError.summaryIncludesReasoning }
-            let text = checked.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let text = MeetingSummaryPrompt.tidied(checked.text).trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { throw MediaError.emptySummary }
             work.pending.removeFirst()
             work.parts.append(text)
             // Dividing a section adds one, and the bar never goes back for it.
             progress = max(progress ?? 0, work.progress)
         }
+        guard !work.parts.isEmpty else { throw MediaError.summaryDeclined }
     }
 
     /// Loading a model on this Mac has the time a dictation gives it, and never counts as writing.

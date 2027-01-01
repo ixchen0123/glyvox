@@ -34,6 +34,8 @@ struct UnfinishedSummary: Sendable {
     /// What the model wrote, after its checks and before the Chinese script is applied.
     var parts: [String] = []
     var pending: [RefineRequest]
+    /// A passage was left out because the model would not work with it, and the summary says so.
+    var leavesOutPassages = false
 
     /// Dividing a section adds one, so this can fall.
     var progress: Double { Double(parts.count) / Double(max(1, parts.count + pending.count)) }

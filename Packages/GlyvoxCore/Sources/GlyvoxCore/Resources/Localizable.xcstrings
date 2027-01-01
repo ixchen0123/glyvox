@@ -4695,6 +4695,128 @@
         }
       }
     },
+    "Apple Intelligence declined to summarize some passages, so this summary may be incomplete." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence rechazó resumir algunos pasajes, por lo que este resumen puede estar incompleto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence が一部の内容の要約を拒否したため、この要約には抜けがある可能性があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 智能拒绝为部分内容撰写摘要，因此这份摘要可能不完整。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence 拒絕為部分內容撰寫摘要，因此這份摘要可能不完整。"
+          }
+        }
+      }
+    },
+    "Apple Intelligence declined to summarize this transcript. Choose another refinement provider in Models." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence declined to summarize this transcript. Choose another refinement provider in Glyvox Settings → Refinement."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence declined to summarize this transcript. Choose another refinement provider in Models."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence rechazó resumir esta transcripción. Elige otro proveedor de refinamiento en Ajustes de Glyvox → Refinamiento."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence rechazó resumir esta transcripción. Elige otro proveedor de refinamiento en Modelos."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence がこの文字起こしの要約を拒否しました。 Glyvox の「設定」→「整形」で別の整形プロバイダを選択してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence がこの文字起こしの要約を拒否しました。「モデル」で別の整形プロバイダを選択してください。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple 智能拒绝为这份转录文本撰写摘要。请在 Glyvox 的“设置”→“润色”中选择其他润色提供商。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple 智能拒绝为这份转录文本撰写摘要。请在“模型”中选择其他润色提供商。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence 拒絕為這份逐字稿撰寫摘要。請在 Glyvox 的「設定」→「潤稿」中選擇其他潤稿供應商。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Apple Intelligence 拒絕為這份逐字稿撰寫摘要。請在「模型」中選擇其他潤稿供應商。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Apple Intelligence preparing · check System Settings" : {
       "localizations" : {
         "en" : {

@@ -129,6 +129,9 @@ enum CommandFailure {
             case .summaryTooLong:
                 ControlError(.unsupported, "Part of the transcript is too long for Apple Intelligence. Choose another refinement provider.",
                              next: "glyvox refinement providers")
+            case .summaryDeclined:
+                ControlError(.unsupported, "Apple Intelligence declined to summarize this transcript. Choose another refinement provider.",
+                             next: "glyvox refinement providers")
             case .summaryIncomplete:
                 ControlError(.internal, "The refinement model stopped before the summary was finished. Try again or choose another model.")
             case .summaryOffline:

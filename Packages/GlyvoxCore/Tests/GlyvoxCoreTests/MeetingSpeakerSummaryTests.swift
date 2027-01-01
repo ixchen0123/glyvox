@@ -676,6 +676,9 @@ final class MeetingSpeakerSummaryTests: XCTestCase {
                 for request in requests {
                     let thirds = MeetingSummaryPrompt.tokenThirds(PromptBuilder.systemPrompt(for: request) + PromptBuilder.userMessage(for: request))
                     XCTAssertLessThanOrEqual(thirds, (4_096 - 1_300) * 3, "\(template) \(sentence)")
+                    let own = AppleIntelligenceSummarizer(template: template, document: document)
+                    XCTAssertLessThanOrEqual(MeetingSummaryPrompt.tokenThirds(own.instructions(for: request.transcript) + own.prompt(for: request.transcript)),
+                                             (4_096 - 1_300) * 3, "\(template) \(sentence)")
                 }
                 // A roomier model still gets no more than any other provider.
                 let roomy = MeetingSummaryPrompt.requests(for: document, template: template, contextSize: 200_000)
@@ -731,6 +734,142 @@ final class MeetingSpeakerSummaryTests: XCTestCase {
         try await finish(small)
         XCTAssertTrue(small.issue?.contains(MediaError.summaryTooLong.localizedDescription) == true, small.issue ?? "")
         XCTAssertLessThan(refused.value.count, 10)
+    }
+
+    // MARK: What the system model really did (AD-438)
+
+    /// Asked as if to clean up a dictation, it copied the transcript. Only a summary's own words go to it.
+    @MainActor func testTheSystemModelIsAskedForASummaryInWordsOfItsOwn() async throws {
+        let root = try directory(), history = try HistoryStore(directory: root)
+        let document = try completedDocument(history), asked = Locked<[[String]]>([])
+        let media = runner(history, root: root, refiner: AppleIntelligenceRefiner(timeout: 1, availability: { nil }, generate: { _, _ in
+            XCTFail("The dictation's request"); return ""
+        }))
+        media.systemModel = { rules, prompt in asked.withLock { $0.append([rules, prompt]) }; return "**Plan**\n- - Ship on Friday." }
+        for template in MeetingSummaryTemplate.allCases {
+            media.summarize(id: document.id, configuration: LLMConfig(kind: .appleIntelligence), template: template)
+            try await finish(media)
+            XCTAssertNil(media.issue)
+            XCTAssertEqual(try history.document(id: document.id)?.summary, "Plan\n- Ship on Friday.")
+        }
+        XCTAssertEqual(Set(asked.value.map { $0[0] }).count, 4); XCTAssertEqual(Set(asked.value.map { $0[1] }).count, 4)
+        for request in asked.value {
+            XCTAssertTrue(request.joined().allSatisfy(\.isASCII), "Prompts are never localized")
+            for words in ["<transcription>", "CLEANUP", "RECOGNITION ERRORS", "dictation"] { XCTAssertFalse(request.joined().contains(words), words) }
+        }
+    }
+
+    func testASummaryOfTheSystemModelNamesItsLanguageAndOnlyRealSpeakers() {
+        var document = TranscriptDocument(recordingID: "fixture", title: "Sync", configuration: .init())
+        document.words = [.init(start: 0, end: 1, text: "我們決定週五上線，由陳小姐通知客戶。", speaker: nil)]
+        document.rebuildTurns()
+        func asked(_ template: MeetingSummaryTemplate = .brief) -> (rules: String, prompt: String) {
+            let own = AppleIntelligenceSummarizer(template: template, document: document)
+            let text = MeetingSummaryPrompt.requests(for: document, template: template)[0].transcript
+            return (own.instructions(for: text), own.prompt(for: text))
+        }
+        // Without speakers every line began with the same label, which the model took for a person.
+        XCTAssertFalse(asked().prompt.contains("Unknown speaker")); XCTAssertFalse(asked().rules.contains("speaker. Credit"))
+        XCTAssertTrue(asked().prompt.contains("<transcript>\n我們決定週五上線"))
+        document.words = [.init(start: 0, end: 1, text: "我們決定週五上線。", speaker: "1"), .init(start: 2, end: 3, text: "好，我來通知客戶。", speaker: nil)]
+        document.rebuildTurns(); document.speakerNames = ["1": "林語晴"]
+        XCTAssertTrue(asked().prompt.contains("林語晴: 我們決定週五上線。\nUnknown speaker: 好，我來通知客戶。"))
+        XCTAssertTrue(asked().rules.contains("speaker. Credit")); XCTAssertFalse(asked().rules.contains(MeetingSummaryPrompt.gapRule))
+        document.addGaps([TranscriptGap(start: 1, end: 2)])
+        XCTAssertTrue(asked().rules.contains(MeetingSummaryPrompt.gapRule))
+        for (text, language) in [("我們決定週五上線，由陳小姐通知客戶。", "Chinese, Traditional"), ("我们决定周五上线，由陈小姐通知客户。", "Chinese, Simplified"),
+                                 ("金曜日に公開することに決めました。", "Japanese"), ("금요일에 출시하기로 결정했습니다.", "Korean"),
+                                 ("Decidimos publicarlo el viernes y avisar a los clientes.", "Spanish"), ("We decided to ship on Friday.", "English")] {
+            let own = AppleIntelligenceSummarizer(template: .minutes, document: document)
+            XCTAssertTrue(own.instructions(for: text).contains("Write in \(language);"), text); XCTAssertTrue(own.prompt(for: text).contains("minutes in \(language),"), text)
+        }
+    }
+
+    /// The declined passage is found by dividing and left out; the rest of the summary stays and says so.
+    @MainActor func testADeclinedPassageNeverCostsTheWholeSummary() async throws {
+        guard #available(macOS 26, *) else { return }
+        let declined = LanguageModelSession.GenerationError.guardrailViolation(.init(debugDescription: "fixture"))
+        XCTAssertTrue(AppleIntelligenceSummarizer.isDeclined(declined))
+        XCTAssertFalse(AppleIntelligenceSummarizer.isDeclined(RefinerError.timeout))
+        XCTAssertFalse(AppleIntelligenceSummarizer.isDeclined(
+            LanguageModelSession.GenerationError.exceededContextWindowSize(.init(debugDescription: "fixture"))))
+        if #available(macOS 27, *) {
+            XCTAssertTrue(AppleIntelligenceSummarizer.isDeclined(LanguageModelError.guardrailViolation(.init(debugDescription: "fixture"))))
+            XCTAssertTrue(AppleIntelligenceSummarizer.isDeclined(LanguageModelError.refusal(.init(explanation: "", debugDescription: "fixture"))))
+        }
+        let root = try directory(), history = try HistoryStore(directory: root)
+        var document = try completedDocument(history)
+        document.turns[0].editedText = String(repeating: "a", count: 3_000) + "!" + String(repeating: "b", count: 3_000)
+        document = try history.updateDocument(document)
+        let whole = MeetingSummaryPrompt.requests(for: document, template: .brief).map(\.transcript).joined()
+        let configuration = LLMConfig(kind: .appleIntelligence), notice = "declined to summarize some passages"
+
+        let answered = Locked<[String]>([]), refused = Locked<[String]>([]), fails = Locked(true)
+        let media = runner(history, root: root, refiner: SlowRefiner(requests: Locked([])) { request in
+            guard !request.transcript.contains("!") else { refused.withLock { $0.append(request.transcript) }; throw declined }
+            // After the passage was left out, so that what is kept for the next try has to remember it.
+            if fails.value, request.transcript.hasPrefix("b") { throw RefinerError.timeout }
+            answered.withLock { $0.append(request.transcript) }
+            return "- Friday"
+        })
+        media.summarySleep = Self.never
+        media.summarize(id: document.id, configuration: configuration, template: .brief)
+        try await finish(media)
+        XCTAssertNotNil(media.issue)
+        fails.withLock { $0 = false }
+        media.summarize(id: document.id, configuration: configuration, template: .brief)
+        try await finish(media)
+        XCTAssertNil(media.issue)
+        let summary = try XCTUnwrap(history.document(id: document.id)?.summary)
+        XCTAssertTrue(summary.contains("- Friday") && summary.contains(notice), summary)
+        let lost = whole.count - answered.value.joined().count
+        XCTAssertGreaterThan(lost, 0); XCTAssertLessThan(lost, 2 * MeetingSummaryPrompt.smallestSection, "Only what is around the passage")
+        XCTAssertLessThan(refused.value.count, 10)
+
+        // Nothing at all to keep is a failure, and the summary from before stays.
+        let nothing = runner(history, root: root, refiner: SlowRefiner(requests: Locked([])) { _ in throw declined })
+        nothing.summarySleep = Self.never
+        nothing.summarize(id: document.id, configuration: configuration, template: .minutes)
+        try await finish(nothing)
+        XCTAssertTrue(nothing.issue?.contains(MediaError.summaryDeclined.localizedDescription) == true, nothing.issue ?? "")
+        XCTAssertEqual(try history.document(id: document.id)?.summary, summary)
+        // Another transcript's summary says nothing of it.
+        XCTAssertFalse(MeetingSummaryPrompt.combine(["- Friday"], for: document).contains(notice))
+    }
+
+    /// An answer that goes on for ever ends early, and its section is asked for again in two.
+    @MainActor func testAnAnswerThatRunsOnIsAskedForInSmallerParts() async throws {
+        let root = try directory(), history = try HistoryStore(directory: root)
+        var document = try completedDocument(history)
+        document.turns[0].editedText = String(repeating: "a", count: 4_000)
+        document = try history.updateDocument(document)
+        let answered = Locked<[String]>([])
+        let media = runner(history, root: root, refiner: SlowRefiner(requests: Locked([])) { request in
+            guard request.transcript.count <= 2_500 else { throw AppleIntelligenceSummarizer.AnswerRanOn() }
+            answered.withLock { $0.append(request.transcript) }
+            return "- Friday"
+        })
+        media.summarySleep = Self.never
+        media.summarize(id: document.id, configuration: LLMConfig(kind: .appleIntelligence), template: .minutes)
+        try await finish(media)
+        XCTAssertNil(media.issue)
+        XCTAssertEqual(answered.value.joined(), MeetingSummaryPrompt.requests(for: document, template: .minutes).map(\.transcript).joined())
+        XCTAssertEqual(answered.value.count, 2)
+    }
+
+    /// Every form here came from the system model, which was asked for plain text.
+    func testASummaryIsTidiedIntoThePlainTextThatWasAskedFor() {
+        let forms = [
+            ("- - the barge will be repaired", "- the barge will be repaired"), ("  - - 子項", "  - 子項"), ("* one\n• two", "- one\n- two"),
+            ("**決定事項**", "決定事項"), ("## Decisions", "Decisions"), ("- **柏睿**：四月底前完成", "- 柏睿：四月底前完成"),
+            ("- \"先在高雄試用\"", "- 先在高雄試用"), ("- 「先在高雄試用」", "- 先在高雄試用"), ("- “Ship on Friday.”", "- Ship on Friday."),
+            ("- \"- 先在高雄試用。\"", "- 先在高雄試用。"), ("- \"- 後來全店都學了手語。", "- 後來全店都學了手語。"), ("- one  \n- two ", "- one\n- two"),
+        ]
+        for (written, wanted) in forms { XCTAssertEqual(MeetingSummaryPrompt.tidied(written), wanted) }
+        // Everything else stays as written.
+        for kept in ["- 「柏睿」和「郁翔」", "- \"A\" or \"B\"", "- 2 ** 3 ** 2", "- -3 degrees", "-", "#1 priority", "他說「可以」", "- 5 * 3", "「決定」", "", "a\n\nb"] {
+            XCTAssertEqual(MeetingSummaryPrompt.tidied(kept), kept)
+        }
     }
 
     func testASectionIsDividedBetweenLinesWherePossible() throws {

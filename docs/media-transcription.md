@@ -527,6 +527,17 @@ and PromptBuilder's TASK line, and ask for plain-text output in the transcript's
 own language or languages, without invented owners, dates or names. Requests use
 sections of at most 8,000 characters, including splitting a long edited turn.
 Results remain ordered section summaries, with no unbounded final merge request.
+`MeetingSummaryPrompt.tidied` removes what small models add in spite of the rules: a doubled bullet,
+Markdown emphasis and heading marks, and quotation marks around a whole bullet.
+
+Apple Intelligence gets instructions of its own (`AppleIntelligenceSummarizer`, AD-438) instead of
+PromptBuilder's request, which is framed as a dictation to clean up. In that frame this small model
+copied the transcript: on real transcripts cut at different places, whole sections came back word for
+word, whatever the template's rules said. Its own instructions say that it writes a summary for people
+who were not there, name the language, leave out the label of an unknown speaker, and put what to write
+after the transcript. They were measured with the real model, every template, at twelve cuts of Chinese
+and English transcripts. Measure them like that again after changing a word, and read the results: one
+wording that stopped the copying made follow-ups up instead. Other providers keep the shared request.
 
 A summary has its own time limits (AD-405), since dictation's default of 20 seconds is far too
 short for a section. Before the first request, the selected model is loaded the way a dictation
@@ -540,7 +551,15 @@ together (4,096 on macOS 26). Its sections follow `AppleIntelligenceRefiner.cont
 third of the room is kept for the answer, and the length is estimated at three characters of
 English or one of Chinese, Japanese or Korean per token, so a Chinese transcript gets more and
 shorter parts. A section the model still refuses as too long is divided in two and asked again,
-down to 300 characters.
+down to 300 characters. So is one whose answer passes `AppleIntelligenceSummarizer.longestAnswer`
+(5,000 bytes; the longest good one measured took 3,500): it is copying or repeating itself, and is
+read as it is written to end it early.
+
+Summaries use Apple's guardrail for content that an app only transforms
+(`permissiveContentTransformations`); dictation keeps the default one, which refused a whole transcript
+over a museum's history (AD-438). The model can still decline a section, and would every time it is
+asked. That section is divided the same way until only the passage it declines is left out, and the
+summary ends by saying so. A transcript of which nothing can be summarized fails with that reason.
 
 A summary is written in the Chinese script of its transcript, whatever the setting says by then: the
 one a timed transcript captured, or the one a text-only transcript used. A transcript saved without a
