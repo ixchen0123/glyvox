@@ -281,13 +281,21 @@ struct SpokenCorrections {
             end = NSMaxRange(new.place)
             let old = pair?.old ?? amounts.last { NSMaxRange($0.place) <= cue.range.location }
             if let old, amounts.contains(where: { $0.place.location >= end && SpokenNumbers.same($0, old) }) { return true }
+            if let pair, isNamedAgain(text.substring(with: pair.old.place), after: end, beside: text.substring(with: pair.new.place), in: text) { return true }
         case .word(let new):
             let rest = text.substring(from: end) as NSString
+            var name = place(of: new, in: rest)
             if case .word(let old) = takenBack(by: cue, nil, in: text) {
-                let again = count(old, in: rest)
-                if again > 0, again > nameEndingAlike(old, around: cue, in: text).map({ count($0, in: rest) }) ?? 0 { return true }
+                let again = count(old, in: rest), alike = nameEndingAlike(old, around: cue, in: text)
+                if again > 0, again > alike.map({ count($0, in: rest) }) ?? 0 { return true }
+                name = alike.flatMap { place(of: $0, in: rest) } ?? name
             }
-            if let place = place(of: new, in: rest) { end += NSMaxRange(place) }
+            if let name {
+                let start = end
+                end += NSMaxRange(name)
+                let before = hesitation.stringByReplacingMatches(in: text.substring(to: cue.range.location), with: "")
+                if isNamedAgain(before, after: end, beside: text.substring(between: start, and: end), in: text) { return true }
+            }
         case .nothing: break
         }
         let rest = text.substring(from: end)
@@ -305,15 +313,35 @@ struct SpokenCorrections {
         }
     }
 
+    /// 台中那家才有 after 寄到台中店不對寄到台南店 comes back to the first by a part of its name. `old` ends with that name, and
+    /// what the new one shares with it says nothing.
+    private static func isNamedAgain(_ old: String, after end: Int, beside new: String, in text: NSString) -> Bool {
+        let whole = text as String, isCJK = old.last.map { ReviewMarks.containsHanOrKana(String($0)) } == true
+        func parts(_ tokens: [String]) -> [String] { isCJK ? zip(tokens, tokens.dropFirst()).map { $0 + $1 } : tokens }
+        let old = tokens(old, in: whole), rest = tokens(text.substring(from: end), in: whole)
+        // The さん of 佐藤さん still belongs to the new name.
+        let ending = (0...min(old.count, rest.count)).last { old.suffix($0) == rest.prefix($0) } ?? 0
+        let shared = Set(parts(tokens(new, in: whole))), later = Set(parts(Array(rest.dropFirst(ending))))
+        // 寄給 and "to the" lead to a name.
+        return parts(old).suffix(isCJK ? 5 : 2).contains { part in
+            !shared.contains(part) && later.contains(part) && !leads.contains(isCJK ? String(part.suffix(1)) : part)
+        }
+    }
+
+    private static let leads: Set<String> = Set("在是約约到訂订找跟去請请給给はをがもにでとへの".map(String.init) + ["at", "on", "to", "for", "in", "by", "the", "a", "an", "about"])
+
+    /// Words, and the characters of Chinese and Japanese.
+    private static func tokens(_ text: String, in whole: String) -> [String] {
+        plain(text, in: whole).split { !$0.isLetter && !$0.isNumber && $0 != "'" }.flatMap { ReviewMarks.containsHanOrKana(String($0)) ? $0.map(String.init) : [String($0)] }
+    }
+
     private static let ledName = make("(?:[在是約约到訂订找跟去請请給给はをがもにでとへの]|\\b(?:at|on|to|for|in|by|the|an?) )([^在是約约到訂订找跟去請请給给はをがもにでとへの ]{1,12})$")
 
     /// 林經理 of 寄給王經理不對寄給林經理, where the 經理 said again is no 王經理. Nothing where the words before it may be
     /// no part of a name: 去找小陳不對老林小陳好了 comes back to 小陳.
     private static func nameEndingAlike(_ old: String, around cue: Cue, in text: NSString) -> String? {
         let whole = text as String
-        func tokens(_ text: String) -> [String] {
-            plain(text, in: whole).split { !$0.isLetter && !$0.isNumber && $0 != "'" }.flatMap { ReviewMarks.containsHanOrKana(String($0)) ? $0.map(String.init) : [String($0)] }
-        }
+        func tokens(_ text: String) -> [String] { Self.tokens(text, in: whole) }
         let before = tokens(hesitation.stringByReplacingMatches(in: text.substring(to: cue.range.location), with: "")).suffix(20).map { $0 }
         let rest = Array(tokens(lead.stringByReplacingMatches(in: text.substring(from: NSMaxRange(cue.range)), with: "")).prefix(20)), again = tokens(old)
         guard let first = rest.first, !again.isEmpty, rest.count >= again.count,
