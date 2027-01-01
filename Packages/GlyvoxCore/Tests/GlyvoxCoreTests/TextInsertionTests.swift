@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import Carbon.HIToolbox
 import XCTest
 @testable import GlyvoxCore
 
@@ -117,6 +118,29 @@ final class TextInsertionTests: XCTestCase {
         XCTAssertFalse(TextInserter.selectionMatches(original, CFRange(location: 1, length: 3)))
         XCTAssertFalse(TextInserter.selectionMatches(original, CFRange(location: 2, length: 0)))
         XCTAssertFalse(TextInserter.selectionMatches(CFRange(location: -1, length: 0), CFRange(location: -1, length: 0)))
+    }
+
+    /// An app reads ⌘V from the character the keyboard layout gives the key: the US key for V is ⌘K in
+    /// Dvorak, which clears the screen in many terminals, and ⌘C in Turkish F.
+    func testPastePressesTheKeyThatMeansVOnTheKeyboardLayout() throws {
+        let expected: [(layout: String, key: Int64)] = [
+            ("US", 9), ("ABC", 9), ("French", 9), ("Russian", 9), ("DVORAK-QWERTYCMD", 9),
+            ("Dvorak", 47), ("Dvorak-Right", 43), ("Turkish-Standard", 8),
+        ]
+        for (name, key) in expected {
+            let filter = ["TISPropertyInputSourceID": "com.apple.keylayout.\(name)"] as CFDictionary
+            let sources = TISCreateInputSourceList(filter, true)?.takeRetainedValue() as? [AnyObject]
+            let layout = try XCTUnwrap(sources?.first, "macOS has no layout named \(name)") as! TISInputSource
+            let events = try XCTUnwrap(TextInserter.commandV(on: layout))
+            for event in [events.down, events.up] {
+                XCTAssertEqual(event.getIntegerValueField(.keyboardEventKeycode), key, name)
+                XCTAssertEqual(event.flags, .maskCommand, name)
+            }
+        }
+        // Without a layout, or where no key types a "v", the US key is the only guess.
+        XCTAssertEqual(PasteKey.code(on: nil), 9)
+        XCTAssertEqual(PasteKey.code { _ in "ý" }, 9)
+        XCTAssertEqual(PasteKey.code { $0 == 9 || $0 == 2 ? "v" : nil }, 9, "The usual key wins when several type a v")
     }
 
     func testPasteRestoresAllOriginalItemsAndFormats() async throws {

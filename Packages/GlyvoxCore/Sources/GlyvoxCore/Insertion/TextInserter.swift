@@ -1353,16 +1353,22 @@ public final class TextInserter {
     }
 
     private static func postCommandV() -> Bool {
-        guard let source = CGEventSource(stateID: .hidSystemState) else { return false }
-        let vKey = CGKeyCode(kVK_ANSI_V)
-        guard let down = CGEvent(keyboardEventSource: source, virtualKey: vKey, keyDown: true),
-              let up = CGEvent(keyboardEventSource: source, virtualKey: vKey, keyDown: false) else { return false }
-        // Explicit flags so a still-held modifier (e.g. the hotkey) cannot leak into ⌘V.
-        down.flags = .maskCommand
-        up.flags = .maskCommand
+        guard let (down, up) = commandV(on: PasteKey.currentLayout) else { return false }
         down.post(tap: .cgSessionEventTap)
         up.post(tap: .cgSessionEventTap)
         return true
+    }
+
+    /// ⌘V for that keyboard layout, pressed and let go; nothing is posted here.
+    static func commandV(on layout: TISInputSource?) -> (down: CGEvent, up: CGEvent)? {
+        guard let source = CGEventSource(stateID: .hidSystemState) else { return nil }
+        let key = PasteKey.code(on: layout)
+        guard let down = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true),
+              let up = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false) else { return nil }
+        // Explicit flags so a still-held modifier (e.g. the hotkey) cannot leak into ⌘V.
+        down.flags = .maskCommand
+        up.flags = .maskCommand
+        return (down, up)
     }
 }
 
