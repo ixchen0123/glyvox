@@ -2278,6 +2278,8 @@ scripts and docs cite.
   `GLYVOX_RENDER_PROFILE_ONLY=1` with `--render-window native-ui <out>` checks
   inline name focus, Escape, duplicate names, Return, activation, creation and
   long names. Use `--e2e-local <dir>` with `GLYVOX_E2E_MODEL_ROOT=<dir>/models`.
+  `history-vocabulary` with `GLYVOX_RENDER_OFFSCREEN=1` and `GLYVOX_RENDER_SAMPLE_DATA=1` draws
+  History with the form that adds a picked word, where AppKit puts it.
   `profiles-by-app` and `home-by-app` render app rules; `home-by-app` takes
   `GLYVOX_RENDER_RULE_SPEECH=<kind>[:model]` for a blocked rule's speech model.
   `permission-guide-<accessibility|microphone>[-granted]` renders the permission
@@ -3083,6 +3085,8 @@ only the edited text changes, never words, times or Original. Read it, like the 
 It is never saved with the document, and a finished transcript never changes with it. That call replaces
 every edited text, so only a running transcription makes it, and nothing may edit a timed transcript
 that can still be resumed.
+All new turns go through Vocabulary in one call (`TranscriptVocabulary`, AD-482): preparing it once per
+turn stopped the window for seconds. A mark between them keeps a match from crossing turns.
 Share visual and accessibility recovery actions. Test with direct files or injected
 PCM and silent transports; never make the system play sound for verification.
 A Transcribe card shows its title, one metadata line (date, duration, engine and
