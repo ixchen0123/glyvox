@@ -2520,6 +2520,11 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
   only where the rest of the text is what was said, apart from fillers, marks and case. In doubt keep
   holding: never let a correction through for the words beside it alone. GB or PM beside the same amount is
   no new name only where that unit, or that half of the day, was said (`isSaidUnit`, AD-426).
+  Days relative to today are read only by `SpokenDays` (AD-432), for flags, review and `SpokenCorrections`
+  alike. Mark one only where it is gone and another of the same unit came, never where it is left out. A day
+  is no amount in `SpokenNumbers.match`, or `RefinementFidelity` would discard the answer. Characters that may
+  belong to other words (`otherWords`: 以前天天, 說明天氣) never prove a change; check a new word against them
+  in its language. Keep one pattern per script: a single one for all takes twenty times as long.
   With review off, holding flags keep the
   text pasted and unsent; the HUD lists at most three snippets
   (`FlagHandling.showAndWait`) or only says it was not sent. Ordinary cleanup
