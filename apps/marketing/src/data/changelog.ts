@@ -77,9 +77,9 @@ export const changelog: ChangelogEntry[] = [
         kind: "improved",
       },
       {
-        title: "Unfinished server addresses no longer get your API key",
+        title: "API keys are less likely to reach the wrong server",
         description:
-          "While you typed your own server’s address, Glyvox contacted it after every letter, so an unfinished address could receive your API key or a file to transcribe. Now it waits until you finish, for example by pressing Return. If you’re worried that a key went to someone else’s address, replace it at its provider.",
+          "While you typed your own server’s address, Glyvox contacted it after every letter, so an unfinished address could receive your API key or a file to transcribe. Now it waits until you finish, for example by pressing Return. A speech server of your own that you chose with glyvox models use and --base-url could also receive the API key of the service you used before; one you set up now doesn’t. If an earlier one still does, Models and glyvox doctor tell you: press Use a Separate Key in Models, then enter the server’s own key if it needs one. If you’re worried that a key went to someone else’s address, replace it at its provider.",
         kind: "fixed",
       },
       {

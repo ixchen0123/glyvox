@@ -27,9 +27,9 @@ export const changelog: ChangelogText = {
           "Los resúmenes de Apple Intelligence repetían a menudo la transcripción, y un solo pasaje que no aceptara podía dejarte sin resumen. Ahora dicen lo principal en pocas palabras e indican si se omitió algún pasaje. Aún pueden atribuir una tarea a otra persona o mantener una fecha que se corrigió después, así que revísalos antes de compartirlos.",
       },
       {
-        title: "Una dirección a medio escribir ya no recibe tu clave de API",
+        title: "Menos riesgo de enviar tu clave de API a otro servidor",
         description:
-          "Mientras escribías la dirección de tu propio servidor, Glyvox se conectaba después de cada letra, así que una dirección incompleta podía recibir tu clave de API o un archivo que esperaba su transcripción. Ahora espera a que termines, por ejemplo al pulsar Return. Si te preocupa que una clave haya llegado a una dirección ajena, cámbiala en la web de su proveedor.",
+          "Mientras escribías la dirección de tu propio servidor, Glyvox se conectaba después de cada letra, así que una dirección incompleta podía recibir tu clave de API o un archivo que esperaba su transcripción. Ahora espera a que termines, por ejemplo al pulsar Return. Un servidor de voz propio elegido con glyvox models use y --base-url también podía recibir la clave de API del servicio que usabas antes; los que configures ahora ya no la reciben. Si uno anterior aún la recibe, Modelos y glyvox doctor te avisan: pulsa «Usar una clave propia» en Modelos y, si el servidor necesita una clave, escribe la suya. Si te preocupa que una clave haya llegado a una dirección ajena, cámbiala en la web de su proveedor.",
       },
       {
         title: "Una app bloqueada ya no detiene tu dictado",
