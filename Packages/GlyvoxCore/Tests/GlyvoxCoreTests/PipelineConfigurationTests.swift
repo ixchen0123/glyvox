@@ -45,18 +45,20 @@ final class PipelineConfigurationTests: XCTestCase {
             XCTAssertTrue(fixture.probe.built.allSatisfy { $0 == original })
         }
 
-        do { // HistoryKeepsTheFixedNameOfAppleIntelligenceInEveryInterfaceLanguage (AD-463)
+        for (kind, model, shown, saved) in [(LLMProviderKind.appleIntelligence, "system", "Apple 智能", "Apple Intelligence"),
+                                            (.claudeCode, "", "Claude Code · 默认模型", "Claude Code · Default model")] {
+            // HistoryKeepsOneNameForARefinerInEveryInterfaceLanguage (AD-463)
             let fixture = try ConfigurationFixture()
             defer { fixture.close() }
-            fixture.settings.llm = LLMConfig(kind: .appleIntelligence, model: "system", minWordsForLLM: 0)
-            try await AppleIntelligenceName.$language.withValue("zh-Hans") {
-                XCTAssertEqual(fixture.settings.llm.displayName, "Apple 智能")
+            fixture.settings.llm = LLMConfig(kind: kind, model: model, minWordsForLLM: 0)
+            try await EngineNameWord.$language.withValue("zh-Hans") {
+                XCTAssertEqual(fixture.settings.llm.displayName, shown)
                 fixture.pipeline.processSamples(ConfigurationFixture.samples)
                 try await waitUntil { !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
             }
             let record = try XCTUnwrap(fixture.history.recent().first)
-            XCTAssertEqual(record.llmEngine, "system")
-            XCTAssertEqual(record.refinementModel, "Apple Intelligence")
+            XCTAssertEqual(record.llmEngine, model)
+            XCTAssertEqual(record.refinementModel, saved)
         }
 
         do { // RetranscriptionCapturesRefinerAndDoesNotDeliverOrAddHistory

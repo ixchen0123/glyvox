@@ -12,7 +12,7 @@ struct SpeechModelResolver {
         /// Nil for a cloud model.
         let entry: ModelEntry?
 
-        @MainActor var summary: JSONValue { ["id": .string(id), "name": .string(config.displayName)] }
+        @MainActor var summary: JSONValue { ["id": .string(id), "name": .string(config.fixedName)] }
     }
 
     /// Shared language settings and the custom endpoint come from here.
@@ -53,7 +53,7 @@ struct SpeechModelResolver {
             return Choice(id: query, config: config, entry: nil)
         }
         return try ControlMatch.one(query, in: choices, kind: "speech model", next: "glyvox models list", id: \.id,
-                                    names: { [$0.config.displayName, $0.config.modelDisplayName] },
+                                    names: { [$0.config.fixedName, $0.config.modelDisplayName] },
                                     describe: { choice in MainActor.assumeIsolated { choice.summary } })
     }
 

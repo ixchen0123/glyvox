@@ -81,7 +81,7 @@ enum ModelHandlers {
         case nil: nil
         }
         return [
-            "id": .string(choice.id), "name": .string(config.displayName),
+            "id": .string(choice.id), "name": .string(config.fixedName),
             "location": .string(local ? "local" : "cloud"), "provider": .string(config.kind.rawValue),
             "installed": local ? .bool(files.installed) : .null,
             "updateAvailable": local ? .bool(files.update != nil) : .null,
@@ -134,7 +134,7 @@ enum ModelHandlers {
         let codes = SpeechLanguagePolicy.capabilities(for: choice.config).supportedLanguages ?? []
         let english = Locale(identifier: "en")
         let languages = codes.flatMap { [english.localizedString(forLanguageCode: $0), SpeechLanguagePolicy.languageName($0)] }.compactMap { $0 }
-        return ControlMatch.key(([choice.id, choice.config.displayName] + languages).joined(separator: "\n")) + "\n" + providerNames(choice).joined(separator: "\n")
+        return ControlMatch.key(([choice.id, choice.config.fixedName] + languages).joined(separator: "\n")) + "\n" + providerNames(choice).joined(separator: "\n")
     }
 
     private static func show(_ context: ControlContext) async throws -> ControlResult {
@@ -160,7 +160,7 @@ enum ModelHandlers {
         }
         var choice = try resolve(query, container)
         guard choice.config.kind.isLocal else {
-            throw ControlError.invalid("“\(choice.config.displayName)” runs online and has nothing to download.", next: "glyvox models use \(choice.id)")
+            throw ControlError.invalid("“\(choice.config.fixedName)” runs online and has nothing to download.", next: "glyvox models use \(choice.id)")
         }
         if let language = arguments.string("language") {
             guard choice.config.kind == .apple else { throw ControlError.invalid("Only apple-speech is downloaded per language.") }
@@ -173,7 +173,7 @@ enum ModelHandlers {
         if isApple, !LocalModels.isInstalled(choice.config) {
             throw ControlError(.unsupported, "Apple Speech needs macOS 26 or later.")
         }
-        let files = await files([choice])[0], updates = arguments.flag("update"), name = choice.config.displayName
+        let files = await files([choice])[0], updates = arguments.flag("update"), name = choice.config.fixedName
         if updates {
             guard !isApple else { throw ControlError.invalid("macOS updates Apple Speech by itself.") }
             guard files.installed else {
@@ -249,7 +249,7 @@ enum ModelHandlers {
                 wanted = config
             }
             if !selects(choice, container.settings.asr) {
-                let name = choice.config.displayName
+                let name = choice.config.fixedName
                 notice = isNewest
                     ? "\(name) is downloaded but not the default. \(languageProblem(wanted)?.message ?? "It cannot be used now.") "
                         + "To switch, give a language it supports: glyvox models use \(choice.id) --language <code>"
@@ -292,7 +292,7 @@ enum ModelHandlers {
     private static func cancel(_ context: ControlContext) async throws -> ControlResult {
         let choice = try find(context)
         guard context.container.downloads.jobs[choice.config.engineID]?.progress != nil else {
-            throw ControlError.invalid("“\(choice.config.displayName)” is not downloading.", next: "glyvox models list")
+            throw ControlError.invalid("“\(choice.config.fixedName)” is not downloading.", next: "glyvox models list")
         }
         context.container.downloads.cancel(choice.config)
         for _ in 0..<40 where context.container.downloads.jobs[choice.config.engineID]?.progress != nil {
@@ -304,7 +304,7 @@ enum ModelHandlers {
     private static func delete(_ context: ControlContext) async throws -> ControlResult {
         let container = context.container
         let choice = try find(context)
-        let config = choice.config, name = config.displayName
+        let config = choice.config, name = config.fixedName
         guard config.kind.isLocal, LocalModels.folder(for: config) != nil else {
             throw ControlError.invalid("“\(name)” has no downloaded files.", next: "glyvox models list --installed")
         }
@@ -341,7 +341,7 @@ enum ModelHandlers {
         let choice = try find(context)
         try await checkInstalled(choice)
         guard !container.models.dictationBusy else { throw ControlError(.busy, "Glyvox is transcribing. Try again when it is done.") }
-        context.progress("Loading \(choice.config.displayName)")
+        context.progress("Loading \(choice.config.fixedName)")
         do { try await container.factory.prepare(choice.config, installsLanguage: true) } catch is CancellationError { throw CancellationError() } catch {
             throw ControlError(.internal, "The model did not load: \(error.localizedDescription)", next: "glyvox doctor")
         }
@@ -364,10 +364,10 @@ enum ModelHandlers {
 
     private static func checkInstalled(_ choice: Choice) async throws {
         guard choice.config.kind.isLocal else {
-            throw ControlError.invalid("“\(choice.config.displayName)” runs online and is never loaded.", next: "glyvox models list --location local")
+            throw ControlError.invalid("“\(choice.config.fixedName)” runs online and is never loaded.", next: "glyvox models list --location local")
         }
         guard await files([choice])[0].installed else {
-            throw ControlError(.setupRequired, "“\(choice.config.displayName)” is not installed.", next: "glyvox models download \(choice.id)")
+            throw ControlError(.setupRequired, "“\(choice.config.fixedName)” is not installed.", next: "glyvox models download \(choice.id)")
         }
     }
 
@@ -423,7 +423,7 @@ enum ModelHandlers {
         do { _ = try SpeechLanguagePolicy.resolve(config); return nil } catch {
             let capabilities = SpeechLanguagePolicy.capabilities(for: config)
             let language = config.language.isEmpty ? "automatic language detection" : "the speech language “\(config.language)”"
-            return ControlError(.invalidArgument, "\(config.displayName) does not support \(language).", next: "glyvox settings set speech.language <language>",
+            return ControlError(.invalidArgument, "\(config.fixedName) does not support \(language).", next: "glyvox settings set speech.language <language>",
                                 details: ["languages": capabilities.supportedLanguages.map(JSONValue.strings) ?? .null])
         }
     }
@@ -449,7 +449,7 @@ enum ModelHandlers {
         let container = context.container
         let choice = try context.arguments.has("model") ? find(context)
             : Choice(id: SpeechModelResolver.id(of: container.speechConfig), config: container.speechConfig, entry: nil)
-        let config = choice.config, name = config.displayName
+        let config = choice.config, name = config.fixedName
         guard !config.kind.isLocal else { throw ControlError.invalid("“\(name)” runs on this Mac and needs no connection.", next: "glyvox models list --location cloud") }
         guard config.kind.preset != nil else { throw ControlError(.unsupported, "Glyvox cannot test your own speech server without sending audio.") }
         guard !config.needsModel else { throw ControlError(.setupRequired, "\(name) has no model chosen.", next: SpeechModelResolver.chooseCommand(config)) }

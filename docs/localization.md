@@ -45,8 +45,9 @@ page without one.
 Keycap and key names (Control, Option, Return, Esc, fn), model, provider and
 product names are never translated. One exception: Simplified Chinese writes Apple
 Intelligence as macOS does, Apple 智能, with no space before the next Chinese
-character. History, logs and commands keep the English name in every language
-(`AppleIntelligenceName`, AD-463).
+character. History, logs and commands keep the English name in every language, as they
+do for the other words Glyvox puts into an engine's name, such as Default model
+(`EngineNameWord`, AD-463).
 
 ## Known gaps
 

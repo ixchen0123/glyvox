@@ -119,15 +119,24 @@ final class ModelDisplayNameTests: XCTestCase {
         // Only what people read follows the interface language, as macOS does (AD-463).
         for language in Bundle.module.localizations {
             let shown = language == "zh-Hans" ? "Apple 智能" : "Apple Intelligence"
-            AppleIntelligenceName.$language.withValue(language) {
+            EngineNameWord.$language.withValue(language) {
                 XCTAssertEqual([config.kind.title, config.kind.shortTitle, config.providerDisplayName, config.displayName],
                                Array(repeating: shown, count: 4), language)
                 XCTAssertEqual([config.fixedName, config.engineLabel], ["Apple Intelligence", "Apple Intelligence"], language)
                 XCTAssertEqual(LLMConfig(kind: .claudeCode, model: "sonnet").fixedName, "Claude Code · Sonnet", language)
+                let noModel = LLMConfig(kind: .codex, model: "")
+                XCTAssertEqual(noModel.fixedName, "Codex · Default model", language)
+                XCTAssertEqual(noModel.displayName == noModel.fixedName, language == "en", language)
+                let server = ASRConfig(kind: .openAICompatible, baseURL: "", model: "")
+                XCTAssertEqual(server.fixedName, "Custom server", language)
+                XCTAssertEqual(server.displayName == server.fixedName, language == "en", language)
                 // A name saved in History is translated only where people read it.
                 let model = { StageStatistics.Model(id: "apple-intelligence:system", name: $0, onDevice: true, stage: .init()) }
                 XCTAssertEqual(model("Apple Intelligence").shownName, shown, language)
-                XCTAssertEqual(model("Cloud X").shownName, "Cloud X", language)
+                XCTAssertEqual(model("Codex · Default model").shownName, noModel.displayName, language)
+                for saved in ["Cloud X", "Codex · 預設模型", "Codex · Default models"] {
+                    XCTAssertEqual(model(saved).shownName, saved, language)
+                }
             }
         }
         config.select(.none)

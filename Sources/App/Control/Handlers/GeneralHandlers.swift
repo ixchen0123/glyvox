@@ -24,7 +24,7 @@ enum GeneralHandlers {
             "issues": .array(issues.map(\.json)),
             "profile": ["id": .string(container.profiles.activeProfile.id.uuidString),
                         "name": .string(container.profiles.activeProfile.displayName)],
-            "speech": ["id": .optional(SpeechModelResolver.chosenID(of: speech)), "name": .string(speech.displayName),
+            "speech": ["id": .optional(SpeechModelResolver.chosenID(of: speech)), "name": .string(speech.fixedName),
                        "local": .bool(speech.kind.isLocal)],
             "refinement": ["provider": .string(llm.kind.rawValue), "name": .string(llm.kind == .none ? "Off" : llm.fixedName), "model": .string(llm.model),
                            "active": .bool(llm.kind != .none && container.effectiveProfile.usesLLM)],

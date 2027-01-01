@@ -10,7 +10,7 @@ extension AppContainer {
     var transcriptionAsksFirst: Bool {
         let speech = speechConfig
         return settings.transcribesWithTimestamps || !speech.runsOnThisMac || (isolatedData && !speech.kind.isLocal)
-            || effectiveProfile.speechModel?.unavailableReason != nil
+            || speech.needsModel || effectiveProfile.speechModel?.unavailableReason != nil
             || (try? SpeechLanguagePolicy.resolve(speech)) == nil
     }
 

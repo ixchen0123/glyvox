@@ -293,10 +293,10 @@ final class ControlServerTests: ControlTestCase {
         XCTAssertEqual(output["next"], .string(AccessibilityPage.current.path))
     }
 
-    /// The interface says Apple 智能 in Simplified Chinese; commands keep the name scripts already read (AD-463).
-    func testCommandsKeepOneNameForAppleIntelligence() async throws {
+    /// The interface says Apple 智能 in Simplified Chinese; commands keep the names scripts already read (AD-463).
+    func testCommandsKeepOneNameForAnEngine() async throws {
         container.settings.llm.select(.appleIntelligence)
-        try await AppleIntelligenceName.$language.withValue("zh-Hans") {
+        try await EngineNameWord.$language.withValue("zh-Hans") {
             XCTAssertEqual(container.settings.llm.displayName, "Apple 智能")
             let status = try await data("status")
             XCTAssertEqual(status["refinement"]?.objectValue?["provider"], "appleIntelligence")
@@ -308,6 +308,14 @@ final class ControlServerTests: ControlTestCase {
             let checks = (try await data("doctor")["checks"]?.arrayValue ?? []).compactMap(\.objectValue)
             let refinement = try XCTUnwrap(checks.first { $0["id"] == "refinement" })
             XCTAssertEqual(refinement["message"]?.stringValue?.hasPrefix("Apple Intelligence is "), true, "\(refinement)")
+
+            container.settings.llm.select(.claudeCode)
+            container.settings.asr = ASRConfig(kind: .openAICompatible, baseURL: "", model: "")
+            XCTAssertEqual(container.settings.asr.displayName, "自定义服务器")
+            let unnamed = try await data("status")
+            XCTAssertEqual(unnamed["refinement"]?.objectValue?["name"], "Claude Code · Default model")
+            XCTAssertEqual(unnamed["speech"]?.objectValue?["name"], "Custom server")
+            XCTAssertEqual(try SpeechModelResolver(container).resolve("custom/whisper").config.fixedName, "whisper · Custom server")
         }
     }
 

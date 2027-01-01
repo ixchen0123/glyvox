@@ -116,7 +116,7 @@ struct ReadinessChecks {
     private var speech: Check {
         let config = container.speechConfig
         let id = SpeechModelResolver.id(of: config)
-        let name = config.displayName
+        let name = config.fixedName
         func problem(_ message: String, _ next: String) -> Check { Check(id: "speech", state: .problem, message: message, next: next) }
         if container.effectiveProfile.speechModel?.unavailableReason != nil {
             return problem("The active profile's speech model is no longer available.",

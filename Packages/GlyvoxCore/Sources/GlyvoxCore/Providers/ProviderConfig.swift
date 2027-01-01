@@ -86,7 +86,7 @@ public enum LLMProviderKind: String, Codable, CaseIterable, Sendable, Identifiab
 
     public var title: String {
         switch self {
-        case .openAICompatible: return String(localized: "Local / self-hosted", bundle: .module)
+        case .openAICompatible: return EngineNameWord.selfHosted.text
         case .openAI: return "OpenAI"
         case .anthropic: return "Anthropic"
         case .gemini: return "Google Gemini"
@@ -95,7 +95,7 @@ public enum LLMProviderKind: String, Codable, CaseIterable, Sendable, Identifiab
         case .groq: return "Groq"
         case .claudeCode: return "Claude Code CLI"
         case .codex: return "Codex CLI"
-        case .appleIntelligence: return AppleIntelligenceName.shown
+        case .appleIntelligence: return EngineNameWord.appleIntelligence.text
         case .none: return String(localized: "Off", bundle: .module)
         }
     }
@@ -112,7 +112,7 @@ public enum LLMProviderKind: String, Codable, CaseIterable, Sendable, Identifiab
         case .groq: return "Groq"
         case .claudeCode: return "Claude Code"
         case .codex: return "Codex"
-        case .appleIntelligence: return AppleIntelligenceName.shown
+        case .appleIntelligence: return EngineNameWord.appleIntelligence.text
         case .none: return String(localized: "Off", bundle: .module)
         }
     }
@@ -655,7 +655,7 @@ public struct ASRConfig: Codable, Sendable, Equatable, OwnServerSetup {
         case .openAI, .openRouter, .groq, .elevenLabs, .deepgram, .soniox,
              .assemblyAI, .cartesia, .speechmatics, .xAI, .mistral, .gemini:
             return selectedSpeechModel?.title ?? kind.preset?.name ?? kind.rawValue
-        case .openAICompatible: return model.isEmpty ? String(localized: "Custom server", bundle: .module) : model
+        case .openAICompatible: return model.isEmpty ? EngineNameWord.customServer.text : model
         }
     }
 
@@ -671,7 +671,7 @@ public struct ASRConfig: Codable, Sendable, Equatable, OwnServerSetup {
         case .openAI, .openRouter, .groq, .elevenLabs, .deepgram, .soniox,
              .assemblyAI, .cartesia, .speechmatics, .xAI, .mistral, .gemini:
             return kind.preset?.name
-        case .openAICompatible: return URL(string: baseURL)?.host ?? String(localized: "Custom server", bundle: .module)
+        case .openAICompatible: return URL(string: baseURL)?.host ?? EngineNameWord.customServer.text
         }
     }
 
@@ -906,7 +906,7 @@ public struct LLMConfig: Codable, Sendable, Equatable, OwnServerSetup {
 
     /// Readable model name; the raw ID stays in `engineLabel`.
     public var modelDisplayName: String {
-        if model.trimmingCharacters(in: .whitespaces).isEmpty { return kind.isCLI ? String(localized: "Default model", bundle: .module) : "" }
+        if model.trimmingCharacters(in: .whitespaces).isEmpty { return kind.isCLI ? EngineNameWord.defaultModel.text : "" }
         return Self.readableModelName(model)
     }
 

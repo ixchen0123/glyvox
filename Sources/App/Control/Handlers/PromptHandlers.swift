@@ -259,8 +259,8 @@ enum RefinementNames {
     static func name(_ kind: LLMProviderKind) -> String {
         switch kind {
         case .none: "Off"
-        case .openAICompatible: "Local / self-hosted"
-        case .appleIntelligence: AppleIntelligenceName.fixed
+        case .openAICompatible: EngineNameWord.selfHosted.rawValue
+        case .appleIntelligence: EngineNameWord.appleIntelligence.rawValue
         default: kind.title
         }
     }
