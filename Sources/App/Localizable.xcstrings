@@ -14144,6 +14144,34 @@
         }
       }
     },
+    "Each refinement uses up to %lld words, the ones that sound closest to what you said. Replacements always apply." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada refinamiento usa hasta %lld palabras, las que suenan más parecidas a lo que has dicho. Los reemplazos se aplican siempre."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 回の整形で使う語は最大 %lld 語で、話した内容に音が近いものを選びます。置き換えは常に適用されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次润色最多使用 %lld 个词，也就是听起来最接近你所说内容的词。替换始终会应用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次潤稿最多使用 %lld 個詞，也就是聽起來最接近你所說內容的詞。取代一律會套用。"
+          }
+        }
+      }
+    },
     "Edit base system prompt" : {
       "localizations" : {
         "es" : {

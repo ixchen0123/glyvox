@@ -155,6 +155,10 @@ enum DebugRender {
                 container.dictionary.add(DictionaryEntry(term: "SwiftUI", aliases: ["swift you eye"]))
                 container.dictionary.add(DictionaryEntry(term: "TestFlight"))
             }
+            // More words than one refinement names (AD-466), with `GLYVOX_RENDER_LLM`.
+            if pageName == "vocabulary", let count = env["GLYVOX_RENDER_VOCABULARY_COUNT"].flatMap({ Int($0) }), count > 0 {
+                _ = container.dictionary.replaceAll(with: (1...count).map { DictionaryEntry(term: "Project \($0)") })
+            }
             // Isolated preview settings; shows provider-dependent actions such as Summarize.
             if let name = env["GLYVOX_RENDER_LLM"], let kind = LLMProviderKind(rawValue: name) { container.settings.llm.select(kind) }
             if let model = env["GLYVOX_RENDER_MODEL"] { container.settings.llm.model = model }

@@ -235,7 +235,8 @@ and a cleanup scope (`history`, `audio`, `historyAndAudio`, `reset`) with
 With `GLYVOX_RENDER_MEDIA=1` it leaves changes to a transcript on `meetings` and `media-editor`,
 one of which was also made elsewhere.
 `vocabulary-import` renders the Import window with a pasted list, and
-`vocabulary-import-empty`, `-skipped` and `-json` its other states.
+`vocabulary-import-empty`, `-skipped` and `-json` its other states. `GLYVOX_RENDER_VOCABULARY_COUNT=<n>`
+with sample data and `GLYVOX_RENDER_LLM=<kind>` fills `vocabulary` with that many words.
 `GLYVOX_RENDER_SHORT_WORD=1` types a misheard word on `vocabulary` that is too
 short to be replaced, with the sentence that says so. Leave `GLYVOX_RENDER_UNSAVED` out: its reason would take that place.
 `GLYVOX_RENDER_OPENROUTER_DATE=<yyyy-MM-dd>` with `GLYVOX_RENDER_LLM=openRouter` and

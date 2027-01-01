@@ -65,7 +65,10 @@ struct VocabularyPage: View {
                 }
             }
 
-            VocabularyEntries(query: query) { undo = $0.map(Undo.removal) }.equatable()
+            VStack(alignment: .leading, spacing: Theme.sectionTitleSpacing) {
+                VocabularyLimitNote()
+                VocabularyEntries(query: query) { undo = $0.map(Undo.removal) }.equatable()
+            }
         } accessory: {
             HStack(spacing: Theme.sectionTitleSpacing) {
                 Button("Import…") { isImporting = true }
@@ -110,6 +113,19 @@ struct VocabularyPage: View {
         Task {
             await Task.yield()
             focusWord = true
+        }
+    }
+}
+
+/// Says so when a refinement request cannot name every word (AD-466). Apart from the page, as the entries are.
+private struct VocabularyLimitNote: View {
+    @Environment(AppContainer.self) private var container
+
+    var body: some View {
+        if let limit = PromptVocabulary.exceededLimit(container.dictionary.entries, for: container.settings.llm.kind) {
+            Text("Each refinement uses up to \(limit) words, the ones that sound closest to what you said. Replacements always apply.")
+                .supportingText()
+                .padding(.leading, Theme.sectionTitleLeadingInset)
         }
     }
 }
