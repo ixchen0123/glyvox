@@ -77,12 +77,14 @@ enum OperationDeadline {
         operation: @escaping @Sendable () async throws -> Value) async throws -> Value { try await operation() }
 }
 @MainActor final class StoreFixture { var hasUnsavedChanges = false }
-// Text typed on Profiles, Vocabulary and Transcribe.
+// Text typed on Profiles, Vocabulary, Transcribe and Models.
 @MainActor final class DraftsFixture {
     var commits = 0
+    var servers = 0
     var isUnsaved = false
     var hasUnsavedTranscripts = false
     func commitName(in store: StoreFixture) { commits += 1 }
+    func finishServers(in settings: StoreFixture) { servers += 1 }
     func hasUnsavedText(in store: StoreFixture) -> Bool { isUnsaved }
 }
 @MainActor final class NavigationFixture { let drafts = DraftsFixture() }
@@ -144,6 +146,7 @@ enum LaunchOrigin {
     let dictionary = StoreFixture()
     let profiles = StoreFixture()
     let navigation = NavigationFixture()
+    let settings = StoreFixture()
     let downloads = DownloadsFixture()
     let models = ModelsFixture()
     var media: MediaFixture? = nil
@@ -245,8 +248,8 @@ enum LaunchOrigin {
         }
         // Saving after a reset or without the data lease would write what is not this app's to write.
         let keepsNames = app.dataLease != nil && !app.cleanup.needsReopening
-        guard (app.navigation.drafts.commits > 0) == keepsNames else {
-            print("FAIL: Quit must finish a name being typed, but never write after a reset or without the data lease")
+        guard (app.navigation.drafts.commits > 0) == keepsNames, (app.navigation.drafts.servers > 0) == keepsNames else {
+            print("FAIL: Quit must finish a name or an address being typed, but never write after a reset or without the data lease")
             exit(1)
         }
         let questions = UnexpectedQuitAlert.questions
