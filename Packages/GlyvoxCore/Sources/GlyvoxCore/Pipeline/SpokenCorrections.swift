@@ -283,7 +283,10 @@ struct SpokenCorrections {
             if let old, amounts.contains(where: { $0.place.location >= end && SpokenNumbers.same($0, old) }) { return true }
         case .word(let new):
             let rest = text.substring(from: end) as NSString
-            if case .word(let old) = takenBack(by: cue, nil, in: text), count(old, in: rest) > 0 { return true }
+            if case .word(let old) = takenBack(by: cue, nil, in: text) {
+                let again = count(old, in: rest)
+                if again > 0, again > nameEndingAlike(old, around: cue, in: text).map({ count($0, in: rest) }) ?? 0 { return true }
+            }
             if let place = place(of: new, in: rest) { end += NSMaxRange(place) }
         case .nothing: break
         }
@@ -302,6 +305,37 @@ struct SpokenCorrections {
         }
     }
 
+    private static let ledName = make("(?:[在是約约到訂订找跟去請请給给はをがもにでとへの]|\\b(?:at|on|to|for|in|by|the|an?) )([^在是約约到訂订找跟去請请給给はをがもにでとへの ]{1,12})$")
+
+    /// 林經理 of 寄給王經理不對寄給林經理, where the 經理 said again is no 王經理. Nothing where the words before it may be
+    /// no part of a name: 去找小陳不對老林小陳好了 comes back to 小陳.
+    private static func nameEndingAlike(_ old: String, around cue: Cue, in text: NSString) -> String? {
+        let whole = text as String
+        func tokens(_ text: String) -> [String] {
+            plain(text, in: whole).split { !$0.isLetter && !$0.isNumber && $0 != "'" }.flatMap { ReviewMarks.containsHanOrKana(String($0)) ? $0.map(String.init) : [String($0)] }
+        }
+        let before = tokens(hesitation.stringByReplacingMatches(in: text.substring(to: cue.range.location), with: "")).suffix(20).map { $0 }
+        let rest = Array(tokens(lead.stringByReplacingMatches(in: text.substring(from: NSMaxRange(cue.range)), with: "")).prefix(20)), again = tokens(old)
+        guard let first = rest.first, !again.isEmpty, rest.count >= again.count,
+              let end = (again.count...rest.count).first(where: { Array(rest[..<$0].suffix(again.count)) == again }) else { return nil }
+        let shared = zip(before.reversed(), rest[..<end].reversed()).prefix { $0 == $1 }.count
+        let oldEnd = before.count - shared, newEnd = end - shared
+        guard oldEnd > 0 else { return nil }
+        // 寄給 leads to both, or 在 to the old one alone: 約在東門廣場不對西門廣場.
+        let start: Int
+        if let same = before.lastIndex(of: first) {
+            start = zip(before[same...], rest).prefix { $0 == $1 }.count
+            guard same + start < oldEnd else { return nil }
+        } else {
+            start = 0
+            let isCJK = ReviewMarks.containsHanOrKana(before[oldEnd - 1]), said = before[..<oldEnd].joined(separator: isCJK ? "" : " ")
+            guard let name = ledName.firstMatch(in: said, range: NSRange(location: 0, length: (said as NSString).length)).map({ (said as NSString).substring(with: $0.range(at: 1)) }),
+                  (isCJK ? name.count : 1) == newEnd else { return nil }
+        }
+        guard (1...4).contains(newEnd - start) else { return nil }
+        return rest[start..<end].joined(separator: ReviewMarks.containsHanOrKana(rest[start]) ? "" : " ")
+    }
+
     // MARK: - Whether the text says either, or both
 
     private static let either = "或(?:是|者)?|[還还]是|[和跟與与]|以?及|\\b(?:or|and)\\b|か|や|と|または|もしくは|あるいは|이?나|[와과]|이?랑|하고|또는|혹은"
@@ -310,7 +344,7 @@ struct SpokenCorrections {
     private static let amountJoiner = make("^[\\s,，、]*(" + either + "|[到至~〜–-]|から|부터|에서|\\b(?:to|(?:and )?then)\\b)" + prepositions + "$")
 
     /// What joins the words taken back and the ones that replaced them, where the text has both side by side. Nothing where
-    /// the speaker came back to the first: 寄給小陳不對寄給小林和小陳.
+    /// the speaker came back to the first, 寄給小陳不對寄給小林和小陳, or the text says it is not that one: 不是小陳，跟小林.
     private static func joining(_ pair: Pair?, _ settled: Settled, around cue: Cue, in text: NSString, _ said: [SpokenNumbers.Amount], _ written: NSString, _ amounts: [SpokenNumbers.Amount]) -> NSRange? {
         if let pair {
             guard cue.isClear ? !goesOn(text.substring(from: NSMaxRange(pair.new.place))) : ends(after: pair.new, in: text) || !pair.lead.isEmpty else { return nil }
@@ -321,6 +355,7 @@ struct SpokenCorrections {
                 guard SpokenNumbers.same(pair.old, first), SpokenNumbers.same(pair.new, second), start <= second.place.location else { return nil }
                 // Whatever counts the first counts the second: 十二脚か十五脚.
                 let between = written.substring(between: start, and: second.place.location)
+                if between.contains(where: ",，、".contains), !negators(of: .amount(pair.old, lead: pair.lead), in: written, [first]).isEmpty { return nil }
                 let counter = between.commonPrefix(with: written.substring(from: NSMaxRange(second.place)))
                 // The か of 三時か五時から is no counter.
                 return ["", counter].lazy.compactMap { counter in
@@ -336,6 +371,9 @@ struct SpokenCorrections {
         let left = written.substring(to: place.location)
         guard let word = find(joiner, in: left) else { return nil }
         let rest = (left as NSString).substring(to: word.location), after = text.substring(from: NSMaxRange(cue.range)) as NSString
+        // 不是陳小明，跟陳小華
+        let clause = rest.last.map { ",，、".contains($0) } == true ? rest.split(whereSeparator: ",，、。；;".contains).last.map(String.init) ?? "" : ""
+        guard find(negator, in: clause) == nil else { return nil }
         return olds.contains { ends(rest, with: $0) && count($0, in: after) == 0 && (!needsLead || standsAlike($0, new, around: cue, in: text)) } ? word : nil
     }
 
