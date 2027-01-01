@@ -3,6 +3,31 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order.
 export const changelog: ChangelogText = {
+  "0-38-16": {
+    title: "Un día cambiado detiene el envío, y los resúmenes van al grano",
+    changes: [
+      {
+        title: "Si «mañana» se convierte en «ayer», Glyvox se detiene",
+        description:
+          "El refinamiento puede escribir un día distinto del que dijiste, como «ayer» en lugar de «mañana» o «esta semana» en lugar de «la próxima semana». Glyvox no lo notaba. Ahora, con «Enviar después de pegar» o «Revisar antes de pegar», se detiene cuando un día, una semana, un mes o un año como estos se cambió por otro. Al revisar, puedes recuperar la palabra que dijiste. Busca estas palabras en español, inglés, chino, japonés y coreano. Aún se le escapan algunos cambios, como la mañana por la noche si no dijiste la hora, así que revisa las fechas importantes antes de enviar.",
+      },
+      {
+        title: "Apple Intelligence resume en lugar de copiar",
+        description:
+          "Los resúmenes de Apple Intelligence repetían a menudo la transcripción, y un solo pasaje que no aceptara podía dejarte sin resumen. Ahora escribe lo principal en pocas palabras. Si rechaza un pasaje, solo se omite ese, y el resumen lo indica. Aún puede atribuir una tarea a otra persona o mantener una fecha que se corrigió después, así que revisa los nombres, las fechas y las decisiones antes de compartir un resumen.",
+      },
+      {
+        title: "Los subtítulos de Whisper ya no empiezan tarde",
+        description:
+          "Al transcribir «Con marcas de tiempo» con un modelo Whisper en tu Mac, a veces un subtítulo aparecía hasta medio minuto después de las palabras. Ahora Glyvox detecta esos tiempos erróneos y los corrige. Las transcripciones terminadas no cambian: para corregir una, vuelve a transcribir la grabación.",
+      },
+      {
+        title: "Las grabaciones sin palabras ya no se acumulan",
+        description:
+          "Si una grabación de tres segundos o más tenía sonido pero el modelo de voz no encontraba palabras, Glyvox la guardaba para que la reintentaras o la descartaras. Con tres guardadas, no podías dictar hasta resolver una. Ahora la descarta y te avisa de que no reconoció ninguna palabra, así que puedes volver a dictar enseguida. Si dijiste algo, repítelo. Si falla el propio reconocimiento de voz, la grabación se sigue guardando.",
+      },
+    ],
+  },
   "0-38-15": {
     title: "Los archivos esperan cuando un servicio los rechaza",
     changes: [

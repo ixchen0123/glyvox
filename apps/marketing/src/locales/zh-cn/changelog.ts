@@ -3,6 +3,31 @@ import type { ChangelogText } from "../../data/changelog";
 // One entry per release id in src/data/changelog.ts, with the same number of
 // changes in the same order. App labels are the app's zh-Hans catalog values.
 export const changelog: ChangelogText = {
+  "0-38-16": {
+    title: "日子被换掉时会停下来，摘要只写重点",
+    changes: [
+      {
+        title: "“明天”被写成“昨天”，现在会停下来",
+        description:
+          "润色有时会把你说的日子写成别的，例如把“明天”写成“昨天”、把“下周”写成“这周”，Glyvox 以前没有发现。现在使用“粘贴后发送”或“粘贴前确认”时，这类日、周、月、年被换成别的就会停下来，“粘贴前确认”也能让你选回原本说的。Glyvox 会在中文、英文、日文、韩文和西班牙文中查找这些词。仍然会有漏掉的，例如没说几点时，早上被写成晚上。重要的日期，发送前请看一眼。",
+      },
+      {
+        title: "Apple Intelligence 的摘要，不再照抄转录文本",
+        description:
+          "以前用 Apple Intelligence 生成摘要，常常只是把转录文本抄一遍；只要有一段它不肯处理，整份摘要就可能失败。现在会用简短的话写出重点。遇到它拒绝处理的段落，只略过那一段，并在摘要最后说明。它仍可能把任务算到别人头上，或保留后来更正过的日期，分享前请核对姓名、日期和决定。",
+      },
+      {
+        title: "Whisper 的字幕不再晚出现",
+        description:
+          "用这台 Mac 上的 Whisper 模型做“带时间戳”的转录时，偶尔会有一条字幕晚将近半分钟才出现。现在 Glyvox 会找出这种错误的时间并改正。已经完成的转录文本不会改变，要改正，请重新转录那段录音。",
+      },
+      {
+        title: "没有识别出文字的录音，不再越积越多",
+        description:
+          "三秒以上、有声音却没有识别出文字的录音，Glyvox 以前会留着让你重试或丢弃；积到三段，就要先处理一段才能再听写。现在会直接丢弃，并告诉你没有识别出文字，马上就能再说一次。语音识别本身失败时，录音仍然会保留。",
+      },
+    ],
+  },
   "0-38-15": {
     title: "在线服务拒绝时，文件会先等着",
     changes: [

@@ -5,6 +5,31 @@ import type { ChangelogText } from "../../data/changelog";
 // labels since renamed (Configuration, Mini) keep the English name the app
 // showed before it had a Traditional Chinese interface (0.11.0).
 export const changelog: ChangelogText = {
+  "0-38-16": {
+    title: "日子被換掉時會停下來，摘要只寫重點",
+    changes: [
+      {
+        title: "「明天」被寫成「昨天」，現在會停下來",
+        description:
+          "潤稿有時會把你說的日子寫成別的，例如把「明天」寫成「昨天」、把「下週」寫成「這週」，Glyvox 以前沒有發現。現在使用「貼上後送出」或「貼上前確認」時，這類日、週、月、年被換成別的就會停下來，「貼上前確認」也能讓你選回原本說的。Glyvox 會在中文、英文、日文、韓文和西班牙文裡找這些詞。仍然會有漏掉的，例如沒說幾點時，早上被寫成晚上。重要的日期，送出前請看一眼。",
+      },
+      {
+        title: "Apple Intelligence 的摘要，不再照抄逐字稿",
+        description:
+          "以前用 Apple Intelligence 製作摘要，常常只是把逐字稿抄一遍；只要有一段它不肯處理，整份摘要就可能失敗。現在會用簡短的話寫出重點。遇到它拒絕處理的段落，只略過那一段，並在摘要最後說明。它仍可能把工作算到別人頭上，或留著後來更正過的日期，分享前請核對姓名、日期和決定。",
+      },
+      {
+        title: "Whisper 的字幕不再晚出現",
+        description:
+          "用這台 Mac 上的 Whisper 模型做「加上時間戳記」的轉錄時，偶爾會有一句字幕晚將近半分鐘才出現。現在 Glyvox 會找出這種錯誤的時間並改正。已經完成的逐字稿不會改變，要改正，請重新轉錄那段錄音。",
+      },
+      {
+        title: "沒有辨識出文字的錄音，不再越積越多",
+        description:
+          "三秒以上、有聲音卻沒有辨識出文字的錄音，Glyvox 以前會留著讓你重試或捨棄；積到三段，就要先處理一段才能再聽寫。現在會直接捨棄，並告訴你沒有辨識出文字，馬上就能再說一次。語音辨識本身失敗時，錄音仍然會保留。",
+      },
+    ],
+  },
   "0-38-15": {
     title: "線上服務拒絕時，檔案會先等著",
     changes: [

@@ -47,6 +47,42 @@ export interface ChangelogEntry {
 // (new, improved or fixed) and credit outside contributors under `thanks`.
 export const changelog: ChangelogEntry[] = [
   {
+    id: "0-38-16",
+    version: "0.38.16",
+    date: "2027-01-02",
+    title: "A changed day stops the send, and summaries get to the point",
+    changes: [
+      {
+        title: "“Tomorrow” written as “yesterday” now stops",
+        description:
+          "Refinement can write another day than the one you said, such as “yesterday” for “tomorrow” or “this week” for “next week”. Glyvox didn’t notice. Now, when you use Send after pasting or Review before pasting, it stops when a day, week, month or year like these was swapped for another. Review lets you take your own word back. Glyvox looks for these words in English, Chinese, Japanese, Korean and Spanish. It can still miss some, such as morning written as evening when you named no time, so check important dates before you send.",
+        kind: "fixed",
+      },
+      {
+        title: "Apple Intelligence summarizes instead of copying",
+        description:
+          "A summary from Apple Intelligence often repeated the transcript, and one passage it wouldn’t work with could cost you the whole summary. Now it writes the main points in a few words. If it declines a passage, only that passage is left out, and the summary says so. It can still credit a task to the wrong person or keep a date that was corrected later, so check names, dates and decisions before you share a summary.",
+        kind: "improved",
+      },
+      {
+        title: "Whisper subtitles no longer start late",
+        description:
+          "With timestamps and a Whisper model on your Mac, a subtitle could now and then appear up to half a minute after the words were spoken. Glyvox now finds these wrong times and corrects them. Finished transcripts don’t change: to correct one, transcribe the recording again.",
+        kind: "fixed",
+      },
+      {
+        title: "Recordings without words no longer pile up",
+        description:
+          "When a recording of three seconds or more had sound but the speech model found no words in it, Glyvox kept it for you to retry or discard. After three of them you couldn’t dictate until you dealt with one. Now Glyvox discards such a recording and tells you that no speech was recognized, so you can dictate again at once. If you did speak, say it again. When speech recognition itself fails, the recording is still kept.",
+        kind: "improved",
+      },
+    ],
+    source: {
+      label: "Release notes",
+      url: "https://github.com/ixchen0123/glyvox/releases",
+    },
+  },
+  {
     id: "0-38-15",
     version: "0.38.15",
     date: "2026-12-28",
