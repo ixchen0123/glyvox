@@ -108,6 +108,55 @@ final class ControlServerTests: ControlTestCase {
         XCTAssertEqual(try refusal()?.code, .appUnavailable)
     }
 
+    /// A suspended tool, or one whose output nobody takes, fills its connection. Commands report from the
+    /// main thread, and turning commands off or quitting answers from there.
+    func testAToolThatStopsReadingHoldsUpNothing() throws {
+        let sessions = ControlSessions()
+        let (near, far) = try ControlConnection.pair()
+        near.setReadTimeout(30)
+        defer { near.finish() }
+        func request(_ id: String) throws { try near.send(ControlLine.encode(ControlRequest(id: id, command: "status"))) }
+        func answer() throws -> (events: [String], last: ControlReply) {
+            var events: [String] = []
+            while true {
+                let line = try XCTUnwrap(near.readLine(maximumBytes: ControlProtocol.maximumReplyBytes))
+                let reply = try ControlLine.decode(ControlReplyLine.self, from: line).reply
+                guard case .event(let event) = reply else { return (events, reply) }
+                events.append(event.message ?? "")
+            }
+        }
+        let reported = [expectation(description: "first command"), expectation(description: "second command")]
+        let text = String(repeating: "a", count: 1_000)
+        sessions.serve(far) { request, _, report in
+            for step in 0..<1_000 { report(.progress("\(step) \(text)")) }
+            reported[request.id == "first" ? 0 : 1].fulfill()
+            if request.id == "second" { try? await Task.sleep(for: .seconds(600)) }
+            return .result(ControlResult(["done": true]))
+        }
+
+        try request("first")
+        wait(for: [reported[0]], timeout: 8)
+        // Once it reads again, it learns the newest state and the result, and no line is cut off.
+        let first = try answer()
+        XCTAssertEqual(first.last, .result(ControlResult(["done": true])))
+        XCTAssertEqual(first.events.first, "0 \(text)")
+        XCTAssertEqual(first.events.last, "999 \(text)")
+        XCTAssertLessThan(first.events.count, 1_000, "What waits for the tool has a limit")
+
+        try request("second")
+        wait(for: [reported[1]], timeout: 8)
+        let closed = expectation(description: "closed")
+        Thread.detachNewThread {
+            sessions.close(ControlError(.appUnavailable, "Glyvox is quitting."))
+            closed.fulfill()
+        }
+        wait(for: [closed], timeout: 8)
+        guard case .failure(let error) = try answer().last else { return XCTFail("No reason given") }
+        XCTAssertEqual(error.code, .appUnavailable)
+        XCTAssertEqual(error.details[ControlError.mayHaveRun], true)
+        XCTAssertNil(try near.readLine(maximumBytes: 10), "The connection ends after the reason")
+    }
+
     /// The tool drops a longer line, and could only say that the connection was lost (AD-359).
     func testAnAnswerThatIsTooLargeSaysSo() throws {
         let sessions = ControlSessions(maximumReplyBytes: 2_000)

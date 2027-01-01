@@ -111,7 +111,9 @@ public final class ControlConnection: Sendable {
         setsockopt(descriptor, SOL_SOCKET, option, &time, socklen_t(MemoryLayout<timeval>.size))
     }
 
-    public func send(_ line: Data) throws {
+    /// The other end has ten seconds to make room each time it is full. `keepsWaiting` is asked then, and
+    /// yes gives it ten more; an error can leave part of the line behind, so nothing may follow it.
+    public func send(_ line: Data, keepsWaiting: () -> Bool = { false }) throws {
         try writing.withLock { _ in
             try line.withUnsafeBytes { bytes in
                 var offset = 0
@@ -119,7 +121,10 @@ public final class ControlConnection: Sendable {
                     let count = write(descriptor, bytes.baseAddress! + offset, bytes.count - offset)
                     if count > 0 { offset += count; continue }
                     if count < 0, errno == EINTR { continue }
-                    if count < 0, errno == EAGAIN { throw SocketError.timedOut }
+                    if count < 0, errno == EAGAIN {
+                        if keepsWaiting() { continue }
+                        throw SocketError.timedOut
+                    }
                     throw count < 0 && errno != EPIPE ? SocketError.system("write", errno) : SocketError.closed
                 }
             }

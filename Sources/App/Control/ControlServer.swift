@@ -119,6 +119,81 @@ final class ControlSessions: Sendable {
     }
 }
 
+/// Lines on their way to one tool, written in order on a thread of their own. A tool that stops reading,
+/// because it was suspended or nobody takes its output, fills its connection, and the next write waits
+/// for it. Commands report from the main thread, which must never wait for a tool.
+final class ControlWriter: Sendable {
+    enum Kind { case progress, notice, reply }
+
+    private struct Line {
+        let data: Data
+        let kind: Kind
+    }
+
+    private struct State {
+        var waiting: [Line] = []
+        var isWriting = false
+        var isFinished = false
+    }
+
+    /// Far more than a tool that reads ever leaves waiting.
+    static let maximumEvents = 200
+
+    private let connection: ControlConnection
+    private let state = Mutex(State())
+    private let queue = DispatchQueue(label: "glyvox.control.write")
+
+    init(connection: ControlConnection) { self.connection = connection }
+
+    var isFinished: Bool { state.withLock { $0.isFinished } }
+
+    func send(_ data: Data, as kind: Kind) {
+        let starts = state.withLock { state -> Bool in
+            guard !state.isFinished else { return false }
+            if kind != .reply, state.waiting.count >= Self.maximumEvents {
+                // A tool that is behind this far needs to know how things stand now, not each step.
+                guard state.waiting.last?.kind == .progress else { return false }
+                state.waiting.removeLast()
+            }
+            state.waiting.append(Line(data: data, kind: kind))
+            defer { state.isWriting = true }
+            return !state.isWriting
+        }
+        if starts { queue.async { [self] in write() } }
+    }
+
+    /// Ends the connection after what is waiting. From now on a tool that does not read is no longer waited for.
+    func finish() {
+        let isIdle = state.withLock { state in
+            state.isFinished = true
+            return !state.isWriting
+        }
+        if isIdle { connection.finish() }
+    }
+
+    private func write() {
+        while let line = next() {
+            do { try connection.send(line.data, keepsWaiting: { !isFinished }) } catch {
+                // Part of the line may be out, so no other can follow.
+                state.withLock { $0 = State(isFinished: true) }
+                return connection.finish()
+            }
+        }
+    }
+
+    private func next() -> Line? {
+        let (line, ends) = state.withLock { state -> (Line?, Bool) in
+            guard !state.waiting.isEmpty else {
+                state.isWriting = false
+                return (nil, state.isFinished)
+            }
+            return (state.waiting.removeFirst(), false)
+        }
+        if ends { connection.finish() }
+        return line
+    }
+}
+
 /// One connection: one command at a time, each answered exactly once.
 final class ControlSession: Sendable {
     typealias Perform = @Sendable (ControlRequest, ControlCancellation, @escaping @Sendable (ControlEvent) -> Void) async -> ControlReply
@@ -130,12 +205,14 @@ final class ControlSession: Sendable {
     }
 
     private let connection: ControlConnection
+    private let writer: ControlWriter
     private let maximumReplyBytes: Int
     private let perform: Perform
     private let running = Mutex<Running?>(nil)
 
     init(connection: ControlConnection, maximumReplyBytes: Int, perform: @escaping Perform) {
         self.connection = connection
+        writer = ControlWriter(connection: connection)
         self.maximumReplyBytes = maximumReplyBytes
         self.perform = perform
     }
@@ -144,7 +221,7 @@ final class ControlSession: Sendable {
     func run() {
         defer {
             stop(.disconnected)
-            connection.finish()
+            writer.finish()
         }
         do {
             connection.setReadTimeout(ControlProtocol.requestTimeoutSeconds)
@@ -155,8 +232,8 @@ final class ControlSession: Sendable {
                 if request.cancel {
                     if running.withLock({ $0?.id == request.id }) { stop(.interrupted) }
                 } else if !begin(request) {
-                    try send(ControlReplyLine(id: request.id, reply: .failure(
-                        ControlError(.busy, "This connection is already running a command."))))
+                    try writer.send(ControlLine.encode(ControlReplyLine(id: request.id, reply: .failure(
+                        ControlError(.busy, "This connection is already running a command.")))), as: .reply)
                 }
             }
         } catch {}
@@ -167,12 +244,13 @@ final class ControlSession: Sendable {
         if let id = take() {
             var error = error
             error.details[ControlError.mayHaveRun] = true
-            try? send(ControlReplyLine(id: id, reply: .failure(error)))
+            if let line = try? ControlLine.encode(ControlReplyLine(id: id, reply: .failure(error))) { writer.send(line, as: .reply) }
         }
-        connection.finish()
+        writer.finish()
     }
 
     private func begin(_ request: ControlRequest) -> Bool {
+        guard !writer.isFinished else { return false }
         let cancellation = ControlCancellation()
         let free = running.withLock { current -> Bool in
             guard current == nil else { return false }
@@ -184,11 +262,12 @@ final class ControlSession: Sendable {
             let reply = await perform(request, cancellation) { [self] event in
                 // Nothing follows the final reply.
                 guard running.withLock({ $0?.cancellation === cancellation }) else { return }
-                try? send(ControlReplyLine(id: request.id, reply: .event(event)))
+                guard let line = try? ControlLine.encode(ControlReplyLine(id: request.id, reply: .event(event))) else { return }
+                writer.send(line, as: event.event == "progress" ? .progress : .notice)
             }
             // Free the connection first: the tool may send its next command at once.
             guard take(cancellation) != nil else { return }
-            try? connection.send(line(reply, for: request.id))
+            if let line = try? line(reply, for: request.id) { writer.send(line, as: .reply) }
         }
         running.withLock { current in
             if current?.cancellation === cancellation { current?.task = task }
@@ -223,6 +302,4 @@ final class ControlSession: Sendable {
             .unsupported, "The result is larger than \(maximumReplyBytes >> 20) MB, the most one command can return. "
                 + "Ask for less at a time, such as fewer items, a shorter period or only txt."))))
     }
-
-    private func send(_ line: ControlReplyLine) throws { try connection.send(ControlLine.encode(line)) }
 }
