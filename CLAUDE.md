@@ -3008,6 +3008,11 @@ Sections for Apple Intelligence follow `AppleIntelligenceRefiner.contextSize`, a
 refuses is divided. A failure a person can act on is a `MediaError` with its next step. A summary
 takes its transcript's Chinese script (`summaryScript`), not the current setting, and each section
 is converted before the parts are joined.
+Apple Intelligence gets a summary's own instructions (`AppleIntelligenceSummarizer`, AD-438), never
+PromptBuilder's request: framed as a dictation to clean up, it copied the transcript. Measure every changed
+word with the real model, in every template, in Chinese and English and at several cuts, and read the
+results. A passage it declines is left out, and the summary says so. `TranscriptWord.inOrder` moves only
+words that Whisper timed out of order (AD-439).
 A summary that ends early keeps its finished sections in memory only, one transcript at a time
 (`UnfinishedSummary`, AD-414). They count only for the very same requests, model and thinking effort,
 and every way to delete a transcript removes them.
