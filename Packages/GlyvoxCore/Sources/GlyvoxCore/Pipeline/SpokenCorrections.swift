@@ -7,7 +7,8 @@ import Foundation
 /// Only words that take something back count, never an apology or an answer that merely stands between two
 /// alike things. Where that is unclear nothing is found, and the other checks decide alone.
 struct SpokenCorrections {
-    /// Words in `final` that negate what the speaker settled on.
+    /// Words in `final` that negate what the speaker settled on, leave both open or take the other one back:
+    /// 三時いや五時 became 三時か五時 (AD-476).
     private(set) var reversed: [NSRange] = []
     /// Amounts and days in `final` that the speaker took back, while the ones that replaced them are gone.
     private(set) var kept: [SpokenNumbers.Amount] = []
@@ -46,7 +47,13 @@ struct SpokenCorrections {
             if Self.negators(of: settled, in: text, amounts.raw).isEmpty {
                 reversed += Self.negators(of: settled, in: written, amounts.final).filter { !reversed.contains($0) }
             }
-            guard Self.times(cue, in: written) < Self.times(cue, in: text) else { continue }
+            guard Self.times(cue, in: written) < Self.times(cue, in: text) else {
+                if let word = Self.swapped(pair, settled, around: cue, in: text, written, amounts.final), !reversed.contains(word) { reversed.append(word) }
+                continue
+            }
+            if !Self.judges(cue, of: day, in: text), let word = Self.joining(pair, settled, around: cue, in: text, amounts.raw, written, amounts.final), !reversed.contains(word) {
+                reversed.append(word)
+            }
             if case .word(let new) = settled, Self.count(new, in: written) == 0, let old = Self.lastWord(before: cue, in: text),
                ReviewMarks.fold(old) != ReviewMarks.fold(new), Self.standsAlike(old, new, around: cue, in: text), Self.count(old, in: written) >= Self.count(old, in: text),
                let range = Self.place(of: old, in: written) {
@@ -159,7 +166,7 @@ struct SpokenCorrections {
     /// as it takes to tell it from what was taken back.
     private enum Settled { case amount(SpokenNumbers.Amount, lead: String), word(String), nothing }
 
-    private static let prepositions = "(?:[\\s,，]|[在是約约到訂订找跟去請请]|大[約约]|寄?[給给]|(?:at|on|to|for|in|by|the|an?|about)\\b)*"
+    private static let prepositions = "(?:[\\s,，]|[在是約约到訂订找跟去請请]|大[約约]|[寄拿交送帶带傳传還还借轉转留發发放搬]?[給给在到]|(?:at|on|to|for|in|by|the|an?|about)\\b)*"
     private static let leadingPrepositions = make("^" + prepositions)
     /// Words that name nothing.
     private static let empty: Set<String> = ["i", "it", "we", "you", "he", "she", "they", "that", "this", "there", "is", "are", "was", "no", "not", "if", "so", "and", "but"]
@@ -176,16 +183,16 @@ struct SpokenCorrections {
         let before = hesitation.stringByReplacingMatches(in: text.substring(to: cue.range.location), with: "")
         guard let first = rest.first, first.isLetter else { return .nothing }
         if ReviewMarks.containsHanOrKana(String(first)) {
-            let said = plain(String(rest.prefix(40))), word = said.prefix(2)
+            let said = plain(String(rest.prefix(40)), in: text as String), word = said.prefix(2)
             guard word.count == 2, word.allSatisfy(\.isLetter),
-                  let new = apart(said.map(String.init), from: plain(String(before.suffix(12))).map(String.init), atLeast: 2),
+                  let new = apart(said.map(String.init), from: plain(String(before.suffix(12)), in: text as String).map(String.init), atLeast: 2),
                   let last = new.last?.first, last.isLetter || last.isNumber else { return .nothing }
             return .word(new.joined())
         }
         let word = rest.prefix { $0.isLetter || $0 == "'" || $0 == "’" }
         guard word.count >= 2, !empty.contains(word.lowercased()),
               let new = apart(words(in: String(rest.prefix(80))), from: Array(words(in: String(before.suffix(80))).suffix(4)), atLeast: 1) else { return .nothing }
-        return .word(new.joined(separator: " "))
+        return .word(withoutParticle(new.joined(separator: " ")))
     }
 
     /// 陳小華 beside 陳小明, and "john miller" beside "john smith": 不是陳小明 does not negate the new one. Nothing where the
@@ -202,7 +209,7 @@ struct SpokenCorrections {
     private static func standsAlike(_ old: String, _ new: String, around cue: Cue, in text: NSString) -> Bool {
         if (old + new).allSatisfy({ $0.isASCII || $0 == "’" }) { return true }
         let before = plain(hesitation.stringByReplacingMatches(in: text.substring(to: cue.range.location), with: ""))
-        let rest = plain(lead.stringByReplacingMatches(in: text.substring(from: NSMaxRange(cue.range)), with: "")), taken = plain(old)
+        let rest = plain(lead.stringByReplacingMatches(in: text.substring(from: NSMaxRange(cue.range)), with: "")), taken = plain(old, in: before)
         guard before.hasSuffix(taken), let found = rest.range(of: new) else { return false }
         let shared = String(rest[..<found.lowerBound]).trimmingCharacters(in: gap), stem = String(before.dropLast(taken.count))
         // 寄給陳小明 and 寄給陳小華 share the beginning of the name too.
@@ -211,14 +218,80 @@ struct SpokenCorrections {
 
     /// The word just before the cue, or the last two characters there.
     private static func lastWord(before cue: Cue, in text: NSString) -> String? {
-        let rest = hesitation.stringByReplacingMatches(in: text.substring(to: cue.range.location), with: "")
+        lastWord(in: hesitation.stringByReplacingMatches(in: text.substring(to: cue.range.location), with: ""))
+    }
+
+    private static func lastWord(in rest: String) -> String? {
         guard let last = rest.last, last.isLetter else { return nil }
         if ReviewMarks.containsHanOrKana(String(last)) {
+            // さん names nobody: 田中さんと鈴木さんいや佐藤さん takes 鈴木さん back.
+            if let name = rest.range(of: "(?:\\p{Han}{1,2}|[ァ-ヶー]{1,8})(?:さん|くん|ちゃん|さま|様|先生)$", options: .regularExpression) { return String(rest[name]) }
             let word = rest.suffix(2)
             return word.count == 2 && word.allSatisfy(\.isLetter) ? String(word) : nil
         }
         let word = String(rest.reversed().prefix { $0.isLetter || $0 == "'" || $0 == "’" }.reversed())
         return word.count < 2 || empty.contains(word.lowercased()) ? nil : word
+    }
+
+    /// 대구 of 대구로.
+    private static let particle = make("(?<=[가-힣]{2})(?:이?한테|에게|에서?|으?로|[을를이가은는])$")
+    private static func withoutParticle(_ word: String) -> String { particle.stringByReplacingMatches(in: word, with: "") }
+
+    // MARK: - Whether the text says either, or both
+
+    private static let either = "或(?:是|者)?|[還还]是|[和跟與与]|以?及|\\b(?:or|and)\\b|か|や|と|または|もしくは|あるいは|이?나|[와과]|이?랑|하고|또는|혹은"
+    private static let joiner = make("(" + either + ")" + prepositions + "$")
+    /// Three to four is as wrong as three or four.
+    private static let amountJoiner = make("^[\\s,，、]*(" + either + "|[到至~〜–-]|から|부터|에서|\\b(?:to|(?:and )?then)\\b)" + prepositions + "$")
+
+    /// What joins the words taken back and the ones that replaced them, where the text has both side by side. Nothing where
+    /// the speaker came back to the first: 寄給小陳不對寄給小林和小陳.
+    private static func joining(_ pair: Pair?, _ settled: Settled, around cue: Cue, in text: NSString, _ said: [SpokenNumbers.Amount], _ written: NSString, _ amounts: [SpokenNumbers.Amount]) -> NSRange? {
+        if let pair {
+            guard cue.isClear ? !goesOn(text.substring(from: NSMaxRange(pair.new.place))) : ends(after: pair.new, in: text) || !pair.lead.isEmpty else { return nil }
+            guard !said.contains(where: { $0.place.location >= NSMaxRange(pair.new.place) && SpokenNumbers.same($0, pair.old) }) else { return nil }
+            let amounts = amounts.sorted { $0.place.location < $1.place.location }
+            return zip(amounts, amounts.dropFirst()).lazy.compactMap { first, second in
+                let start = NSMaxRange(first.place)
+                guard SpokenNumbers.same(pair.old, first), SpokenNumbers.same(pair.new, second), start <= second.place.location else { return nil }
+                // Whatever counts the first counts the second: 十二脚か十五脚.
+                let between = written.substring(between: start, and: second.place.location)
+                let counter = between.commonPrefix(with: written.substring(from: NSMaxRange(second.place)))
+                // The か of 三時か五時から is no counter.
+                return ["", counter].lazy.compactMap { counter in
+                    find(amountJoiner, in: String(between.dropFirst(counter.count))).map { NSRange(location: start + counter.utf16.count + $0.location, length: $0.length) }
+                }.first
+            }.first
+        }
+        // 價格不對數量有問題 takes nothing back, so after 不對 and 違う the words that lead to both must be the same.
+        guard case .word(let new) = settled, cue.takesBackWords, let place = place(of: new, in: written) else { return nil }
+        let before = hesitation.stringByReplacingMatches(in: text.substring(to: cue.range.location), with: ""), needsLead = cue.words.first.map("不違間我".contains) == true
+        // 佐藤さんにいや鈴木さんに may become 佐藤さんか鈴木さんに.
+        let olds = [before, String(before.dropLast())].compactMap { lastWord(in: $0) }.map(withoutParticle)
+        let left = written.substring(to: place.location)
+        guard let word = find(joiner, in: left) else { return nil }
+        let rest = (left as NSString).substring(to: word.location), after = text.substring(from: NSMaxRange(cue.range)) as NSString
+        return olds.contains { ends(rest, with: $0) && count($0, in: after) == 0 && (!needsLead || standsAlike($0, new, around: cue, in: text)) } ? word : nil
+    }
+
+    /// 寄到台中我說錯了是台南 written 寄到台南，我說錯了是台中: the cue is still there, between the two the other way round.
+    private static func swapped(_ pair: Pair?, _ settled: Settled, around cue: Cue, in text: NSString, _ written: NSString, _ amounts: [SpokenNumbers.Amount]) -> NSRange? {
+        let folded = ReviewMarks.fold(written as String), whole = NSRange(location: 0, length: written.length)
+        guard cue.takesBackWords, folded.utf16.count == written.length, let place = spoken(cue).firstMatch(in: folded, range: whole)?.range else { return nil }
+        if let pair {
+            guard !goesOn(text.substring(from: NSMaxRange(pair.new.place))), !SpokenNumbers.same(pair.old, pair.new),
+                  let first = amounts.filter({ NSMaxRange($0.place) <= place.location }).max(by: { $0.place.location < $1.place.location }),
+                  let second = amounts.filter({ $0.place.location >= NSMaxRange(place) }).min(by: { $0.place.location < $1.place.location }) else { return nil }
+            return SpokenNumbers.same(first, pair.new) && SpokenNumbers.same(second, pair.old) ? place : nil
+        }
+        guard case .word(let new) = settled, let old = lastWord(before: cue, in: text) else { return nil }
+        let rest = lead.stringByReplacingMatches(in: written.substring(from: NSMaxRange(place)), with: "")
+        return ends(hesitation.stringByReplacingMatches(in: written.substring(to: place.location), with: ""), with: new)
+            && begins(leadingPrepositions.stringByReplacingMatches(in: rest, with: ""), with: old) ? place : nil
+    }
+
+    private static func find(_ pattern: NSRegularExpression, in text: String) -> NSRange? {
+        pattern.firstMatch(in: text, range: NSRange(location: 0, length: (text as NSString).length))?.range(at: 1)
     }
 
     // MARK: - Whether the text made the correction
@@ -313,7 +386,10 @@ struct SpokenCorrections {
     /// 是不是 asks.
     private static let before = "(?:(?<!是)不是|而非|[並并]非|\\bnot\\b|\\bisn['’]t\\b|\\brather than\\b|\\binstead of\\b)"
     private static let negatorBefore = make("(" + before + ")" + prepositions + "$"), negator = make("(" + before + ")" + prepositions)
-    private static let negatorAfter = make("^(?: |曜?日|に|で|を|が|は|の|에|에는|이|가|은|는)*(ではな[くい]|じゃな[くい]|でな[くい]|아니[라고]|아닌|말고)")
+    private static let notAfter = "(ではな[くい]|じゃな[くい]|でな[くい]|아니[라고]|아닌|말고)"
+    private static let negatorAfter = make("^(?: |曜?日|に|で|を|が|は|の|에|에는|이|가|은|는)*" + notAfter)
+    /// 鈴木さんではなく: the word is only the beginning of what was named.
+    private static let negatorAfterWord = make("^[\\p{L}ー ]{0,5}?" + notAfter)
 
     /// The words in `text` that negate it: 不是星期五, 金曜日ではなく, "not Jane".
     private static func negators(of settled: Settled, in text: NSString, _ amounts: [SpokenNumbers.Amount]) -> [NSRange] {
@@ -329,16 +405,20 @@ struct SpokenCorrections {
                     ?? negatorAfter.firstMatch(in: text as String, range: right)?.range(at: 1)
             }
         case .word(let word):
+            let after = word.allSatisfy(\.isASCII) ? nil : place(of: word, in: text).flatMap { place in
+                negatorAfterWord.firstMatch(in: text as String, range: NSRange(location: NSMaxRange(place), length: min(16, text.length - NSMaxRange(place))))?.range(at: 1)
+            }
             return negator.matches(in: text as String, range: NSRange(location: 0, length: text.length))
-                .filter { begins(text.substring(from: NSMaxRange($0.range)), with: word) }.map { $0.range(at: 1) }
+                .filter { begins(text.substring(from: NSMaxRange($0.range)), with: word) }.map { $0.range(at: 1) } + (after.map { [$0] } ?? [])
         }
     }
 
     // MARK: - Words
 
     /// Without case, width or Chinese script, and with one word for the week: 星期五, 禮拜五 and 週五 are one day.
-    private static func plain(_ text: String) -> String {
-        ReviewMarks.fold(text).replacingOccurrences(of: "星期|礼拜", with: "周", options: .regularExpression)
+    private static func plain(_ text: String, in whole: String = "") -> String {
+        // 大阪 alone would become 大坂, and a text with kana is never converted.
+        ReviewMarks.fold(text, convertsScript: !ChineseScriptConverter.containsKana(whole)).replacingOccurrences(of: "星期|礼拜", with: "周", options: .regularExpression)
     }
 
     private static func words(in text: String) -> [String] {
@@ -370,27 +450,31 @@ struct SpokenCorrections {
 
     /// How often the words of the cue stand in the text. "No, sorry" is still the "no sorry" that was said.
     private static func times(_ cue: Cue, in text: NSString) -> Int {
+        let text = plain(text as String)
+        return spoken(cue).numberOfMatches(in: text, range: NSRange(location: 0, length: (text as NSString).length))
+    }
+
+    private static func spoken(_ cue: Cue) -> NSRegularExpression {
         let marks = "[^\\p{L}\\p{N}]*", said = words(in: cue.words), isASCII = cue.words.allSatisfy(\.isASCII)
         let pattern = said.map { isASCII ? $0 : $0.map(String.init).joined(separator: marks) }.joined(separator: marks)
-        let text = plain(text as String)
-        return make(isASCII ? "\\b" + pattern + "\\b" : pattern).numberOfMatches(in: text, range: NSRange(location: 0, length: (text as NSString).length))
+        return make(isASCII ? "\\b" + pattern + "\\b" : pattern)
     }
 
     /// Never inside a Latin word.
     private static func begins(_ text: String, with word: String) -> Bool {
-        let word = plain(word.trimmingCharacters(in: gap)), text = plain(String(text.drop { $0.isWhitespace }.prefix(word.count + 8)))
-        guard text.hasPrefix(word) else { return false }
-        return word.last?.isASCII != true || text.dropFirst(word.count).first.map { !$0.isASCII || !$0.isLetter } ?? true
+        let text = String(text.drop { $0.isWhitespace }.prefix(word.count + 8)), word = plain(word.trimmingCharacters(in: gap), in: text), plainText = plain(text)
+        guard plainText.hasPrefix(word) else { return false }
+        return word.last?.isASCII != true || plainText.dropFirst(word.count).first.map { !$0.isASCII || !$0.isLetter } ?? true
     }
 
     private static func ends(_ text: String, with word: String) -> Bool {
-        let word = plain(word.trimmingCharacters(in: gap)), text = plain(text.trimmingCharacters(in: gap))
+        let word = plain(word.trimmingCharacters(in: gap), in: text), text = plain(text.trimmingCharacters(in: gap))
         guard text.hasSuffix(word) else { return false }
         return word.first?.isASCII != true || text.dropLast(word.count).last.map { !$0.isASCII || !$0.isLetter } ?? true
     }
 
     private static func count(_ words: String, in text: NSString) -> Int {
-        plain(text as String).components(separatedBy: plain(words)).count - 1
+        plain(text as String).components(separatedBy: plain(words, in: text as String)).count - 1
     }
 }
 

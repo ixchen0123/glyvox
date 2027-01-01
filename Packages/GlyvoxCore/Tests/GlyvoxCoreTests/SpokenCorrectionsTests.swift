@@ -34,11 +34,127 @@ final class SpokenCorrectionsTests: XCTestCase {
             ("約禮拜四不對禮拜五", "約週四，不是週五。"),
             ("星期四不對啦是星期五", "星期四，不是星期五。"),
             ("thursday no wait um friday", "Thursday, not Friday."),
+            // AD-476: the verb that led to both names went from one of them, and a name ends in an honorific or a particle.
+            ("鑰匙拿給小美不對拿給小華", "鑰匙給小美，而不是給小華"),
+            ("鑰匙拿給小美不對拿給小華", "鑰匙給小美比較好，而不是給小華。"),
+            ("交給王經理不對交給李經理", "給王經理，不是給李經理。"),
+            ("借給小陳不對借給小林", "給小陳而非給小林。"),
+            ("田中さんいや鈴木さんに送って", "鈴木さんではなく田中さんに送って。"),
+            ("荷物は大阪いや神戸に送ってください", "荷物は神戸ではなく大阪に送ってください。"),
+            ("열쇠는 안내 데스크에 아니 경비실에 맡겼어요", "열쇠는 경비실이 아니라 안내 데스크에 맡겼어요."),
         ] {
             XCTAssertFalse(holds(raw, final).isEmpty, final)
             XCTAssertTrue(asks(raw, final), final)
         }
         XCTAssertEqual(holds("我們約星期四不對是星期五下午兩點見", "我們約星期四，不是星期五下午兩點見。").map(\.text), ["不是"])
+    }
+
+    /// AD-476: 大阪いや神戸 takes 大阪 back, and 大阪か神戸 leaves both open.
+    func testLeavingBothOpenHoldsTheSend() {
+        for (raw, final, word) in [
+            ("荷物は大阪いや神戸に送ってください", "荷物は大阪か神戸に送ってください", "か"),
+            ("椅子は十二脚いや十五脚必要です", "椅子は十二脚か十五脚必要です", "か"),
+            ("リハーサルは三時いや五時からです", "リハーサルは三時か五時からです", "か"),
+            ("リハーサルは三時いや五時からです", "リハーサルは三時や五時から始まります", "や"),
+            ("会議は火曜いや月曜です", "会議は火曜日か月曜日です", "か"),
+            ("月曜いや木曜の朝に電話してください", "月曜か木曜の朝に電話してください", "か"),
+            ("鍵は田中さんいや佐藤さんに渡してください", "鍵は田中さんか佐藤さんに渡してください", "か"),
+            ("佐藤さんにいや鈴木さんにお礼のメールを書いて", "佐藤さんか鈴木さんにお礼のメールを書いて。", "か"),
+            ("二時いや三時です", "二時から三時です。", "から"),
+            ("寄給小陳不對寄給小林", "寄給小陳或小林。", "或"),
+            ("帶給媽媽不對帶給爸爸", "帶給媽媽和爸爸。", "和"),
+            ("訂六張不對八張", "訂六張或八張。", "或"),
+            ("send it to john no i mean jane", "Send it to John or Jane.", "or"),
+            ("the shop closes at three i mean at five", "The shop closes at three, then at five.", "then"),
+            ("부산으로 아니 대구로 가는 표", "부산이나 대구로 가는 표", "이나"),
+            ("두 시 아니 세 시에 만나요", "두 시나 세 시에 만나요.", "나"),
+        ] {
+            XCTAssertFalse(holds(raw, final).isEmpty, final)
+            XCTAssertTrue(asks(raw, final), final)
+            XCTAssertTrue(holds(raw, final).map(\.text).contains(word), final)
+        }
+    }
+
+    /// AD-476: the words that take something back are still there, and now they take the other one back.
+    func testSwappingWhatWasTakenBackHoldsTheSend() {
+        for (raw, final) in [
+            ("包裹寄到台中我說錯了是台南", "包裹寄到台南，我說錯了是台中。"),
+            ("包裹寄到台中我說錯了是台南", "包裹寄到台南，我说错了，是台中。"),
+            ("會議三點不對四點", "會議四點，不對，三點。"),
+            ("荷物は大阪いや神戸に送ってください", "荷物は神戸、いや大阪に送ってください。"),
+            ("send it to john no i mean jane by friday", "Send it to Jane, no, I mean John, by Friday."),
+            ("두 시 아니 세 시에 만나요", "세 시, 아니 두 시에 만나요."),
+        ] {
+            XCTAssertFalse(holds(raw, final).isEmpty, final)
+            XCTAssertTrue(asks(raw, final), final)
+        }
+        for (raw, final) in [
+            ("包裹寄到台中我說錯了是台南", "包裹寄到臺中，我說錯了，是臺南。"),
+            ("會議三點不對四點", "會議三點，不對，四點。"),
+            ("荷物は大阪いや神戸に送ってください", "荷物は大阪、いや、神戸に送ってください。"),
+            ("send it to john no i mean jane by friday", "Send it to John, no, I mean Jane, by Friday."),
+            ("三樓不對四樓才對", "三樓不對，四樓才對。"),
+        ] {
+            XCTAssertEqual(holds(raw, final), [], final)
+        }
+    }
+
+    /// The speaker said both, or what was taken back is gone.
+    func testSayingBothAsSpokenDoesNotHoldTheSend() {
+        for (raw, final) in [
+            ("荷物は大阪か神戸に送ってください", "荷物は大阪か神戸に送ってください。"),
+            ("椅子は十二脚か十五脚必要です", "椅子は12脚か15脚必要です。"),
+            ("大阪か神戸いや京都に送って", "大阪か京都に送って。"),
+            ("大阪いや神戸か京都に送って", "神戸か京都に送って。"),
+            ("会議は三時か四時いや五時です", "会議は三時か五時です。"),
+            ("三時いや四時は無理です", "三時か四時は無理です。"),
+            // 鈴木さん was taken back, not 田中さん, though both end in さん.
+            ("田中さんと鈴木さんいや佐藤さんに送って", "田中さんと佐藤さんに送って。"),
+            ("山田先生いや木村先生に聞いて", "木村先生に聞いてください。"),
+            // The speaker came back to the first one.
+            ("민수한테 아니 지훈이한테 보내고 민수한테도 보내", "민수와 지훈이한테 보내."),
+            ("荷物は大阪いや神戸に送ってください", "荷物は神戸に送ってください。"),
+            ("荷物は大阪いや神戸に送ってください", "荷物は大阪ではなく神戸に送ってください。"),
+            ("荷物は大阪いや神戸に送ってください", "荷物は大阪、いや神戸に送ってください。"),
+            ("鑰匙拿給小美不對拿給小華", "鑰匙拿給小華。"),
+            ("鑰匙拿給小美不對拿給小華", "鑰匙給小華，而不是給小美。"),
+            ("星期四不對星期五或星期六", "星期五或星期六。"),
+            ("兩點不對三點到四點開會", "三點到四點開會。"),
+            ("from two no wait three to five", "From three to five."),
+            ("田中さんいや鈴木さんは大阪ではなく神戸に行きます", "鈴木さんは大阪ではなく神戸に行きます。"),
+            ("의자 열 개 아니 열두 개가 필요해요", "의자 열 개가 아니라 열두 개가 필요해요"),
+        ] {
+            XCTAssertEqual(holds(raw, final), [], raw)
+        }
+    }
+
+    private func reversed(_ raw: String, _ final: String) -> [String] {
+        let numbers = SpokenNumbers.match(raw: raw, final: final), days = SpokenDays.match(raw: raw, final: final, numbers: numbers)
+        return SpokenCorrections(raw: raw, final: final, numbers: numbers, days: days).reversed.map { (final as NSString).substring(with: $0) }
+    }
+
+    /// What else changed may hold these, but the words that join or swap the two are no reason.
+    func testWordsThatOnlyLookLikeBothOrSwapped() {
+        for (raw, final) in [
+            // The speaker came back to the first one.
+            ("寄給小陳不對寄給小林和小陳", "寄給小陳和小林。"),
+            ("三時いや四時かな三時か四時です", "三時か四時です。"),
+            ("send it to john no i mean jane and john", "Send it to John and Jane."),
+            // Nothing was taken back: an apology, an answer, or something that is wrong.
+            ("會議三點不好意思四點我有事", "會議三點和四點我有事。"),
+            ("did you ask john no sorry jane did", "Did you ask John and Jane?"),
+            ("價格不對數量有問題", "價格和數量有問題。"),
+            ("這三個不對四個", "這三個或四個。"),
+            ("三樓不對四樓才對", "四樓才對，不對的是三樓。"),
+            // Only one of the two is there.
+            ("訂三張不對四張", "訂三張或五張。"),
+            ("會議三點不對四點然後五點吃飯", "會議四點，不對，五點吃飯。"),
+            ("寄給小陳不對寄給小林", "不對，寄給小陳。"),
+        ] {
+            XCTAssertEqual(reversed(raw, final), [], final)
+        }
+        // A mere "no" counts where the same word leads to both.
+        XCTAssertEqual(reversed("move the call to three no to two tomorrow", "Move the call to three, then to two tomorrow."), ["then"])
     }
 
     func testKeepingWhatTheSpeakerTookBackHoldsTheSend() {
@@ -256,7 +372,6 @@ final class SpokenCorrectionsTests: XCTestCase {
             ("목요일은 아니에요 금요일이에요", "목요일이에요. 금요일이에요."),
             // The cue the other way round, Japanese names, and a name without the verb that led to the first one.
             ("thursday wait no friday", "Thursday, not Friday."),
-            ("田中さんいや鈴木さんに送って", "鈴木さんではなく田中さんに送って。"),
             ("田中さんいや鈴木さんに送って", "田中さんに送って。"),
             ("寄給小陳我說錯了小林", "寄給小陳。"),
             // The new name was also said shortly before.

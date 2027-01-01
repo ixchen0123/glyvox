@@ -620,10 +620,10 @@ public enum ReviewMarks {
     }
 
     /// Case, width, curly apostrophes and Chinese script never count as a change.
-    static func fold(_ word: String) -> String {
+    static func fold(_ word: String, convertsScript: Bool = true) -> String {
         let folded = word.folding(options: [.caseInsensitive, .widthInsensitive], locale: nil)
             .replacingOccurrences(of: "’", with: "'")
-        return ChineseScriptConverter.convert(folded, to: .simplified)
+        return convertsScript ? ChineseScriptConverter.convert(folded, to: .simplified) : folded
     }
 
     /// Spoken fillers refinement may drop without a mark. Removing one is cleanup.
