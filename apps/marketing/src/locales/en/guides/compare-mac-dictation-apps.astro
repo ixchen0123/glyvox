@@ -61,7 +61,7 @@ const groups: Group[] = [
         cells: [
           ["Free, MIT", "handy"],
           ["Stays on your computer", "handy"],
-          ["Not checked"],
+          ["Not listed", "handy"],
           ["Mac, Windows, Linux", "handy"],
           ["Use the same offline tool on all three systems.", "handy"],
         ],
@@ -79,7 +79,10 @@ const groups: Group[] = [
             "Saved audio files, on your Mac. Batches: not checked",
             "fluidVoice",
           ],
-          ["Mac; betas for iPhone, Windows and Linux", "fluidVoice"],
+          [
+            "Mac; betas for iPhone, Windows, Linux and Android",
+            "fluidVoiceSite",
+          ],
           [
             "Control your Mac by voice, or label speakers in meetings on the Mac itself.",
             "fluidVoice",
@@ -164,7 +167,7 @@ const groups: Group[] = [
           ],
           ["Mac, iPhone", "macWhisper", "macWhisperIos"],
           [
-            "Transcribe many recordings, or script them with its mw command (Pro).",
+            "Transcribe many recordings, or script them with its mw command (JSON and HTML need Pro).",
             "macWhisper",
             "macWhisperCommand",
           ],
@@ -218,7 +221,7 @@ const groups: Group[] = [
             "Your Mac or Apple’s servers; Keyboard settings show which",
             "apple",
           ],
-          ["Not checked"],
+          ["Not listed", "apple"],
           ["Built into the Mac", "apple"],
           ["Start with the system shortcut and install nothing.", "apple"],
         ],
@@ -376,7 +379,11 @@ const groups: Group[] = [
 
   <GuideSection id="gaps" title="What Glyvox lacks today">
     <ul>
-      <li>It runs only on the Mac, with no phone app.</li>
+      <li>It runs only on Macs with Apple silicon, with no phone app.</li>
+      <li>
+        It does not learn from your corrections. You add names and terms to
+        Vocabulary yourself.
+      </li>
       <li>
         There are many options. Setup suggests a speech model, which you
         download before your first dictation.

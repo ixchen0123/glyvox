@@ -58,7 +58,7 @@ const groups: Group[] = [
         cells: [
           ["免费，MIT", "handy"],
           ["留在你的电脑上", "handy"],
-          ["未核实"],
+          ["未列出", "handy"],
           ["Mac、Windows、Linux", "handy"],
           ["在三种系统上使用同一款离线工具。", "handy"],
         ],
@@ -69,7 +69,7 @@ const groups: Group[] = [
           ["个人使用免费，Mac 版为 GPLv3", "fluidVoice", "fluidVoiceSite"],
           ["留在你的设备上，可选用云端润色", "fluidVoice"],
           ["可在 Mac 上转录已保存的音频文件；批量：未核实", "fluidVoice"],
-          ["Mac；iPhone、Windows、Linux 为测试版", "fluidVoice"],
+          ["Mac；iPhone、Windows、Linux、Android 为测试版", "fluidVoiceSite"],
           ["用语音控制 Mac，或在 Mac 上为会议标注发言人。", "fluidVoice"],
         ],
       },
@@ -139,7 +139,7 @@ const groups: Group[] = [
           ],
           ["Mac、iPhone", "macWhisper", "macWhisperIos"],
           [
-            "转录大量录音，或用它的 mw 命令自动处理（Pro）。",
+            "转录大量录音，或用它的 mw 命令自动处理（JSON 和 HTML 需要 Pro）。",
             "macWhisper",
             "macWhisperCommand",
           ],
@@ -181,7 +181,7 @@ const groups: Group[] = [
         cells: [
           ["macOS 内置", "apple"],
           ["你的 Mac 或 Apple 服务器，可在“键盘”设置中查看", "apple"],
-          ["未核实"],
+          ["未列出", "apple"],
           ["Mac 内置", "apple"],
           ["直接用系统快捷键听写，无需安装。", "apple"],
         ],
@@ -330,7 +330,8 @@ const groups: Group[] = [
 
   <GuideSection id="gaps" title="Glyvox 目前还缺什么">
     <ul>
-      <li>只支持 Mac，没有手机版。</li>
+      <li>只支持 Apple 芯片的 Mac，没有手机版。</li>
+      <li>不会从你的修改中学习新词，名字和术语要自己加进“词汇”。</li>
       <li>选项很多。首次设置会推荐语音模型，但要先下载才能开始听写。</li>
       <li>
         目前公布的只有 Glyvox

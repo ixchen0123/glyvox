@@ -37,15 +37,15 @@ const marks: Record<string, Mark> = {
 /* Computer, files, Mac, Windows, Linux, iPhone, Android. */
 export const comparisonRows = Object.entries({
   Glyvox: "+++----",
-  Handy: "+?+++--",
-  FluidVoice: "+++~~~-",
+  Handy: "+-+++--",
+  FluidVoice: "+++~~~~",
   OpenWhispr: "+++++++",
   VoiceInk: "+++--+-",
   Superwhisper: "+~+++++",
   MacWhisper: "+++--+-",
   "Wispr Flow": "--+++++",
   Typeless: "-?+++++",
-  "Apple Dictation": "~?+--?-",
+  "Apple Dictation": "~-+--?-",
 }).map(([name, row]) => ({
   name,
   marks: [...row].map((mark) => marks[mark]!),

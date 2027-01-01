@@ -61,7 +61,7 @@ const groups: Group[] = [
         cells: [
           ["無料、MIT", "handy"],
           ["自分のコンピュータ内", "handy"],
-          ["未確認"],
+          ["記載なし", "handy"],
           ["Mac、Windows、Linux", "handy"],
           ["3 つの OS で同じオフラインツールを使用。", "handy"],
         ],
@@ -75,7 +75,7 @@ const groups: Group[] = [
             "保存した音声ファイルを Mac 上で処理。一括処理は未確認",
             "fluidVoice",
           ],
-          ["Mac。iPhone、Windows、Linux はベータ版", "fluidVoice"],
+          ["Mac。iPhone、Windows、Linux、Android はベータ版", "fluidVoiceSite"],
           ["声で Mac を操作、または Mac 上で会議の話者を区別。", "fluidVoice"],
         ],
       },
@@ -157,7 +157,7 @@ const groups: Group[] = [
           ],
           ["Mac、iPhone", "macWhisper", "macWhisperIos"],
           [
-            "多数の録音を文字起こし、または mw コマンドで自動化（Pro）。",
+            "多数の録音を文字起こし、または mw コマンドで自動化（JSON と HTML は Pro）。",
             "macWhisper",
             "macWhisperCommand",
           ],
@@ -202,7 +202,7 @@ const groups: Group[] = [
         cells: [
           ["macOS に付属", "apple"],
           ["Mac または Apple のサーバ。「キーボード」設定で確認可能", "apple"],
-          ["未確認"],
+          ["記載なし", "apple"],
           ["Mac に標準搭載", "apple"],
           ["インストールせず、標準のショートカットですぐに開始。", "apple"],
         ],
@@ -358,7 +358,13 @@ const groups: Group[] = [
 
   <GuideSection id="gaps" title="Glyvox にいま足りないもの">
     <ul>
-      <li>動作するのは Mac だけで、スマートフォンのアプリはありません。</li>
+      <li>
+        動作するのは Apple シリコン搭載の Mac
+        だけで、スマートフォンのアプリはありません。
+      </li>
+      <li>
+        修正した内容から新しい言葉を学習しません。名前や用語は自分で「語彙」に追加します。
+      </li>
       <li>
         選択肢が多くあります。初回設定で音声モデルが提案されますが、音声入力を始める前にダウンロードが必要です。
       </li>

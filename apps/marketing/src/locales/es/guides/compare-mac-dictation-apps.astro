@@ -61,7 +61,7 @@ const groups: Group[] = [
         cells: [
           ["Gratis, MIT", "handy"],
           ["Se queda en tu ordenador", "handy"],
-          ["Sin comprobar"],
+          ["No aparece", "handy"],
           ["Mac, Windows, Linux", "handy"],
           [
             "Usa la misma herramienta sin conexión en los tres sistemas.",
@@ -85,7 +85,10 @@ const groups: Group[] = [
             "Archivos de audio guardados, en tu Mac. Lotes: sin comprobar",
             "fluidVoice",
           ],
-          ["Mac; betas para iPhone, Windows y Linux", "fluidVoice"],
+          [
+            "Mac; betas para iPhone, Windows, Linux y Android",
+            "fluidVoiceSite",
+          ],
           [
             "Controla el Mac con la voz o identifica a los hablantes de una reunión en el propio Mac.",
             "fluidVoice",
@@ -176,7 +179,7 @@ const groups: Group[] = [
           ],
           ["Mac, iPhone", "macWhisper", "macWhisperIos"],
           [
-            "Transcribe muchas grabaciones o automatízalas con su comando mw (Pro).",
+            "Transcribe muchas grabaciones o automatízalas con su comando mw (JSON y HTML requieren Pro).",
             "macWhisper",
             "macWhisperCommand",
           ],
@@ -224,7 +227,7 @@ const groups: Group[] = [
             "Tu Mac o los servidores de Apple; lo indican los ajustes de Teclado",
             "apple",
           ],
-          ["Sin comprobar"],
+          ["No aparece", "apple"],
           ["Integrado en el Mac", "apple"],
           ["Empieza con el atajo del sistema, sin instalar nada.", "apple"],
         ],
@@ -384,7 +387,11 @@ const groups: Group[] = [
 
   <GuideSection id="gaps" title="Lo que le falta hoy a Glyvox">
     <ul>
-      <li>Solo funciona en Mac, sin app para el teléfono.</li>
+      <li>Solo funciona en Mac con chip de Apple, sin app para el teléfono.</li>
+      <li>
+        No aprende de tus correcciones. Los nombres y términos los añades tú en
+        Vocabulario.
+      </li>
       <li>
         Hay muchas opciones. La configuración inicial sugiere un modelo de voz,
         que descargas antes de tu primer dictado.
