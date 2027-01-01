@@ -2615,7 +2615,9 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
   overflow ends the app before the words are pasted.
   What a speaker took back is judged only by `SpokenCorrections` (AD-427), for flags and review alike:
   星期四不對是星期五 written as 星期四，不是星期五 has as many negations and says the opposite. It holds
-  a send where the text negates what was settled on, or keeps only what was taken back. It lets one through
+  a send where the text negates what was settled on, keeps only what was taken back, leaves both open
+  (大阪か神戸, "John or Jane") or swaps the two (AD-476). Coming back to the first leaves nothing open. Compare
+  Japanese words without converting their script: 大阪 alone becomes 大坂. It lets one through
   only where the rest of the text is what was said, apart from fillers, marks and case. In doubt keep
   holding: never let a correction through for the words beside it alone. GB or PM beside the same amount is
   no new name only where that unit, or that half of the day, was said (`isSaidUnit`, AD-426).
