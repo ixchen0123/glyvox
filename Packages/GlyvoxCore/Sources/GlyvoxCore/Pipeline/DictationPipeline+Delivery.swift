@@ -31,8 +31,8 @@ extension DictationPipeline {
         var scriptMayHaveRun = false
         /// See `DictationOutcome.fileMayHaveText`.
         var fileMayHaveText = false
-        /// Cancelled during refinement, or while an earlier unverified paste still
-        /// owned the clipboard: nothing was written, the session no longer owns the
+        /// Cancelled during refinement, or while the clipboard was still an earlier unverified
+        /// paste's or being read: nothing was written, the session no longer owns the
         /// pipeline, and the text goes to History as not delivered.
         var cancelledBeforeWriting = false
         /// AD-104: why Return was to follow, whether it did, and the flags checked.
@@ -47,6 +47,8 @@ extension DictationPipeline {
         /// Why Return did not follow the paste, said beside any other notice: the recording may
         /// miss words (AD-265, AD-298), or the profile does not send in this app (AD-360).
         var unsentNotice: String?
+        /// The paste replaced something that cannot return (AD-447), said beside any other notice.
+        var lostClipboardNotice: String?
 
         mutating func fail(_ summary: String, _ error: any Error) {
             failure = (summary, error.localizedDescription)
@@ -88,7 +90,8 @@ extension DictationPipeline {
     /// falls back to pasting when its completion is uncertain.
     ///
     /// Cancel is accepted while an earlier unverified paste still owns the
-    /// clipboard, and then nothing of this dictation is written. A fresh
+    /// clipboard or the app that filled it has not handed over its contents
+    /// (AD-447), and then nothing of this dictation is written. A fresh
     /// dictation's text and audio still reach History, marked not delivered
     /// (`cancelledBeforeWriting`). An unreviewed retry keeps its audio for
     /// another attempt. An edited retry must preserve the user's text as well.
@@ -104,24 +107,12 @@ extension DictationPipeline {
             // An earlier unverified paste's receiver may still read the clipboard,
             // so nothing is written until its window ends (at most
             // `unverifiedRestoreDelay`). Cancel stays available during this wait.
-            deliveryAwaitingClipboard = true
-            // The panel has closed, but the edited proposal still exists only
-            // in this task. Keep generation ownership until History accepts it.
-            if speed.reviewed, let task = processingTask { onKeepReviewDraft = { task.cancel() } }
+            awaitClipboard(true, speed: speed, token: token)
             await inserter.waitForPendingReceiver()
-            if speed.reviewed { onKeepReviewDraft = nil }
-            deliveryAwaitingClipboard = false
-            if speed.reviewed, Task.isCancelled, generation == token {
+            awaitClipboard(false, speed: speed, token: token)
+            guard isCurrent(token) else {
                 timings.deliveryMs = Self.elapsed(since: deliveryStarted)
-                return DeliveryReport(
-                    notice: String(localized: "Draft kept in History. Nothing was pasted or sent.", bundle: .module),
-                    noticeRequiresAttention: false, reviewDraft: true, sendRequest: speed.request,
-                    submitted: speed.request == nil ? nil : false, flags: speed.flags)
-            }
-            guard isCurrent(token), !Task.isCancelled else {
-                guard delivery == .normal || delivery == .practice else { return nil }
-                timings.deliveryMs = Self.elapsed(since: deliveryStarted)
-                return Self.cancelledReport
+                return withdrawnReport(speed, delivery: delivery, token: token)
             }
         }
         var report = DeliveryReport()
@@ -166,6 +157,11 @@ extension DictationPipeline {
                 target = await inserter.refreshedTarget(target)
                 timings.targetRefreshMs = Self.elapsed(since: refreshStarted)
             }
+            let followClipboard: (TextInserter.OldClipboard) -> Void = { [weak self] clipboard in
+                guard let self, self.generation == token else { return }
+                self.awaitClipboard(clipboard == .reading, speed: speed, token: token)
+                if clipboard == .lost { self.holdsRecordingWindow = true }
+            }
             switch output.target {
             case .cursor:
                 let result: InsertionResult
@@ -176,12 +172,18 @@ extension DictationPipeline {
                 } else if let insertText {
                     result = await insertText(final, output.insertionMethod, target)
                 } else if speed.reviewed {
-                    result = await inserter.insertReviewed(final, target: target, onDelivered: reportDelivery, onPosted: notePaste)
+                    result = await inserter.insertReviewed(final, target: target, onDelivered: reportDelivery,
+                                                           onPosted: notePaste, onOldClipboard: followClipboard)
                 } else {
                     result = await inserter.insert(final, method: output.insertionMethod, target: target,
-                                                   allowsUnconfirmedPaste: delivery != .retry,
-                                                   onDelivered: reportDelivery, onPosted: notePaste)
+                                                   allowsUnconfirmedPaste: delivery != .retry, onDelivered: reportDelivery,
+                                                   onPosted: notePaste, onOldClipboard: followClipboard)
                 }
+                if result.isCancelled {
+                    timings.deliveryMs = Self.elapsed(since: deliveryStarted)
+                    return withdrawnReport(speed, delivery: delivery, token: token)
+                }
+                if result.losesClipboard { report.lostClipboardNotice = TextInserter.lostClipboardNotice }
                 report.sentUnverified = result.delivery == .sentUnverified
                 report.reviewDraft = speed.reviewed && !result.wasSent
                 report.refusedPaste = report.reviewDraft
@@ -244,6 +246,28 @@ extension DictationPipeline {
         timings.stopToPasteMs = stopToPasteMs
         timings.deliveryMs = Self.elapsed(since: deliveryStarted)
         return report
+    }
+
+    /// Nothing is written while the delivery waits for the clipboard, so it can still be cancelled.
+    /// The panel of a checked text has closed by then, and the text exists only in this task: its
+    /// session stays current until History has it.
+    private func awaitClipboard(_ isWaiting: Bool, speed: SpeedPlan, token: UUID) {
+        guard generation == token else { return }
+        deliveryAwaitingClipboard = isWaiting
+        guard speed.reviewed else { return }
+        onKeepReviewDraft = isWaiting ? processingTask.map { task in { task.cancel() } } : nil
+    }
+
+    /// What is left of a delivery that was cancelled before it wrote anything: a checked text stays a
+    /// draft. Nil for a retry, whose recording is kept.
+    private func withdrawnReport(_ speed: SpeedPlan, delivery: DeliveryPolicy, token: UUID) -> DeliveryReport? {
+        if speed.reviewed, generation == token {
+            return DeliveryReport(
+                notice: String(localized: "Draft kept in History. Nothing was pasted or sent.", bundle: .module),
+                noticeRequiresAttention: false, reviewDraft: true, sendRequest: speed.request,
+                submitted: speed.request == nil ? nil : false, flags: speed.flags)
+        }
+        return delivery == .normal || delivery == .practice ? Self.cancelledReport : nil
     }
 
     static var cancelledReport: DeliveryReport {
@@ -417,6 +441,11 @@ extension DictationPipeline {
             notice = joined(notice, unsent)
             unsavedNotice = joined(unsavedNotice, unsent)
         }
+        if let lost = report.lostClipboardNotice {
+            notice = joined(notice, lost)
+            unsavedNotice = joined(unsavedNotice, lost)
+            noticeRequiresAttention = true
+        }
 
         // The removed History must not name this recording's app again.
         let app = report.savedOnly != nil ? .empty : historyApp(context: context, target: target, snapshot: snapshot)
@@ -542,7 +571,8 @@ extension DictationPipeline {
         if report.waitsForSave {
             let matters = !report.reviewDraft || report.refusedPaste || recordingNotice != nil
             let text = { @MainActor (isSaved: Bool) in
-                [recordingNotice, report.notice(isSaved: isSaved, isEarlier: !isLatest)].compactMap { $0 }.joined(separator: "\n")
+                [recordingNotice, report.notice(isSaved: isSaved, isEarlier: !isLatest), report.lostClipboardNotice]
+                    .compactMap { $0 }.joined(separator: "\n")
             }
             guard isLatest else {
                 sayLater(dictation, isIssue: true) { matters || dictation.recordID == nil ? text(dictation.recordID != nil) : nil }

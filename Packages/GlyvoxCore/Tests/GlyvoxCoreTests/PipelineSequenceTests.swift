@@ -30,7 +30,8 @@ final class PipelineSequenceTests: XCTestCase {
             let isLong = seeds.count >= 1_000
             let situations: [PipelineSequenceWorld.Situation] = isLong ? .init(PipelineSequenceWorld.Situation.allCases)
                 : [.escTapped, .escHeldRecording, .escHeldRecognizing, .ignoredPress, .ignoredInGrace, .unsavedAndNowhereElse, .cancelledSend, .cancelledWaiting, .cancelledRefining, .cancelledComparing, .leftRecording, .quitRecognizing, .quitRefining, .quitDelivering,
-                   .switchedWhileReading, .copiedWhileReading, .pastedAfterCheck, .refusedAfterCheck]
+                   .switchedWhileReading, .copiedWhileReading, .pastedAfterCheck, .refusedAfterCheck,
+                   .lostCopy, .copyAnswered, .cancelledReading]
             let missing = situations.filter { reached[$0] == nil }.map(\.rawValue)
                 + (isLong ? SequenceStep.Kind.allCases.filter { acted[$0] == nil }.map(\.rawValue) : [])
             XCTAssertTrue(missing.isEmpty, "Never happened: \(missing.joined(separator: ", "))")
@@ -994,6 +995,90 @@ final class PipelineSequenceTests: XCTestCase {
         await assertPastes(1, after: steps, into: 0)
     }
 
+    /// An app that hangs stopped Glyvox as soon as it read the old clipboard: nothing was pasted, Esc did
+    /// nothing, and whoever forced Glyvox to quit lost the words (AD-447).
+    func testAnAppThatNeverAnswersHoldsAPasteForFiveSeconds() async {
+        for place in [0, 2] {
+            let steps: [SequenceStep] = [.copiesUnanswered(textToo: false), .arrive(place)] + Self.words
+            await assertHolds(steps)
+            await assertPastes(0, after: steps + [.wait(4.8)])
+            await assertPastes(1, after: steps + [.wait(5.1)], into: place)
+            await assertWorld(after: steps + [.wait(10)], line: #line) { world in
+                XCTAssertEqual(world.messages, [TextInserter.lostClipboardNotice])
+                XCTAssertEqual(world.desktop.clipboardText, "")
+                XCTAssertEqual(try? world.history.recent(limit: 10).map(\.error), [nil], "The dictation itself went well")
+            }
+            // The next one is not held up again.
+            await assertPastes(2, after: steps + [.wait(10)] + Self.words)
+        }
+    }
+
+    /// Only the picture beside the text did not arrive, or the app answered after two seconds.
+    func testWhatArrivesOfAnOldCopyReturnsWithoutAWord() async {
+        for steps in [[.copiesUnanswered(textToo: true)] + Self.words + [.wait(10)],
+                      [.copiesUnanswered(textToo: false)] + Self.words + [.wait(2), .copyAnswers, .wait(3)]] {
+            await assertHolds(steps)
+            await assertPastes(1, after: steps, into: 0)
+            await assertWorld(after: steps, line: #line) { world in
+                XCTAssertTrue(world.messages.isEmpty, "\(world.messages)")
+                XCTAssertEqual(world.desktop.clipboardText, world.desktop.userCopy)
+            }
+        }
+    }
+
+    func testTheWordsSurviveWhileAnAppDoesNotAnswer() async {
+        let waiting: [SequenceStep] = [.copiesUnanswered(textToo: false)] + Self.words + [.wait(1)]
+        // Esc held since the recording, Cancel in the menu, and quitting: saved, not pasted, and nothing is copied.
+        let held: [SequenceStep] = [.copiesUnanswered(textToo: false), .press, .wait(1), .escDown, .wait(0.1), .release, .wait(0.4), .speech(.words), .wait(1), .escUp]
+        let checked: [SequenceStep] = [.copiesUnanswered(textToo: false)] + Self.checking + [.answer(.paste), .wait(1)]
+        for steps in [waiting + [.cancel], held, waiting + [.quit], checked + [.cancel], checked + [.quit]] {
+            await assertHolds(steps)
+            await assertWorld(after: steps, line: #line) { world in
+                XCTAssertTrue(world.desktop.posted.isEmpty, "\(steps)")
+                XCTAssertEqual(world.desktop.clipboardText, world.desktop.userCopy, "\(steps)")
+                XCTAssertEqual(try? world.history.recent(limit: 10).map(\.outputSucceeded), [false], "\(steps)")
+            }
+        }
+        // A retry keeps its recording instead.
+        let retry: [SequenceStep] = [.press, .wait(1), .release, .wait(0.4), .speech(.fails), .copiesUnanswered(textToo: false), .retry(.newest), .speech(.words), .wait(1)]
+        await assertHolds(retry + [.cancel])
+        await assertWorld(after: retry + [.cancel], line: #line) { world in
+            XCTAssertEqual(world.pipeline.recoveries.count, 1)
+            XCTAssertEqual(try? world.history.recent(limit: 10).count, 0)
+        }
+        await assertHolds(retry + [.quit])
+        // Whoever went elsewhere gets them on the clipboard, and a newer copy returns at once.
+        await assertHolds(waiting + [.arrive(1), .wait(6)])
+        await assertWorld(after: waiting + [.arrive(1), .wait(6)], line: #line) { world in
+            XCTAssertTrue(world.desktop.posted.isEmpty)
+            XCTAssertTrue(world.desktop.clipboardText.contains(SequenceWords.marker(1)))
+            XCTAssertEqual(world.messages, [TextInserter.copiedNotice])
+        }
+        await assertHolds(waiting + [.userCopies, .wait(3)])
+        await assertWorld(after: waiting + [.userCopies, .wait(0.2)], line: #line) { XCTAssertEqual($0.desktop.posted.count, 1) }
+    }
+
+    /// The recording window closes with the paste, so it has to know before that something follows.
+    func testTheWindowStaysToExplainALostCopy() async throws {
+        for textToo in [false, true] {
+            let world = try PipelineSequenceWorld()
+            defer { world.close() }
+            var stays: [Bool] = []
+            world.pipeline.onOutputDelivered = { [pipeline = world.pipeline] in stays.append(pipeline.keepsRecordingWindow) }
+            for step in [.copiesUnanswered(textToo: textToo)] + Self.words + [.wait(6)] { try await world.run(step) }
+            XCTAssertEqual(stays, [!textToo])
+        }
+    }
+
+    /// Glyvox looks whether the person has copied the text of an earlier dictation before it mentions it.
+    func testALateExplanationWaitsOneSecondForTheClipboard() async {
+        let steps: [SequenceStep] = [.output(.file), .outputs(work: false), .historySlow(true)] + Self.words
+            + [.cancel, .copiesUnanswered(textToo: false), .historySlow(false)]
+        await assertHolds(steps + [.wait(3)])
+        await assertMessages(0, after: steps + [.wait(0.8)])
+        await assertMessages(1, after: steps + [.wait(1.1)])
+    }
+
     /// The panel had the keyboard, and the app gets it back a moment after the panel has closed.
     /// Paste was refused in between, as if the field had changed (AD-445).
     func testACheckedTextIsPastedIntoTheFieldAsItWas() async {
@@ -1244,6 +1329,7 @@ struct SequenceGenerator: RandomNumberGenerator {
         case 0: comparing(seed: seed) + steps
         case 1: checking(seed: seed) + steps
         case 2: copyingLate(seed: seed) + steps
+        case 3: copyingUnanswered(seed: seed) + steps
         default: steps
         }
     }
@@ -1261,6 +1347,37 @@ struct SequenceGenerator: RandomNumberGenerator {
                 + (isBefore ? [] : [copy]) + [.speech(.words), .refinement(.words), .wait(random.pick([(2, 0), (1, 0.5), (1, 3)]))]
         }
         return steps + [.refines(false), .sendsWithShift(false)]
+    }
+
+    /// The app that was copied from does not answer while Glyvox reads the old clipboard (AD-447). It
+    /// draws from numbers of its own.
+    private static func copyingUnanswered(seed: UInt64) -> [SequenceStep] {
+        var random = SequenceGenerator(seed: ~seed &+ 5 << 32)
+        let refines = random.next() % 2 == 0, sends = random.next() % 3 == 0, checks = random.next() % 4 == 0
+        let copy = SequenceStep.copiesUnanswered(textToo: random.next() % 4 == 0)
+        let start: [SequenceStep] = [.checksFirst(checks), .refines(refines), .sendsWithShift(sends), .arrive(random.place()), copy, .press, .wait(1)]
+            + (sends ? [.shift] : [])
+        let words: [SequenceStep] = [.release, .wait(0.4), .speech(checks ? .unsure : .words)] + (refines ? [.refinement(.words)] : [])
+            + (checks ? [.answer(.paste)] : []) + [.wait(random.pick([(3, 0), (2, 1), (1, 4.9)]))]
+        let other = random.place()
+        let scene: [SequenceStep] = switch random.pick([(4, 0), (3, 1), (2, 2), (2, 3), (1, 4), (3, 5), (1, 6), (1, 7), (1, 8), (1, 9), (1, 10)]) {
+        case 0: start + words + [.wait(6)]
+        case 1: start + words + [.cancel]
+        case 2: start + words + [.arrive(other), .wait(6)]
+        case 3: start + words + [.userCopies, .wait(1)]
+        case 4: start + words + [.copiesUnanswered(textToo: false), .wait(6)]
+        case 5: start + words + [.copyAnswers, .wait(1)]
+        case 6: start + [.escDown, .wait(0.1)] + words + [.wait(1), .escUp]
+        case 7: start + words + [.sleeps, .wait(6), .wakes]
+        case 8: start + words + [.press, .wait(0.5), .release, .wait(6)]
+        case 9: // The recording was kept, and its retry meets the same clipboard.
+            [.refines(false), .arrive(other), .press, .wait(1), .release, .wait(0.4), .speech(.fails), copy, .retry(.newest), .speech(.words),
+             random.pick([(1, .wait(6)), (1, .cancel)])]
+        default: start + words + [.quit]
+        }
+        // The next dictation meets a clipboard that may still not answer.
+        let next: [SequenceStep] = random.next() % 2 == 0 ? [] : [.press, .wait(1), .release, .wait(0.4), .speech(.words), .refinement(.words)]
+        return scene + next + [.wait(random.pick([(1, 0), (1, 3)])), .checksFirst(false), .refines(false), .sendsWithShift(false)]
     }
 
     /// Something happens while a text waits to be checked before the paste (AD-445). It draws from

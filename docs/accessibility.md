@@ -252,6 +252,15 @@ clipboard and show "Dictation copied", with "Paste couldn't be confirmed" as
 History's diagnostic. Caretless terminals still receive one paste;
 the lack of read-back prevents false success, not the initial attempt. History
 retains the final text and diagnostic without marking delivery successful.
+Before it pastes, Glyvox reads what the clipboard holds, to put it back afterwards. An app
+may produce a copied picture, table or format only when somebody asks for it, and macOS
+waits for that app without a limit. `ClipboardReader` therefore asks on threads of its own
+(AD-447): Glyvox goes on working, Esc and Quit still cancel the paste, and a cancelled
+dictation is saved in History as Cancelled before delivery. Something copied meanwhile is
+read instead. After five seconds in all the words are pasted anyway, and the old clipboard
+returns with what arrived. Only when nothing of an item arrived does the recording window
+say that it couldn't be restored and has to be copied again.
+
 There is never a second automatic paste. Newer clipboard contents are preserved;
 the notice then directs recovery to History. A failed clipboard write never
 claims that text was copied.

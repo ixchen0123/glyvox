@@ -707,6 +707,126 @@ final class TextDeliveryRegressionTests: XCTestCase {
         XCTAssertEqual(editor.clipboard.string(forType: .string), "Copied meanwhile")
     }
 
+    /// An app that hangs never hands over what it copied. Reading it stopped Glyvox for good, and whoever
+    /// forced it to quit lost the words (AD-447).
+    func testAPasteWaitsFiveSecondsAtMostForTheOldClipboard() async throws {
+        for kind in ["field", "terminal", "checked", "checkedUnconfirmed"] {
+            let editor = Editor()
+            defer { editor.close() }
+            if kind == "terminal" { editor.showXterm() }
+            if kind == "checkedUnconfirmed" { editor.dropPaste = true }
+            let inserter = editor.inserter()
+            let isChecked = kind.hasPrefix("checked")
+            let target = await inserter.captureTarget(forReview: isChecked)
+            let app = UnansweredCopy()
+            defer { app.answer() }
+            app.copy(to: editor.clipboard)
+            let time = ClipboardSteps { _ in app.waiting == 1 }
+            inserter.clock.pause = time.pause
+            inserter.confirmationTimeout = .milliseconds(50)
+            inserter.restoreDelay = 0
+            inserter.unverifiedRestoreDelay = 0
+            var followed: [TextInserter.OldClipboard] = []
+            let result = isChecked
+                ? await inserter.insertReviewed(Editor.dictation, target: target, onOldClipboard: { followed.append($0) })
+                : await inserter.insert(Editor.dictation, target: target, onOldClipboard: { followed.append($0) })
+            XCTAssertEqual(time.count, 50, kind)
+            XCTAssertEqual(editor.posts, 1, kind)
+            XCTAssertEqual(result.wasSent, kind != "checkedUnconfirmed", kind)
+            XCTAssertEqual(followed, [.reading, .lost], kind)
+            XCTAssertTrue(result.losesClipboard, kind)
+            await inserter.finishClipboardRestoration()
+            XCTAssertEqual(editor.clipboard.pasteboardItems?.isEmpty, true, "The words do not stay there (\(kind))")
+        }
+    }
+
+    /// Only a format is missing, or the words stay on the clipboard: nothing to say about the old contents.
+    func testALostClipboardIsNotMentionedWithoutReason() async throws {
+        for isConfirmed in [true, false] {
+            let editor = Editor()
+            defer { editor.close() }
+            editor.dropPaste = !isConfirmed
+            let inserter = editor.inserter()
+            let target = await inserter.captureTarget()
+            let app = UnansweredCopy()
+            defer { app.answer() }
+            app.copy(to: editor.clipboard, isConfirmed ? [[(.tiff, nil), (.string, "Plain")]] : [[(.string, nil)]])
+            inserter.clock.pause = ClipboardSteps { _ in app.waiting == 1 }.pause
+            inserter.confirmationTimeout = .milliseconds(50)
+            inserter.restoreDelay = 0
+            let result = await inserter.insert(Editor.dictation, target: target)
+            XCTAssertEqual(editor.posts, 1)
+            XCTAssertEqual(result.didInsert, isConfirmed)
+            XCTAssertEqual(result.notice, isConfirmed ? nil : TextInserter.unconfirmedNotice)
+            XCTAssertFalse(result.losesClipboard)
+            await inserter.finishClipboardRestoration()
+            XCTAssertEqual(editor.clipboard.string(forType: .string), isConfirmed ? "Plain" : Editor.dictation)
+        }
+    }
+
+    func testCancellingWhileTheClipboardIsReadWritesNothing() async throws {
+        for isChecked in [false, true] {
+            let editor = Editor()
+            defer { editor.close() }
+            let inserter = editor.inserter()
+            let target = await inserter.captureTarget(forReview: isChecked)
+            let app = UnansweredCopy()
+            defer { app.answer() }
+            app.copy(to: editor.clipboard)
+            var delivery: Task<InsertionResult, Never>?
+            let time = ClipboardSteps(onStep: { if $0 == 3 { delivery?.cancel() } }, whileStuck: { _ in app.waiting == 1 })
+            inserter.clock.pause = time.pause
+            delivery = Task {
+                isChecked ? await inserter.insertReviewed(Editor.dictation, target: target) : await inserter.insert(Editor.dictation, target: target)
+            }
+            let result = await delivery?.value
+            XCTAssertEqual(result?.isCancelled, true)
+            XCTAssertEqual(time.count, 3)
+            XCTAssertEqual(editor.posts, 0)
+            XCTAssertEqual(editor.clipboard.changeCount, app.changeCount)
+        }
+    }
+
+    /// The person moves on, or copies something else, while the app does not answer. A checked text
+    /// then leaves the clipboard alone, which could not be put back.
+    func testWhatHappensWhileAnAppDoesNotAnswerCounts() async throws {
+        for isChecked in [false, true] {
+            for copies in [false, true] {
+                let editor = Editor()
+                defer { editor.close() }
+                let inserter = editor.inserter()
+                let target = await inserter.captureTarget(forReview: isChecked)
+                let app = UnansweredCopy()
+                defer { app.answer() }
+                app.copy(to: editor.clipboard)
+                let time = ClipboardSteps(onStep: { step in
+                    guard step == 3 else { return }
+                    if copies {
+                        editor.clipboard.clearContents()
+                        editor.clipboard.setString("Copied meanwhile", forType: .string)
+                    } else { editor.currentField = editor.otherField }
+                }, whileStuck: { _ in editor.clipboard.changeCount == app.changeCount && app.waiting == 1 })
+                inserter.clock.pause = time.pause
+                inserter.reviewedFocusTimeout = .zero
+                inserter.restoreDelay = 0
+                let result = isChecked ? await inserter.insertReviewed(Editor.dictation, target: target)
+                    : await inserter.insert(Editor.dictation, target: target)
+                let label = "checked \(isChecked), copies \(copies)"
+                XCTAssertEqual(time.count, copies ? 3 : 50, label)
+                XCTAssertEqual(editor.posts, copies && !isChecked ? 1 : 0, label)
+                XCTAssertFalse(result.losesClipboard, label)
+                await inserter.finishClipboardRestoration()
+                switch (isChecked, copies) {
+                case (_, true): XCTAssertEqual(editor.clipboard.string(forType: .string), "Copied meanwhile", label)
+                case (true, false): XCTAssertEqual(editor.clipboard.changeCount, app.changeCount, label)
+                case (false, false):
+                    XCTAssertEqual(result.failure, .otherField, label)
+                    XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation, label)
+                }
+            }
+        }
+    }
+
     func testCaptureWaitsForInitiallyValidButUnsettledEditor() async throws {
         let editor = Editor()
         defer { editor.close() }
@@ -2944,10 +3064,8 @@ private final class LateContents: NSObject, NSPasteboardItemDataProvider {
         XCTAssertTrue(clipboard.writeObjects([item]))
     }
 
-    /// The reader in the test runs on the main thread, and so does this answer.
     nonisolated func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {
-        item.setString("Produced late", forType: type)
-        MainActor.assumeIsolated {
+        item.supply("Produced late", as: type) { [self] in
             requests += 1
             whileReading()
         }

@@ -117,6 +117,8 @@ then delivery (cursor, clipboard, file or script), and finally history.
   hidden input of Google Docs, Slides and Sheets (`googleInput`), which are recorded as sent unverified.
   A web area without a caret, such as the body of a message in Mail, is confirmed only when its
   text gained the words (`bodyReadBack`). `TextDeliveryRegressionTests` covers these paths; keep it passing.
+  Read what another app copied only through `ClipboardReader` (AD-447): an app that hangs would
+  otherwise stop Glyvox as well. Tests get their clipboard from `TestScratch.clipboard()`.
 - **Profiles, not modes.** Refinement behaviors are `RefinementProfile`s in
   `ProfileStore`. Built-ins keep stable IDs and stay resettable. Setup stays
   preset-driven: users never have to write a prompt to get a good result.

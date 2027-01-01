@@ -537,8 +537,8 @@ public final class DictationPipeline {
     /// captured: the session processes its audio up to the release once the
     /// recording state begins, instead of discarding the speech.
     var pendingStartupStop: (token: UUID, releasedAt: TimeInterval)?
-    /// Delivery is waiting for an earlier unverified paste's receiver window
-    /// and has written nothing yet, so it can still be cancelled.
+    /// Delivery is waiting for an earlier unverified paste's receiver window, or for the app
+    /// whose copy it replaces, and has written nothing yet, so it can still be cancelled.
     var deliveryAwaitingClipboard = false
     /// While refinement runs and while its text is compared with the speech, saves the words
     /// already known as not delivered (AD-264).
@@ -711,14 +711,20 @@ public final class DictationPipeline {
         unsaidNoticeTask = Task { [weak self, clock] in
             if wait > 0 { await clock.sleep(wait) }
             guard !Task.isCancelled else { return }
-            self?.showUnsaidNotices()
+            await self?.showUnsaidNotices()
         }
     }
 
-    private func showUnsaidNotices() {
-        guard state == .idle, recordingRequest == nil, !isFinishingDelivery, !isMaintainingData else { return }
-        // Whoever copied the text has found it already.
-        let notices = unsaidNotices.filter { !inserter.clipboardHolds($0.dictation.record.finalText) }
+    private var canShowUnsaidNotices: Bool {
+        state == .idle && recordingRequest == nil && !isFinishingDelivery && !isMaintainingData
+    }
+
+    private func showUnsaidNotices() async {
+        // Whoever copied the text has found it already. Anything that is not known in a second is
+        // somebody else's, and the message matters more (AD-447).
+        guard canShowUnsaidNotices, let copied = await inserter.copiedTexts(within: 1),
+              !Task.isCancelled, canShowUnsaidNotices else { return }
+        let notices = unsaidNotices.filter { !copied.contains($0.dictation.record.finalText) }
         unsaidNotices = []
         var texts: [String] = []
         var issues: [String] = []

@@ -29,7 +29,10 @@ enum SequenceStep: Equatable, CustomStringConvertible {
     // Apps: 0 and 1 show their caret, 2 draws its own text, 3 has no text field.
     // `replacesClipboard` is another app that copies something as soon as ⌘V is posted.
     // `copiesLate` copies from an app that produces the contents only when somebody reads them (AD-444).
+    // `copiesUnanswered` copies from one that hangs and says nothing until `copyAnswers` (AD-447); `textToo`
+    // is a copy whose text is there at once and only its picture is not.
     case leave, arrive(Int), type, pastes(arrive: Bool), userCopies, copiesLate(WhileReading), replacesClipboard(Bool)
+    case copiesUnanswered(textToo: Bool), copyAnswers
     // The Mac is locked, sleeps or shows another user until it wakes to the person. `command` is
     // Apple Shortcuts or `glyvox` starting a dictation meanwhile.
     case sleeps, wakes, command
@@ -68,6 +71,8 @@ enum SequenceStep: Equatable, CustomStringConvertible {
         case .userCopies: ".userCopies"
         case .copiesLate(let meanwhile): ".copiesLate(.\(meanwhile))"
         case .replacesClipboard(let on): ".replacesClipboard(\(on))"
+        case .copiesUnanswered(let textToo): ".copiesUnanswered(textToo: \(textToo))"
+        case .copyAnswers: ".copyAnswers"
         case .sleeps: ".sleeps"
         case .wakes: ".wakes"
         case .command: ".command"
@@ -103,6 +108,7 @@ extension SequenceStep {
     /// What a batch of sequences has to do at least once.
     enum Kind: String, CaseIterable {
         case press, release, toggle, cancel, shift, escDown, escUp, wait, room, cutsOut, interrupt, microphone, leave, arrive, type, pastes, userCopies, copiesLate, replacesClipboard, sleeps, wakes, command
+        case copiesUnanswered, copiesPartlyUnanswered, copyAnswers
         case unload, loadReady, loadFails, speechWords, speechUnsure, speechNothing, speechFails, speechNeverAnswers, appleSpeech, refinementWords, refinementFails, refinementTimesOut, stubborn, slowComparison, compared, checksFirst, answerPaste, answerDraft
         case refines, outputCursor, outputCopy, outputScript, outputFile, outputs, sendsWithShift, history, historySlow, saveAgain
         case retryNewest, retryOldest, discardNewest, discardOldest, removeHistory, removeAudio, removeBoth, copyLast, review, closeReview, quit
@@ -129,6 +135,8 @@ extension SequenceStep {
         case .userCopies: .userCopies
         case .copiesLate: .copiesLate
         case .replacesClipboard: .replacesClipboard
+        case .copiesUnanswered(let textToo): textToo ? .copiesPartlyUnanswered : .copiesUnanswered
+        case .copyAnswers: .copyAnswers
         case .sleeps: .sleeps
         case .wakes: .wakes
         case .command: .command
@@ -464,10 +472,8 @@ private final class LateCopy: NSObject, NSPasteboardItemDataProvider {
         changeCount = clipboard.changeCount
     }
 
-    /// Glyvox reads on the main thread, and so does this answer.
     nonisolated func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {
-        item.setString(text, forType: type)
-        MainActor.assumeIsolated {
+        item.supply(text, as: type) { [self] in
             guard !wasRead else { return }
             wasRead = true
             whileReading()
@@ -509,6 +515,12 @@ final class SequenceDesktop {
     let clipboard = TestScratch.clipboard()
     private(set) var userCopy = "Copied before 0"
     private var lateCopy: LateCopy?
+    private var unanswered: [UnansweredCopy] = []
+    private weak var inserter: TextInserter?
+    /// The reading of the clipboard whose time passes, when it began, and the contents it is about.
+    private var reading = (number: 0, since: 0.0, change: 0)
+    /// How long one reading had taken when it last began to wait, by the contents it waited for.
+    private var waited: [Int: TimeInterval] = [:]
     /// Called before the person does what they do while late contents are read.
     var onLateRead: ((SequenceStep.WhileReading) -> Void)?
     private(set) var pasted: [(place: Int, text: String)] = []
@@ -518,8 +530,36 @@ final class SequenceDesktop {
 
     init() { clipboard.setString(userCopy, forType: .string) }
     func close() {
+        unanswered.forEach { $0.answer() }
         clipboard.clearContents()
         clipboard.releaseGlobally()
+    }
+
+    func copyUnanswered(textToo: Bool) {
+        userCopy = "Copied from an app that hangs \(UUID().uuidString)"
+        lateCopy = nil
+        let copy = UnansweredCopy(userCopy)
+        copy.copy(to: clipboard, [textToo ? [(.tiff, nil), (.string, userCopy)] : [(.string, nil)]])
+        unanswered.append(copy)
+    }
+
+    func answerCopies() { unanswered.forEach { $0.answer() } }
+    var hasUnansweredCopy: Bool { unanswered.contains { $0.waiting > 0 } }
+
+    var isReading: Bool { inserter.map { $0.clipboardReads.begun > $0.clipboardReads.ended } ?? false }
+    /// A reading goes on only when time passes, or when the app answers.
+    var isReadingStuck: Bool { isReading && unanswered.contains { $0.changeCount == reading.change && $0.waiting > 0 } }
+    /// How long Glyvox has been reading now, and how long it waited for what the person copied last.
+    func readingSeconds(at now: TimeInterval) -> TimeInterval { isReadingStuck ? now - reading.since : 0 }
+    var secondsWaitedForUserCopy: TimeInterval {
+        unanswered.last { $0.text == userCopy }.flatMap { waited[$0.changeCount] } ?? 0
+    }
+
+    private func noteStep(at now: TimeInterval) {
+        guard let inserter else { return }
+        if inserter.clipboardReads.begun != reading.number { reading.number = inserter.clipboardReads.begun; reading.since = now }
+        reading.change = clipboard.changeCount
+        waited[reading.change] = max(waited[reading.change] ?? 0, now - reading.since)
     }
 
     func copy() {
@@ -547,6 +587,7 @@ final class SequenceDesktop {
     /// What the clipboard holds. A test that looks never makes an app produce late contents.
     var clipboardText: String {
         if let lateCopy, !lateCopy.wasRead, lateCopy.changeCount == clipboard.changeCount { return lateCopy.text }
+        if let copy = unanswered.last, copy.changeCount == clipboard.changeCount { return copy.text }
         return clipboard.string(forType: .string) ?? ""
     }
 
@@ -619,7 +660,11 @@ final class SequenceDesktop {
         inserter.confirmationTimeout = .milliseconds(20)
         // Only the person ends a switch between apps here.
         inserter.captureTimeout = .seconds(120)
-        inserter.clock = .init(now: { clock.instant }, sleep: { await clock.sleep(until: $0) })
+        inserter.clock = .init(now: { clock.instant }, sleep: { await clock.sleep(until: $0) }, pause: { [weak self] in
+            self?.noteStep(at: clock.now)
+            await clock.sleep($0)
+        })
+        self.inserter = inserter
         return inserter
     }
 }
@@ -640,6 +685,7 @@ final class PipelineSequenceWorld {
         case leftStarting, leftRecording, leftProcessing, leftSending, copiedAway, pressedAway
         case cancelledComparing, escHeldComparing, leftComparing, quitComparing
         case switchedWhileReading, copiedWhileReading
+        case lostCopy, keptPartOfCopy, copyAnswered, cancelledReading, quitReading
         case checked, pastedAfterCheck, refusedAfterCheck, leftChecking, cancelledChecking, quitChecking
         case neverAnswered
         case escTapped, escHeldRecording, escHeldRecognizing, escHeldRefining, escHeldSend, escPressedSend, escUpLate, escCutOff
@@ -878,10 +924,13 @@ final class PipelineSequenceWorld {
         reached.insert(.refusedAfterCheck)
     }
 
+    /// Something newer than the contents being read refuses a checked text.
+    private func noteCopy() { if desktop.isReading, pipeline.state == .inserting { answered?.isOwed = false } }
+
     private func noteLateRead(_ meanwhile: SequenceStep.WhileReading) {
         // Something newer on the clipboard refuses a checked text.
         if meanwhile == .copies { answered?.isOwed = false }
-        guard pipeline.deliveryCommitted else { return }
+        guard pipeline.state == .inserting else { return }
         switch meanwhile {
         case .nothing: break
         case .switches: reached.insert(.switchedWhileReading)
@@ -1115,7 +1164,8 @@ final class PipelineSequenceWorld {
         case .remove: !historyIsSlow && !pipeline.isBusy && !pipeline.isSavingHistory && !pipeline.isFinishingDelivery
         case .copyLast: pipeline.copyableDictationID != nil
         case .closeReview: pipeline.reviewOutcome != nil || active.map { recordings[$0]?.isReview == true } == true
-        case .toggle, .wait, .userCopies, .copiesLate, .quit: true
+        case .copyAnswers: desktop.hasUnansweredCopy
+        case .toggle, .wait, .userCopies, .copiesLate, .copiesUnanswered, .quit: true
         }
     }
 
@@ -1137,7 +1187,7 @@ final class PipelineSequenceWorld {
 
     private static func happensByItself(_ step: SequenceStep) -> Bool {
         switch step {
-        case .wait, .sleeps, .wakes, .command, .load, .speech, .refinement, .history, .historySlow, .outputs, .pastes, .replacesClipboard, .microphone, .room, .stubborn, .appleSpeech, .slowComparison, .compared: true
+        case .wait, .sleeps, .wakes, .command, .copyAnswers, .load, .speech, .refinement, .history, .historySlow, .outputs, .pastes, .replacesClipboard, .microphone, .room, .stubborn, .appleSpeech, .slowComparison, .compared: true
         default: false
         }
     }
@@ -1214,8 +1264,18 @@ final class PipelineSequenceWorld {
         case .type: desktop.type()
         case .pastes(let arrive): desktop.pastesArrive = arrive
         case .replacesClipboard(let on): desktop.replacesClipboard = on
-        case .userCopies: desktop.copy()
-        case .copiesLate(let meanwhile): desktop.copyLate(meanwhile)
+        case .userCopies:
+            noteCopy()
+            desktop.copy()
+        case .copiesLate(let meanwhile):
+            noteCopy()
+            desktop.copyLate(meanwhile)
+        case .copiesUnanswered(let textToo):
+            noteCopy()
+            desktop.copyUnanswered(textToo: textToo)
+        case .copyAnswers:
+            if desktop.isReadingStuck, pipeline.state == .inserting { reached.insert(.copyAnswered) }
+            desktop.answerCopies()
         case .sleeps:
             desktop.isAway = true
             if pipeline.isSendPending { reached.insert(.leftSending) }
@@ -1352,7 +1412,7 @@ final class PipelineSequenceWorld {
         case .recording: reached.insert(.cancelledRecording)
         case .transcribing: reached.insert(.cancelledRecognizing)
         case .refining: reached.insert(.cancelledRefining)
-        case .inserting where pipeline.deliveryAwaitingClipboard: reached.insert(.cancelledWaiting)
+        case .inserting where pipeline.deliveryAwaitingClipboard: reached.insert(desktop.isReading ? .cancelledReading : .cancelledWaiting)
         default: if pipeline.recordingRequest != nil { reached.insert(.cancelledStarting) }
         }
         let knowsWords = switch pipeline.state {
@@ -1443,8 +1503,12 @@ final class PipelineSequenceWorld {
 
     // MARK: - Waiting
 
+    /// Reading the clipboard takes a moment of real time, and no other unless its app does not answer.
+    private var mayTimePass: Bool { !desktop.isReading || desktop.isReadingStuck }
+
     /// Everything that can happen has happened: the rest waits for a step.
     private var isSettled: Bool {
+        if !mayTimePass { return false }
         if pipeline.recordingRequest != nil, !pipeline.isRecording {
             if speech.loads.count > 0 { return true }
             if !speech.ready.value, speech.decodes.count > 0 { return true }
@@ -1595,7 +1659,16 @@ final class PipelineSequenceWorld {
         // The person's copy, or words they were told to paste. While a paste is under way or
         // waits to be undone, its text is there too.
         let copied = numbers(in: clipboard)
-        if copied.isEmpty { try require(clipboard == desktop.userCopy, .clipboardReturns, "The clipboard holds “\(clipboard)”") }
+        if copied.isEmpty, clipboard != desktop.userCopy {
+            // Only an app that did not answer for five seconds loses what it held, and the person hears about it.
+            try require(clipboard.isEmpty && desktop.secondsWaitedForUserCopy > 4.85, .clipboardReturns,
+                        "The clipboard holds “\(clipboard)” after a wait of \(desktop.secondsWaitedForUserCopy) s")
+            reached.insert(.lostCopy)
+            try require(pipeline.isBusy || pipeline.isFinishingDelivery || messages.contains { $0.contains(TextInserter.lostClipboardNotice) },
+                        .failureIsExplained, "What the person had copied is gone, and nothing said so")
+        } else if copied.isEmpty, desktop.secondsWaitedForUserCopy > 4.85 { reached.insert(.keptPartOfCopy) }
+        let reading = desktop.readingSeconds(at: clock.now)
+        try require(reading < (pipeline.state == .inserting ? 5.15 : 1.15), .workEnds, "Still waits for the old clipboard after \(reading) s")
         guard !pipeline.isBusy, !pipeline.isFinishingDelivery, !pipeline.inserter.hasPendingClipboardRestoration else { return }
         for number in copied where recordings[number]?.isCopiedByPerson == false {
             try require(mayStayOnClipboard(number), .clipboardReturns, "Recording \(number) is still on the clipboard")
@@ -1732,7 +1805,7 @@ final class PipelineSequenceWorld {
         }
         let started = ContinuousClock.now
         while result == nil {
-            if let next = clock.next { clock.advance(to: next); _ = clock.wakeNext() }
+            if mayTimePass, let next = clock.next { clock.advance(to: next); _ = clock.wakeNext() }
             try await Task.sleep(for: .microseconds(300))
             if ContinuousClock.now - started > .seconds(20) {
                 task.cancel()
@@ -1765,6 +1838,7 @@ final class PipelineSequenceWorld {
         case .idle, .failed, .notice: pipeline.recordingRequest == nil ? .quitIdle : .quitStarting
         }
         reached.insert(stage)
+        if stage == .quitDelivering, desktop.isReading { reached.insert(.quitReading) }
         let knowsWords = [.quitRefining, .quitComparing, .quitChecking, .quitDelivering].contains(stage)
         let ended = stage == .quitIdle ? nil : active
         if let ended {

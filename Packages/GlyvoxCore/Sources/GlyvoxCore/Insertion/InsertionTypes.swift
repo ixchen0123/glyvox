@@ -83,6 +83,11 @@ public struct InsertionResult: Sendable, Equatable {
     public var failure: InsertionFailure?
     /// `notice` tells people to copy the text from History, which holds only once it is saved there (AD-358).
     var pointsToHistory = false
+    /// The paste replaced something that cannot be put back, since its app did not hand it over in time (AD-447).
+    var losesClipboard = false
+    /// Cancelled before anything was written.
+    var isCancelled = false
+    static let cancelled = InsertionResult(method: .clipboardOnly, notice: nil, isCancelled: true)
     public var delivery: TextDeliveryStatus {
         method == .clipboardOnly ? .notDelivered : (isVerified ? .delivered : .sentUnverified)
     }

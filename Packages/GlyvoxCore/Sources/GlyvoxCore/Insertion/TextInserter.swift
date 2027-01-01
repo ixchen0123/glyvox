@@ -6,7 +6,6 @@ import ApplicationServices
 import Carbon.HIToolbox
 import Foundation
 import os
-import UniformTypeIdentifiers
 
 /// Local insertion identity, never serialized or sent to a provider.
 /// With `element` and `selection`, delivery requires that field and caret.
@@ -159,9 +158,7 @@ public final class TextInserter {
     /// How long the pasted text stays on the clipboard before the previous contents return.
     /// Counted from the paste; delivery returns before it ends so the next dictation can start.
     public var restoreDelay: TimeInterval = 1.0
-    private typealias ClipboardContent = (type: NSPasteboard.PasteboardType, data: Data)
-    /// Each item's types in the order its app listed them.
-    private typealias ClipboardItems = [[ClipboardContent]]
+    private typealias ClipboardItems = [ClipboardReader.Item]
     /// One confirmed paste's restoration, owned by the inserter rather than the
     /// dictation: it survives cancellation and a newer paste can take it over.
     private struct PendingRestoration {
@@ -316,6 +313,8 @@ public final class TextInserter {
         var now: @MainActor () -> ContinuousClock.Instant = { .now }
         /// Returns early when its task is cancelled.
         var sleep: @MainActor (ContinuousClock.Instant) async -> Void = { try? await ContinuousClock().sleep(until: $0) }
+        /// For the limit on reading the clipboard. Time asleep does not count: the other app slept as well.
+        var pause: @MainActor (TimeInterval) async -> Void = { try? await OperationDeadline.sleep($0) }
     }
     var clock = Clock()
 
@@ -335,20 +334,36 @@ public final class TextInserter {
     /// the field, so this does not ask for another ⌘V.
     /// Copy Only shows it as well: that profile never pastes.
     public static var unconfirmedNotice: String { String(localized: "Dictation copied", bundle: .module) }
+    /// After a paste whose displaced clipboard cannot return (AD-447).
+    static var lostClipboardNotice: String {
+        String(localized: "What you copied before couldn’t be restored because its app didn’t respond. Copy it again.", bundle: .module)
+    }
+
+    /// What becomes of the clipboard a paste replaces, for whoever owns the dictation.
+    public enum OldClipboard: Sendable {
+        /// Nothing is written yet, so the dictation can still be cancelled. Usually over within a millisecond.
+        case reading
+        case read
+        /// Its app did not answer, so it cannot return. Known before the paste: the recording window
+        /// would otherwise close with the delivery.
+        case lost
+    }
 
     /// `allowsUnconfirmedPaste` false (an explicit retry of a kept recording)
     /// copies instead of pasting into a caretless target: its window may now
     /// show something else, and nothing could confirm where the text went.
     /// `onPosted` runs as soon as ⌘V is posted, long before a slow destination confirms it.
+    /// `onOldClipboard` follows the reading of the old clipboard, during which cancelling still works.
     public func insert(_ text: String, method: InsertionMethod = .auto, target: InsertionTarget? = nil,
-                       allowsUnconfirmedPaste: Bool = true,
-                       onDelivered: (() -> Void)? = nil, onPosted: (() -> Void)? = nil) async -> InsertionResult {
-        guard !Task.isCancelled, !text.isEmpty else { return InsertionResult(method: .clipboardOnly, notice: nil) }
+                       allowsUnconfirmedPaste: Bool = true, onDelivered: (() -> Void)? = nil, onPosted: (() -> Void)? = nil,
+                       onOldClipboard: ((OldClipboard) -> Void)? = nil) async -> InsertionResult {
+        guard !text.isEmpty else { return InsertionResult(method: .clipboardOnly, notice: nil) }
+        guard !Task.isCancelled else { return .cancelled }
 
         // A previous unverified paste's receiver may still read the clipboard.
         // Nothing new is written to it until that window has passed.
         await waitForUnverifiedReceiver(of: environment.pasteboard)
-        guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
+        guard !Task.isCancelled else { return .cancelled }
 
         // Dictated while glyvox itself was in front: there is nowhere sensible to type.
         if let bundle = target?.bundleID, bundle == Bundle.main.bundleIdentifier {
@@ -386,7 +401,7 @@ public final class TextInserter {
             return copyOnly(text, notice: Self.copiedNotice, detail: Self.explanation(.appNotAllowed), failure: .appNotAllowed)
         }
         let unrestored: InsertionFailure? = if let target { await restoreFocus(to: target) } else { .noDestination }
-        guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
+        guard !Task.isCancelled else { return .cancelled }
         if let unrestored {
             Self.log.notice("insert: destination unavailable reason=\(unrestored.rawValue, privacy: .public)")
             return copyOnly(text, notice: Self.notice(unrestored, target: target), detail: target == nil
@@ -401,14 +416,14 @@ public final class TextInserter {
         // Probing it by writing made ordinary dictation impossible to recover
         // safely: a subsequent paste could duplicate text. AX is read-only here.
         // Revalidate immediately before changing the clipboard and posting ⌘V.
-        guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
+        guard !Task.isCancelled else { return .cancelled }
         guard await Self.waitForMatch(matches: { self.matches(target) }) else {
-            guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
+            guard !Task.isCancelled else { return .cancelled }
             let reason = mismatch(target) ?? .otherField
             Self.log.notice("insert: destination changed before paste reason=\(reason.rawValue, privacy: .public)")
             return copyOnly(text, notice: Self.notice(reason, target: target), detail: Self.explanation(reason), failure: reason)
         }
-        guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
+        guard !Task.isCancelled else { return .cancelled }
         Self.log.notice("insert: destination matched by \(target.selection == nil ? "app window" : "field and caret", privacy: .public)")
         // With a caret the field was matched above. Without one only the window was, and the paste
         // may be about to reach another field of the page.
@@ -419,7 +434,7 @@ public final class TextInserter {
         let unverifiable = Self.neverShowsPaste(target)
         let body = unverifiable ? nil : webBody(target)
         let readBack = unverifiable ? nil : body.flatMap { bodyReadBack(text, body: $0, target: target) } ?? pasteReadBack(text, target: target)
-        guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
+        guard !Task.isCancelled else { return .cancelled }
         // Reading the baseline and then the old clipboard may wait for other processes. Recheck the
         // field and caret after both, immediately before the only paste.
         let recheck = { [target] () -> InsertionResult? in
@@ -432,7 +447,7 @@ public final class TextInserter {
                                           confirmation: readBack?.confirmed, diagnose: readBack?.diagnose,
                                           unverifiable: unverifiable,
                                           unconfirmedIsUnverified: Self.mayNotShowPaste(target),
-                                          onDelivered: onDelivered, onPosted: onPosted)
+                                          onDelivered: onDelivered, onPosted: onPosted, onOldClipboard: onOldClipboard)
         result.allowsReturn = body == nil && !isGoogleInput
         return result
     }
@@ -461,8 +476,8 @@ public final class TextInserter {
 
     /// Review can outlive the destination. Never activate an app, recapture
     /// a field, or use the clipboard as a recovery destination after review.
-    func insertReviewed(_ text: String, target: InsertionTarget?, onDelivered: (() -> Void)? = nil,
-                        onPosted: (() -> Void)? = nil) async -> InsertionResult {
+    func insertReviewed(_ text: String, target: InsertionTarget?, onDelivered: (() -> Void)? = nil, onPosted: (() -> Void)? = nil,
+                        onOldClipboard: ((OldClipboard) -> Void)? = nil) async -> InsertionResult {
         // No baseline read is needed here. Validate after the receiver wait, once the panel
         // gave the keyboard back, and again immediately before posting, inside insertViaPaste.
         if let target, environment.isTrusted(), isRefused(target) {
@@ -474,7 +489,8 @@ public final class TextInserter {
         guard let target, !text.isEmpty,
               let confirmation = reviewedConfirmation(text, target: target) else { return Self.keptDraft }
         return await insertViaPaste(text, pasteboard: environment.pasteboard, postPaste: environment.postPaste,
-                                    confirmation: confirmation, reviewedTarget: target, onDelivered: onDelivered, onPosted: onPosted)
+                                    confirmation: confirmation, reviewedTarget: target,
+                                    onDelivered: onDelivered, onPosted: onPosted, onOldClipboard: onOldClipboard)
     }
 
     /// The user chose Paste, so this says why nothing arrived. Keeping the draft has its own receipt.
@@ -815,7 +831,22 @@ public final class TextInserter {
         return false
     }
 
-    func clipboardHolds(_ text: String) -> Bool { environment.pasteboard.string(forType: .string) == text }
+    /// The copied texts, without those whose app does not answer in time. Nil once cancelled.
+    func copiedTexts(within seconds: TimeInterval) async -> [String]? {
+        guard let contents = await read(environment.pasteboard, only: .string, within: seconds) else { return nil }
+        return contents.items.flatMap { $0 }.map { String(decoding: $0.data, as: UTF8.self) }
+    }
+
+    /// How many clipboards were and are being read. For tests; a dictation follows `OldClipboard`.
+    private(set) var clipboardReads = (begun: 0, ended: 0)
+
+    private func read(_ pasteboard: NSPasteboard, only type: NSPasteboard.PasteboardType? = nil, within seconds: TimeInterval,
+                      followsChanges: Bool = true) async -> ClipboardReader.Contents? {
+        clipboardReads.begun += 1
+        defer { clipboardReads.ended += 1 }
+        return await ClipboardReader(pasteboard: pasteboard, pause: clock.pause)
+            .read(type, within: seconds, followsChanges: followsChanges)
+    }
 
     private func matches(_ target: InsertionTarget) -> Bool { mismatch(target) == nil }
 
@@ -1107,17 +1138,18 @@ public final class TextInserter {
     /// on the clipboard, except reviewed text, which is recovered from History.
     /// `recheck` runs once the old clipboard is read: an app may produce its contents only then, which
     /// takes seconds for a large picture or a table. What it returns ends the insertion without a paste.
+    /// An app that does not answer within `ClipboardReader.pasteLimit` never holds the words back (AD-447).
     func insertViaPaste(_ text: String, pasteboard: NSPasteboard = .general,
                         postPaste: (() -> Bool)? = nil, recheck: (() -> InsertionResult?)? = nil,
                         confirmation: (() -> Bool)? = nil,
                         diagnose: (() -> InsertionFailure)? = nil,
                         unverifiable: Bool = false, unconfirmedIsUnverified: Bool = false,
-                        reviewedTarget: InsertionTarget? = nil,
-                        onDelivered: (() -> Void)? = nil, onPosted: (() -> Void)? = nil) async -> InsertionResult {
+                        reviewedTarget: InsertionTarget? = nil, onDelivered: (() -> Void)? = nil, onPosted: (() -> Void)? = nil,
+                        onOldClipboard: ((OldClipboard) -> Void)? = nil) async -> InsertionResult {
         // A previous unverified paste's receiver may read the clipboard late;
         // replacing it now could paste this newer text there instead.
         await waitForUnverifiedReceiver(of: pasteboard)
-        guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
+        guard !Task.isCancelled else { return .cancelled }
         if let reviewedTarget {
             // The review panel had the keyboard. macOS gives it back to the app in front a moment after
             // the panel closes, and until then nothing shows that the field still has the focus.
@@ -1130,11 +1162,24 @@ public final class TextInserter {
         // of snapshotting that transcript; its delayed restore can never clobber
         // this paste.
         let previousChange = pasteboard.changeCount
-        var saved = takeOverRestoration(of: pasteboard) ?? snapshot(pasteboard)
-        if pasteboard.changeCount != previousChange {
-            guard reviewedTarget == nil else { return Self.clipboardChanged }
-            // Something newer was copied while the old contents were read: that is what has to return.
-            saved = snapshot(pasteboard)
+        let saved: ClipboardItems
+        var isLost = false
+        if let displaced = takeOverRestoration(of: pasteboard) {
+            saved = displaced
+        } else {
+            onOldClipboard?(.reading)
+            // Something newer that is copied meanwhile is what has to return; a checked text stops there.
+            let old = await read(pasteboard, within: ClipboardReader.pasteLimit, followsChanges: reviewedTarget == nil)
+            isLost = old?.isIncomplete == true
+            onOldClipboard?(isLost ? .lost : .read)
+            guard let old, !Task.isCancelled else { return .cancelled }
+            saved = old.items
+            if isLost { Self.log.notice("insert: the clipboard's app did not answer; it will not be restored in full") }
+        }
+        if let reviewedTarget {
+            guard pasteboard.changeCount == previousChange else { return Self.clipboardChanged }
+            // Writing would only destroy what cannot be put back.
+            if isLost, !matchesReview(reviewedTarget) { return Self.keptDraft }
         }
         if let changed = recheck?() { return changed }
         // Keep the temporary handoff local and out of clipboard-manager history.
@@ -1152,8 +1197,10 @@ public final class TextInserter {
                 notice: String(localized: "Couldn’t copy or paste. Copy your text from History.", bundle: .module),
                 failure: .clipboard, pointsToHistory: true)
         }
-        let ourChange = pasteboard.changeCount
-        guard pasteboard.string(forType: .string) == text, pasteboard.changeCount == ourChange else {
+        // Writing leaves the count as it was. Whoever copied since then owns the clipboard, and reading
+        // their contents here could wait without a limit.
+        let ourChange = preparedChange
+        guard pasteboard.changeCount == ourChange, pasteboard.string(forType: .string) == text else {
             return Self.clipboardChanged
         }
 
@@ -1162,7 +1209,9 @@ public final class TextInserter {
         if let reviewedTarget {
             guard matchesReview(reviewedTarget) else {
                 if pasteboard.changeCount == ourChange { restore(pasteboard, items: saved) }
-                return Self.keptDraft
+                var kept = Self.keptDraft
+                kept.losesClipboard = isLost
+                return kept
             }
             guard pasteboard.changeCount == ourChange else { return Self.clipboardChanged }
         }
@@ -1171,7 +1220,7 @@ public final class TextInserter {
                 if pasteboard.changeCount == ourChange { restore(pasteboard, items: saved) }
                 return InsertionResult(method: .clipboardOnly,
                     notice: String(localized: "Couldn’t copy or paste. Copy your text from History.", bundle: .module),
-                    failure: .pasteNotPosted, pointsToHistory: true)
+                    failure: .pasteNotPosted, pointsToHistory: true, losesClipboard: isLost)
             }
             return InsertionResult(method: .clipboardOnly, notice: Self.copiedNotice,
                                    detail: String(localized: "Couldn't paste.", bundle: .module), failure: .pasteNotPosted)
@@ -1195,7 +1244,7 @@ public final class TextInserter {
             scheduleRestoration(of: pasteboard, items: saved, ownedChange: ourChange,
                                 at: started.advanced(by: .seconds(max(0, unverifiedRestoreDelay))),
                                 waitsForReceiver: true)
-            return InsertionResult(method: .paste, notice: nil, isVerified: false)
+            return InsertionResult(method: .paste, notice: nil, isVerified: false, losesClipboard: isLost)
         }
         return await Task { @MainActor in
             let confirmed: Bool
@@ -1207,7 +1256,7 @@ public final class TextInserter {
                 self.scheduleRestoration(of: pasteboard, items: saved, ownedChange: ourChange,
                                          at: started.advanced(by: .seconds(max(0, unverifiedDelay))),
                                          waitsForReceiver: true)
-                return InsertionResult(method: .paste, notice: nil, isVerified: false)
+                return InsertionResult(method: .paste, notice: nil, isVerified: false, losesClipboard: isLost)
             }
             guard confirmed else {
                 let kept = pasteboard.changeCount == ourChange
@@ -1230,7 +1279,8 @@ public final class TextInserter {
                                              waitsForReceiver: true)
                     return InsertionResult(method: .clipboardOnly,
                         notice: String(localized: "Paste couldn’t be confirmed. If the text is missing, copy it from History.", bundle: .module),
-                        detail: String(localized: "Paste couldn't be confirmed.", bundle: .module), failure: reason, pointsToHistory: true)
+                        detail: String(localized: "Paste couldn't be confirmed.", bundle: .module), failure: reason,
+                        pointsToHistory: true, losesClipboard: isLost)
                 }
                 return InsertionResult(method: .clipboardOnly, notice: Self.unconfirmedNotice,
                                        detail: String(localized: "Paste couldn't be confirmed.", bundle: .module), failure: reason)
@@ -1239,7 +1289,7 @@ public final class TextInserter {
             onDelivered?()
             self.scheduleRestoration(of: pasteboard, items: saved, ownedChange: ourChange,
                                      at: started.advanced(by: .seconds(max(0, delay))))
-            return InsertionResult(method: .paste, notice: nil)
+            return InsertionResult(method: .paste, notice: nil, losesClipboard: isLost)
         }.value
     }
 
@@ -1317,32 +1367,15 @@ public final class TextInserter {
     /// Copies `text` for the user to paste; nothing is posted.
     func copyOnly(_ text: String, notice: String, requiresAttention: Bool = true, detail: String? = nil,
                   failure: InsertionFailure? = nil) -> InsertionResult {
-        environment.pasteboard.clearContents()
-        guard environment.pasteboard.setString(text, forType: .string),
-              environment.pasteboard.string(forType: .string) == text else {
+        let pasteboard = environment.pasteboard
+        let ourChange = pasteboard.clearContents()
+        guard pasteboard.setString(text, forType: .string), pasteboard.changeCount == ourChange,
+              pasteboard.string(forType: .string) == text else {
             return InsertionResult(method: .clipboardOnly, notice: String(localized: "Couldn’t copy. Copy your text from History.", bundle: .module),
                                    failure: failure ?? .clipboard, pointsToHistory: true)
         }
         return InsertionResult(method: .clipboardOnly, notice: notice, noticeRequiresAttention: requiresAttention, detail: detail,
                                failure: failure)
-    }
-
-    private func snapshot(_ pb: NSPasteboard) -> ClipboardItems {
-        (pb.pasteboardItems ?? []).map { item in
-            item.types.compactMap { type -> ClipboardContent? in
-                if let data = item.data(forType: type) { return (type, data) }
-                return Self.isMarker(type) ? (type, Data()) : nil
-            }
-        }
-    }
-
-    /// Apps mark a copy, for example as one that clipboard managers should not keep, with a type
-    /// of their own that may have no content (AD-416). It comes back with empty content: a type
-    /// that is only declared makes every reader wait for the app that declared it. A format macOS
-    /// knows, such as HTML or an image, whose content did not arrive is left out, since an app
-    /// could choose the empty one over the text beside it.
-    private static func isMarker(_ type: NSPasteboard.PasteboardType) -> Bool {
-        UTType(type.rawValue)?.isDynamic ?? true
     }
 
     private func restore(_ pb: NSPasteboard, items: ClipboardItems) {

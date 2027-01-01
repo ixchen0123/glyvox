@@ -639,6 +639,34 @@
         }
       }
     },
+    "What you copied before couldn’t be restored because its app didn’t respond. Copy it again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo restaurar lo que habías copiado porque su app no respondió. Cópialo de nuevo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以前コピーした内容は、コピー元のアプリが応答しなかったため復元できませんでした。もう一度コピーしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先前复制的内容无法恢复，因为那个 App 没有响应。请再复制一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先前拷貝的內容無法還原，因為那個 App 沒有回應。請再拷貝一次。"
+          }
+        }
+      }
+    },
     "What you said while the previous dictation was processing wasn’t recorded. Press the shortcut and say it again." : {
       "localizations" : {
         "es" : {
