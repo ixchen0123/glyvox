@@ -244,7 +244,7 @@ final class ProfileSequenceTests: XCTestCase {
     // MARK: - A list of words
 
     func testSeveralPastedLinesOpenTheListAndStayUntilTheyAreAdded() async {
-        await assertHolds([.step(.typeWord, .shown, .lines), .step(.leavePage), .step(.quit), .step(.typeWord), .step(.cancelList)])
+        await assertHolds([.step(.typeWord, .shown, .lines), .step(.leavePage), .step(.quit), .step(.openList), .step(.cancelList)])
         await assertHolds([.step(.openList), .step(.typeList), .step(.leavePage), .step(.commandAddWord, .shown, .plain), .step(.openList), .step(.addList), .step(.crash)])
     }
 
