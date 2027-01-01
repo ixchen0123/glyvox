@@ -415,8 +415,16 @@ export const settingPictures = {
     app: glyvox,
     path: [models, speechModels, onThisMac],
     rows: [
-      { label: "Qwen3-ASR 1.7B", note: "2.44 GB", button: download },
-      { label: "SenseVoice", note: "239.5 MB", button: download },
+      {
+        label: "Qwen3-ASR 1.7B",
+        note: ["2.44 GB", "2.44 GB", "2.44 GB", "2,44 GB", "2.44 GB"],
+        button: download,
+      },
+      {
+        label: "SenseVoice",
+        note: ["239.5 MB", "239.5 MB", "239.5 MB", "239,5 MB", "239.5 MB"],
+        button: download,
+      },
     ],
   },
   "mixed-language": {

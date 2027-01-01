@@ -139,7 +139,8 @@ export const es: Messages = {
       cloud: "Nube",
       speechMac: "El audio nunca sale de tu Mac.",
       speechCloud: "El audio va al proveedor, con tu propia clave de API.",
-      refinementMac: "Un modelo local limpia la transcripción. Se queda aquí.",
+      refinementMac:
+        "Un modelo local limpia la transcripción, que no sale de tu Mac.",
       refinementPlan:
         "La transcripción va a Claude o ChatGPT, con tu propio plan.",
       refinementCloud: "La transcripción va al proveedor que elijas.",
@@ -225,7 +226,7 @@ export const es: Messages = {
       agents: [
         "¿Claude Code o Codex pueden usar Glyvox?",
         [
-          "Sí, desde la versión 0.33.0. En Ajustes ▸ Línea de comandos y agentes de IA, permite el control desde la línea de comandos e instala el comando y la skill. Tu agente podrá crear un perfil, transcribir una carpeta entera y exportar texto o subtítulos. Está desactivado de forma predeterminada, y el texto que lee el agente puede enviarse a su servicio de IA. Consulta ",
+          "Sí, desde la versión 0.33.0. En Ajustes → Línea de comandos y agentes de IA, permite el control desde la línea de comandos e instala el comando y la skill. Tu agente podrá crear un perfil, transcribir una carpeta entera y exportar texto o subtítulos. Está desactivado de forma predeterminada, y el texto que lee el agente puede enviarse a su servicio de IA. Consulta ",
           { link: "aiAgentsGuide", text: "cómo configurar tu agente de IA" },
           ".",
         ],

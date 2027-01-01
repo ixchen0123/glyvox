@@ -168,7 +168,7 @@ const voiceRows = [
       </Disclosure>
     </div>
     <p>
-      Si lo que ha dejado de funcionar en un terminal es el dictado del propio
+      Si lo que ha dejado de funcionar en una terminal es el dictado del propio
       Mac, mira{" "}
       <a
         href={href("/guides/mac-dictation-not-working/", locale) + "#terminal"}
@@ -192,7 +192,7 @@ const voiceRows = [
     </p>
     <Arrival
       notes={[
-        "Glyvox lee el texto pegado para confirmarlo. Si el programa lo muestra de otra forma, como Claude Code cuando resume un pegado largo, el Historial indica «Pegado, sin confirmar».",
+        "Glyvox lee el texto pegado para confirmarlo. Si el programa lo muestra de otra forma, como Claude Code cuando abrevia un pegado largo, el Historial indica «Pegado, sin confirmar».",
         "Aquí no hay texto que Glyvox pueda leer. Comprueba que la misma app y la misma ventana siguen delante y pega. En los editores de VS Code y Cursor sí se lee, como siempre.",
         "Puede que el texto haya llegado igualmente. Mira la terminal antes de volver a pegar.",
       ]}
@@ -231,8 +231,8 @@ const voiceRows = [
         <p>
           Desde la 0.11.0, las apps que dibujan su propio texto muestran
           «Pegado, sin confirmar» sin un error, y tu portapapeles se restaura un
-          poco más tarde de lo habitual. En la 0.10.2, Glyvox decía «No se pudo
-          confirmar el pegado» y dejaba el texto en el portapapeles aunque
+          poco más tarde de lo habitual. En la 0.10.2, Glyvox decía «Paste
+          couldn’t be confirmed» y dejaba el texto en el portapapeles aunque
           hubiera llegado.
         </p>
       </Disclosure>
@@ -250,9 +250,10 @@ const voiceRows = [
       <p>
         Elige una versión con un clic, escucha el fragmento si hay grabación
         (algunos tiempos son aproximados) y pulsa Return para pegar sin enviar.
-        Los prompts sin nada que comprobar se pegan directamente. Una palabra
-        mal reconocida con seguridad que la limpieza no tocó no se marca, así
-        que un prompt que se pega sin detenerse puede seguir teniendo errores.
+        Los prompts sin nada que comprobar se pegan directamente. Si el modelo
+        de voz oye mal una palabra sin dudar y la limpieza no la cambia, no se
+        marca, así que un prompt que se pega sin detenerse puede seguir teniendo
+        errores.
       </p>
     </div>
     <div class="beside">

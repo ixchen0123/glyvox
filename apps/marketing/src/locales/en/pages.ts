@@ -120,9 +120,9 @@ export const en: PageCopy = {
     "review-dictation-before-pasting": {
       title: "Review Mac dictation before pasting",
       description:
-        "Turn on review per profile in Glyvox: it stops before pasting only when a number, negation, name or code word changes, and lets you pick the right words.",
+        "Turn on review per profile in Glyvox: it stops before pasting only when something needs a look, such as a changed number or name, and you pick the right words.",
       summary:
-        "Stop only when something changed, pick the right words, then paste.",
+        "Stop only when something needs a look, pick the right words, then paste.",
     },
     "offline-dictation-on-mac": {
       title: "Set up offline dictation on your Mac",
@@ -136,7 +136,7 @@ export const en: PageCopy = {
       description:
         "Speak Mandarin with English terms in one sentence, no language switching. Glyvox’s own measurement of local models: errors, terms kept, size and speed.",
       summary:
-        "Pick a local model for mixed Mandarin and English, with Glyvox's own measured trade-offs.",
+        "Pick a local model for mixed Mandarin and English, with Glyvox’s own measured trade-offs.",
     },
     "dictate-to-claude-code-and-terminals": {
       title: "Dictate to Claude Code and Codex in a Mac terminal",

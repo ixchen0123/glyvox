@@ -136,11 +136,11 @@ export const zhCn: Messages = {
       plan: "订阅套餐",
       cloud: "云端",
       speechMac: "音频不会离开你的 Mac。",
-      speechCloud: "音频会发送到服务商，使用你自己的 API 密钥。",
+      speechCloud: "音频会发送到提供商，使用你自己的 API 密钥。",
       refinementMac:
-        '本地模型整理<span class="keep">转录文本，</span><span class="keep">文字留在这里。</span>',
+        '由本地模型润色，<span class="keep">文字不离开 Mac。</span>',
       refinementPlan: "转录文本会发送到 Claude 或 ChatGPT，使用你自己的套餐。",
-      refinementCloud: "转录文本会发送到你选的服务商。",
+      refinementCloud: "转录文本会发送到你选的提供商。",
     },
     agent: {
       title: ["AI 智能体<wbr>也能用", "{然后 }AI 智能体{啊，其实}也能用"],
@@ -225,7 +225,7 @@ export const zhCn: Messages = {
       data: [
         "哪些数据会离开我的 Mac？",
         [
-          "本地识别和润色都在 Mac 上完成。云端识别会把音频发给服务商，云端润色会发送文字、词汇、模式指令和你启用的上下文信息。粘贴文字的 App 也可能自行同步。详见",
+          "本地识别和润色都在 Mac 上完成。云端识别会把音频发给提供商，云端润色会发送文字、词汇、模式指令和你启用的上下文信息。粘贴文字的 App 也可能自行同步。详见",
           { link: "localGuide", text: "本地或云端听写" },
           "。",
         ],

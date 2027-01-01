@@ -147,7 +147,7 @@ const measured = mixedAsrResults.filter(
 
   <GuideSection id="app-recommendation" title="アプリは何を勧めますか？">
     <p>
-      Mac の優先言語が日本語など対応する 14 言語のいずれかなら、初回設定では
+      Mac で最優先の言語が日本語など対応する 14 言語のいずれかなら、初回設定では
       Cohere Transcribe 2 Nano が選択されています。ダウンロードは約 528 MB
       です。中国語と英語を混ぜて話すなら、「モデル」で Qwen3-ASR 1.7B
       を選べます。中国語設定でメモリが 8 GB 以下の Mac では、より小さく高速な
@@ -314,16 +314,16 @@ const measured = mixedAsrResults.filter(
 
   <GuideSection id="limits" title="この計測の限界">
     <div class="question-list">
-      <Disclosure summary="話者は 5 人、実際の台湾のなまりは含まない">
+      <Disclosure summary="話者は 5 人、実際の台湾のアクセントは含まない">
         <p>
-          実際の発話は、香港と中国本土のなまりがある 5
-          人の会話です。台湾のなまりは合成音声でしか扱っておらず、その音声はクリアで、言いよどみがなく、英語の発音も教科書どおりです。
+          実際の発話は、香港と中国本土のアクセントがある 5
+          人の会話です。台湾のアクセントは合成音声でしか扱っておらず、その音声はクリアで、言いよどみがなく、英語の発音も教科書どおりです。
         </p>
       </Disclosure>
       <Disclosure summary="Mac は 1 台：48 GB の M4 Pro">
         <p>
           計測はメモリ 48 GB の M4 Pro 1 台で行いました。下位の Mac
-          は計測しておらず、GPU が小さい Mac では Qwen3-ASR
+          は計測しておらず、GPU 性能の低い Mac では Qwen3-ASR
           の処理がはっきり遅くなります。
         </p>
       </Disclosure>

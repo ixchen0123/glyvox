@@ -11,7 +11,7 @@ export const ja: PageCopy = {
   notFound: {
     title: "ページが見つかりません | Glyvox",
     heading: "このページは存在しません",
-    action: "ホームページへ",
+    action: "トップページへ",
   },
   hub: {
     title: "Mac の音声入力の設定とモデルのガイド | Glyvox",
@@ -28,7 +28,7 @@ export const ja: PageCopy = {
   support: {
     title: "Glyvox サポート：権限、ショートカット、モデル",
     description:
-      "インストール、権限、音声入力、モデル、アップデートに関する Glyvox のよくある問題を解決するか、不具合を報告できます。",
+      "インストール、権限、音声入力、モデル、アップデートなど、Glyvox のよくある問題の解決方法と、不具合の報告先をまとめています。",
     heading: "サポート",
   },
   privacy: {
@@ -120,16 +120,16 @@ export const ja: PageCopy = {
     "review-dictation-before-pasting": {
       title: "Mac の音声入力をペースト前に確認する方法",
       description:
-        "Glyvox でモードごとにペースト前の確認をオンにすると、数字・否定・名前・コードの語が変わったときだけ止まり、正しい語を選んでからペーストできます。",
+        "Glyvox でモードごとにペースト前の確認をオンにすると、数字や名前が変わったなど、確認したい箇所があるときだけ止まり、正しい語を選んでからペーストできます。",
       summary:
-        "変わった箇所があるときだけ止まり、正しい語を選んでペーストします。",
+        "確認したい箇所があるときだけ止まり、正しい語を選んでペーストします。",
     },
     "offline-dictation-on-mac": {
       title: "Mac でオフライン音声入力を設定する",
       description:
         "インターネットなしで、Mac のローカルで音声を文字にします。Glyvox のモデルの選び方、Mac の要件、権限、整形もローカルに残す設定を説明します。",
       summary:
-        "お使いの言語に合う音声モデルを選び、整形もローカルにして、最初の音声入力をします。",
+        "お使いの言語に合う音声モデルを選び、整形もローカルにして、音声入力を始めます。",
     },
     "mixed-chinese-english-dictation": {
       title: "Mac で中国語と英語を混ぜて音声入力する",

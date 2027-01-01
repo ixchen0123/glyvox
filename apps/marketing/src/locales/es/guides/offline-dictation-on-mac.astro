@@ -88,8 +88,8 @@ const mixedGuide = localizedPath(
     </p>
     <ul>
       <li>
-        Un Mac con Apple silicon y macOS 15 o posterior. Apple SpeechAnalyzer y
-        Apple Intelligence necesitan macOS 26.
+        Un Mac con chip de Apple y macOS 15 o posterior. Apple SpeechAnalyzer y
+        Apple Intelligence necesitan macOS 26 o posterior.
       </li>
       <li>
         <a href={`${localizedPath("/", locale)}#get-glyvox`}>Glyvox</a>, o{" "}
@@ -402,8 +402,8 @@ const mixedGuide = localizedPath(
             de memoria o menos.
           </li>
           <li>
-            Los resultados son la salida de voz sin refinamiento, antes de la
-            conversión de escritura china. En la 0.11.0 y anteriores, la
+            Los resultados son el texto del modelo de voz, sin refinar y antes
+            de la conversión de escritura china. En la 0.11.0 y anteriores, la
             escritura tradicional predeterminada también convertía los kanji del
             texto japonés, como 国 en 國, lo que añadía unos 2 puntos de
             errores; ahora el texto que contiene kana no se modifica.
@@ -432,10 +432,10 @@ const mixedGuide = localizedPath(
 
   <GuideSection id="offline-scope" title="¿Qué abarca «sin conexión»?">
     <p>
-      La voz y el refinamiento locales no necesitan ningún modelo en la nube
-      para procesar tu dictado. Las primeras descargas y las actualizaciones de
-      la app son actividades de red aparte. Un endpoint personalizado en otro
-      equipo no es procesamiento en este Mac.
+      El reconocimiento de voz y el refinamiento locales no necesitan ningún
+      modelo en la nube para procesar tu dictado. Las primeras descargas y las
+      actualizaciones de la app son actividades de red aparte. Un endpoint
+      personalizado en otro equipo no es procesamiento en este Mac.
     </p>
     <p>
       Si refinas con un servicio en línea, Claude Code o Codex, Glyvox pega tus

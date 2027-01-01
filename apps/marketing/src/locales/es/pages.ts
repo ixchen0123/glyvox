@@ -28,7 +28,7 @@ export const es: PageCopy = {
   support: {
     title: "Ayuda de Glyvox: permisos, atajos y modelos",
     description:
-      "Soluciona problemas habituales de Glyvox al instalar, con permisos, dictado, modelos y actualizaciones, o informa de un error.",
+      "Soluciona los problemas habituales de Glyvox con la instalación, los permisos, el dictado, los modelos y las actualizaciones, o informa de un error.",
     heading: "Ayuda",
   },
   privacy: {
@@ -123,8 +123,9 @@ export const es: PageCopy = {
     "review-dictation-before-pasting": {
       title: "Cómo revisar el dictado en Mac antes de pegar",
       description:
-        "Activa la revisión por perfil en Glyvox: se detiene antes de pegar solo si cambia una cifra, negación, nombre o código, y eliges las palabras correctas.",
-      summary: "Se detiene solo si algo cambió; elige las palabras y pega.",
+        "Activa la revisión por perfil en Glyvox: se detiene antes de pegar solo si hay algo que comprobar, como una cifra o un nombre que cambió, y eliges las palabras.",
+      summary:
+        "Se detiene solo si hay algo que comprobar; elige las palabras y pega.",
     },
     "offline-dictation-on-mac": {
       title: "Configura el dictado por voz sin conexión en tu Mac",

@@ -77,7 +77,7 @@ const cells = (row: EjaAsrResult) => [
     <ul>
       <li>
         An Apple silicon Mac with macOS 15 or later. Apple SpeechAnalyzer and
-        Apple Intelligence need macOS 26.
+        Apple Intelligence need macOS 26 or later.
       </li>
       <li>
         <a href="/#get-glyvox">Glyvox</a>, or{" "}
@@ -381,11 +381,11 @@ const cells = (row: EjaAsrResult) => [
             were not measured.
           </li>
           <li>
-            The results are speech output without refinement, before the Chinese
-            script conversion. In 0.11.0 and earlier the default Traditional
-            script also converted kanji in Japanese text, such as 国 to 國,
-            adding about 2 points of errors; text that contains kana is now left
-            unchanged.
+            The results are the speech model’s own text, without refinement and
+            before the Chinese script conversion. In 0.11.0 and earlier the
+            default Traditional script also converted kanji in Japanese text,
+            such as 国 to 國, adding about 2 points of errors; text that
+            contains kana is now left unchanged.
           </li>
           <li>
             It compares Glyvox’s models with each other, not Glyvox with other

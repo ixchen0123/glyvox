@@ -85,7 +85,7 @@ export const zhTw: PageCopy = {
     publicBody:
       "問題和想法也在 GitHub 上追蹤，任何人都能關注與留言。請先搜尋，也許已經有人回報過。Issue 是公開的。",
     searchIssues: "搜尋 Issue",
-    newIssue: "回報問題",
+    newIssue: "建立 Issue",
   },
   changelog: {
     title: "Glyvox 更新紀錄：每一版的變更",
@@ -115,7 +115,7 @@ export const zhTw: PageCopy = {
     "review-dictation-before-pasting": {
       title: "Mac 聽寫如何在貼上前確認 AI 潤稿？",
       description:
-        "在 Glyvox 為模式開啟貼上前確認：數字、否定詞、名字或程式碼詞被改動時才停下來，讓你選對字再貼上。",
+        "在 Glyvox 為模式開啟貼上前確認：數字或名字被改動等值得確認的地方才停下來，讓你選對字再貼上。",
       summary: "有疑點才停下來，選對字再貼上。",
     },
     "offline-dictation-on-mac": {
