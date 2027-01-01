@@ -2,16 +2,18 @@ import Foundation
 
 /// AssemblyAI Universal Streaming v3
 /// (https://www.assemblyai.com/docs/api-reference/streaming-api/streaming-api,
-/// https://www.assemblyai.com/docs/streaming/common-session-errors-and-closures,
-/// https://www.assemblyai.com/docs/getting-started/universal-3-5-pro, checked 2026-10-28).
-/// The streaming models are Universal-3.5 Pro Realtime (`universal-3-5-pro`),
-/// Universal-3.6 Pro Realtime (`universal-3-6-pro`) and, checked 2026-12-25,
-/// `assemblyai-stt-3-7-realtime`, the one AssemblyAI made for note taking (its
-/// `-agent` sibling is for voice agents and costs more). AssemblyAI documents them as
-/// real-time variants whose "configuration and settings differ" from async and
-/// that are tuned for utterances under about 10 seconds; the streaming API has no
-/// `code_switching`/`expected_languages`. So live text is display-only and the
-/// batch request still produces the transcript, even where the IDs coincide.
+/// https://www.assemblyai.com/docs/streaming/common-session-errors-and-closures, checked 2026-10-28).
+/// Live text uses `assemblyai-stt-3-7-realtime`, the model AssemblyAI made for note taking (its
+/// `-agent` sibling is for voice agents and costs more), and for the 3.6 preview `universal-3-6-pro`.
+/// AssemblyAI documents them as real-time variants whose "configuration and settings differ" from
+/// async; the streaming API has no `code_switching`/`expected_languages`. So live text is
+/// display-only and the batch request still produces the transcript.
+///
+/// Universal-3.5 Pro's own real-time model retires on 2027-02-01 and is then answered by the
+/// `-agent` model. STT-3.7-Realtime takes all of its languages and costs $0.30 an hour instead of
+/// $0.45 (https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations,
+/// https://www.assemblyai.com/blog/universal-3-5-pro-realtime and
+/// https://www.assemblyai.com/pricing, checked 2027-01-02).
 ///
 /// AssemblyAI bills the time a session is open and keeps one that was never terminated for up
 /// to three hours (https://www.assemblyai.com/docs/billing-and-pricing.md and
@@ -31,14 +33,10 @@ struct AssemblyAIStreaming: StreamingSpeechProvider {
     let engineID: String
     var matchesBatchModel: Bool { false }
 
-    /// The real-time model of the same generation as the batch model.
-    var streamingModel: String {
-        switch batchModel {
-        case AssemblyAITranscriber.stt37: "assemblyai-stt-3-7-realtime"
-        case "universal-3-6-pro-preview": "universal-3-6-pro"
-        default: "universal-3-5-pro"
-        }
-    }
+    static let stt37Realtime = "assemblyai-stt-3-7-realtime"
+
+    /// The real-time model that shows text beside the batch model.
+    var streamingModel: String { batchModel == "universal-3-6-pro-preview" ? "universal-3-6-pro" : Self.stt37Realtime }
 
     var queryItems: [URLQueryItem] {
         var items = [URLQueryItem(name: "speech_model", value: streamingModel),
@@ -46,12 +44,12 @@ struct AssemblyAIStreaming: StreamingSpeechProvider {
                      URLQueryItem(name: "sample_rate", value: String(sampleRate)),
                      URLQueryItem(name: "language_detection", value: "true"),
                      URLQueryItem(name: "inactivity_timeout", value: String(Self.inactivitySeconds))]
-        // The batch request's expected languages: the selected language plus English. STT-3.7
+        // The batch request's expected languages: the selected language plus English. STT-3.7-Realtime
         // gets the selected one alone: AssemblyAI warns that with several codes, speech in one
         // listed language can come back in another. It leans toward the list, never keeps to it.
         let config = ASRConfig(kind: .assemblyAI, model: batchModel, language: hints.languageCode ?? "auto")
         if let language = (try? SpeechLanguagePolicy.resolve(config))?.language,
-           let codes = Self.jsonArray(batchModel == AssemblyAITranscriber.stt37 ? [language] : Array(Set([language, "en"])).sorted()) {
+           let codes = Self.jsonArray(streamingModel == Self.stt37Realtime ? [language] : Array(Set([language, "en"])).sorted()) {
             items.append(URLQueryItem(name: "language_codes", value: codes))
         }
         // Same terms as the batch keyterms_prompt; streaming also caps each at 50 characters.

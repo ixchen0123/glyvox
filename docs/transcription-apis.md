@@ -210,10 +210,14 @@ Live text runs the model beside the one that transcribes the recording:
 | Recording's model | Live text | Becomes the transcript |
 |---|---|---|
 | `stt-async-v6` / `stt-async-v5` | `stt-rt-v6` / `stt-rt-v5` | Yes: each pair is one model |
-| `assemblyai-stt-3-7` | `assemblyai-stt-3-7-realtime`, $0.30 an hour; the version for note taking, not voice agents | No |
+| `assemblyai-stt-3-7` / `universal-3-5-pro` | `assemblyai-stt-3-7-realtime`, $0.30 an hour; the version for note taking, not voice agents | No |
 | `scribe_v3` / `scribe_v2` | `scribe_v3_live` / `scribe_v2_realtime`; v3 $0.22 an hour | No |
 | `voxtral-mini-transcribe-3-0` / `voxtral-mini-latest` | `voxtral-mini-transcribe-realtime-3-0` / `voxtral-mini-transcribe-realtime-3`; $0.48 an hour | No |
 | `gemini-transcribe-1` / `gemini-3.5-transcribe` | `gemini-transcribe-live-1` / `gemini-3.5-transcribe-live`; the new one about $0.38 an hour | No |
+
+Universal-3.5 Pro's own real-time model [retires on February 1, 2027](https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations)
+and AssemblyAI then answers with its voice agent model. Both cost $0.45 an hour, so Glyvox no longer asks for it;
+STT-3.7-Realtime takes all of its languages (checked January 2, 2027).
 
 Mistral counts 46 real-time languages but names none of them. Glyvox sends it only the
 languages of its earlier model and Cantonese, and leaves the others to detection.
