@@ -138,6 +138,11 @@ final class SpokenDaysTests: XCTestCase {
         XCTAssertEqual(holds("今晚八點開會", "明早八點開會。").count, 1)
         XCTAssertEqual(holds("後天下午三點開會", "明天下午三點開會。").map(\.text), ["明天"])
         XCTAssertEqual(checks("今晚八點開會", "明早八點開會。").map(\.original), ["今晚八點"])
+        // The part of the day changed with it.
+        for (raw, final, written) in [("昨晚伺服器掛了", "今早伺服器掛了。", "今早"), ("the power went out last night", "The power went out this morning.", "this morning"), ("anoche se fue la luz", "Esta mañana se fue la luz.", "Esta mañana")] {
+            XCTAssertEqual(holds(raw, final).map(\.text), [written])
+            XCTAssertEqual(checks(raw, final).count, 1, final)
+        }
     }
 
     /// In a text written anew no single change of words holds the day.
@@ -169,6 +174,7 @@ final class SpokenDaysTests: XCTestCase {
             ("토요일 아침에 만나요", "토요일 저녁에 만나요.", "아침", "저녁"), ("내일 오전에 보내 드릴게요", "내일 오후에 보내 드릴게요.", "오전", "오후"), ("낮에 전화해 주세요", "밤에 전화해 주세요.", "낮", "밤"),
             ("nos vemos el martes por la mañana", "Nos vemos el martes por la noche.", "mañana", "noche"), ("te llamo por la tarde", "Te llamo por la mañana.", "tarde", "mañana"),
             ("a las ocho de la mañana", "A las 8 de la noche.", "mañana", "noche"), ("a las tres de la tarde", "A las 3 de la noche.", "tarde", "noche"),
+            ("la farmacia abre al mediodía", "La farmacia abre a medianoche.", "mediodía", "medianoche"),
             ("我 tomorrow morning 會去", "我 tomorrow evening 會去。", "morning", "evening"),
         ] {
             XCTAssertEqual(holds(raw, final).map { [$0.kind.rawValue, $0.text] }, [["number", written]], "\(raw) → \(final)")

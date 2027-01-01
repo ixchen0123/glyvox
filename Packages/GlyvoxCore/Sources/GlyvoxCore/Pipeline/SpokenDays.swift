@@ -44,7 +44,11 @@ enum SpokenDays {
         var result = Match(raw: days(in: raw, isJapanese: isJapanese.raw, beside: japanese), final: days(in: final, isJapanese: isJapanese.final, beside: japanese))
         result.parts = (parts(in: raw, isJapanese: isJapanese.raw), parts(in: final, isJapanese: isJapanese.final))
         if let numbers { leaveToTheHours(&result.parts, numbers) }
-        result.changes = changes(from: result.raw, to: result.final) + changes(from: result.parts.raw, to: result.parts.final)
+        let changed = changes(from: result.raw, to: result.final)
+        // 昨晚 → 今早 is one change.
+        result.changes = changed + changes(from: result.parts.raw, to: result.parts.final).filter { part in
+            !changed.contains { NSIntersectionRange($0.written.range, part.written.range).length > 0 }
+        }
         return result
     }
 
@@ -279,7 +283,7 @@ enum SpokenDays {
             part(0...11, pattern: "early (?:in the )?morning"), part(5...11, pattern: "mornings?|mañanas|" + article + "mañana"),
             part(12...12, pattern: "midday|lunch ?time"), part(12...13, pattern: "mediodía"), part(13...18, pattern: "late afternoon"), part(13...17, pattern: "afternoons?"),
             part(12...21, pattern: eight + "tarde"), part(13...19, pattern: "tardes|" + article + "tarde"), part(18...23, pattern: "evenings?"),
-            part(0...4, 18...23, pattern: "tonight|nights?|anoche"), part(0...4, 20...23, pattern: "noches?"), part(0...5, pattern: "madrugada"), part(6...17, pattern: "daytime"),
+            part(0...4, 18...23, pattern: "tonight|nights?|anoche"), part(0...4, 20...23, pattern: "noches?|media ?noche"), part(0...5, pattern: "madrugada"), part(6...17, pattern: "daytime"),
         ].map { Word(unit: .part, offsets: [], pattern: $0.pattern.replacingOccurrences(of: " ", with: "\\s"), hours: $0.hours) }
     }()
 
