@@ -77,6 +77,7 @@ PAGES = {
     "models-laziness": ("models-performance", {"VERIFY_MODEL_LAZINESS": "1"}),
     "menu": ("menu", {"MENU_NO_CAPTURE": "1"}),
     "native-ui": ("native-ui", {}),
+    "native-ui-profiles": ("native-ui", {"PROFILE_ONLY": "1"}),
     "a11y-audit": ("a11y-audit", {}),
     "meeting-controls": ("meeting-controls", {}),
     "hud-disco-settings": ("hud-disco-settings", {}),
