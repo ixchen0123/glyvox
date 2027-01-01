@@ -148,7 +148,9 @@ extension DictationPipeline {
     private func refineSaved(_ speech: MediaDictationRequest.Speech, _ dictation: MediaDictationRequest,
                              onWaiting: @MainActor () -> Void) async throws -> MediaDictationRequest.Refined? {
         guard let refinement = speech.refinement else { return nil }
-        var run = refinement.run
+        var run: @MainActor @Sendable () async throws -> MediaDictationRequest.Refined = {
+            try await dictation.refined(speech.raw, whole: refinement.run)
+        }
         for _ in 0...Self.savedTranscriptionRestarts {
             if !allowsQueuedMedia {
                 refinement.discard()
@@ -156,7 +158,7 @@ extension DictationPipeline {
                 guard try await isFreeAgain() else { return nil }
             }
             if let refined = try await givingWay(nil, run) { return refined }
-            run = { try await dictation.refine(speech.raw) }
+            run = { try await dictation.refined(speech.raw) }
         }
         return nil
     }

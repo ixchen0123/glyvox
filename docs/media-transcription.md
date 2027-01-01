@@ -112,8 +112,20 @@ The recognized words of a section are saved, with the Chinese script and Vocabul
 applied, before they are refined (AD-413). `unrefinedTurn` names them until refinement
 ends. Paused, quit or cut off in between, Resume refines those words and never sends
 their audio again; only a section whose speech was not finished is sent again.
-Refinement has the time limit of a dictation. One that fails or takes too long has
-ended: the recognized words stay, the notice says why and Resume does not try again.
+One that fails or takes too long has ended: the recognized words stay, the notice says
+why and Resume does not try again.
+
+Refining a section has more time than a dictation, where someone waits to paste: the
+chosen limit plus a second for every 15 estimated tokens, at most 300 seconds unless the
+person chose more (AD-440, `mediaRefinementLimit`). Apple Intelligence also gets a long
+section in parts, since ten minutes of speech fill its room and take it minutes to write.
+`RefinementParts` cuts them in equal shares where a sentence ends, and joins the answers
+with `TranscriptJoin`. Each finished part is saved in `refinedPart`, which Resume goes on
+from; it is never shown or exported, and goes when `unrefinedTurn` does. A part that fails
+keeps its own recognized words, and the others are still refined. Only plain cleanup is
+divided: a profile with a task or instructions of the person's own gets all of the words
+at once, as every other provider does.
+
 Meanwhile the page, Copy, exports and the `glyvox` command show the recognized words
 of a paused transcript. Editing that passage with `glyvox transcripts edit` settles it,
 so Resume does not replace the edit.

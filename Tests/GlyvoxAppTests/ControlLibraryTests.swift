@@ -693,6 +693,7 @@ final class ControlLibraryTests: XCTestCase {
         document.turns = [.init(id: 0, start: 0, end: 0.5, originalText: "Hello", overlapping: false),
                           .init(id: 1, start: 0.5, end: 1, originalText: "there", overlapping: false)]
         document.unrefinedTurn = 1
+        document.refinedPart = .init(turn: 1, end: 3, text: "The")
         document.stage = .paused
         document = try history.updateDocument(document)
 
@@ -703,6 +704,7 @@ final class ControlLibraryTests: XCTestCase {
         _ = try await run("transcripts edit", ["transcript": "Weekly", "passage": "1", "text": "you"])
         let edited = try XCTUnwrap(try history.document(id: document.id))
         XCTAssertNil(edited.unrefinedTurn)
+        XCTAssertNil(edited.refinedPart, "Nothing of the replaced words stays behind (AD-440)")
         XCTAssertEqual(edited.turns.map(\.text), ["Hi", "you"])
     }
 

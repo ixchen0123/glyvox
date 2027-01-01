@@ -355,6 +355,9 @@ final class MediaDictationTests: XCTestCase {
         enum Answer { case waits, works, fails }
         let heard = Locked<[Int]>([]), refined = Locked<[String]>([])
         let answer = Locked(Answer.waits)
+        /// How the first requests are answered, before `answer` counts.
+        let first = Locked<[Answer]>([])
+        let words = Locked("Please check glide vox today")
         let onHeard = Locked<(@Sendable () throws -> Void)?>(nil)
     }
     private struct DeskSpeech: Transcriber {
@@ -364,7 +367,7 @@ final class MediaDictationTests: XCTestCase {
         func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {
             desk.heard.withLock { $0.append(samples.count) }
             try desk.onHeard.value?()
-            return Transcript(text: "Please check glide vox today", engine: id, latencyMs: 1)
+            return Transcript(text: desk.words.value, engine: id, latencyMs: 1)
         }
     }
     private struct DeskCleanup: Refiner {
@@ -372,8 +375,9 @@ final class MediaDictationTests: XCTestCase {
         let desk: Desk
         func refine(_ request: RefineRequest) async throws -> RefineResult {
             desk.refined.withLock { $0.append(request.transcript) }
-            while desk.answer.value == .waits { try await Task.sleep(for: .milliseconds(5)) }
-            if desk.answer.value == .fails { throw RefinerError.incompleteOutput }
+            let first = desk.first.withLock { $0.isEmpty ? nil : $0.removeFirst() }
+            while (first ?? desk.answer.value) == .waits { try await Task.sleep(for: .milliseconds(5)) }
+            if (first ?? desk.answer.value) == .fails { throw RefinerError.incompleteOutput }
             return RefineResult(text: request.transcript + ".", engine: id, latencyMs: 1, promptVersion: "test")
         }
     }
@@ -425,6 +429,129 @@ final class MediaDictationTests: XCTestCase {
         XCTAssertEqual(completed.text, "Please check Glyvox today.")
         XCTAssertEqual(desk.heard.value, [32 * 16_000], "The speech is sent once")
         XCTAssertEqual(desk.refined.value, Array(repeating: "Please check glide vox today", count: 2))
+    }
+
+    private static let threeSentences = ["We all met on Monday morning.", "Anna wrote the whole new plan.", "Ben will send it out today."]
+
+    /// AD-440: Apple Intelligence could not finish ten minutes of speech in one request, and nothing of
+    /// it was refined. Each part is saved, so Resume goes on after the last one.
+    func testALongSectionIsRefinedInPartsAndResumeGoesOnAfterTheLastOne() async throws {
+        let (root, settings, history) = try fixture()
+        let desk = Desk(), sentences = Self.threeSentences
+        desk.words.withLock { $0 = sentences.joined(separator: " ") }
+        desk.first.withLock { $0 = [.works] }
+        let (pipeline, factory) = pipeline(desk, root, settings)
+        let asset = try history.saveRecording(samples: Array(repeating: 0.125, count: 32 * 16_000), source: .imported)
+        let runner = MediaJobRunner(history: history, directory: root, factory: factory)
+        var request = pipeline.mediaDictation(refine: true)
+        request.refinedAtOnce = 32
+        runner.transcribeRecording(asset, configuration: .init(), dictation: request)
+        try await waitUntil("the second part is refined") { !runner.isBusy || desk.refined.value.count == 2 }
+        XCTAssertTrue(runner.isRefining, runner.issue ?? "")
+
+        // What a crash would leave now.
+        let saved = try XCTUnwrap(try history.document(id: XCTUnwrap(runner.document?.id)))
+        XCTAssertEqual(saved.unrefinedTurn, 0)
+        XCTAssertEqual(saved.refinedPart, .init(turn: 0, end: sentences[0].count + 1, text: sentences[0] + "."))
+        XCTAssertEqual(saved.text, desk.words.value)
+
+        runner.cancel()
+        let paused = try await wait(runner)
+        XCTAssertEqual(paused.stage, .paused)
+        XCTAssertEqual(paused.refinedPart, saved.refinedPart)
+        let json = String(decoding: try TranscriptExport.data(paused, format: .json), as: UTF8.self)
+        XCTAssertFalse(json.contains("refinedPart"), "The exported format does not change")
+
+        desk.answer.withLock { $0 = .works }
+        runner.resume(id: paused.id, dictation: request)
+        let completed = try await wait(runner)
+        XCTAssertEqual(completed.stage, .completed, runner.issue ?? "")
+        XCTAssertNil(completed.unrefinedTurn)
+        XCTAssertNil(completed.refinedPart)
+        XCTAssertNil(completed.issue)
+        XCTAssertEqual(completed.originalText, desk.words.value)
+        XCTAssertEqual(completed.text, sentences.map { $0 + "." }.joined(separator: " "))
+        XCTAssertEqual(desk.heard.value.count, 1, "The speech is sent once")
+        XCTAssertEqual(desk.refined.value, [sentences[0], sentences[1], sentences[1], sentences[2]])
+    }
+
+    /// AD-440: one part that fails leaves only its own words as recognized.
+    func testAPartThatFailsKeepsItsWordsAndTheOthersAreRefined() async throws {
+        let (root, settings, history) = try fixture()
+        let desk = Desk(), sentences = Self.threeSentences
+        desk.words.withLock { $0 = sentences.joined(separator: " ") }
+        desk.first.withLock { $0 = [.works, .fails, .works] }
+        let (pipeline, factory) = pipeline(desk, root, settings)
+        let asset = try history.saveRecording(samples: Array(repeating: 0.125, count: 32 * 16_000), source: .imported)
+        let runner = MediaJobRunner(history: history, directory: root, factory: factory)
+        var request = pipeline.mediaDictation(refine: true)
+        request.refinedAtOnce = 32
+        runner.transcribeRecording(asset, configuration: .init(), dictation: request)
+        let completed = try await wait(runner)
+        XCTAssertEqual(completed.stage, .completed, runner.issue ?? "")
+        XCTAssertEqual(completed.text, "\(sentences[0]). \(sentences[1]) \(sentences[2]).")
+        XCTAssertEqual(completed.issue?.hasPrefix("Refinement failed; the raw text is shown."), true, completed.issue ?? "nil")
+        XCTAssertNil(completed.unrefinedTurn)
+        XCTAssertEqual(desk.refined.value, sentences)
+    }
+
+    /// AD-440: only the system model gets parts, and only where nothing but cleanup is asked for.
+    func testOnlyPlainCleanupByAppleIntelligenceIsDivided() throws {
+        let (root, settings, _) = try fixture()
+        let (pipeline, _) = pipeline(Desk(), root, settings)
+        XCTAssertNotEqual(settings.llm.kind, .appleIntelligence)
+        XCTAssertNil(pipeline.mediaDictation(refine: true).refinedAtOnce)
+        settings.llm.kind = .appleIntelligence
+        XCTAssertNotNil(pipeline.mediaDictation(refine: true).refinedAtOnce)
+        XCTAssertNil(pipeline.mediaDictation(refine: true, profileID: RefinementProfile.summaryID).refinedAtOnce)
+    }
+
+    /// AD-440: a section gets time for what its model has to write, and never less than a dictation.
+    func testRefinementOfASectionGetsTimeByItsLength() {
+        func limit(_ text: String, _ dictation: Double = 20) -> Double { DictationPipeline.mediaRefinementLimit(for: text, dictation: dictation) }
+        XCTAssertEqual(limit(""), 20)
+        XCTAssertLessThan(limit("Please check glide vox today"), 21)
+        XCTAssertEqual(limit(String(repeating: "會", count: 1_500)), 120)
+        XCTAssertEqual(limit(String(repeating: "會", count: 9_000)), 300)
+        XCTAssertEqual(limit(String(repeating: "會", count: 9_000), 400), 400, "A longer choice of the person stays")
+    }
+
+    func testPartsEndWithSentencesAndLoseNothing() {
+        let texts = [
+            "We met on Monday. Dr. Lee paid $3.50 for it! Did Anna write the plan? Ben will send it today. Nobody else came, so we left early.",
+            "今天先整理報價單。明天下午三點開會！誰要負責聯絡客戶？林小姐說她可以。最後請大家確認地址，謝謝。",
+            "今日は十時に始めました。参加者は三人です。次の会議はいつですか？来週の水曜日です。よろしくお願いします。",
+            "오늘 회의는 열 시에 시작했습니다. 참석자는 세 명입니다. 다음 회의는 언제인가요? 다음 주 수요일입니다.",
+            "¿Cuándo llega el pedido? Llega el jueves. Ana llamó al taller. Costó 3,50 euros. Nos vemos mañana.",
+        ]
+        for text in texts {
+            let whole = MeetingSummaryPrompt.tokenThirds(text)
+            XCTAssertEqual(RefinementParts.split(text, limit: whole), [text[...]])
+            let parts = RefinementParts.split(text, limit: whole / 2 + 1)
+            XCTAssertEqual(parts.count, 2, text)
+            XCTAssertEqual(parts.joined(), text)
+            for part in parts {
+                XCTAssertTrue(".。!！?？".contains(part.trimmingCharacters(in: .whitespaces).last ?? " "), String(part))
+            }
+        }
+        // Some speech models write no marks, and one long sentence has no end to cut at.
+        for text in [Array(repeating: "and then we went on", count: 30).joined(separator: " "), String(repeating: "然後我們就繼續討論", count: 30),
+                     String(repeating: "👩‍👩‍👧 e\u{301} ", count: 60)] {
+            let whole = MeetingSummaryPrompt.tokenThirds(text), parts = RefinementParts.split(text, limit: whole / 3)
+            XCTAssertEqual(parts.joined(), text)
+            XCTAssertGreaterThan(parts.count, 2, text)
+            for part in parts { XCTAssertLessThan(MeetingSummaryPrompt.tokenThirds(String(part)), whole / 2, String(part)) }
+        }
+        XCTAssertEqual(RefinementParts.split("", limit: 10), [""])
+    }
+
+    func testPartsAreJoinedAsOneTextAndListsKeepTheirLines() {
+        XCTAssertEqual(RefinementParts.join("", "First."), "First.")
+        XCTAssertEqual(RefinementParts.join("First.", "Second."), "First. Second.")
+        XCTAssertEqual(RefinementParts.join("第一段。", "第二段。"), "第一段。第二段。")
+        XCTAssertEqual(RefinementParts.join("Bring:\n1. Milk", "2. Bread"), "Bring:\n1. Milk\n2. Bread")
+        XCTAssertEqual(RefinementParts.join("帶：\n1、牛奶", "然後回家。"), "帶：\n1、牛奶\n然後回家。")
+        XCTAssertEqual(RefinementParts.join("It cost", "3.50 euros."), "It cost 3.50 euros.")
     }
 
     /// AD-413: a refinement that failed has ended. Its words stay, and nothing sends them again.

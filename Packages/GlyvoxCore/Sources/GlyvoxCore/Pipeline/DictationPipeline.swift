@@ -225,7 +225,7 @@ public final class DictationPipeline {
     struct RecordingSnapshot: Sendable, Equatable {
         let asr: ASRConfig
         let profile: RefinementProfile
-        let llm: LLMConfig
+        var llm: LLMConfig
         let microphone: MicrophonePreference
         let output: OutputSnapshot
         let baseRules: String

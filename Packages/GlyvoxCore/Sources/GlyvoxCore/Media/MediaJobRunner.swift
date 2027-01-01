@@ -488,11 +488,7 @@ public final class MediaJobRunner {
         try await persist { $0.stage = .transcribing; $0.issue = nil }
         continueProgress(from: document?.completedSeconds ?? 0, of: duration)
         if let id = document?.unrefinedTurn {
-            if let raw = document?.turns.first(where: { $0.id == id })?.originalText {
-                try await refineTurn(id) { try await request.refine(raw) }
-            } else {
-                try await persist { $0.unrefinedTurn = nil }
-            }
+            try await refineTurn(id, request)
         }
         let limit = Double(SpeechInputLimits.recordingSecondsRange.upperBound)
         while let current = document, current.completedSeconds < duration {
@@ -539,7 +535,7 @@ public final class MediaJobRunner {
             charges = nil
             guard document?.unrefinedTurn == id, let refinement = speech.refinement else { continue }
             try checkPause()
-            try await refineTurn(id, refinement.run)
+            try await refineTurn(id, request, whole: refinement.run)
         }
         // Everything is saved, so a cancellation that arrives now has nothing left to stop (AD-353).
         try await refuseOnlyGaps()
@@ -548,10 +544,17 @@ public final class MediaJobRunner {
 
     /// Refines a turn whose words are saved. Only a cancellation leaves it for Resume: a failure
     /// keeps the words as recognized and says why, as a dictation does.
-    private func refineTurn(_ id: Int, _ run: @MainActor @Sendable () async throws -> MediaDictationRequest.Refined) async throws {
+    private func refineTurn(_ id: Int, _ request: MediaDictationRequest,
+                            whole: (@MainActor @Sendable () async throws -> MediaDictationRequest.Refined)? = nil) async throws {
+        guard let raw = document?.turns.first(where: { $0.id == id })?.originalText else {
+            return try await persist { $0.unrefinedTurn = nil }
+        }
         isRefining = true
         defer { isRefining = false }
-        let refined = try await run()
+        let done = document?.refinedPart
+        let refined = try await request.refined(raw, turn: id, after: done?.turn == id ? done : nil, whole: whole) { part in
+            try await persist { $0.refinedPart = part }
+        }
         try await persist {
             $0.unrefinedTurn = nil
             guard let index = $0.turns.firstIndex(where: { $0.id == id }) else { return }

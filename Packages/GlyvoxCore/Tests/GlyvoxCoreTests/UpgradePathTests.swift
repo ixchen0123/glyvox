@@ -443,6 +443,7 @@ final class UpgradePathTests: XCTestCase {
         document.words = [.init(start: 0, end: 1, text: "Hello", speaker: "1")]
         document.turns = [.init(id: 4, start: 0, end: 1, originalText: "Hello", editedText: "Hello.", overlapping: false)]
         document.unrefinedTurn = 4
+        document.refinedPart = .init(turn: 4, end: 3, text: "Hel", notice: "Why")
         document.gaps = [.init(start: 1, end: 2)]; document.missingFromFile = [.init(start: 1, end: 2)]
         document.speakerNames = ["1": "Ana"]
         document.summary = "A greeting."; document.summaryTemplate = MeetingSummaryTemplate.allCases[0]
@@ -497,6 +498,13 @@ final class UpgradePathTests: XCTestCase {
         let back = try XCTUnwrap(try history.document(id: document.id))
         XCTAssertNil(back.unrefinedTurn)
         XCTAssertEqual(back.text, "Hello there")
+
+        // AD-440: one that does not know what is refined so far refines all of the words again.
+        document.refinedPart = .init(turn: 0, end: 6, text: "Hello,")
+        document = try history.updateDocument(document)
+        XCTAssertEqual(document.text, "Hello there", "Words refined in part are not shown before the rest is")
+        document.unrefinedTurn = nil
+        XCTAssertNil(document.refinedPart)
         XCTAssertEqual(back.completedSeconds, 1, "Its audio is not sent again")
     }
 
