@@ -4,8 +4,9 @@
 // link per image, and GET /api/feedback/image/<key> serves an image only for
 // a valid, unexpired signature (`FEEDBACK_IMAGE_SECRET`). The bytes are
 // checked to be PNG, JPEG, WebP or GIF whatever the upload claims, and photo
-// metadata (EXIF location, XMP, comments) is removed before storing; a JPEG
-// keeps only its orientation so photos still show upright.
+// metadata (EXIF location, XMP, comments, the display a colour profile names)
+// is removed before storing; a JPEG keeps its orientation so photos still show
+// upright.
 
 export const imageLimits = {
   count: 3,
@@ -44,6 +45,8 @@ export interface ImageEnv {
   FEEDBACK_IMAGES?: ImageBucket;
   FEEDBACK_IMAGE_SECRET?: string;
 }
+
+const encoder = new TextEncoder();
 
 const ascii = (bytes: Uint8Array, start: number, length: number) =>
   String.fromCharCode(...bytes.subarray(start, start + length));
@@ -146,6 +149,42 @@ function orientationSegment(orientation: number) {
   ]);
 }
 
+/** What a browser reads of a colour profile. The rest can name the display a
+ * screenshot was taken on, with its serial number. */
+const colourTags = new Set(
+  (
+    "wtpt chad cicp rXYZ gXYZ bXYZ rTRC gTRC bTRC kTRC " +
+    "A2B0 A2B1 A2B2 B2A0 B2A1 B2A2"
+  ).split(" "),
+);
+
+/** A colour profile of the same length with nothing but its colours. One
+ * that makes no sense comes back empty, and a browser ignores it. */
+function onlyColours(profile: Uint8Array) {
+  const out = new Uint8Array(profile.length);
+  if (profile.length < 132 || ascii(profile, 36, 4) !== "acsp") return out;
+  const view = new DataView(profile.buffer, profile.byteOffset, profile.length);
+  out.set(profile.subarray(0, 128));
+  out.fill(0, 24, 36); // when it was made
+  out.fill(0, 48, 56); // for which device
+  out.fill(0, 80, 128); // by whom, and its checksum
+  // Real ones have about 20 parts.
+  const count = Math.min(view.getUint32(128), 100);
+  let kept = 0;
+  for (let i = 0; i < count; i++) {
+    const entry = 132 + i * 12;
+    if (entry + 12 > profile.length) break;
+    const from = view.getUint32(entry + 4);
+    const end = from + view.getUint32(entry + 8);
+    if (end > profile.length || !colourTags.has(ascii(profile, entry, 4)))
+      continue;
+    out.set(profile.subarray(from, end), from);
+    out.set(profile.subarray(entry, entry + 12), 132 + 12 * kept++);
+  }
+  new DataView(out.buffer).setUint32(128, kept);
+  return out;
+}
+
 /** Where a scan's image data ends: at the next marker that is not part of it
  * (a stuffed zero, a restart or a fill byte), or at the end of the file. */
 function scanEnd(bytes: Uint8Array, from: number) {
@@ -164,6 +203,8 @@ function scanEnd(bytes: Uint8Array, from: number) {
  * the place it was taken. */
 function stripJpeg(bytes: Uint8Array): Uint8Array | null {
   const kept: Uint8Array[] = [];
+  /** A colour profile, in one or more numbered parts. */
+  const profile: Uint8Array[] = [];
   let orientation = 0;
   let scanned = false;
   let i = 2;
@@ -197,14 +238,22 @@ function stripJpeg(bytes: Uint8Array): Uint8Array | null {
       i = next;
       continue;
     }
-    const segment = bytes.subarray(i, end);
+    const segment = bytes.slice(i, end);
     if (marker === 0xe1) orientation ||= exifOrientation(segment.subarray(4));
-    const needed =
-      marker < 0xe1 ||
-      marker === 0xee ||
-      (marker === 0xe2 && ascii(segment, 4, 12) === "ICC_PROFILE\0");
-    if (needed) kept.push(segment);
+    const colours =
+      marker === 0xe2 &&
+      segment.length > 18 &&
+      ascii(segment, 4, 12) === "ICC_PROFILE\0";
+    if (colours) profile.push(segment);
+    if (colours || marker < 0xe1 || marker === 0xee) kept.push(segment);
     i = end;
+  }
+  profile.sort((a, b) => a[16] - b[16]);
+  const clean = onlyColours(concat(profile.map((part) => part.subarray(18))));
+  let from = 0;
+  for (const part of profile) {
+    part.set(clean.subarray(from, from + part.length - 18), 18);
+    from += part.length - 18;
   }
   if (orientation > 1) {
     const at = kept[0]?.[1] === 0xe0 ? 1 : 0;
@@ -217,22 +266,86 @@ function stripJpeg(bytes: Uint8Array): Uint8Array | null {
  * Anything else can say where a picture comes from. */
 const pngChunks = new Set(
   (
-    "IHDR PLTE IDAT IEND tRNS gAMA cHRM sRGB iCCP cICP mDCV cLLI " +
+    "IHDR PLTE IDAT IEND tRNS gAMA cHRM sRGB cICP mDCV cLLI " +
     "sBIT bKGD pHYs acTL fcTL fdAT"
   ).split(" "),
 );
-const webpChunks = new Set(["VP8 ", "VP8L", "ALPH", "ANIM", "ANMF", "ICCP"]);
+const webpChunks = new Set(["VP8 ", "VP8L", "ALPH", "ANIM", "ANMF"]);
 
-function stripPng(bytes: Uint8Array): Uint8Array | null {
+/** What a PNG's colour profile may unpack to. */
+const profileLimit = 1024 * 1024;
+
+/** All of a stream, or null when it is broken or longer than the limit. */
+async function readAll(stream: ReadableStream<Uint8Array>, limit: number) {
+  const reader = stream.getReader();
+  const parts: Uint8Array[] = [];
+  let length = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return concat(parts);
+      length += value.length;
+      if (length > limit) break;
+      parts.push(value);
+    }
+  } catch {
+    return null;
+  }
+  reader.cancel().catch(() => {});
+  return null;
+}
+
+function crc32(bytes: Uint8Array) {
+  let crc = ~0;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++)
+      crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  return ~crc >>> 0;
+}
+
+/** An iCCP chunk with only the colours of the profile in `data`, which is a
+ * name, a zero, the method (zero) and the packed profile; or null. */
+async function pngProfile(data: Uint8Array) {
+  const packed = data.slice(data.indexOf(0) + 2);
+  const profile = await readAll(
+    new Response(packed).body!.pipeThrough(new DecompressionStream("deflate")),
+    profileLimit,
+  );
+  if (!profile?.length) return null;
+  const clean = await readAll(
+    new Response(onlyColours(profile)).body!.pipeThrough(
+      new CompressionStream("deflate"),
+    ),
+    profileLimit,
+  );
+  if (!clean) return null;
+  const chunk = new Uint8Array(4 + 4 + 5 + clean.length + 4);
+  const view = new DataView(chunk.buffer);
+  view.setUint32(0, 5 + clean.length);
+  chunk.set(encoder.encode("iCCPICC\0\0"), 4);
+  chunk.set(clean, 13);
+  view.setUint32(13 + clean.length, crc32(chunk.subarray(4, -4)));
+  return chunk;
+}
+
+async function stripPng(bytes: Uint8Array): Promise<Uint8Array | null> {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const kept: Uint8Array[] = [bytes.subarray(0, 8)];
+  let profiled = false;
   let i = 8;
   while (i + 12 <= bytes.length) {
     const length = view.getUint32(i);
     const end = i + 12 + length;
     if (end > bytes.length) return null;
     const type = ascii(bytes, i + 4, 4);
-    if (pngChunks.has(type)) kept.push(bytes.subarray(i, end));
+    if (type === "iCCP") {
+      const profile =
+        !profiled && (await pngProfile(bytes.subarray(i + 8, end - 4)));
+      if (profile) kept.push(profile);
+      profiled = true; // A PNG has one.
+    } else if (pngChunks.has(type)) kept.push(bytes.subarray(i, end));
     i = end;
     if (type === "IEND") return concat(kept);
   }
@@ -252,6 +365,10 @@ function stripWebp(bytes: Uint8Array): Uint8Array | null {
     if (type === "VP8X") {
       const chunk = bytes.slice(i, Math.min(next, end));
       chunk[8] &= ~(0x08 | 0x04); // no EXIF, no XMP
+      kept.push(chunk);
+    } else if (type === "ICCP") {
+      const chunk = bytes.slice(i, Math.min(next, end));
+      chunk.set(onlyColours(chunk.subarray(8, 8 + size)), 8);
       kept.push(chunk);
     } else if (webpChunks.has(type))
       kept.push(bytes.subarray(i, Math.min(next, end)));
@@ -324,7 +441,7 @@ function stripGif(bytes: Uint8Array): Uint8Array | null {
 }
 
 /** The image without metadata, or null when its structure is broken. */
-export function stripMetadata(bytes: Uint8Array, kind: ImageKind) {
+export async function stripMetadata(bytes: Uint8Array, kind: ImageKind) {
   if (kind === "jpg") return stripJpeg(bytes);
   if (kind === "png") return stripPng(bytes);
   if (kind === "webp") return stripWebp(bytes);
@@ -349,14 +466,12 @@ export async function prepareImages(
     const raw = new Uint8Array(await file.arrayBuffer());
     const kind = sniffImage(raw);
     if (!kind) return null;
-    const bytes = stripMetadata(raw, kind);
+    const bytes = await stripMetadata(raw, kind);
     if (!bytes) return null;
     prepared.push({ bytes, kind });
   }
   return prepared;
 }
-
-const encoder = new TextEncoder();
 
 async function signature(secret: string, key: string, expires: number) {
   const hmac = await crypto.subtle.importKey(

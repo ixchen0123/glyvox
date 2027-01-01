@@ -16,9 +16,11 @@ site's own Worker, `POST /api/feedback` (`worker/feedback.ts`), which:
   HEIC as JPEG before sending), recognised by their bytes as PNG, JPEG, WebP
   or GIF whatever their name or type, and keeps only what a browser needs to
   show the picture (a JPEG ends with its first picture and keeps its
-  orientation and color profile; PNG and WebP keep a fixed list of chunks; a GIF
-  keeps its pictures, timing and loop) before storing them in the private R2
-  bucket `FEEDBACK_IMAGES` (`glyvox-feedback`, `glyvox-feedback-dev` for the dev site) as
+  orientation; PNG and WebP keep a fixed list of chunks; a GIF keeps its
+  pictures, timing and loop; a color profile keeps only its colors, since a
+  screenshot's names the display and its serial number) before storing them in
+  the private R2 bucket `FEEDBACK_IMAGES` (`glyvox-feedback`,
+  `glyvox-feedback-dev` for the dev site) as
   `<submission id>/<n>.<ext>`. The buckets' lifecycle rule deletes objects
   after 90 days. Images are never sent to PostHog: the response's Images
   answer lists one link per image,

@@ -2,6 +2,7 @@
 // here reaches the network.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { crc32, deflateSync, inflateSync } from "node:zlib";
 import {
   captureBody,
   feedbackLimits,
@@ -453,12 +454,12 @@ test("images are recognised by their bytes, not their names", () => {
     assert.equal(sniffImage(other), null);
 });
 
-test("metadata is removed; a JPEG keeps only its orientation", () => {
-  const p = stripMetadata(png, "png");
+test("metadata is removed; a JPEG keeps only its orientation", async () => {
+  const p = await stripMetadata(png, "png");
   assert.equal(has(p, "secret"), false);
   assert.equal(has(p, "IHDR") && has(p, "IDAT") && has(p, "IEND"), true);
 
-  const j = stripMetadata(jpeg, "jpg");
+  const j = await stripMetadata(jpeg, "jpg");
   assert.equal(has(j, "secret"), false);
   assert.equal(has(j, "JFIF"), true);
   // SOI, JFIF, then the orientation-only Exif (orientation 6 kept).
@@ -469,7 +470,7 @@ test("metadata is removed; a JPEG keeps only its orientation", () => {
   assert.equal(j[app1 + 4 + 6 + 8 + 2 + 9], 6);
   assert.deepEqual([...j.subarray(-5)], [9, 9, 9, 0xff, 0xd9]);
 
-  const w = stripMetadata(webp, "webp");
+  const w = await stripMetadata(webp, "webp");
   assert.equal(has(w, "secret"), false);
   assert.equal(has(w, "EXIF"), false);
   assert.equal(new DataView(w.buffer).getUint32(4, true), w.length - 8);
@@ -477,12 +478,12 @@ test("metadata is removed; a JPEG keeps only its orientation", () => {
   assert.equal(flags & 0x0c, 0);
 
   assert.equal(
-    stripMetadata(bytes([0xff, 0xd8, 0xff, 0xe1, 0xff]), "jpg"),
+    await stripMetadata(bytes([0xff, 0xd8, 0xff, 0xe1, 0xff]), "jpg"),
     null,
   );
 });
 
-test("nothing after the first picture of a JPEG is kept", () => {
+test("nothing after the first picture of a JPEG is kept", async () => {
   const scan = (...data) =>
     bytes(segment(0xda, bytes([1, 2, 3])), data, [0xff, 0, 0xff, 0xd3, 8]);
   const start = bytes(
@@ -495,7 +496,7 @@ test("nothing after the first picture of a JPEG is kept", () => {
   // A progressive picture: tables and another scan, with a comment between.
   const more = [segment(0xc4, bytes([6, 6])), scan(7), [0xff, 0xd9]];
   const comment = segment(0xfe, bytes("secret comment"));
-  const clean = stripMetadata(bytes(start, ...more), "jpg");
+  const clean = await stripMetadata(bytes(start, ...more), "jpg");
   assert.equal(has(clean, "ICC_PROFILE"), true);
   assert.equal(has(clean, "MPF"), false);
   const end = bytes(scan(5), ...more);
@@ -503,18 +504,21 @@ test("nothing after the first picture of a JPEG is kept", () => {
   // The second picture of an HDR photo, and the video of a motion photo.
   for (const after of [jpeg, bytes([0, 0, 0, 0x18], "ftypmp42 secret video")])
     assert.deepEqual(
-      stripMetadata(bytes(start, comment, ...more, after), "jpg"),
+      await stripMetadata(bytes(start, comment, ...more, after), "jpg"),
       clean,
     );
   // Cut off while it was sent: what there is can still be shown.
-  const cut = stripMetadata(bytes(start), "jpg");
+  const cut = await stripMetadata(bytes(start), "jpg");
   assert.deepEqual(cut.subarray(-scan(5).length), scan(5));
-  assert.equal(has(stripMetadata(bytes(start, jpeg), "jpg"), "secret"), false);
+  assert.equal(
+    has(await stripMetadata(bytes(start, jpeg), "jpg"), "secret"),
+    false,
+  );
 });
 
-test("blocks a browser does not draw are left out", () => {
+test("blocks a browser does not draw are left out", async () => {
   const colours = pngChunk("sRGB", bytes([0]));
-  const p = stripMetadata(
+  const p = await stripMetadata(
     bytes(
       png.subarray(0, 33),
       colours,
@@ -530,7 +534,7 @@ test("blocks a browser does not draw are left out", () => {
     riffChunk("VP8 ", bytes([1, 2])),
     riffChunk("C2PA", bytes("secret origin")),
   );
-  const w = stripMetadata(
+  const w = await stripMetadata(
     bytes("RIFF", le32(body.length + 4), "WEBP", body),
     "webp",
   );
@@ -538,7 +542,7 @@ test("blocks a browser does not draw are left out", () => {
   assert.equal(has(w, "ICCP") && has(w, "VP8 "), true);
 });
 
-test("a GIF keeps its pictures, timing and loop, and nothing else", () => {
+test("a GIF keeps its pictures, timing and loop, and nothing else", async () => {
   const blocks = (...parts) =>
     bytes(...parts.map((part) => bytes([part.length], part)), [0]);
   const extension = (label, ...parts) => bytes([0x21, label], blocks(...parts));
@@ -565,12 +569,12 @@ test("a GIF keeps its pictures, timing and loop, and nothing else", () => {
     [0x3b],
     "secret after the end",
   );
-  assert.deepEqual(stripMetadata(clean, "gif"), clean);
-  assert.deepEqual(stripMetadata(marked, "gif"), clean);
-  assert.deepEqual(stripMetadata(gif, "gif"), gif);
+  assert.deepEqual(await stripMetadata(clean, "gif"), clean);
+  assert.deepEqual(await stripMetadata(marked, "gif"), clean);
+  assert.deepEqual(await stripMetadata(gif, "gif"), gif);
   // More hidden in the blocks that stay.
   assert.deepEqual(
-    stripMetadata(
+    await stripMetadata(
       bytes(
         start,
         extension(
@@ -591,13 +595,121 @@ test("a GIF keeps its pictures, timing and loop, and nothing else", () => {
   );
   // Cut off while it was sent, or broken after its first picture.
   const half = gif.subarray(0, -4);
-  assert.deepEqual(stripMetadata(half, "gif"), bytes(half, [0x3b]));
+  assert.deepEqual(await stripMetadata(half, "gif"), bytes(half, [0x3b]));
   assert.deepEqual(
-    stripMetadata(bytes(gif.subarray(0, -1), "secret"), "gif"),
+    await stripMetadata(bytes(gif.subarray(0, -1), "secret"), "gif"),
     gif,
   );
   for (const none of [start, bytes("GIF89a"), bytes(start, comment, [0x3b])])
-    assert.equal(stripMetadata(none, "gif"), null);
+    assert.equal(await stripMetadata(none, "gif"), null);
+});
+
+test("a colour profile keeps its colours, not the display it describes", async () => {
+  // Every Mac screenshot holds its display's model and serial number.
+  const profile = (...tags) => {
+    let at = 132 + tags.length * 12;
+    const table = tags.map(([type, data]) => {
+      const entry = bytes(type, be32(at), be32(data.length));
+      at += data.length;
+      return entry;
+    });
+    const header = new Uint8Array(128);
+    header.set(be32(at));
+    header.set(bytes("secret date!"), 24);
+    header.set(bytes("acsp"), 36);
+    header.set(bytes("secret s"), 48);
+    header.set(bytes("secret checksum!"), 84);
+    return bytes(
+      header,
+      be32(tags.length),
+      ...table,
+      ...tags.map(([, data]) => data),
+    );
+  };
+  const before = profile(
+    ["desc", bytes("secret name")],
+    ["rXYZ", bytes("red here")],
+    ["mmod", bytes("secret serial")],
+    ["rTRC", bytes("curve")],
+  );
+  const check = (after) => {
+    assert.equal(after.length, before.length);
+    assert.equal(has(after, "secret") || has(after, "mmod"), false);
+    assert.equal(has(after, "acsp"), true);
+    const view = new DataView(after.buffer, after.byteOffset);
+    assert.equal(view.getUint32(128), 2);
+    for (const [at, type, data] of [
+      [132, "rXYZ", "red here"],
+      [144, "rTRC", "curve"],
+    ]) {
+      const from = view.getUint32(at + 4);
+      assert.equal(has(after.subarray(at, at + 4), type), true);
+      assert.equal(view.getUint32(at + 8), data.length);
+      assert.equal(has(after.subarray(from, from + data.length), data), true);
+    }
+  };
+  const withProfile = (data) =>
+    bytes(png.subarray(0, 33), pngChunk("iCCP", data), png.subarray(33));
+  const p = await stripMetadata(
+    withProfile(bytes("secret display\0", [0], deflateSync(before))),
+    "png",
+  );
+  const length = new DataView(p.buffer).getUint32(33);
+  const chunk = p.subarray(37, 41 + length);
+  assert.equal(has(chunk, "iCCP"), true);
+  assert.equal(has(p, "secret"), false);
+  assert.equal(new DataView(p.buffer).getUint32(41 + length), crc32(chunk));
+  check(new Uint8Array(inflateSync(chunk.subarray(chunk.indexOf(0) + 2))));
+  // One that cannot be read is left out, however much it unpacks to.
+  for (const broken of [
+    bytes("secret\0", [0], "secret"),
+    bytes("secret\0", [0], deflateSync(new Uint8Array(5 * 1024 * 1024))),
+    bytes("secret"),
+  ])
+    assert.equal(
+      has(await stripMetadata(withProfile(broken), "png"), "iCCP"),
+      false,
+    );
+
+  const icc = (number, data) =>
+    segment(0xe2, bytes("ICC_PROFILE\0", [number, 2], data));
+  const j = await stripMetadata(
+    bytes(
+      [0xff, 0xd8],
+      // In two parts, the second one first.
+      icc(2, before.subarray(100)),
+      icc(1, before.subarray(0, 100)),
+      segment(0xda, bytes([1, 2, 3])),
+      [9, 0xff, 0xd9],
+    ),
+    "jpg",
+  );
+  const second = before.length - 100;
+  check(
+    bytes(
+      j.subarray(2 + 18 + second + 18, 2 + 18 + second + 18 + 100),
+      j.subarray(2 + 18, 2 + 18 + second),
+    ),
+  );
+
+  // A part with nothing in it.
+  const empty = await stripMetadata(
+    bytes(
+      [0xff, 0xd8],
+      segment(0xe2, bytes("ICC_PROFILE\0")),
+      segment(0xda, bytes([1, 2, 3])),
+      [9, 0xff, 0xd9],
+    ),
+    "jpg",
+  );
+  assert.equal(has(empty, "ICC_PROFILE"), false);
+
+  const body = bytes(riffChunk("ICCP", before), riffChunk("VP8 ", bytes([1])));
+  const w = await stripMetadata(
+    bytes("RIFF", le32(body.length + 4), "WEBP", body),
+    "webp",
+  );
+  check(w.slice(20, 20 + before.length));
 });
 
 test("images are stored stripped and the response links to them", async () => {
