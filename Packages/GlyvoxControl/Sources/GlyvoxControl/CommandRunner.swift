@@ -13,6 +13,7 @@ public struct CommandEnvironment: Sendable {
     public var readSecret: @Sendable () throws -> String
     public var inputIsTerminal: Bool
     public var errorIsTerminal: Bool
+    public var outputIsTerminal: Bool
     /// Connects, starting the app when the switch is on and it is not running.
     public var connect: @Sendable () throws(ControlError) -> ControlConnection
     public var staging: ControlStaging
@@ -23,7 +24,7 @@ public struct CommandEnvironment: Sendable {
 
     public init(currentDirectory: URL, version: String, writeOutput: @escaping @Sendable (Data) -> Bool,
                 writeError: @escaping @Sendable (Data) -> Void, readInput: @escaping @Sendable () throws -> Data,
-                readSecret: @escaping @Sendable () throws -> String, inputIsTerminal: Bool, errorIsTerminal: Bool,
+                readSecret: @escaping @Sendable () throws -> String, inputIsTerminal: Bool, errorIsTerminal: Bool, outputIsTerminal: Bool = false,
                 connect: @escaping @Sendable () throws(ControlError) -> ControlConnection, staging: ControlStaging,
                 runLocally: @escaping @Sendable (ParsedCommand) throws(ControlError) -> ControlResult,
                 describeClient: @escaping @Sendable () -> JSONValue) {
@@ -35,6 +36,7 @@ public struct CommandEnvironment: Sendable {
         self.readSecret = readSecret
         self.inputIsTerminal = inputIsTerminal
         self.errorIsTerminal = errorIsTerminal
+        self.outputIsTerminal = outputIsTerminal
         self.connect = connect
         self.staging = staging
         self.runLocally = runLocally
@@ -457,7 +459,7 @@ public final class CommandRunner: Sendable {
         let percent = event.fraction.map { " \(Int(($0 * 100).rounded(.down)))%" } ?? ""
         // Progress rewrites its own line on a terminal; notices stay.
         let live = environment.errorIsTerminal
-        let line = (live ? "\r\u{1B}[K" : "") + message + percent + (live && !isNotice ? "" : "\n")
+        let line = (live ? "\r\u{1B}[K" + HumanOutput.printable(message) : message) + percent + (live && !isNotice ? "" : "\n")
         environment.writeError(Data(line.utf8))
     }
 
@@ -468,6 +470,7 @@ public final class CommandRunner: Sendable {
 
     private func print(_ text: String) -> Bool {
         if environment.errorIsTerminal { environment.writeError(Data("\r\u{1B}[K".utf8)) }
+        let text = environment.outputIsTerminal ? HumanOutput.printable(text) : text
         return environment.writeOutput(Data((text.hasSuffix("\n") ? text : text + "\n").utf8))
     }
 
@@ -486,8 +489,8 @@ public final class CommandRunner: Sendable {
             }
             if let preview = error.details["preview"]?.objectValue { lines.append(HumanOutput.text(preview)) }
             if let next = error.next { lines.append("Next: \(next)") }
-            let prefix = environment.errorIsTerminal ? "\r\u{1B}[K" : ""
-            environment.writeError(Data((prefix + lines.joined(separator: "\n") + "\n").utf8))
+            let text = lines.joined(separator: "\n") + "\n"
+            environment.writeError(Data((environment.errorIsTerminal ? "\r\u{1B}[K" + HumanOutput.printable(text) : text).utf8))
         }
         return error.code.exitCode
     }

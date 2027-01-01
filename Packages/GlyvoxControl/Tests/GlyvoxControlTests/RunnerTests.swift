@@ -34,7 +34,7 @@ final class RunnerTests: XCTestCase {
             },
             writeError: { data in recorder.error.withLock { $0 += data } },
             readInput: { Data((input ?? "").utf8) }, readSecret: { secret },
-            inputIsTerminal: input == nil, errorIsTerminal: terminal,
+            inputIsTerminal: input == nil, errorIsTerminal: terminal, outputIsTerminal: terminal,
             connect: { () throws(ControlError) in
                 recorder.connections.withLock { $0 += 1 }
                 guard let (near, far) = try? ControlConnection.pair() else { throw ControlError(.internal, "pair") }
@@ -81,6 +81,26 @@ final class RunnerTests: XCTestCase {
         XCTAssertEqual(recorder.connections.withLock { $0 }, 0, "a local command needs no app")
         (_, recorder) = run(["doctor", "--json"])
         XCTAssertEqual(recorder.json?["data"]?["client"]?["version"], "1.0")
+    }
+
+    /// A file can be named so that printing its name clears the window or changes its title.
+    func testNamesNeverCommandTheTerminal() throws {
+        let name = "talk\u{1B}]0;title\u{07}\u{9B}2J.mp3"
+        let shown = "talk?]0;title??2J.mp3"
+        let notice = ControlEvent(event: "notice", message: name), progress = ControlEvent(event: "progress", message: name, fraction: 0.5)
+        let reply: @Sendable (ControlRequest) -> ControlReply = { _ in .result(ControlResult(["profiles": [["name": .string(name)]]])) }
+        var (_, recorder) = run(["profiles", "list"], terminal: true, events: [notice, progress], reply: reply)
+        XCTAssertTrue(recorder.text.contains(shown), recorder.text)
+        let clear = "\r\u{1B}[K"
+        XCTAssertEqual(recorder.errorText, clear + shown + "\n" + clear + shown + " 50%" + clear)
+        (_, recorder) = run(["profiles", "show", "x"], terminal: true) { _ in .failure(.notFound("profile", name)) }
+        XCTAssertTrue(recorder.errorText.hasPrefix(clear) && recorder.errorText.contains(shown), recorder.errorText)
+        XCTAssertFalse(recorder.errorText.dropFirst(clear.count).contains("\u{1B}"))
+
+        // Line breaks and tabs stay, and so does everything that goes to a file or another tool.
+        XCTAssertEqual(HumanOutput.printable("a\r\nb\tc\n\u{7F}語\rd👩‍👩‍👧"), "a\nb\tc\n?語?d👩‍👩‍👧")
+        (_, recorder) = run(["profiles", "list"], events: [notice], reply: reply)
+        XCTAssertTrue(recorder.text.contains(name) && recorder.errorText.contains(name))
     }
 
     func testTextComesFromArgumentsFilesOrStdin() throws {

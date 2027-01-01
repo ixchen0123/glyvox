@@ -28,6 +28,19 @@ public enum HumanOutput {
         return blocks.joined(separator: "\n\n")
     }
 
+    /// What a terminal may show. A control character, such as one in the name of a downloaded file,
+    /// would be a command to the terminal, so a question mark stands for it, as in `ls`.
+    static func printable(_ text: String) -> String {
+        func isCommand(_ scalar: Unicode.Scalar) -> Bool {
+            scalar.properties.generalCategory == .control && scalar != "\n" && scalar != "\t"
+        }
+        guard text.unicodeScalars.contains(where: isCommand) else { return text }
+        var result = String.UnicodeScalarView()
+        // A line ending of two characters is one line break.
+        for scalar in text.replacing("\r\n", with: "\n").unicodeScalars { result.append(isCommand(scalar) ? "?" : scalar) }
+        return String(result)
+    }
+
     static func table(_ raw: [[String: JSONValue]]) -> String {
         let rows = raw.map(readable)
         let keys = ordered(Set(rows.flatMap(\.keys))).filter { key in

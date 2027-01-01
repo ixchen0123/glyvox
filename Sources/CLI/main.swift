@@ -57,6 +57,7 @@ let runner = CommandRunner(environment: CommandEnvironment(
     writeOutput: { write($0, to: STDOUT_FILENO) }, writeError: { _ = write($0, to: STDERR_FILENO) },
     readInput: readInput, readSecret: readSecret,
     inputIsTerminal: isatty(STDIN_FILENO) == 1, errorIsTerminal: isatty(STDERR_FILENO) == 1,
+    outputIsTerminal: isatty(STDOUT_FILENO) == 1,
     connect: { () throws(ControlError) in try target.connect() },
     staging: ControlStaging(directory: target.paths.staging),
     runLocally: { (command: ParsedCommand) throws(ControlError) in try local.run(command) },
