@@ -61,6 +61,89 @@ final class PromptVocabularyTests: XCTestCase {
         }
     }
 
+    private func system(_ body: [String: Any]) -> String {
+        if let system = body["system"] as? String { return system }
+        if let system = body["systemInstruction"] as? [String: [[String: String]]] { return system["parts"]?.first?["text"] ?? "" }
+        return (body["messages"] as? [[String: String]])?.first?["content"] ?? ""
+    }
+
+    func testOtherProvidersAreToldTheSameUpTo300WordsAndTheClosest300Beyond() async throws {
+        XCTAssertEqual(LLMProviderKind.allCases.filter { PromptVocabulary.limit(for: $0) != 300 }, [.appleIntelligence, .none])
+        for wire in ["chat", "anthropic", "gemini"] {
+            for count in [0, 1, 300, 301, 420] {
+                let fixture = RefinerCompatibilityFixture(mode: .supported, wire: wire)
+                defer { fixture.close() }
+                let refiner: any Refiner = switch wire {
+                case "anthropic": AnthropicRefiner(baseURL: fixture.url, model: "fixture", apiKey: "k", session: fixture.session)
+                case "gemini": GeminiRefiner(baseURL: fixture.url, model: "fixture", apiKey: "k", session: fixture.session)
+                default: fixture.chat()
+                }
+                let words = Array((count == 0 ? [] : Self.others.prefix(count - 1) + ["Supabase"]))
+                let request = request("請把資料庫搬到 Super base", words)
+                _ = try await refiner.refine(request)
+                let sent = system(try XCTUnwrap(fixture.bodies.first)), names = named(sent)
+                if count <= 300 {
+                    XCTAssertEqual(sent, PromptBuilder.systemPrompt(for: request), "\(wire) \(count)")
+                } else {
+                    XCTAssertEqual(names.count, 300)
+                    XCTAssertEqual(Set(names).count, 300)
+                    XCTAssertEqual(names.first, "Supabase")
+                    var few = request
+                    few.dictionary = names.map { DictionaryEntry(term: $0) }
+                    XCTAssertEqual(sent, PromptBuilder.systemPrompt(for: few), "The list stands where it always did")
+                }
+            }
+        }
+    }
+
+    /// The prompt that is read while a person speaks cannot hold words that are chosen by what is said.
+    func testAnOpenChoiceOfWordsIsNotPreparedWhilePeopleSpeak() async throws {
+        let fixture = RefinerCompatibilityFixture(mode: .supported, loopback: true)
+        defer { fixture.close() }
+        for count in [300, 301] {
+            let words = Array(Self.others.prefix(count)), before = fixture.bodies.count
+            try await fixture.chat().prewarmPrompt(request("", words), backend: .lmStudio)
+            _ = try await fixture.chat().refine(request("請開會", words))
+            XCTAssertEqual(fixture.bodies.count, before + 2)
+            let warm = system(fixture.bodies[before]), sent = system(fixture.bodies[before + 1])
+            XCTAssertEqual(fixture.bodies[before]["max_tokens"] as? Int, 1)
+            XCTAssertEqual(named(sent).count, 300)
+            XCTAssertEqual(warm == sent, count == 300)
+            XCTAssertEqual(named(warm).count, count == 300 ? 300 : 0)
+            XCTAssertTrue(warm.hasPrefix(sent.components(separatedBy: "DICTIONARY (")[0]), "The rules are read only once")
+        }
+        #if os(macOS)
+        for tool in [CLIRefiner.Tool.claudeCode, .codex] {
+            for count in [300, 301] {
+                let cli = TestScratch.directory.appendingPathComponent("glyvox-fake-cli-\(UUID().uuidString)")
+                let seen = cli.appendingPathExtension("seen")
+                defer { for url in [cli, seen] { try? FileManager.default.removeItem(at: url) } }
+                try """
+                #!/bin/sh
+                { printf '%s\n' "$@"; cat * 2>/dev/null; } > '\(seen.path)'
+                read line
+                previous=""
+                for arg in "$@"; do
+                  if [ "$previous" = -o ]; then printf 'Done.' > "$arg"; fi
+                  previous="$arg"
+                done
+                echo '{"type":"result","subtype":"success","is_error":false,"result":"Done."}'
+                """.write(to: cli, atomically: true, encoding: .utf8)
+                try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: cli.path)
+                let words = Array(Self.others.prefix(count)), owner = UUID()
+                let prepared = try await CLIRefiner(tool: tool, executable: cli.path, model: "gpt-6-astra")
+                    .prepare(request("", words), backend: .unmanaged, owner: owner)
+                XCTAssertEqual((prepared as? CLIRefiner)?.warmSystemPrompt.isEmpty, count > 300, "A process that starts without the speech would go unused")
+                let result = try await prepared.refine(request("請開會", words))
+                XCTAssertEqual(result.text, "Done.")
+                let told = try String(contentsOf: seen, encoding: .utf8)
+                XCTAssertEqual(words.filter { told.contains($0) }.count, 300, "\(tool) \(count)")
+                await CLIRefiner.discardPrewarm(owner: owner)
+            }
+        }
+        #endif
+    }
+
     func testAWordIsNamedOnlyWhereItSoundsLikeTheSpeech() async throws {
         func names(_ said: String, _ words: [String], selected: String? = nil, count: Int = 50) async throws -> [String] {
             try await PromptVocabulary.closest(count, in: request(said, words, selected: selected)).dictionary.map(\.term)
@@ -75,8 +158,10 @@ final class PromptVocabularyTests: XCTestCase {
         found = try await names("…", ["林雅婷", "Supabase", "🙂"])
         XCTAssertEqual(found, [])
         // Part of a word is no place for a name.
-        found = try await names("the understanding was clear", ["Stan"])
-        XCTAssertEqual(found, [])
+        for said in ["the understanding was clear", "we deal with Pakistan", "those are standing orders"] {
+            found = try await names(said, ["Stan"])
+            XCTAssertEqual(found, [], said)
+        }
         // The name that was said leaves out those that are only close to it, wherever it stands in the list.
         found = try await names("請通知林雅涵", ["林雅婷", "林雅涵"])
         XCTAssertEqual(found, ["林雅涵"])
@@ -104,6 +189,8 @@ final class PromptVocabularyTests: XCTestCase {
         sent = try await told(request, room: room(whole * 20 / 19 + 2))
         XCTAssertEqual(named(sent.instructions), words, "What fits is left as it is")
         XCTAssertEqual(counted.value, 1)
+        sent = try await told(request, room: room((whole - tokens(said)) * 20 / 19 + 2))
+        XCTAssertLessThan(named(sent.instructions).count, 26, "The answer needs its room too")
         sent = try await told(request, room: room(whole))
         XCTAssertEqual(named(sent.instructions).first, "林雅婷")
         XCTAssertLessThan(named(sent.instructions).count, 26)
@@ -126,6 +213,7 @@ final class PromptVocabularyTests: XCTestCase {
         XCTAssertNil(PromptVocabulary.exceededLimit(fifty + [DictionaryEntry(term: "  ")], for: .appleIntelligence))
         XCTAssertEqual(PromptVocabulary.exceededLimit(fifty + [DictionaryEntry(term: "Supabase")], for: .appleIntelligence), 50)
         XCTAssertNil(PromptVocabulary.exceededLimit(Self.others.map { DictionaryEntry(term: $0) }, for: .none))
+        XCTAssertEqual(PromptVocabulary.exceededLimit(Self.others.map { DictionaryEntry(term: $0) }, for: .claudeCode), 300)
         let few = request("<transcription>", Array(Self.others.prefix(50)))
         XCTAssertEqual(PromptBuilder.systemPrompt(for: PromptVocabulary.preview(few, by: .appleIntelligence)), PromptBuilder.systemPrompt(for: few))
         let many = PromptBuilder.systemPrompt(for: PromptVocabulary.preview(request("<transcription>", Self.others), by: .appleIntelligence))

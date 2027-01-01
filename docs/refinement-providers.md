@@ -149,12 +149,17 @@ changes. Replacements, the fidelity check, flags and review always use the whole
 | Provider | Most words | Which ones |
 | --- | --- | --- |
 | Apple Intelligence | 50 | Only those that sound like something in the speech, often fewer than 50 |
+| Every other | 300 | The closest 300 |
 
-More words made its answers worse: with 100 others in the list it corrected half as many Chinese names,
+More words made Apple's answers worse: with 100 others in the list it corrected half as many Chinese names,
 and with 1,000 it declined a third of the dictations. The words are compared by sound in Latin letters,
 each long recording's passage on its own. 2,000 words take about 0.06 seconds for a sentence and 0.4
 for ten minutes of speech. It names fewer than 50 only where the answer would not fit in the context;
 the system counts that exactly from macOS 26.4, before it Glyvox estimates.
+
+300 is not measured. It keeps a long list from filling the context of a model on this Mac and from being
+paid for in every dictation online. Beyond it nothing that depends on the words is prepared while a person
+speaks: LM Studio reads only the rules before the list, and Claude Code starts with the speech.
 
 ## Retiring models (AD-342)
 

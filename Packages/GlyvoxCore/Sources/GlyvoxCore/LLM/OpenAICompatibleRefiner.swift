@@ -52,6 +52,9 @@ public struct OpenAICompatibleRefiner: Refiner {
         let host = (baseURL.host ?? "").lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
         guard backend == .lmStudio, provider == .openAICompatible, request.transcript.isEmpty,
               ["localhost", "127.0.0.1", "::1"].contains(host) else { return }
+        // Beyond the limit nobody knows yet which words will be named. The rules before them are reused.
+        var request = request
+        if PromptVocabulary.exceededLimit(request.dictionary, for: provider) != nil { request.dictionary = [] }
         var warmPayload = payload(for: request)
         warmPayload["max_tokens"] = 1
         do {
@@ -66,7 +69,7 @@ public struct OpenAICompatibleRefiner: Refiner {
 
     public func refine(_ request: RefineRequest) async throws -> RefineResult {
         let started = ProcessInfo.processInfo.systemUptime
-        let standard = payload(for: request)
+        let standard = payload(for: try await PromptVocabulary.chosen(for: request, by: provider))
         let fast = try await FastRequest(enabled: fastMode, kind: provider, model: model, endpoint: baseURL,
             wire: "openai-chat:\(provider.rawValue)", apiKey: apiKey, compatibility: compatibility)
         let full = fast.adding(to: standard)

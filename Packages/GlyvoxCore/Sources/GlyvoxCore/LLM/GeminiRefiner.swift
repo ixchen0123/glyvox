@@ -62,7 +62,7 @@ public struct GeminiRefiner: Refiner {
             throw EngineSetupIssue.refinementKeyMissing.error
         }
         let started = ProcessInfo.processInfo.systemUptime
-        let standard = payload(for: request)
+        let standard = payload(for: try await PromptVocabulary.chosen(for: request, by: .gemini))
         let fast = try await FastRequest(enabled: fastMode, kind: .gemini, model: model, endpoint: baseURL,
             wire: "gemini-generate-content", apiKey: apiKey, compatibility: compatibility)
         let full = fast.adding(to: standard)

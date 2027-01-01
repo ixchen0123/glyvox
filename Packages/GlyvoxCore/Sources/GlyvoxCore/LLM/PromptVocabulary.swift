@@ -5,9 +5,14 @@ import Foundation
 /// 1,000 it declined a third of the dictations. Only the request is shortened: replacements, the
 /// fidelity check, flags and review use the whole list.
 public enum PromptVocabulary {
-    /// The most words one request names; nil where the count does not matter.
+    /// The most words one request names. Only Apple's 50 is measured; 300 keeps a long list from filling
+    /// the context of a model on this Mac and from being paid for in every dictation online.
     public static func limit(for kind: LLMProviderKind) -> Int? {
-        kind == .appleIntelligence ? 50 : nil
+        switch kind {
+        case .none: nil
+        case .appleIntelligence: 50
+        default: 300
+        }
     }
 
     /// The limit that these entries go beyond, for the sentence that explains it; nil while all of them are named.
@@ -18,7 +23,8 @@ public enum PromptVocabulary {
     /// The request as `kind` gets it. Up to the limit that is the request itself, word for word.
     static func chosen(for request: RefineRequest, by kind: LLMProviderKind) async throws -> RefineRequest {
         guard let limit = exceededLimit(request.dictionary, for: kind) else { return request }
-        return try await closest(limit, in: request)
+        // Apple's model is known to write a listed word that is only the closest there is, so it gets none of those.
+        return try await closest(limit, in: request, onlyIfClose: kind == .appleIntelligence)
     }
 
     /// A request shown before anything is said, when nobody can tell which words it will name.
@@ -29,10 +35,10 @@ public enum PromptVocabulary {
         return request
     }
 
-    /// The same request with at most `count` words: those that sound like something in the speech, or in
-    /// the text it edits, closest first. The same words and speech always give the same list. Reading
-    /// 2,000 words against ten minutes of speech takes about a second, so it never runs on the main actor.
-    @concurrent static func closest(_ count: Int, in request: RefineRequest) async throws -> RefineRequest {
+    /// The same request with at most `count` words: those that sound most like something in the speech, or
+    /// in the text it edits, closest first. The same words and speech always give the same list. 2,000
+    /// words against ten minutes of speech take about 0.4 seconds, so this never runs on the main actor.
+    @concurrent static func closest(_ count: Int, in request: RefineRequest, onlyIfClose: Bool = true) async throws -> RefineRequest {
         let spoken = Sound([request.transcript, request.context.selectedText ?? ""].joined(separator: "\n"))
         var found: [Match] = []
         for (index, entry) in request.dictionary.enumerated() {
@@ -40,13 +46,16 @@ public enum PromptVocabulary {
             if let match = spoken.match(Sound(entry.term), index: index) { found.append(match) }
         }
         found.sort { ($0.score, $0.weight, $1.index) > ($1.score, $1.weight, $0.index) }
-        var kept: [Match] = []
-        for match in found.prefix(while: { $0.score >= leastScore }) where kept.count < count {
-            // 林雅涵 is no reason to name 林雅婷 where the list has 林雅涵 itself. 0.75 - 0.65 is a little less than 0.1.
-            if !kept.contains(where: { $0.score - match.score > 0.1 - 1e-9 && $0.isInPlace(of: match) }) { kept.append(match) }
+        if onlyIfClose {
+            var kept: [Match] = []
+            for match in found.prefix(while: { $0.score >= leastScore }) where kept.count < count {
+                // 林雅涵 is no reason to name 林雅婷 where the list has 林雅涵 itself. 0.75 - 0.65 is a little less than 0.1.
+                if !kept.contains(where: { $0.score - match.score > 0.1 - 1e-9 && $0.isInPlace(of: match) }) { kept.append(match) }
+            }
+            found = kept
         }
         var request = request
-        request.dictionary = kept.map { request.dictionary[$0.index] }
+        request.dictionary = found.prefix(count).map { request.dictionary[$0.index] }
         return request
     }
 

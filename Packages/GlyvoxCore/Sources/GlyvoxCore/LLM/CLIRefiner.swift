@@ -24,11 +24,14 @@ public struct CLIRefiner: Refiner {
     /// isolation option as before.
     let capabilities: CLICapabilities
     private var warmOwner: UUID?
+    private var kind: LLMProviderKind { tool == .codex ? .codex : .claudeCode }
     var network = NetworkPath.system
     var tools = CLIToolProcesses.shared
 
     public func prepare(_ request: RefineRequest, backend: RefinementPreparationBackend, owner: UUID) async throws -> any Refiner {
         try Task.checkCancellation()
+        // Beyond the limit the words are chosen by the speech, and a process started without it would go unused.
+        guard PromptVocabulary.exceededLimit(request.dictionary, for: kind) == nil else { return self }
         var bound = self
         bound.warmSystemPrompt = PromptBuilder.systemPrompt(for: request)
         bound = await bound.prewarm(owner: owner)
@@ -193,6 +196,7 @@ public struct CLIRefiner: Refiner {
         // Only the catalogue for one named model keeps Codex's own tools and instructions out (AD-227).
         guard tool != .codex || !model.isEmpty else { throw RefinerError.codexDefaultUnknown }
         let started = Date()
+        let request = try await PromptVocabulary.chosen(for: request, by: kind)
         let systemPrompt = PromptBuilder.systemPrompt(for: request)
         try Task.checkCancellation()
         if supportsWarmStart, let session = await CLIWarmPool.shared.take(key: warmKey(systemPrompt: systemPrompt), label: warmLabel, owner: warmOwner) {
@@ -215,7 +219,7 @@ public struct CLIRefiner: Refiner {
         if tool == .codex { try prepareCodexFiles(outputFile: outputFile, systemPrompt: systemPrompt) }
 
         let output = try await run(
-            arguments: arguments(outputFile: outputFile, systemPrompt: PromptBuilder.systemPrompt(for: request)),
+            arguments: arguments(outputFile: outputFile, systemPrompt: systemPrompt),
             input: input(for: request),
             workDir: workDir
         )
