@@ -44,6 +44,9 @@ From the first release that contains AD-469, `settings.asr` and `settings.llm` r
 Keychain account belongs to which server of one's own (`keyRefByServer`). Earlier versions drop
 that list when they save a setting, so a server may need its key again after returning. They also
 keep one account when the address changes: a server typed there stays with the account it had.
+One case is accepted: the refinement key of an own server saved in the older account
+`llm.lmstudio` goes to LM Studio on this Mac when the person moved to another server, went back
+to an earlier version that saved a setting, upgraded again and then chose LM Studio.
 
 ## Changing something that is saved
 
