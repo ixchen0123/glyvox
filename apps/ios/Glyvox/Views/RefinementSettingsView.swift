@@ -53,7 +53,8 @@ struct RefinementSettingsView: View {
                 SoftSection(title: "Connection") {
                     if isOwnServer {
                         TitledField(title: "Server URL") {
-                            TextField("Server URL", text: $settings.llm.baseURL, prompt: Text("e.g. \(Self.exampleServer)"))
+                            TextField("Server URL", text: Binding(get: { settings.llm.baseURL }, set: { settings.llm.changeServer(to: $0) }),
+                                      prompt: Text("e.g. \(Self.exampleServer)"))
                                 .keyboardType(.URL)
                                 .focused($editsAddress)
                                 .onSubmit { if !settings.llm.pointsAtThisPhone { request = consents.asking(OnlineService(settings.llm)) {} } }
@@ -74,9 +75,12 @@ struct RefinementSettingsView: View {
                         }
                         ConsentNote(service: service)
                     }
-                    APIKeyField(account: settings.llm.keyRef, provider: settings.llm.kind.title,
-                                consoleURL: settings.llm.kind.keyConsoleURL, isOptional: isOwnServer)
-                    RowDivider()
+                    // A server's key belongs to its address, so it waits for one.
+                    if !isOwnServer || RecordingPrerequisites.isValidEndpoint(settings.llm.baseURL) {
+                        APIKeyField(account: settings.llm.keyRef, provider: settings.llm.kind.title,
+                                    consoleURL: settings.llm.kind.keyConsoleURL, isOptional: isOwnServer)
+                        RowDivider()
+                    }
                     TitledField(title: "Model") {
                         TextField("Model", text: $settings.llm.model, prompt: Text("Model ID"))
                             .textInputAutocapitalization(.never)

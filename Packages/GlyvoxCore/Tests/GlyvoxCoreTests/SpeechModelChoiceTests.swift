@@ -231,12 +231,14 @@ final class SpeechModelChoiceTests: XCTestCase {
     // MARK: The person's own server and its key (AD-455)
 
     private let server = "http://studio.example:9000/v1"
+    private let serverKey = "asr.custom:http:studio.example:9000"
+    private let officeKey = "asr.custom:https:office.example:443"
 
     func testOnesOwnServerNeverTakesOverTheKeyOfTheProviderBefore() throws {
         for preset in EndpointPreset.asr {
             var config = ASRConfig(kind: .parakeet, baseURL: server, apiKeyRef: preset.keyRef)
             config.select(.openAICompatible)
-            XCTAssertEqual(config.keyRef, ASRConfig.customKeyRef, "\(preset.name): the address was left from before")
+            XCTAssertEqual(config.keyRef, serverKey, "\(preset.name): the address was left from before")
 
             // Chosen after the provider, the address is still the provider's, and so is the key.
             config = ASRConfig()
@@ -250,12 +252,11 @@ final class SpeechModelChoiceTests: XCTestCase {
             for address in ["h", "http://s", preset.baseURL.replacing("https:", with: "http:"), server] {
                 var moved = config
                 moved.changeServer(to: address)
-                XCTAssertEqual(moved.keyRef, ASRConfig.customKeyRef, "\(preset.name): \(address)")
+                XCTAssertTrue(moved.keyRef.hasPrefix(ASRConfig.customKeyRef), "\(preset.name): \(address)")
             }
         }
         // A key of the server's own stays, whatever its account is called.
         var own = ASRConfig(kind: .openAICompatible, baseURL: server, model: "one", apiKeyRef: "asr.my-server")
-        own.changeServer(to: "https://other.example/v1")
         own.select(.whisperKit)
         own.select(.openAICompatible)
         XCTAssertEqual(own.keyRef, "asr.my-server")
@@ -274,14 +275,14 @@ final class SpeechModelChoiceTests: XCTestCase {
         for address in ["http://studio.example:9100/v1", "https://studio.example:9000/v1", "http://office.example:9000/v1", ""] {
             var moved = saved
             moved.changeServer(to: address)
-            XCTAssertEqual(moved.keyRef, ASRConfig.customKeyRef, address)
+            XCTAssertTrue(moved.keyRef.hasPrefix(ASRConfig.customKeyRef), address)
         }
         var noPort = ASRConfig(kind: .openAICompatible, baseURL: "https://studio.example/v1", apiKeyRef: "asr.groq")
         noPort.changeServer(to: "https://studio.example:443/v1")
         XCTAssertEqual(noPort.keyRef, "asr.groq")
         XCTAssertEqual(ProfileSpeechModel(config: saved).applying(to: ASRConfig(kind: .parakeet)).keyRef, "asr.groq")
         config.leaveProviderKey()
-        XCTAssertEqual(config.keyRef, ASRConfig.customKeyRef)
+        XCTAssertEqual(config.keyRef, serverKey)
         XCTAssertNil(config.providerOfSharedKey)
         XCTAssertNil(ASRConfig(kind: .groq, baseURL: server, apiKeyRef: "asr.openai").providerOfSharedKey, "A provider uses its own address")
     }
@@ -306,12 +307,12 @@ final class SpeechModelChoiceTests: XCTestCase {
             profile.speechModel = ProfileSpeechModel(config: config)
             profiles.update(profile)
         }
-        XCTAssertEqual(all().map(\.server), ["studio.example", "office.example"])
+        XCTAssertEqual(all().map(\.server), ["studio.example:9000", "office.example"])
         XCTAssertEqual(all().map(\.provider.kind), [.groq, .openAI])
 
         try XCTUnwrap(all().first).separate(profiles: profiles, settings: settings)
         XCTAssertEqual(all().map(\.server), ["office.example"], "Each server is its own decision")
-        XCTAssertEqual(settings.asr.keyRef, ASRConfig.customKeyRef)
+        XCTAssertEqual(settings.asr.keyRef, serverKey)
         XCTAssertEqual(settings.asr.baseURL, server)
         XCTAssertEqual(settings.asr.model, "one")
 
@@ -321,7 +322,7 @@ final class SpeechModelChoiceTests: XCTestCase {
         XCTAssertEqual(all(), [])
         XCTAssertEqual(settings.asr.keyRef, "asr.soniox")
         let bound = ProfileStore(directory: folder).profiles.compactMap(\.speechModel)
-        XCTAssertEqual(bound.map(\.apiKeyRef), [ASRConfig.customKeyRef, ASRConfig.customKeyRef], "Saved with the profiles")
+        XCTAssertEqual(bound.map(\.apiKeyRef), [serverKey, officeKey], "Saved with the profiles")
         XCTAssertEqual(bound.map(\.baseURL), [server, "https://office.example/v1"])
         XCTAssertEqual(bound.map(\.model), ["one", "two"])
     }
@@ -351,19 +352,26 @@ final class SpeechModelChoiceTests: XCTestCase {
         XCTAssertEqual(places(), [])
         try XCTUnwrap(SharedServerKey.all(profiles: profiles, settings: settings).first).separate(profiles: profiles, settings: settings)
         XCTAssertEqual(SharedServerKey.all(profiles: profiles, settings: settings), [])
-        XCTAssertEqual(places(), [[ASRConfig.customKeyRef, "studio.example"]])
+        XCTAssertEqual(places(), [[serverKey, "studio.example:9000"]])
 
-        // One field for each place, the app default's first.
+        // One field for each place, the app default's first. Earlier versions let servers share one.
+        bind("http://studio.example:9100/v1", ASRConfig.customKeyRef)
         bind("https://office.example/v1", ASRConfig.customKeyRef)
         bind("https://office.example/v2", ASRConfig.customKeyRef)
         settings.asr = ASRConfig(kind: .openAICompatible, baseURL: "http://localhost:9000/v1", model: "one", apiKeyRef: "asr.my-server")
-        XCTAssertEqual(places(), [["asr.my-server", "localhost"], [ASRConfig.customKeyRef, "studio.example", "office.example"]])
+        let others = [[serverKey, "studio.example:9000"], [ASRConfig.customKeyRef, "studio.example:9100", "office.example"]]
+        XCTAssertEqual(places(), [["asr.my-server", "localhost:9000"]] + others)
 
         // Only the server that borrows a key goes without, not the others, nor one at the provider's own address.
         settings.asr.apiKeyRef = "asr.openai"
-        XCTAssertEqual(places(), [[ASRConfig.customKeyRef, "studio.example", "office.example"]])
+        XCTAssertEqual(places(), others)
         settings.asr = ASRConfig(kind: .openAICompatible, baseURL: "https://api.openai.com/v1", model: "one", apiKeyRef: "asr.openai")
         XCTAssertEqual(places().first, ["asr.openai", "api.openai.com"])
+        // Without an address there is no server to keep a key for.
+        for address in ["", "http://", "studio:9000"] {
+            settings.asr = ASRConfig(kind: .openAICompatible, baseURL: address, model: "one", apiKeyRef: ASRConfig.customKeyRef)
+            XCTAssertEqual(places(), others, address)
+        }
     }
 
     // MARK: Fixtures

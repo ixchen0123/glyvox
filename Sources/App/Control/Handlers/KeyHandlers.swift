@@ -22,6 +22,10 @@ enum KeyHandlers {
         let name: String
         var uses: [Use]
         let console: URL?
+        /// Found by its ID alone: `custom` is the app default's speech server.
+        var isElsewhere = false
+        /// The place that speech servers shared before AD-469, while none in use has its key there.
+        var isUnused = false
 
         var reference: JSONValue {
             ["id": .string(id), "provider": .string(provider), "name": .string(name), "uses": .strings(uses.map(\.rawValue))]
@@ -38,15 +42,35 @@ enum KeyHandlers {
         for preset in EndpointPreset.asr {
             add(Slot(id: preset.keyRef, provider: preset.kind.rawValue, name: preset.name, uses: [.speech], console: preset.consoleURL))
         }
-        // The settings name a provider's key while a provider is chosen, or where an earlier version left it.
-        let saved = container.settings.asr.apiKeyRef
-        let server = EndpointPreset.asr.contains { $0.keyRef == saved } ? ASRConfig.customKeyRef : saved
-        add(Slot(id: server, provider: "custom", name: "Custom speech server", uses: [.speech], console: nil))
+        speechServers(container).forEach(add)
         for kind in LLMProviderKind.allCases where kind.requiresKey {
             add(Slot(id: kind.keyRef, provider: kind.rawValue, name: RefinementNames.name(kind), uses: [.refinement], console: kind.keyConsoleURL))
         }
         for server in RefinementServer.all {
-            add(Slot(id: server.keyRef, provider: server.id, name: server.name, uses: [.refinement], console: nil))
+            add(Slot(id: server.keyRef(in: container.settings.llm), provider: server.id, name: server.name, uses: [.refinement], console: nil))
+        }
+        return slots
+    }
+
+    /// Each speech server of one's own has its own key (AD-469): the app default's, then those only profiles use.
+    private static func speechServers(_ container: AppContainer) -> [Slot] {
+        let asr = container.settings.asr
+        func isProviders(_ account: String) -> Bool { EndpointPreset.asr.contains { $0.keyRef == account } }
+        var slots: [Slot] = []
+        if asr.kind == .openAICompatible || asr.ownsServerKey, RecordingPrerequisites.isValidEndpoint(asr.baseURL) {
+            // A server that still gets a provider's key shows the place it will have once that ends.
+            let account = asr.keyRef(ofServer: asr.baseURL, known: SpeechServerKey.known(profiles: container.profiles, settings: container.settings))
+            if !isProviders(account) { slots.append(Slot(id: account, provider: "custom", name: "Custom speech server", uses: [.speech], console: nil)) }
+        }
+        for place in SpeechServerKey.all(profiles: container.profiles, settings: container.settings)
+        where !isProviders(place.account) && place.account != slots.first?.id {
+            slots.append(Slot(id: place.account, provider: "custom", name: "Custom speech server (\(place.servers.joined(separator: ", ")))",
+                              uses: [.speech], console: nil, isElsewhere: true))
+        }
+        if !slots.contains(where: { $0.id == ASRConfig.customKeyRef }) {
+            let isOnly = !slots.contains { !$0.isElsewhere }
+            slots.append(Slot(id: ASRConfig.customKeyRef, provider: "custom", name: isOnly ? "Custom speech server" : "Custom speech server (not in use)",
+                              uses: [.speech], console: nil, isElsewhere: !isOnly, isUnused: true))
         }
         return slots
     }
@@ -54,11 +78,18 @@ enum KeyHandlers {
     /// The command that saves the key `account` names.
     static func setCommand(_ account: String) -> String { "glyvox keys set \(account)" }
 
+    /// Another server starts without a key. Many need none.
+    static func mentionMissingKey(_ account: String, _ context: ControlContext) async {
+        let keychain = context.container.controlKeychain
+        guard await Task.detached(operation: { keychain.state(account) }).value == .missing else { return }
+        context.notice("If your server needs a key, save it with: \(setCommand(account))")
+    }
+
     private static func find(_ context: ControlContext) throws(ControlError) -> Slot {
         var slots = slots(context.container)
         if let use = context.arguments.string("for").flatMap(Use.init(rawValue:)) { slots = slots.filter { $0.uses.contains(use) } }
         return try ControlMatch.one(context.arguments.required("provider"), in: slots, kind: "provider", next: "glyvox keys list",
-                                    id: \.id, names: { [$0.provider, $0.name] }, describe: \.reference)
+                                    id: \.id, names: { $0.isElsewhere ? [$0.name] : [$0.provider, $0.name] }, describe: \.reference)
     }
 
     private static func describe(_ slot: Slot, _ state: ControlKeychain.State) -> JSONValue {
@@ -71,11 +102,17 @@ enum KeyHandlers {
         let keychain = context.container.controlKeychain
         let accounts = slots.map(\.id)
         let states = await Task.detached { accounts.map(keychain.state) }.value
-        return ControlResult(["keys": .array(zip(slots, states).map(describe))])
+        // A key left where servers had theirs before can still be removed, so it is listed.
+        let rows = zip(slots, states).filter { slot, state in !(slot.isUnused && slot.isElsewhere && state == .missing) }
+        return ControlResult(["keys": .array(rows.map(describe))])
     }
 
     private static func set(_ context: ControlContext) async throws -> ControlResult {
         let slot = try find(context)
+        guard !slot.isUnused else {
+            throw ControlError(.setupRequired, "Each speech server has its own key. Choose yours first.",
+                               next: "glyvox models use custom/<model> --base-url <address>")
+        }
         let keychain = context.container.controlKeychain
         let value = try context.arguments.required(CommandValidator.secretKey)
         let account = slot.id

@@ -429,9 +429,9 @@ struct ModelsPage: View {
         // A profile can have a server of its own, and its key has no other field.
         let sharedKeys = SharedServerKey.all(profiles: container.profiles, settings: settings)
         let keys = SpeechServerKey.all(profiles: container.profiles, settings: settings)
-        // The app default's comes first, unless that server gets a provider's key.
-        let own = isInUse && settings.asr.providerOfSharedKey == nil ? keys.first : nil
-        let others = keys.dropFirst(own == nil ? 0 : 1)
+        // The app default's comes first, unless that server gets a provider's key or has no address yet.
+        let own = isInUse && settings.asr.providerOfSharedKey == nil ? keys.first { $0.account == settings.asr.keyRef } : nil
+        let others = keys.filter { $0 != own }
         if !sharedKeys.isEmpty || !keys.isEmpty {
             PageSection("Custom speech endpoint") {
                 SettingsCard {

@@ -240,6 +240,8 @@ final class EditingDrafts {
         var needsReturn = false
     }
     private var servers: [ServerField: ServerEdit] = [:]
+    /// The keys of speech servers in use, also in profiles, so that the address typed here gets the same one.
+    @ObservationIgnored var knownSpeechServers: @MainActor () -> [String: String] = { [:] }
 
     private static func saved(_ field: ServerField, in settings: AppSettings) -> String {
         switch field {
@@ -286,10 +288,10 @@ final class EditingDrafts {
         var speech = settings.asr, refinement = settings.llm
         if field.address == .speechAddress {
             if let model { speech.model = model }
-            if let address { speech.changeServer(to: address) }
+            if let address { speech.changeServer(to: address, known: knownSpeechServers()) }
         } else {
             if let model { refinement.model = model }
-            if let address { refinement.baseURL = address }
+            if let address { refinement.changeServer(to: address) }
         }
         if speech != settings.asr { settings.asr = speech }
         if refinement != settings.llm { settings.llm = refinement }

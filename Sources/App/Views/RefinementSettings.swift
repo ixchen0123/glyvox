@@ -113,10 +113,13 @@ struct RefinementSettings: View {
         RowDivider()
         ServerAddressRow(field: .refinementAddress)
         RowDivider()
-        SettingRow(title: "API key", subtitle: "Usually optional locally") {
-            APIKeyField(account: llm.keyRef)
+        // The key belongs to the server at this address, so it waits for one.
+        if RecordingPrerequisites.isValidEndpoint(llm.baseURL) {
+            SettingRow(title: "API key", subtitle: "Usually optional locally") {
+                APIKeyField(account: llm.keyRef).id(llm.keyRef)
+            }
+            RowDivider()
         }
-        RowDivider()
         RefinementModelRow()
         RowDivider()
         testRow

@@ -267,7 +267,7 @@ public enum ChineseScript: String, Codable, CaseIterable, Sendable, Identifiable
 
 /// Glyvox recommends no provider's speech model (AD-289): a provider that serves several
 /// waits for the user to choose one, and a saved choice is never replaced by another.
-public struct ASRConfig: Codable, Sendable, Equatable {
+public struct ASRConfig: Codable, Sendable, Equatable, OwnServerSetup {
     public var kind: ASRProviderKind
     /// WhisperKit variant name.
     public var whisperModel: String
@@ -289,6 +289,7 @@ public struct ASRConfig: Codable, Sendable, Equatable {
     public var chineseScript: ChineseScript
     /// Keychain account name holding the API key.
     public var apiKeyRef: String
+    public var keyRefByServer: [String: String] = [:]
 
     public init(
         kind: ASRProviderKind = .whisperKit,
@@ -373,7 +374,7 @@ public struct ASRConfig: Codable, Sendable, Equatable {
 
     // Older settings blobs lack the new keys; decode them leniently.
     private enum CodingKeys: String, CodingKey {
-        case kind, whisperModel, qwen3Model, cohereModel, appleLocale, elevenLabsModel, baseURL, model, modelByProvider, language, chineseScript, apiKeyRef
+        case kind, whisperModel, qwen3Model, cohereModel, appleLocale, elevenLabsModel, baseURL, model, modelByProvider, language, chineseScript, apiKeyRef, keyRefByServer
     }
 
     public init(from decoder: Decoder) throws {
@@ -392,6 +393,7 @@ public struct ASRConfig: Codable, Sendable, Equatable {
         language = try c.decodeIfPresent(String.self, forKey: .language) ?? defaults.language
         chineseScript = try c.decodeIfPresent(ChineseScript.self, forKey: .chineseScript) ?? defaults.chineseScript
         apiKeyRef = try c.decodeIfPresent(String.self, forKey: .apiKeyRef) ?? defaults.apiKeyRef
+        keyRefByServer = try c.decodeIfPresent([String: String].self, forKey: .keyRefByServer) ?? [:]
         // Migrate only the exact built-in endpoints and credentials. A custom
         // server or key reference must never be redirected to a different service.
         if kind == .openAICompatible {
@@ -526,34 +528,30 @@ public struct ASRConfig: Codable, Sendable, Equatable {
     /// Built-in providers always use their own credential and endpoint.
     public var keyRef: String { kind.preset?.keyRef ?? apiKeyRef }
 
-    /// Keychain account of the person's own speech server.
+    /// Keychain account that every speech server of one's own shared before AD-469. Accounts named after a
+    /// server begin with it.
     public static let customKeyRef = "asr.custom"
+    public static var serverKeyRef: String { customKeyRef }
+    public static var namedServers: [EndpointPreset] { [] }
 
-    /// The provider whose key goes to the person's own server. Nil at that provider's own address.
+    /// A provider's key belongs to that provider's own address, and there only once the person chose the
+    /// address as a server of their own.
+    public var ownsServerKey: Bool {
+        guard let provider = EndpointPreset.asr.first(where: { $0.keyRef == apiKeyRef }) else { return true }
+        return kind == .openAICompatible && OwnServerID.of(provider.baseURL) == OwnServerID.of(baseURL)
+    }
+
+    /// The provider whose key goes to the person's own server. Nil at that provider's own address. An earlier
+    /// version may have saved the server's own key there, which only the person knows (`SharedServerKey`),
+    /// so the same server keeps it and another one never gets it.
     public var providerOfSharedKey: EndpointPreset.Speech? {
-        guard kind == .openAICompatible else { return nil }
-        return EndpointPreset.asr.first { $0.keyRef == apiKeyRef && Self.server(at: $0.baseURL) != Self.server(at: baseURL) }
-    }
-
-    /// Scheme, host and port. Another path is still the same server.
-    private static func server(at address: String) -> [String?] {
-        let url = URL(string: address), scheme = url?.scheme?.lowercased()
-        let port = url?.port ?? ["http": 80, "https": 443][scheme ?? ""]
-        return [scheme, url?.host?.lowercased(), port.map(String.init)]
-    }
-
-    /// Changes the address of the person's own server, in Models and by command alike. A provider's
-    /// key never goes along to another server. The same server keeps one it already got: an earlier
-    /// version may have saved the server's own key there, which only the person knows (`SharedServerKey`).
-    public mutating func changeServer(to address: String) {
-        let isSameServer = Self.server(at: address) == Self.server(at: baseURL)
-        baseURL = address
-        if !isSameServer { leaveProviderKey() }
+        guard kind == .openAICompatible, !ownsServerKey else { return nil }
+        return EndpointPreset.asr.first { $0.keyRef == apiKeyRef }
     }
 
     /// Gives the person's own server its own key in place of a provider's.
-    public mutating func leaveProviderKey() {
-        if providerOfSharedKey != nil { apiKeyRef = Self.customKeyRef }
+    public mutating func leaveProviderKey(known: [String: String] = [:]) {
+        if providerOfSharedKey != nil { apiKeyRef = keyRef(ofServer: baseURL, known: known) }
     }
 
     /// The model a request names: the saved one exactly as it is, listed or not, or the only
@@ -595,6 +593,8 @@ public struct ASRConfig: Codable, Sendable, Equatable {
     /// takes over the key of the provider used before.
     public mutating func select(_ provider: ASRProviderKind) {
         if !kind.isLocal { modelByProvider[kind.rawValue] = speechModelID.isEmpty ? nil : speechModelID }
+        // The provider's address takes the place of the server's.
+        if provider.preset != nil { keepServerKey() }
         let isNewChoice = kind != provider
         kind = provider
         guard !provider.isLocal else { return }
@@ -685,7 +685,7 @@ public struct ASRConfig: Codable, Sendable, Equatable {
 
 /// Glyvox recommends no provider's model (AD-284): refinement starts off, and a
 /// provider that serves several models waits for the user to choose one.
-public struct LLMConfig: Codable, Sendable, Equatable {
+public struct LLMConfig: Codable, Sendable, Equatable, OwnServerSetup {
     public var kind: LLMProviderKind
     /// Endpoint of the local / self-hosted server. Cloud providers use their own.
     public var baseURL: String
@@ -701,6 +701,7 @@ public struct LLMConfig: Codable, Sendable, Equatable {
     public var cliPaths: [String: String]
     /// Keychain account for the local / self-hosted server (cloud keys come from the provider).
     public var apiKeyRef: String
+    public var keyRefByServer: [String: String] = [:]
     public var temperature: Double
     public var timeoutSeconds: Double
     /// Utterances shorter than this skip the LLM entirely.
@@ -755,7 +756,7 @@ public struct LLMConfig: Codable, Sendable, Equatable {
     static let beforeModelChoice = LLMConfig(kind: .openAICompatible, model: "google/gemma-4-26b-a4b-qat")
 
     private enum CodingKeys: String, CodingKey {
-        case kind, baseURL, model, modelByProvider, serverWithoutModel, cliPaths, apiKeyRef, temperature, timeoutSeconds, minWordsForLLM, thinkingEffort, effortByProvider
+        case kind, baseURL, model, modelByProvider, serverWithoutModel, cliPaths, apiKeyRef, keyRefByServer, temperature, timeoutSeconds, minWordsForLLM, thinkingEffort, effortByProvider
         case fastMode, fastModeByProvider, openRouterRoutingByModel
         /// Removed setting, still read from older stored configs.
         case disableThinking
@@ -771,6 +772,7 @@ public struct LLMConfig: Codable, Sendable, Equatable {
         serverWithoutModel = try c.decodeIfPresent(String.self, forKey: .serverWithoutModel)
         cliPaths = try c.decodeIfPresent([String: String].self, forKey: .cliPaths) ?? d.cliPaths
         apiKeyRef = try c.decodeIfPresent(String.self, forKey: .apiKeyRef) ?? d.apiKeyRef
+        keyRefByServer = try c.decodeIfPresent([String: String].self, forKey: .keyRefByServer) ?? [:]
         temperature = try c.decodeIfPresent(Double.self, forKey: .temperature) ?? d.temperature
         timeoutSeconds = try c.decodeIfPresent(Double.self, forKey: .timeoutSeconds) ?? d.timeoutSeconds
         minWordsForLLM = try c.decodeIfPresent(Int.self, forKey: .minWordsForLLM) ?? d.minWordsForLLM
@@ -827,12 +829,20 @@ public struct LLMConfig: Codable, Sendable, Equatable {
 
     private static func serverKey(_ baseURL: String) -> String { "\(LLMProviderKind.openAICompatible.rawValue) \(baseURL)" }
 
+    public static var serverKeyRef: String { "llm.custom" }
+    public static var namedServers: [EndpointPreset] { EndpointPreset.llm }
+
+    /// A cloud provider's key belongs to that provider's own address.
+    public var ownsServerKey: Bool {
+        guard let provider = LLMProviderKind.allCases.first(where: { $0.isCloud && $0.keyRef == apiKeyRef }) else { return true }
+        return OwnServerID.of(provider.defaultBaseURL) == OwnServerID.of(baseURL)
+    }
+
     /// Changes to another server, with the model last used there or none.
     public mutating func select(_ server: EndpointPreset) {
-        apiKeyRef = server.keyRef
         guard server.baseURL != baseURL else { return }
         modelByProvider[Self.serverKey(baseURL)] = model
-        baseURL = server.baseURL
+        changeServer(to: server.baseURL)
         model = modelByProvider[Self.serverKey(baseURL)] ?? ""
     }
 
@@ -847,7 +857,7 @@ public struct LLMConfig: Codable, Sendable, Equatable {
         model = modelByProvider[newKind.rawValue] ?? ""
         thinkingEffort = effortByProvider[newKind.rawValue] ?? .off
         fastMode = fastModeByProvider[newKind.rawValue] ?? false
-        if newKind == .openAICompatible, baseURL.isEmpty { baseURL = newKind.defaultBaseURL }
+        if newKind == .openAICompatible, baseURL.isEmpty { changeServer(to: newKind.defaultBaseURL) }
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -859,6 +869,7 @@ public struct LLMConfig: Codable, Sendable, Equatable {
         try c.encodeIfPresent(serverWithoutModel, forKey: .serverWithoutModel)
         try c.encode(cliPaths, forKey: .cliPaths)
         try c.encode(apiKeyRef, forKey: .apiKeyRef)
+        try c.encode(keyRefByServer, forKey: .keyRefByServer)
         try c.encode(temperature, forKey: .temperature)
         try c.encode(timeoutSeconds, forKey: .timeoutSeconds)
         try c.encode(minWordsForLLM, forKey: .minWordsForLLM)

@@ -384,10 +384,7 @@ enum ModelHandlers {
                 throw ControlError.invalid("--base-url is for your own server.", next: "glyvox models use custom/<model> --base-url \(address)")
             }
             guard RecordingPrerequisites.isValidEndpoint(address) else { throw ControlError.invalid("“\(address)” is not an http or https address.") }
-            config.changeServer(to: address)
-        }
-        if config.kind == .openAICompatible, config.apiKeyRef == ASRConfig.customKeyRef, container.settings.asr.apiKeyRef != config.apiKeyRef {
-            context.notice("If your server needs a key, save it with: \(KeyHandlers.setCommand(config.apiKeyRef))")
+            config.changeServer(to: address, known: SpeechServerKey.known(profiles: container.profiles, settings: container.settings))
         }
         if let language = arguments.string("language") { config.language = try speechLanguage(language) }
         if let locale = arguments.string("apple-locale") { config.appleLocale = try await appleLocale(locale) }
@@ -397,7 +394,9 @@ enum ModelHandlers {
             if arguments.has("language") { throw problem }
             context.notice(problem.message)
         }
+        let hasOtherKey = config.kind == .openAICompatible && config.ownsServerKey && container.settings.asr.keyRef != config.keyRef
         container.settings.chooseSpeech(config)
+        if hasOtherKey { await KeyHandlers.mentionMissingKey(config.keyRef, context) }
         var outcome = await result(choice, context)
         outcome.data["language"] = .string(config.language.isEmpty ? "auto" : config.language)
         outcome.data["appleLocale"] = .string(config.appleLocale)

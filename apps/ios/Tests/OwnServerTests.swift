@@ -30,6 +30,21 @@ final class OwnServerTests: XCTestCase {
         XCTAssertEqual(saved.baseURL, address)
     }
 
+    /// The field saves every letter, and a server gets its own key only (AD-469).
+    func testAnotherServerStartsWithoutTheKeyAndTheWayBackFindsIt() {
+        let first = "http://192.168.1.20:1234/v1", second = "http://192.168.1.21:1234/v1"
+        var config = LLMConfig(kind: .openAICompatible, baseURL: first)
+        let account = config.keyRef
+        func type(_ address: String) {
+            for length in (0...config.baseURL.count).reversed() { config.changeServer(to: String(config.baseURL.prefix(length))) }
+            for length in 0...address.count { config.changeServer(to: String(address.prefix(length))) }
+        }
+        type(second)
+        XCTAssertEqual(config.keyRef, "llm.custom:http:192.168.1.21:1234")
+        type(first)
+        XCTAssertEqual(config.keyRef, account)
+    }
+
     func testOnlyThisIPhonesAddressesAreCalledThat() {
         for (address, isPhone) in [("http://localhost:1234/v1", true), ("http://127.0.0.1:11434/v1", true), ("http://[::1]:8000/v1", true),
                                    ("http://LOCALHOST:1", true), ("http://192.168.1.20:1234/v1", false), ("https://example.com/v1", false), ("", false)] {

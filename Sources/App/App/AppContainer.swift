@@ -266,6 +266,7 @@ final class AppContainer {
         }
         pipeline.describeTranscribeWork = { [weak self] in self?.transcribeWork }
         audioExports.isRemovingData = { [cleanup] in cleanup.isRunning }
+        navigation.drafts.knownSpeechServers = { [profiles, settings] in SpeechServerKey.known(profiles: profiles, settings: settings) }
         if let history { setUpTranscription(with: history) }
         pipeline.onHistoryOpened = { [weak self] in self?.setUpTranscription(with: $0) }
         // A copy without the data lease names that cause, not a cleanup in progress.

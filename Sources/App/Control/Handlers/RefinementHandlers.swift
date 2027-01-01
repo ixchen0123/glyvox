@@ -8,7 +8,6 @@ struct RefinementServer {
     let name: String
     let preset: EndpointPreset
     var baseURL: String { preset.baseURL }
-    var keyRef: String { preset.keyRef }
 
     static let all = EndpointPreset.llm.map { preset in
         let id = preset.keyRef.replacingOccurrences(of: "llm.", with: "")
@@ -18,6 +17,14 @@ struct RefinementServer {
         default: "Custom server"
         }
         return RefinementServer(id: id == "lmstudio" ? "lm-studio" : id == "custom" ? "custom-server" : id, name: name, preset: preset)
+    }
+
+    /// The account of this server's key. `custom-server` is the address in the settings when that is none
+    /// of the ready-made ones.
+    func keyRef(in config: LLMConfig) -> String {
+        let isOwn = id == "custom-server" && RecordingPrerequisites.isValidEndpoint(config.baseURL)
+            && !Self.all.contains { config.isSameServer(as: $0.baseURL) }
+        return isOwn ? config.apiKeyRef : config.keyRef(ofServer: baseURL)
     }
 }
 
@@ -180,7 +187,7 @@ enum RefinementHandlers {
         if let address = arguments.string("base-url") {
             guard kind == .openAICompatible else { throw refuse("server address") }
             guard RecordingPrerequisites.isValidEndpoint(address) else { throw ControlError.invalid("“\(address)” is not an http or https address.") }
-            config.baseURL = address
+            config.changeServer(to: address)
         }
         if let model = arguments.string("model")?.trimmingCharacters(in: .whitespacesAndNewlines) {
             guard kind != .none, kind != .appleIntelligence else { throw refuse("model") }
@@ -225,6 +232,7 @@ enum RefinementHandlers {
             guard container.settings.llm == before else { throw ControlError(.busy, "The refinement settings just changed. Try again.") }
         }
         container.settings.llm = config
+        if arguments.has("base-url"), config.keyRef != before.keyRef { await KeyHandlers.mentionMissingKey(config.keyRef, context) }
         return await ControlResult(describe(container))
     }
 

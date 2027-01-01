@@ -20,11 +20,21 @@ may need the user's approval once for the stable release identity.
 - `Keychain.presence` requests attributes, never password data. UI code performs
   Security calls off the main actor through `CredentialEditor` or a background
   task. An inaccessible item is not represented as absent.
-- A speech provider's key goes to that provider's own address alone. Your own speech server uses
-  the account `asr.custom`, whose key is optional; `ASRConfig.select` and `changeServer` see to it.
-  A server set up in an earlier version may still use the key saved for a provider. `SharedServerKey`
-  names it in Models and `glyvox doctor`, and only the person's press changes it (AD-455). Another
-  scheme, host or port is another server and never gets that key, in Models and by command alike.
+- Each server of one's own has its own key, which is optional (AD-469). Another scheme, host or port is
+  another server; a path, the usual port written out and a name in the address are not. `OwnServerSetup`
+  is the only code that decides this, for speech (`ASRConfig`) and refinement (`LLMConfig`), so nothing
+  sets `baseURL` of a server in use directly: go through `changeServer` or `select`. An account reads
+  `asr.custom:https:office.example:443` or `llm.custom:…`, never with a user name, a password, a path or
+  a query. Without a valid address there is no server and no key field.
+  Servers set up in an earlier version keep the account they had, such as `asr.custom` or `llm.lmstudio`.
+  `keyRefByServer` remembers those accounts once the server changes, so the way back finds the key, and
+  `SpeechServerKey.known` adds the servers that only profiles use. Nothing is moved, copied or deleted in
+  the Keychain. The key of a server that nobody uses stays for the way back: choose that server again to
+  remove it. Reset removes them all. `glyvox keys` also lists a key left in `asr.custom`, which every
+  speech server shared before.
+- A speech provider's key goes to that provider's own address alone. A server set up in an earlier
+  version may still use the key saved for a provider. `SharedServerKey` names it in Models and
+  `glyvox doctor`, and only the person's press changes it (AD-455).
   Models has a key field for every place in use (`SpeechServerKey`), also when only a profile has a
   server of its own, but none while a server gets a provider's key, which a key typed there would
   replace. Base URL and Model belong to the app default's server.

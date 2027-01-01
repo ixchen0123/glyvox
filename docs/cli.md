@@ -304,6 +304,13 @@ situation ends differently:
   `transcripts` give them apart. Every version of a transcript counts.
   The `audio` item's `count` is saved recordings, while `bytes` also covers interrupted
   recordings and files that Transcribe has not finished.
+- Each speech or refinement server of one's own has its own key. `keys set custom` and
+  `keys set custom-server` save it for the server in use, and `setup_required` says that
+  no speech server is set up. `keys list` also has the speech servers that only profiles
+  use, each by its `id`, and `asr.custom` while a key from an earlier version is left there.
+  The key of a server that nobody uses is kept and not listed; choose that server again to
+  remove it. `models use` and `refinement set` with `--base-url` name the key to save when
+  that server has none.
 - `keys set` and `keys remove` answer `setup_required` when a person has to allow access
   and `internal` when the Keychain refused for another reason; the saved key is unchanged.
 - `models download` also takes `speakers` (while that experiment is on) and

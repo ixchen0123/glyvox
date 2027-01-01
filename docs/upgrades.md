@@ -37,6 +37,11 @@ setup. Earlier versions drop them when they save that transcript. One of them, `
 marks words that still wait for refinement. Dropping it loses no text: Resume keeps the
 recognized words and does not refine that passage.
 
+From the first release that contains AD-469, `settings.asr` and `settings.llm` remember which
+Keychain account belongs to which server of one's own (`keyRefByServer`). Earlier versions drop
+that list when they save a setting, so a server may need its key again after returning. They also
+keep one account when the address changes: a server typed there stays with the account it had.
+
 ## Changing something that is saved
 
 - **Database**: add a migration, never edit a released one. A migration reads only the
