@@ -15,8 +15,9 @@ public struct CheckedRefinement: Equatable, Sendable {
     public init(_ output: String, for request: RefineRequest) {
         let checked = RefinementFidelity.check(output: output, for: request)
         let terms = DictionaryPostProcessor.vocabulary(request.dictionary) + PromptBuilder.recentTerms(request.context.recentDictations)
-        // A TASK, selected text or the person's own rules may ask for other numbers.
-        let changed = checked.violation == nil && request.keepsLength
+        // A TASK, selected text or the person's own rules may ask for other numbers. The number nobody said may be the
+        // very one of an example in a note ("at four"), which alone refuses the answer: it is checked again below.
+        let changed = (checked.violation == nil || checked.violation == .addsUnspoken) && request.keepsLength
             ? ChangedNumbers(raw: request.transcript, final: checked.text, terms: terms, speechLanguages: request.speechLanguages) : nil
         guard let changed, !changed.places.isEmpty else {
             (text, violation, restored) = (checked.text, checked.violation, 0)
@@ -26,7 +27,10 @@ public struct CheckedRefinement: Equatable, Sendable {
         (text, restored) = (again.text, changed.places.count)
         // 兩次，一次一顆 → 一次，一次兩顆: putting one back is not enough, and the words as recognized lose nothing.
         let isStillChanged = HighRiskFlags.flags(raw: request.transcript, final: again.text, vocabulary: terms, speechLanguages: request.speechLanguages).contains { $0.kind == .number }
-        violation = again.violation ?? (isStillChanged ? .addsUnspoken : nil)
+        // "At four." for "the bank closes at three" is nothing but the example, whatever number it holds.
+        // The 75 refused answers that were right once the number was back all kept 82 percent or more.
+        let isCopy = checked.violation != nil && RefinementFidelity.shareKept(of: request.transcript, in: again.text) < 0.8
+        violation = again.violation ?? (isStillChanged || isCopy ? .addsUnspoken : nil)
     }
 
     /// The same on a thread of its own, since a long text full of numbers takes a while. Ask whether the work was

@@ -98,6 +98,26 @@ final class RefinementNumbersTests: XCTestCase {
         XCTAssertEqual(CheckedRefinement("這個藥每天吃兩次，一次一顆，飯後服用。", for: try request("這個藥每天吃兩次，一次一顆，吃完飯再吃。")).violation, nil)
     }
 
+    /// The number of an example in a note refuses an answer. Once the said one is back, only other unsaid words still do.
+    func testTheNumberOfAnExampleIsPutBackToo() throws {
+        let cases: [(raw: String, answer: String, putBack: String)] = [
+            ("the bank closes at three", "The bank closes at four.", "The bank closes at three."),
+            ("we board at three and leave soon after", "We board at four and leave soon after.", "We board at three and leave soon after."),
+            ("은행은 세 시에 문을 닫아요", "은행은 네 시에 문을 닫아요.", "은행은 세 시에 문을 닫아요."),
+        ]
+        for item in cases {
+            let request = try request(item.raw)
+            XCTAssertEqual(RefinementFidelity.check(output: item.answer, for: request).violation, .addsUnspoken, item.answer)
+            let checked = CheckedRefinement(item.answer, for: request)
+            XCTAssertEqual(checked.text, item.putBack)
+            XCTAssertEqual(checked.restored, 1, item.answer)
+            XCTAssertNil(checked.violation, item.answer)
+        }
+        for answer in ["The bank closes at four. Send it to Maya.", "The bank closes at three. Send it to Maya.", "At four."] {
+            XCTAssertEqual(CheckedRefinement(answer, for: try request("the bank closes at three")).violation, .addsUnspoken, answer)
+        }
+    }
+
     /// Vocabulary and recent dictations may correct a name that holds a number. The same number elsewhere is no name.
     func testNumbersOfKnownNamesStay() throws {
         let raw = "send it to studio fifteen please"

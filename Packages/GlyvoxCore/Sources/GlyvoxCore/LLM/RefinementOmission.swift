@@ -41,6 +41,13 @@ extension RefinementFidelity {
         return counts(phrases(of: written)).filter { $0.value > max(1, saidPhrases[$0.key, default: 0]) }.count >= repeatedPhrases
     }
 
+    /// How much of the speech still stands in the answer, in words or Chinese and Japanese characters.
+    static func shareKept(of transcript: String, in output: String) -> Double {
+        let said = counts(pieces(simplified(transcript))), written = counts(pieces(simplified(output)))
+        let kept = said.reduce(0) { $0 + min($1.value, written[$1.key, default: 0]) }
+        return Double(kept) / Double(max(1, said.values.reduce(0, +)))
+    }
+
     private static func counts(_ words: [String]) -> [String: Int] { words.reduce(into: [:]) { $0[$1, default: 0] += 1 } }
 
     private static func phrases(of pieces: [String]) -> [String] {
