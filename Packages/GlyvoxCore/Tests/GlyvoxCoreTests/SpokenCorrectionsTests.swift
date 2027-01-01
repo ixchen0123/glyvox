@@ -224,6 +224,7 @@ final class SpokenCorrectionsTests: XCTestCase {
             ("上午三點半開會", "3:30 PM 開會。"),
             ("meet at three thirty in the morning", "Meet at 3:30 PM."),
             ("meet at three thirty", "Meet at 3:30 PM."),
+            ("ask the pm at three thirty", "Ask the PM at 3:30 PM."),
             ("the patch went from ten gigs to six", "The patch went from 10 GB to 6 GB."),
             // The second one is somebody or something else.
             ("下午三點開會請產品經理參加", "3 PM 開會，請 PM 參加。"),
@@ -267,8 +268,7 @@ final class SpokenCorrectionsTests: XCTestCase {
             // Only GB used to stop this one: a Chinese name that changed holds no send, with a unit or without.
             ("三十五gigabytes的檔案寄給王經理", "35 GB 的檔案寄給李經理。"),
             ("檔案寄給王經理", "檔案寄給李經理。"),
-            // Whether PM and GB are a person and a specification cannot be told.
-            ("ask the pm at three thirty", "Ask the PM at 3:30 PM."),
+            // Whether GB is a specification cannot be told.
             ("請看第三節的 GB 規格", "請看第 3 GB 規格。"),
         ] {
             XCTAssertEqual(holds(raw, final), [], raw)

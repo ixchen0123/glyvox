@@ -113,6 +113,23 @@ final class SpokenNumbersTests: XCTestCase {
         ])
     }
 
+    /// The period after "5 PM." ends the sentence, and the hour is still in the afternoon.
+    func testAMAndPMBeforeAPeriod() {
+        assertSame([
+            ("the game starts at three pm", "The game starts at three pm."), ("the game starts at three pm", "The game starts at 3 pm."), ("call me at three thirty pm", "Call me at 3:30 pm."),
+            ("we are open from nine am to five pm", "We are open from 9 AM to 5 PM."), ("we are open from nine am to five pm", "We are open from 9:00 am to 5:00 pm."),
+            ("the call is at nine am the dinner is at seven pm", "The call is at 9 AM. The dinner is at 7 PM."), ("let's meet at 3 PM", "Let's meet at 3 pm."), ("let's meet at 3 pm.", "Let's meet at 3 p.m."),
+            // The half said with one time also holds for the next, and "am" alone is a verb.
+            ("meet at three pm no wait four", "Meet at 4 PM."), ("nine to five pm", "9–5 pm."), ("the game is at three pm and dinner is at seven", "The game is at 3 PM, and dinner is at 7 PM."), ("i am at three", "I am at 3."), ("de 3 a más, y la cita es a las cuatro", "De 3 a más, y la cita es a las 4."),
+        ])
+        assertDifferent([
+            ("the game starts at three pm", "The game starts at 4 pm."), ("the game starts at three am", "The game starts at 3 pm."), ("we are open from nine am to five pm", "We are open from 9 AM to 5 AM."),
+            ("the call is at nine am the dinner is at seven pm", "The call is at 9 AM. The dinner is at 8 PM."),
+            ("meet at three pm no wait four", "Meet at 4 AM."), ("the game is at three pm and dinner is at seven", "The game is at 3 PM, and dinner is at 7 AM."), ("i am at three", "I'm there at 3 AM."), ("meet at three thirty", "Meet at 3:30 PM."),
+            ("de 3 a más, y la cita es a las cuatro", "De 3 a más, y la cita es a las 4 AM."),
+        ])
+    }
+
     func testDatesKeepMonthAndDayApart() {
         assertSame([
             ("會議改到十二月二十五號", "會議改到 12/25。"), ("二零二六年十二月二十五號", "2026/12/25"), ("二零二六年十二月二十五日", "2026-12-25"),

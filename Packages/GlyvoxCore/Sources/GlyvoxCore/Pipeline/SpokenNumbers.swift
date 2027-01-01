@@ -100,8 +100,7 @@ enum SpokenNumbers {
             pairs.contains { index, origin in
                 let written = final[index], said = raw[origin]
                 if let hour = written.stated, hour == said.stated, ["AM", "PM"].contains(word) {
-                    // At the end of a sentence the PM of "3:30 PM." is read beside the time, not as part of it.
-                    return NSIntersectionRange(written.range, range) == range || (0...1).contains(range.location - NSMaxRange(written.range))
+                    return NSIntersectionRange(written.range, range) == range
                 }
                 guard NSIntersectionRange(written.place, range) == range, let unit = written.quantity, !unit.isLoose, let spoken = said.quantity, !spoken.isLoose else { return false }
                 return unit.unit == spoken.unit && word == unit.unit
@@ -903,12 +902,12 @@ enum SpokenNumbers {
             }
         }
 
-        /// "Tomorrow morning at nine" is 9 a.m.
+        /// "Tomorrow morning at nine" is 9 a.m., and "three pm, no, four" is 4 p.m. Without a number "am" is a verb.
         private var englishWords: String {
             switch self {
             case .night, .noon: ""
-            case .morning: "|morning"
-            case .afternoon: "|afternoon"
+            case .morning: "|morning|(?<=[0-9] ?)a ?m(?!\\.?\\p{Latin})"
+            case .afternoon: "|afternoon|(?<=[0-9] ?)p ?m(?!\\.?\\p{Latin})"
             case .evening: "|evening|tonight|night"
             }
         }
@@ -943,7 +942,7 @@ enum SpokenNumbers {
         }
 
         static let before = "(?<before>(?<![\\p{Latin}\\p{Cyrillic}])(?:" + allCases.map(\.words).joined(separator: "|") + "))"
-        static let after = #"(?<after>a\.m\.|p\.m\.|[ap] ?m(?![A-Za-z.])|утра\b|дня\b|вечера\b|ночи\b|in\s+the\s+(?:morning|afternoon|evening)\b|at\s+night\b|tonight\b)"#
+        static let after = #"(?<after>a\.m\.|p\.m\.|[ap] ?m(?!\.?\p{Latin})|утра\b|дня\b|вечера\b|ночи\b|in\s+the\s+(?:morning|afternoon|evening)\b|at\s+night\b|tonight\b)"#
         private static let english: [String: HalfOfDay] = [
             "a m": .morning, "p m": .afternoon, "in the morning": .morning, "in the afternoon": .afternoon, "in the evening": .evening, "at night": .evening, "tonight": .evening,
         ]
