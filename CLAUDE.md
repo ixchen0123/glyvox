@@ -1095,7 +1095,7 @@ and Local releases below.
   and captured at recording start. It sends preferred spellings only, never misheard
   aliases, capped at 50 terms of at most 40 characters and four words, 600 characters
   in total, without markup and limited to the scripts the speech language uses, each script separately
-  (`WritingScript.nativeScripts`). Only
+  (`WritingScript.nativeScripts`). A term that does not fit is passed over, and shorter ones after it still count (AD-471). Only
   Qwen3-ASR context and sherpa-onnx transducer hotwords (Parakeet, Orukeet) receive
   it. Qwen drops the terms on near-silent chunks (about -50 dBFS) and decodes again
   without them when the output is only the term list. Parakeet switches to its
