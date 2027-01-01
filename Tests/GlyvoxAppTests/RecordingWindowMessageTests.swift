@@ -25,7 +25,7 @@ final class RecordingWindowMessageTests: XCTestCase {
     func testMessageDuringARecordingIsNotSpoken() {
         let fixture = IsolatedContainer()
         defer { fixture.tearDown() }
-        let clipboard = NSPasteboard.withUniqueName()
+        let clipboard = TestScratch.clipboard()
         defer { clipboard.releaseGlobally() }
         var spoken: [String] = [], layouts = 0
         // Far outside every display, so nothing appears on this Mac.

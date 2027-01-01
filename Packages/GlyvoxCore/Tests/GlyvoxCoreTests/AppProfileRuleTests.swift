@@ -459,7 +459,7 @@ private final class RuleFixture {
 @MainActor
 private final class RuleTarget {
     let bundleID: String
-    let clipboard = NSPasteboard.withUniqueName()
+    let clipboard = TestScratch.clipboard()
     let field = AXUIElementCreateApplication(303)
     var deliveries = 0
     init(bundleID: String) { self.bundleID = bundleID }

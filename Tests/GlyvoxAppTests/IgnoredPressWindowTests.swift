@@ -36,7 +36,7 @@ final class IgnoredPressWindowTests: XCTestCase {
     func testEachPartIsSpokenOnce() {
         let fixture = IsolatedContainer()
         defer { fixture.tearDown() }
-        let clipboard = NSPasteboard.withUniqueName()
+        let clipboard = TestScratch.clipboard()
         defer { clipboard.releaseGlobally() }
         var spoken: [String] = []
         let panel = IndicatorPanelController(pipeline: fixture.container.pipeline, style: { .none }, messagePasteboard: clipboard,

@@ -232,7 +232,7 @@ final class LatencyFixture {
 @MainActor
 final class FakeDesktop {
     let field = AXUIElementCreateApplication(301)
-    let pasteboard = NSPasteboard.withUniqueName()
+    let pasteboard = TestScratch.clipboard()
     var caret: CFRange? = CFRange(location: 0, length: 0)
     var bundleID = "test.latency.editor"
     var frontmost = true

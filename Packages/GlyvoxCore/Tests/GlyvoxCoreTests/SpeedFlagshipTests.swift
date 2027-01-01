@@ -2159,7 +2159,7 @@ private struct SpeedFixture {
     /// Runs after the text was pasted and before the paste is confirmed.
     let pasting = Locked<(@Sendable () async -> Void)?>(nil)
     /// Disposable: copy-only delivery never touches the user's clipboard.
-    let clipboard = NSPasteboard.withUniqueName()
+    let clipboard = TestScratch.clipboard()
 
     /// `refinement` replaces the refiner that echoes the selection.
     init(speech: String, refiner: Bool = false, refinement: (any Refiner)? = nil, speechDelay: Double = 0) throws {

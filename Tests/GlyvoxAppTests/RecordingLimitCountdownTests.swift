@@ -94,7 +94,7 @@ final class RecordingLimitCountdownTests: XCTestCase {
     func testReasonIsSpokenOnceAndNeverWhileRecording() {
         let fixture = IsolatedContainer()
         defer { fixture.tearDown() }
-        let clipboard = NSPasteboard.withUniqueName()
+        let clipboard = TestScratch.clipboard()
         defer { clipboard.releaseGlobally() }
         let pipeline = fixture.container.pipeline
         var spoken: [String] = []

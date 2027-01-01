@@ -145,7 +145,7 @@ final class SetupMac: Sendable {
 @MainActor
 private final class SetupEditor {
     static let bundleID = "com.example.editor"
-    let clipboard = NSPasteboard.withUniqueName()
+    let clipboard = TestScratch.clipboard()
     private let field = AXUIElementCreateApplication(404)
     private var value = ""
     private(set) var pasted: [String] = []

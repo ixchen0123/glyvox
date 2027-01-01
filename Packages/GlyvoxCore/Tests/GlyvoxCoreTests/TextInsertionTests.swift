@@ -144,7 +144,7 @@ final class TextInsertionTests: XCTestCase {
     }
 
     func testPasteRestoresAllOriginalItemsAndFormats() async throws {
-        let pasteboard = NSPasteboard.withUniqueName()
+        let pasteboard = TestScratch.clipboard()
         defer { pasteboard.releaseGlobally() }
         let original = NSPasteboardItem()
         original.setString("Original clipboard", forType: .string)
@@ -187,7 +187,7 @@ final class TextInsertionTests: XCTestCase {
     func testPasteRestoresMarkersWithoutContentInTheirOrder() async throws {
         let concealed = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
         let own = NSPasteboard.PasteboardType("glyvox.test.marker")
-        let pasteboard = NSPasteboard.withUniqueName()
+        let pasteboard = TestScratch.clipboard()
         defer { pasteboard.releaseGlobally() }
         // HTML is a format whose content never arrived, not a marker.
         pasteboard.declareTypes([concealed, .html, .string, own], owner: nil)
@@ -211,7 +211,7 @@ final class TextInsertionTests: XCTestCase {
     }
 
     func testPasteDoesNotOverwriteNewClipboardOwnership() async {
-        let pasteboard = NSPasteboard.withUniqueName()
+        let pasteboard = TestScratch.clipboard()
         defer { pasteboard.releaseGlobally() }
         pasteboard.setString("Old clipboard", forType: .string)
         let inserter = TextInserter()
@@ -228,7 +228,7 @@ final class TextInsertionTests: XCTestCase {
     }
 
     func testNewerPasteTakesOverPendingRestoreWithoutClobbering() async throws {
-        let pasteboard = NSPasteboard.withUniqueName()
+        let pasteboard = TestScratch.clipboard()
         defer { pasteboard.releaseGlobally() }
         pasteboard.setString("User clipboard", forType: .string)
         let inserter = TextInserter()
@@ -260,7 +260,7 @@ final class TextInsertionTests: XCTestCase {
     /// A slow terminal that reads it late must still get that dictation, so the
     /// next paste waits out the receiver window before replacing the clipboard.
     func testNextPasteWaitsOutAnUnverifiedReceiverWindow() async throws {
-        let pasteboard = NSPasteboard.withUniqueName()
+        let pasteboard = TestScratch.clipboard()
         defer { pasteboard.releaseGlobally() }
         pasteboard.setString("User clipboard", forType: .string)
         let inserter = TextInserter()
@@ -295,7 +295,7 @@ final class TextInsertionTests: XCTestCase {
     /// replaced, leaves no receiver to protect: the next paste does not wait.
     func testNextPasteDoesNotWaitWithoutAnUnverifiedReceiver() async throws {
         for replacedByUser in [false, true] {
-            let pasteboard = NSPasteboard.withUniqueName()
+            let pasteboard = TestScratch.clipboard()
             defer { pasteboard.releaseGlobally() }
             pasteboard.setString("User clipboard", forType: .string)
             let inserter = TextInserter(), time = StoppedTime()
@@ -317,7 +317,7 @@ final class TextInsertionTests: XCTestCase {
 
     /// Cancellation while waiting posts nothing and leaves the first restore intact.
     func testCancellationWhileWaitingForUnverifiedReceiverPostsNothing() async throws {
-        let pasteboard = NSPasteboard.withUniqueName()
+        let pasteboard = TestScratch.clipboard()
         defer { pasteboard.releaseGlobally() }
         pasteboard.setString("User clipboard", forType: .string)
         let inserter = TextInserter()
@@ -341,7 +341,7 @@ final class TextInsertionTests: XCTestCase {
     }
 
     func testPendingRestoreKeepsAClipboardCopiedBeforeTheNextPaste() async throws {
-        let pasteboard = NSPasteboard.withUniqueName()
+        let pasteboard = TestScratch.clipboard()
         defer { pasteboard.releaseGlobally() }
         pasteboard.setString("User clipboard", forType: .string)
         let inserter = TextInserter()
@@ -358,7 +358,7 @@ final class TextInsertionTests: XCTestCase {
     }
 
     func testQuitRestoresConfirmedPasteClipboardWithoutWaitingForDelay() async {
-        let pasteboard = NSPasteboard.withUniqueName()
+        let pasteboard = TestScratch.clipboard()
         defer { pasteboard.releaseGlobally() }
         pasteboard.setString("User clipboard", forType: .string)
         let inserter = TextInserter(), time = StoppedTime()
@@ -372,7 +372,7 @@ final class TextInsertionTests: XCTestCase {
     }
 
     func testFailedPasteKeepsTextAvailableWithoutRetry() async {
-        let pasteboard = NSPasteboard.withUniqueName()
+        let pasteboard = TestScratch.clipboard()
         defer { pasteboard.releaseGlobally() }
         pasteboard.setString("Old clipboard", forType: .string)
         let inserter = TextInserter()
@@ -390,7 +390,7 @@ final class TextInsertionTests: XCTestCase {
     }
 
     func testCancellationAfterPostingKeepsClipboardUntilReceiverCanRead() async throws {
-        let pasteboard = NSPasteboard.withUniqueName()
+        let pasteboard = TestScratch.clipboard()
         defer { pasteboard.releaseGlobally() }
         pasteboard.setString("Old clipboard", forType: .string)
         let inserter = TextInserter()
@@ -419,7 +419,7 @@ final class TextInsertionTests: XCTestCase {
     }
 
     func testEmptyClipboardIsRestoredAfterPaste() async {
-        let pasteboard = NSPasteboard.withUniqueName()
+        let pasteboard = TestScratch.clipboard()
         defer { pasteboard.releaseGlobally() }
         let inserter = TextInserter()
         inserter.restoreDelay = 0
@@ -432,7 +432,7 @@ final class TextInsertionTests: XCTestCase {
     }
 
     func testUnconfirmedPasteDoesNotOverwriteNewClipboardOrClaimItKeptText() async {
-        let pasteboard = NSPasteboard.withUniqueName()
+        let pasteboard = TestScratch.clipboard()
         defer { pasteboard.releaseGlobally() }
         let inserter = TextInserter()
         inserter.confirmationTimeout = .milliseconds(25)
@@ -447,7 +447,7 @@ final class TextInsertionTests: XCTestCase {
     }
 
     func testCancellationAfterUnconfirmedPasteKeepsRecoveryText() async throws {
-        let pasteboard = NSPasteboard.withUniqueName()
+        let pasteboard = TestScratch.clipboard()
         defer { pasteboard.releaseGlobally() }
         pasteboard.setString("Old clipboard", forType: .string)
         let inserter = TextInserter()

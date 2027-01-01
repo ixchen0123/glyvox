@@ -1627,7 +1627,7 @@ final class PipelineAutomationTests: XCTestCase {
         let probe: AutomationDeliveryProbe
         let factory: EngineFactory
         /// Disposable: copy-only delivery never touches the user's clipboard.
-        let clipboard = NSPasteboard.withUniqueName()
+        let clipboard = TestScratch.clipboard()
 
         init(speech: AutomationSpeech = AutomationSpeech([.text("Final words")]), engine: (any Transcriber)? = nil,
              refiner: (any Refiner)? = nil,

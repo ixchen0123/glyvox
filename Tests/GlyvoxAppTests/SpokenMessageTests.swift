@@ -135,7 +135,7 @@ final class SpokenMessageTests: XCTestCase {
     @MainActor
     private final class Window {
         let fixture = IsolatedContainer()
-        private let clipboard = NSPasteboard.withUniqueName()
+        private let clipboard = TestScratch.clipboard()
         private(set) var controller: IndicatorPanelController!
         private(set) var spoken: [String] = []
         private var panel: NSWindow?

@@ -1,3 +1,6 @@
+#if os(macOS)
+import AppKit
+#endif
 import Foundation
 import Synchronization
 import XCTest
@@ -72,6 +75,12 @@ enum TestScratch {
         setenv(name, folder.path, 1)
         return { if let previous { setenv(name, previous, 1) } else { unsetenv(name) } }
     }
+
+    #if os(macOS)
+    /// One test's own clipboard. `NSPasteboard.withUniqueName()` names it after the time since the Mac
+    /// started, so test processes that run side by side now and then got the same one (AD-447).
+    static func clipboard() -> NSPasteboard { NSPasteboard(name: .init("glyvox.test.\(UUID().uuidString)")) }
+    #endif
 
     /// A new folder on the first anchor's volume that is not `standard`'s, or nil.
     static func folder(standard: URL, anchors: [URL], volume: (URL) -> String? = volume) -> URL? {

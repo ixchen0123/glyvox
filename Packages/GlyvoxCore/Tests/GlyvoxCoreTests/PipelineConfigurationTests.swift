@@ -221,7 +221,7 @@ private final class ConfigurationFixture {
 
 @MainActor
 private final class ConfigurationTarget {
-    let clipboard = NSPasteboard.withUniqueName()
+    let clipboard = TestScratch.clipboard()
     let field = AXUIElementCreateApplication(101)
     var currentPID: Int32 = 101
     var deliveries: [(InsertionMethod, InsertionTarget?)] = []

@@ -1450,6 +1450,12 @@ class DisposableSettingsTests(PortableTestCase):
                          {'BackgroundTimeTests.swift', 'KeyboardBridgeTests.swift', 'SharedSettingsTests.swift'},
                          'Use PhoneScratch.defaults')
 
+    def test_every_test_has_a_clipboard_of_its_own(self):
+        # AD-447: macOS names such a clipboard after the time, and two test processes got the same one.
+        found = [str(path.relative_to(self.ROOT)) for folder in ('Packages', 'Tests') for path in (self.ROOT / folder).rglob('*.swift')
+                 if '/.build/' not in str(path) and path.name != 'TestScratch.swift' and 'withUniqueName' in path.read_text()]
+        self.assertEqual(found, [], 'Use TestScratch.clipboard()')
+
     def test_debug_tools_keep_their_files_where_they_are_removed(self):
         # AD-343: renders left more than a thousand folders of sample data.
         folder = self.ROOT / 'Sources/App/Debug'

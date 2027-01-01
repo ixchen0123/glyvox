@@ -506,7 +506,7 @@ final class SequenceDesktop {
     var isAway = false
     /// Keys posted while the lock screen was in front.
     private(set) var postedAway = 0
-    let clipboard = NSPasteboard.withUniqueName()
+    let clipboard = TestScratch.clipboard()
     private(set) var userCopy = "Copied before 0"
     private var lateCopy: LateCopy?
     /// Called before the person does what they do while late contents are read.

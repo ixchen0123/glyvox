@@ -11,7 +11,7 @@ final class HUDPreviewNoticeTests: XCTestCase {
     func testStartingIdleDoesNotMountAnAnimatedRecordingWindow() {
         let fixture = IsolatedContainer()
         defer { fixture.tearDown() }
-        let clipboard = NSPasteboard.withUniqueName()
+        let clipboard = TestScratch.clipboard()
         defer { clipboard.releaseGlobally() }
         var layouts = 0
         let panel = IndicatorPanelController(pipeline: fixture.container.pipeline, style: { .classic },

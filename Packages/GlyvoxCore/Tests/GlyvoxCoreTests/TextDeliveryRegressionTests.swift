@@ -2960,7 +2960,7 @@ private final class Editor {
     static let previousClipboard = "Disposable previous clipboard"
     /// An editor that draws its own text (`TextInserter.drawsOwnText`).
     static let selfDrawingBundleID = "dev.warp.Warp-Stable"
-    let clipboard = NSPasteboard.withUniqueName()
+    let clipboard = TestScratch.clipboard()
     let field = AXUIElementCreateApplication(101)
     let otherField = AXUIElementCreateApplication(102)
     let window = AXUIElementCreateApplication(103)
