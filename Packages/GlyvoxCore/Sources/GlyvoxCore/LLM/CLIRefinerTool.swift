@@ -62,9 +62,12 @@ extension CLIRefiner {
         /// Set for every Claude Code request (AD-227). The attribution header is a system
         /// block with the CLI version and a prompt fingerprint; the experimental betas
         /// add context management and a one-hour cache write that a one-off request
-        /// never reads. Both are documented switches that keep the subscription login.
+        /// never reads. The Artifact tool, which publishes a web page, is off with `-p` and
+        /// `--tools ""` already; its own switch keeps it off if either changes (AD-465).
+        /// All are documented switches that keep the subscription login.
         static let claudeIsolationEnvironment = [
             "CLAUDE_CODE_ATTRIBUTION_HEADER": "0",
+            "CLAUDE_CODE_DISABLE_ARTIFACT": "1",
             "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS": "1",
         ].merging(claudeQuietEnvironment) { _, quiet in quiet }
 

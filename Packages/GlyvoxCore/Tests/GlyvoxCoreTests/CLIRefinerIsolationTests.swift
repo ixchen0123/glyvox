@@ -124,10 +124,11 @@ final class CLIRefinerIsolationTests: XCTestCase {
             defer { try? FileManager.default.removeItem(at: cli) }
             setenv("CLAUDE_CODE_SIMPLE", "1", 1)
             setenv("CLAUDE_CODE_ATTRIBUTION_HEADER", "1", 1)
+            setenv("CLAUDE_CODE_DISABLE_ARTIFACT", "0", 1)
             setenv("CLAUDE_CODE_HOST_SHORT_SCRATCHPAD", "/tmp/host", 1)
             setenv("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1", 1)
             defer {
-                unsetenv("CLAUDE_CODE_SIMPLE"); unsetenv("CLAUDE_CODE_ATTRIBUTION_HEADER")
+                unsetenv("CLAUDE_CODE_SIMPLE"); unsetenv("CLAUDE_CODE_ATTRIBUTION_HEADER"); unsetenv("CLAUDE_CODE_DISABLE_ARTIFACT")
                 unsetenv("CLAUDE_CODE_HOST_SHORT_SCRATCHPAD"); unsetenv("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC")
             }
             let request = RefineRequest(transcript: "test", profile: RefinementProfile.defaults[0], context: .empty, family: .general, dictionary: [])
@@ -150,6 +151,7 @@ final class CLIRefinerIsolationTests: XCTestCase {
                 }
                 XCTAssertEqual(environment["CLAUDE_CODE_ATTRIBUTION_HEADER"], "0")
                 XCTAssertEqual(environment["CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS"], "1")
+                XCTAssertEqual(environment["CLAUDE_CODE_DISABLE_ARTIFACT"], "1", "Nothing is published from a dictation")
                 XCTAssertEqual(environment["DISABLE_TELEMETRY"], "1", "No usage statistics about runs Glyvox starts (AD-361)")
                 XCTAssertEqual(environment["DISABLE_ERROR_REPORTING"], "1")
                 XCTAssertEqual(environment["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"], "1", "The person's own choice stays")

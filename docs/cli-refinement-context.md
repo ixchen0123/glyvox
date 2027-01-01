@@ -55,6 +55,7 @@ Environment, set for every run:
 | Variable | Removes |
 | --- | --- |
 | `CLAUDE_CODE_ATTRIBUTION_HEADER=0` | The first system block (CLI version, entry point and a prompt fingerprint) |
+| `CLAUDE_CODE_DISABLE_ARTIFACT=1` | The Artifact tool, which publishes a web page. `-p` and `--tools ""` already leave it out; this keeps it out if either changes ([Artifacts](https://code.claude.com/docs/en/artifacts), checked January 2, 2027) |
 | `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` | `context_management` and the experimental beta headers; the one-hour cache write a one-off request never reads |
 | `DISABLE_TELEMETRY=1` | Claude Code's own usage statistics, which otherwise go to Anthropic and its service providers (AD-361) |
 | `DISABLE_ERROR_REPORTING=1` | Its error reports |
