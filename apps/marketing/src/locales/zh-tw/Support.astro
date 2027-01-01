@@ -50,8 +50,14 @@ const help = callRecordingHelp(locale);
     </Disclosure>
     <Disclosure summary="可以在登入 Mac 時自動打開嗎？">
       <p>
-        可以。請在「設定」▸「行為」開啟「在登入時打開」，這項預設是關閉的。開啟後，Glyvox
+        可以。請在「設定」→「行為」開啟「在登入時打開」，這項預設是關閉的。開啟後，Glyvox
         會在選單列等待，不會打開視窗。Glyvox 必須放在「應用程式」檔案夾。
+      </p>
+    </Disclosure>
+    <Disclosure summary="可以放大 Glyvox 的文字嗎？">
+      <p>
+        可以，請到「設定」→「外觀」調整「文字大小」；選單和錄音視窗維持原本大小。每個控制項也都有供
+        VoiceOver 朗讀的名稱。
       </p>
     </Disclosure>
   </div>
@@ -69,7 +75,7 @@ const help = callRecordingHelp(locale);
       <div class="guide-body">
         <p>
           Glyvox
-          的預設快速鍵和貼上文字都需要「輔助使用」權限。請到「系統設定」▸「隱私權與安全性」▸「輔助使用」開啟；這一頁在
+          的預設快速鍵和貼上文字都需要「輔助使用」權限。請到「系統設定」→「隱私權與安全性」→「輔助使用」開啟；這一頁在
           macOS 27.0 到 27.2 叫「裝置控制和資料取用」。
         </p>
         <p>
@@ -87,10 +93,10 @@ const help = callRecordingHelp(locale);
         </ul>
         <p>改法如下：</p>
         <ol class="guide-steps">
-          <li>打開「系統設定」▸「隱私權與安全性」▸「覆蓋系統與 App 防護」。</li>
+          <li>打開「系統設定」→「隱私權與安全性」→「覆蓋系統與 App 防護」。</li>
           <li>按 Glyvox 旁邊的 ⓘ，打開「控制整部 Mac 和所有 App」。</li>
           <li>
-            找不到這個開關時，選取 Glyvox，按「－」移除。再按「＋」▸「選擇
+            找不到這個開關時，選取 Glyvox，按「－」移除。再按「＋」→「選擇
             App⋯」，在「應用程式」檔案夾選
             Glyvox，然後按「打開」。一定要先移除：Glyvox
             還在清單裡時，不能再加入一次。
@@ -127,8 +133,8 @@ const help = callRecordingHelp(locale);
     <Disclosure id="no-sound" summary="沒有錄到聲音">
       <p>
         macOS
-        詢問時請允許使用麥克風。如果之前按過不允許，請到「系統設定」▸「隱私權與安全性」▸「麥克風」開啟
-        Glyvox。輸入裝置可以在側邊欄的麥克風按鈕、選單列或「設定」▸「麥克風」中選擇。
+        詢問時請允許使用麥克風。如果之前按過不允許，請到「系統設定」→「隱私權與安全性」→「麥克風」開啟
+        Glyvox。輸入裝置可以在側邊欄的麥克風按鈕、選單列或「設定」→「麥克風」中選擇。
       </p>
       <p>
         顯示沒有聽到聲音或沒有收到音訊時，先檢查耳機是否靜音。再按側邊欄的麥克風按鈕並說話，選音量格會動的那一支。
@@ -141,7 +147,7 @@ const help = callRecordingHelp(locale);
     </Disclosure>
     <Disclosure id="fn-key" summary="fn 鍵無法當作快速鍵">
       <p>
-        請到「系統設定」▸「鍵盤」，將「按下 🌐
+        請到「系統設定」→「鍵盤」，將「按下 🌐
         鍵來」設為「不執行任何動作」。只用單一修飾鍵的快速鍵，也需要插入文字用的那項權限。
       </p>
     </Disclosure>
@@ -149,7 +155,7 @@ const help = callRecordingHelp(locale);
       <p>
         「觸發延遲」是 0 時，⌃⌥
         一按齊就會開始聽寫，所以包含這兩個鍵的快速鍵（例如
-        ⌃⌥E）不會啟動。「設定」▸「鍵盤快速鍵」會在那個快速鍵下方說明。請換一組按鍵，或設定「觸發延遲」。
+        ⌃⌥E）不會啟動。「設定」→「鍵盤快速鍵」會在那個快速鍵下方說明。請換一組按鍵，或設定「觸發延遲」。
       </p>
     </Disclosure>
   </div>
@@ -189,7 +195,7 @@ const help = callRecordingHelp(locale);
     <Disclosure id="stopped" summary="錄音自己停止了">
       <p>
         一次聽寫最長 10
-        分鐘。如果「設定」▸「行為」▸「最長錄音時間」設得更短，或「首頁」還有較長的錄音等待處理，就會提早停止。錄音視窗會先倒數，停止後貼上已錄到的內容，但不會替你送出。要錄更久，請用「轉錄」的「錄製音訊」，它有
+        分鐘。如果「設定」→「行為」→「最長錄音時間」設得更短，或「首頁」還有較長的錄音等待處理，就會提早停止。錄音視窗會先倒數，停止後貼上已錄到的內容，但不會替你送出。要錄更久，請用「轉錄」的「錄製音訊」，它有
         <a
           href={
             href("/guides/private-meeting-transcription/", locale) + "#limits"
@@ -231,7 +237,7 @@ const help = callRecordingHelp(locale);
     </Disclosure>
     <Disclosure summary="怎麼刪除 Glyvox 存下來的內容？">
       <p>
-        請到「設定」▸「資料與重置」。你可以移除記錄與逐字稿、移除音訊檔案，或兩者都移除，設定與模型會保留。「重置
+        請到「設定」→「資料與重置」。你可以移除記錄與逐字稿、移除音訊檔案，或兩者都移除，設定與模型會保留。「重置
         App⋯」還會刪除設定、模式、詞彙、供應商金鑰和下載的模型。
       </p>
       <p>
@@ -248,6 +254,18 @@ const help = callRecordingHelp(locale);
         。
       </p>
     </Disclosure>
+    <Disclosure summary="可以分辨不同的講者嗎？">
+      <p>
+        <a
+          href={
+            href("/guides/private-meeting-transcription/", locale) + "#speakers"
+          }
+        >
+          錄音可以
+        </a>
+        。請到「設定」→「實驗性功能」開啟「辨識講者」；這項預設關閉，結果可能有誤。
+      </p>
+    </Disclosure>
   </div>
 </GuideSection>
 
@@ -255,25 +273,25 @@ const help = callRecordingHelp(locale);
   <div class="question-list">
     <Disclosure id="fillers" summary="贅字還留在文字裡">
       <p>
-        贅字要靠潤稿刪掉，而潤稿在你選擇供應商之前是關閉的。請到「模型」▸「潤稿」選
+        贅字要靠潤稿刪掉，而潤稿在你選擇供應商之前是關閉的。請到「模型」→「潤稿」選
         Apple Intelligence，或選其他供應商和它的模型。Glyvox
         沒有比較過這些模型，所以不推薦哪一個。也請到「模式」確認你用的模式已開啟「為逐字稿潤稿」；「逐字」模式不會潤稿。
       </p>
     </Disclosure>
     <Disclosure id="raw-text" summary="畫面顯示「已插入原始文字」">
       <p>
-        潤稿沒有成功，所以插入的是未經潤稿的文字。時間過長時，請在「模型」▸「潤稿」換較快的模型，或調高「逾時」。已達用量上限時，請稍後再用，或在同一頁換供應商。
+        潤稿沒有成功，所以插入的是未經潤稿的文字。時間過長時，請在「模型」→「潤稿」換較快的模型，或調高「逾時」。已達用量上限時，請稍後再用，或在同一頁換供應商。
       </p>
     </Disclosure>
     <Disclosure summary="本機潤稿很慢">
       <p>
         推理模型可能先思考 10 到 60
-        秒，才開始替一行文字潤稿。請在「模型」▸「潤稿」將「思考強度」保持在「關閉」。
+        秒，才開始替一行文字潤稿。請在「模型」→「潤稿」將「思考強度」保持在「關閉」。
       </p>
     </Disclosure>
     <Disclosure id="wrong-language" summary="辨識出來的語言不對">
       <p>
-        「自動偵測」會依你說的話判斷語言。如果判斷錯了，請在「模型」▸「語音選項」▸「語言」選擇你的語言。
+        「自動偵測」會依你說的話判斷語言。如果判斷錯了，請在「模型」→「語音選項」→「語言」選擇你的語言。
       </p>
     </Disclosure>
     <Disclosure id="names" summary="人名和術語老是寫錯">
@@ -282,7 +300,7 @@ const help = callRecordingHelp(locale);
       </p>
     </Disclosure>
     <Disclosure summary="輸出的中文繁簡不對">
-      <p>請在「模型」▸「語音選項」▸「中文繁簡體」選擇繁體或簡體。</p>
+      <p>請在「模型」→「語音選項」→「中文繁簡體」選擇繁體或簡體。</p>
     </Disclosure>
     <Disclosure summary="模型下載中斷了">
       <p>
@@ -301,12 +319,16 @@ const help = callRecordingHelp(locale);
   <div class="question-list">
     <Disclosure summary="怎麼讓 agent 使用 Glyvox？">
       <p>
-        請在「設定」▸「命令列與 AI
+        請在「設定」→「命令列與 AI
         代理程式」開啟「允許命令列控制」，再按「安裝指令」與「安裝技能」。
         <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
           AI agent 指南
         </a>
         會示範如何處理一整個資料夾的錄音。
+      </p>
+      <p>
+        不用 agent 也可以自己執行這個指令：它能轉錄整個資料夾並匯出
+        JSON，同樣免費。
       </p>
     </Disclosure>
     <Disclosure summary="終端機找不到 glyvox">
@@ -336,7 +358,7 @@ const help = callRecordingHelp(locale);
       <p>
         下載的 App 每天檢查一次更新，有新版本時會先問你要不要安裝。想改成結束
         App
-        時自動安裝，請到「設定」▸「更新」開啟「自動下載更新項目」。想立刻檢查，請在同一頁按「檢查更新項目⋯」。
+        時自動安裝，請到「設定」→「更新」開啟「自動下載更新項目」。想立刻檢查，請在同一頁按「檢查更新項目⋯」。
       </p>
       <p>
         如果一直更新失敗，請從選單列結束 Glyvox，重新
@@ -347,13 +369,22 @@ const help = callRecordingHelp(locale);
       <p>更新後如果 Glyvox 沒有自己打開，請從「應用程式」檔案夾打開。</p>
     </Disclosure>
     <Disclosure summary="我用的是哪個版本？">
-      <p>「設定」▸「更新」會在 Glyvox 旁顯示版本與建置編號。</p>
+      <p>「設定」→「更新」會在 Glyvox 旁顯示版本與建置編號。</p>
     </Disclosure>
     <Disclosure summary="可以自己編譯嗎？">
       <p>
         可以。Glyvox 以 <a href={license?.url ?? siteLinks.source}>GPL-3.0</a>{" "}
         開放原始碼，你可以閱讀、修改，並用 Xcode
         自行編譯。自行編譯的版本功能完整，但不會自動更新。要更新，請拉取最新程式碼後重新編譯。
+      </p>
+    </Disclosure>
+    <Disclosure summary="Glyvox 會傳送使用資料嗎？">
+      <p>
+        不會。它
+        <a href={href("/privacy/", locale) + "#no-analytics"}>
+          不傳送使用統計和當機報告
+        </a>
+        ，只在檢查更新、下載模型和使用你選的雲端服務時連網。
       </p>
     </Disclosure>
   </div>
@@ -368,7 +399,7 @@ const help = callRecordingHelp(locale);
   <p>請用意見回饋表單告訴開發者：不需要帳號，內容只有開發者會看到。請附上：</p>
   <ul>
     <li>你的 macOS 版本與 Mac 機型</li>
-    <li>「設定」▸「更新」顯示的 Glyvox 版本</li>
+    <li>「設定」→「更新」顯示的 Glyvox 版本</li>
     <li>使用的語音模型與潤稿服務</li>
     <li>你做了什麼、預期會怎樣、實際發生什麼</li>
   </ul>
@@ -385,7 +416,7 @@ const help = callRecordingHelp(locale);
       送出意見
     </Button>
     <Button href={siteLinks.issues} variant="quiet" icon="external">
-      回報問題
+      建立 Issue
     </Button>
     <Button
       href={localizedPath("/guides/", locale)}

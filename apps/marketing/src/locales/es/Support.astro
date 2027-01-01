@@ -58,9 +58,16 @@ const help = callRecordingHelp(locale);
     </Disclosure>
     <Disclosure summary="¿Puede abrirse al iniciar sesión?">
       <p>
-        Sí. Activa «Abrir al iniciar sesión» en Ajustes ▸ Comportamiento; viene
+        Sí. Activa «Abrir al iniciar sesión» en Ajustes → Comportamiento; viene
         desactivado. Glyvox espera entonces en la barra de menús sin abrir
         ninguna ventana. Tiene que estar en la carpeta Aplicaciones.
+      </p>
+    </Disclosure>
+    <Disclosure summary="¿Puedo ampliar el texto de Glyvox?">
+      <p>
+        Sí, con «Tamaño del texto» en Ajustes → Aspecto; el menú y la ventana de
+        grabación no cambian de tamaño. Además, todos los controles tienen un
+        nombre para VoiceOver.
       </p>
     </Disclosure>
   </div>
@@ -80,8 +87,8 @@ const help = callRecordingHelp(locale);
       <div class="guide-body">
         <p>
           Glyvox necesita Accesibilidad para su atajo predeterminado y para
-          insertar texto. Actívala en Ajustes del Sistema ▸ Privacidad y
-          seguridad ▸ Accesibilidad, que en macOS 27.0 a 27.2 se llama «Control
+          insertar texto. Actívala en Ajustes del Sistema → Privacidad y
+          seguridad → Accesibilidad, que en macOS 27.0 a 27.2 se llama «Control
           de dispositivos y acceso a datos».
         </p>
         <p>
@@ -102,7 +109,7 @@ const help = callRecordingHelp(locale);
         <p>Para arreglarlo:</p>
         <ol class="guide-steps">
           <li>
-            Abre Ajustes del Sistema ▸ Privacidad y seguridad ▸ «Anulación de
+            Abre Ajustes del Sistema → Privacidad y seguridad → «Anulación de
             las protecciones del sistema y las apps».
           </li>
           <li>
@@ -111,7 +118,7 @@ const help = callRecordingHelp(locale);
           </li>
           <li>
             Si no encuentras ese interruptor, selecciona Glyvox y haz clic en −
-            para quitarla. Después haz clic en + ▸ «Seleccionar app…», elige
+            para quitarla. Después haz clic en + → «Seleccionar app…», elige
             Glyvox en la carpeta Aplicaciones y haz clic en «Abrir». Quítala
             primero: mientras siga en la lista, no puedes volver a añadirla.
           </li>
@@ -156,9 +163,9 @@ const help = callRecordingHelp(locale);
     <Disclosure id="no-sound" summary="No se graba nada">
       <p>
         Permite el micrófono cuando macOS lo pida. Si antes no lo permitiste,
-        activa Glyvox en Ajustes del Sistema ▸ Privacidad y seguridad ▸
+        activa Glyvox en Ajustes del Sistema → Privacidad y seguridad →
         Micrófono. Elige la entrada con el botón del micrófono de la barra
-        lateral, en la barra de menús o en Ajustes ▸ Micrófono.
+        lateral, en la barra de menús o en Ajustes → Micrófono.
       </p>
       <p>
         Si Glyvox no oyó ningún sonido o no le llegó audio, comprueba que tus
@@ -175,7 +182,7 @@ const help = callRecordingHelp(locale);
     </Disclosure>
     <Disclosure id="fn-key" summary="La tecla fn no funciona como atajo">
       <p>
-        En Ajustes del Sistema ▸ Teclado, ajusta «Acción al pulsar la tecla 🌐»
+        En Ajustes del Sistema → Teclado, ajusta «Acción al pulsar la tecla 🌐»
         en «No hacer nada». Los atajos de una sola tecla modificadora también
         necesitan el permiso que deja a Glyvox insertar texto.
       </p>
@@ -184,7 +191,7 @@ const help = callRecordingHelp(locale);
       <p>
         Cuando «Retardo de activación» es 0, ⌃⌥ inicia el dictado en cuanto
         pulsas las dos teclas. Un atajo que las incluye, como ⌃⌥E, no llega a
-        iniciarse, y Ajustes ▸ Atajos de teclado lo indica debajo de ese atajo.
+        iniciarse, y Ajustes → Atajos de teclado lo indica debajo de ese atajo.
         Elige otras teclas o ajusta «Retardo de activación».
       </p>
     </Disclosure>
@@ -235,7 +242,7 @@ const help = callRecordingHelp(locale);
     <Disclosure id="stopped" summary="La grabación se detuvo sola">
       <p>
         Un dictado puede durar hasta 10 minutos. Se detiene antes si acortas
-        «Grabación máxima» en Ajustes ▸ Comportamiento o si en Inicio quedan
+        «Grabación máxima» en Ajustes → Comportamiento o si en Inicio quedan
         grabaciones largas pendientes. La ventana de grabación muestra antes una
         cuenta atrás; después Glyvox pega lo que dijiste hasta ese momento, sin
         enviarlo. Para grabar más tiempo, usa «Grabar audio» en Transcribir, que
@@ -294,7 +301,7 @@ const help = callRecordingHelp(locale);
     </Disclosure>
     <Disclosure summary="¿Cómo elimino lo que guardó Glyvox?">
       <p>
-        Abre Ajustes ▸ Datos y restablecimiento. Puedes eliminar el historial y
+        Abre Ajustes → Datos y restablecimiento. Puedes eliminar el historial y
         las transcripciones, los archivos de audio o ambas cosas. Tus ajustes y
         modelos se conservan. «Restablecer la app…» elimina también tus ajustes,
         perfiles, vocabulario, claves de proveedor y modelos descargados.
@@ -315,6 +322,20 @@ const help = callRecordingHelp(locale);
         .
       </p>
     </Disclosure>
+    <Disclosure summary="¿Puede Glyvox distinguir a los hablantes?">
+      <p>
+        Sí,{" "}
+        <a
+          href={
+            href("/guides/private-meeting-transcription/", locale) + "#speakers"
+          }
+        >
+          en las grabaciones
+        </a>
+        . Activa «Identificar hablantes» en Ajustes → Funciones experimentales;
+        está desactivado de forma predeterminada y puede equivocarse.
+      </p>
+    </Disclosure>
   </div>
 </GuideSection>
 
@@ -323,7 +344,7 @@ const help = callRecordingHelp(locale);
     <Disclosure id="fillers" summary="Las muletillas siguen en mi texto">
       <p>
         Las quita el refinamiento, que está desactivado hasta que eliges un
-        proveedor. En Modelos ▸ Refinamiento, elige Apple Intelligence, u otro
+        proveedor. En Modelos → Refinamiento, elige Apple Intelligence, u otro
         proveedor y uno de sus modelos. Glyvox no ha comparado esos modelos, así
         que no recomienda ninguno. En Perfiles, comprueba que «Refinar
         transcripción» esté activado en tu perfil; «Literal» nunca refina.
@@ -333,7 +354,7 @@ const help = callRecordingHelp(locale);
       <p>
         El refinamiento falló y tus palabras se insertaron tal como se
         reconocieron. Si tardó demasiado, elige un modelo más rápido o aumenta
-        «Tiempo de espera» en Modelos ▸ Refinamiento. Si el servicio alcanzó su
+        «Tiempo de espera» en Modelos → Refinamiento. Si el servicio alcanzó su
         límite de uso, espera o elige ahí otro proveedor.
       </p>
     </Disclosure>
@@ -341,13 +362,13 @@ const help = callRecordingHelp(locale);
       <p>
         Los modelos de razonamiento pueden pensar de 10 a 60 segundos antes de
         limpiar una sola línea. Deja «Esfuerzo de razonamiento» en «Desactivado»
-        en Modelos ▸ Refinamiento.
+        en Modelos → Refinamiento.
       </p>
     </Disclosure>
     <Disclosure id="wrong-language" summary="La voz sale en otro idioma">
       <p>
         «Detectar automáticamente» deduce el idioma de lo que dices. Si se
-        equivoca, elige tu idioma en Modelos ▸ Opciones de voz ▸ Idioma.
+        equivoca, elige tu idioma en Modelos → Opciones de voz → Idioma.
       </p>
     </Disclosure>
     <Disclosure id="names" summary="Los nombres y términos salen mal">
@@ -357,7 +378,7 @@ const help = callRecordingHelp(locale);
       </p>
     </Disclosure>
     <Disclosure summary="El chino sale con la escritura equivocada">
-      <p>Elige la escritura en Modelos ▸ Opciones de voz ▸ Escritura china.</p>
+      <p>Elige la escritura en Modelos → Opciones de voz → Escritura china.</p>
     </Disclosure>
     <Disclosure summary="La descarga de un modelo se detuvo">
       <p>
@@ -379,13 +400,17 @@ const help = callRecordingHelp(locale);
   <div class="question-list">
     <Disclosure summary="¿Cómo dejo que un agente use Glyvox?">
       <p>
-        Activa «Permitir control desde la línea de comandos» en Ajustes ▸ Línea
+        Activa «Permitir control desde la línea de comandos» en Ajustes → Línea
         de comandos y agentes de IA y elige «Instalar comando» e «Instalar
         skill». La{" "}
         <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
           guía de agentes de IA
         </a>{" "}
         muestra cómo procesar una carpeta entera de grabaciones.
+      </p>
+      <p>
+        También puedes usar el comando sin un agente: transcribe una carpeta
+        entera y exporta JSON, gratis.
       </p>
     </Disclosure>
     <Disclosure summary="Terminal no encuentra glyvox">
@@ -418,7 +443,7 @@ const help = callRecordingHelp(locale);
       <p>
         La app descargada busca actualizaciones una vez al día y pregunta antes
         de instalarlas. Para que se instalen al salir, activa «Descargar
-        actualizaciones automáticamente» en Ajustes ▸ Actualizaciones. Para
+        actualizaciones automáticamente» en Ajustes → Actualizaciones. Para
         buscar ahora, elige ahí «Buscar actualizaciones…».
       </p>
       <p>
@@ -435,7 +460,7 @@ const help = callRecordingHelp(locale);
     </Disclosure>
     <Disclosure summary="¿Qué versión tengo?">
       <p>
-        Ajustes ▸ Actualizaciones muestra la versión y el número de compilación
+        Ajustes → Actualizaciones muestra la versión y el número de compilación
         junto a Glyvox.
       </p>
     </Disclosure>
@@ -446,6 +471,16 @@ const help = callRecordingHelp(locale);
         leerla, cambiarla y compilarla con Xcode. Una copia que compilas tú
         tiene todas las funciones, pero no se actualiza sola. Para actualizarla,
         descarga el código más reciente y vuelve a compilar.
+      </p>
+    </Disclosure>
+    <Disclosure summary="¿Glyvox envía datos de uso?">
+      <p>
+        No.{" "}
+        <a href={href("/privacy/", locale) + "#no-analytics"}>
+          No envía datos de uso ni informes de fallos
+        </a>
+        , y solo se conecta para buscar actualizaciones, descargar modelos y
+        usar los servicios en la nube que elijas.
       </p>
     </Disclosure>
   </div>
@@ -463,7 +498,7 @@ const help = callRecordingHelp(locale);
   </p>
   <ul>
     <li>tu versión de macOS y el modelo de tu Mac</li>
-    <li>la versión de Glyvox que aparece en Ajustes ▸ Actualizaciones</li>
+    <li>la versión de Glyvox que aparece en Ajustes → Actualizaciones</li>
     <li>el modelo de voz y el proveedor de refinamiento que usas</li>
     <li>qué hiciste, qué esperabas y qué pasó</li>
   </ul>

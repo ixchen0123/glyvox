@@ -50,9 +50,15 @@ const help = callRecordingHelp(locale);
     </Disclosure>
     <Disclosure summary="可以在登录 Mac 时自动打开吗？">
       <p>
-        可以。请在“设置” ▸
+        可以。请在“设置” →
         “行为”中开启“登录时打开”，这一项默认关闭。开启后，Glyvox
         会在菜单栏等待，不会打开窗口。Glyvox 必须放在“应用程序”文件夹。
+      </p>
+    </Disclosure>
+    <Disclosure summary="可以放大 Glyvox 的文字吗？">
+      <p>
+        可以，请在“设置” →
+        “外观”中调整“文字大小”；菜单和录音窗口保持原来的大小。每个控件也都有供“旁白”（VoiceOver）朗读的名称。
       </p>
     </Disclosure>
   </div>
@@ -69,8 +75,8 @@ const help = callRecordingHelp(locale);
     <Disclosure id="no-response" summary="快捷键或粘贴没反应">
       <div class="guide-body">
         <p>
-          Glyvox 的默认快捷键和插入文字都需要辅助功能权限。请在“系统设置” ▸
-          “隐私与安全性” ▸ “辅助功能”中开启；在 macOS 27.0 到 27.2
+          Glyvox 的默认快捷键和插入文字都需要辅助功能权限。请在“系统设置” →
+          “隐私与安全性” → “辅助功能”中开启；在 macOS 27.0 到 27.2
           中，这一页叫“设备控制和数据访问”。
         </p>
         <p>
@@ -88,10 +94,10 @@ const help = callRecordingHelp(locale);
         </ul>
         <p>解决方法：</p>
         <ol class="guide-steps">
-          <li>打开“系统设置” ▸ “隐私与安全” ▸ “系统与 App 保护覆盖”。</li>
+          <li>打开“系统设置” → “隐私与安全” → “系统与 App 保护覆盖”。</li>
           <li>点按 Glyvox 旁边的 ⓘ，打开“控制整台 Mac 和所有 App”。</li>
           <li>
-            找不到这个开关时，选中 Glyvox，点按“−”移除。再点按“+” ▸ “选取
+            找不到这个开关时，选中 Glyvox，点按“−”移除。再点按“+” → “选取
             App…”，在“应用程序”文件夹中选择
             Glyvox，然后点按“打开”。一定要先移除：Glyvox
             还在列表里时，无法再次添加。
@@ -127,9 +133,9 @@ const help = callRecordingHelp(locale);
     </Disclosure>
     <Disclosure id="no-sound" summary="什么都没录到">
       <p>
-        macOS 询问时请允许使用麦克风。如果之前点过不允许，请到“系统设置” ▸
-        “隐私与安全”（旧版 macOS 中为“隐私与安全性”）▸ “麦克风”中开启
-        Glyvox。可以在边栏的麦克风按钮、菜单栏或“设置” ▸
+        macOS 询问时请允许使用麦克风。如果之前点过不允许，请到“系统设置” →
+        “隐私与安全”（旧版 macOS 中为“隐私与安全性”）→ “麦克风”中开启
+        Glyvox。可以在边栏的麦克风按钮、菜单栏或“设置” →
         “麦克风”中选择输入设备。
       </p>
       <p>
@@ -143,14 +149,14 @@ const help = callRecordingHelp(locale);
     </Disclosure>
     <Disclosure id="fn-key" summary="fn 键不能当快捷键">
       <p>
-        在“系统设置” ▸ “键盘”中，把“按下 🌐
+        在“系统设置” → “键盘”中，把“按下 🌐
         键时”设为“不执行任何操作”。只用单个修饰键的快捷键，也需要插入文字用的那项权限。
       </p>
     </Disclosure>
     <Disclosure id="other-shortcut" summary="按下快捷键，先启动的是另一个">
       <p>
         “触发延迟”为 0 时，⌃⌥ 一按齐就会开始听写，所以包含这两个键的快捷键（例如
-        ⌃⌥E）不会启动。“设置” ▸
+        ⌃⌥E）不会启动。“设置” →
         “键盘快捷键”会在那个快捷键下方说明。请换一组按键，或设置“触发延迟”。
       </p>
     </Disclosure>
@@ -188,7 +194,7 @@ const help = callRecordingHelp(locale);
     </Disclosure>
     <Disclosure id="stopped" summary="录音自己停止了">
       <p>
-        一次听写最长 10 分钟。如果“设置” ▸ “行为” ▸
+        一次听写最长 10 分钟。如果“设置” → “行为” →
         “最长录音时间”设得更短，或“主页”还有较长的录音等待处理，就会提前停止。录音窗口会先倒计时，停止后粘贴已录到的内容，但不会替你发送。要录更久，请用“转录”中的“录制音频”，它有
         <a
           href={
@@ -231,22 +237,35 @@ const help = callRecordingHelp(locale);
     </Disclosure>
     <Disclosure summary="怎么删除 Glyvox 保存的内容？">
       <p>
-        请到“设置” ▸
+        请到“设置” →
         “数据与重置”。你可以移除历史记录和转录文本、移除音频文件，或两者都移除，设置和模型会保留。“重置
-        App…”还会删除设置、模式、词汇、服务商密钥和下载的模型。
+        App…”还会删除设置、模式、词汇、提供商密钥和下载的模型。
       </p>
       <p>
         移除后无法恢复，你导出的文件会留着。清理没有完成时，Glyvox
         会列出还剩下什么。选“重试”接着做，或选“停止清理”，剩下的以后再移除。
       </p>
       <p>
-        云端服务商那边的副本，请看
+        云端提供商那边的副本，请看
         <a
           href={href("/guides/local-vs-cloud-dictation/", locale) + "#storage"}
         >
           历史记录保存在哪里
         </a>
         。
+      </p>
+    </Disclosure>
+    <Disclosure summary="可以分辨不同的发言人吗？">
+      <p>
+        <a
+          href={
+            href("/guides/private-meeting-transcription/", locale) + "#speakers"
+          }
+        >
+          录音可以
+        </a>
+        。请在“设置” →
+        “实验性功能”中开启“识别发言人”；这一项默认关闭，结果可能有误。
       </p>
     </Disclosure>
   </div>
@@ -256,27 +275,27 @@ const help = callRecordingHelp(locale);
   <div class="question-list">
     <Disclosure id="fillers" summary="语气词还留在文字里">
       <p>
-        语气词要靠润色去掉，而润色在你选择提供商之前是关闭的。请在“模型” ▸
+        语气词要靠润色去掉，而润色在你选择提供商之前是关闭的。请在“模型” →
         “润色”中选 Apple Intelligence，或选其他提供商和它的模型。Glyvox
         没有比较过这些模型，所以不推荐哪一个。也请在“模式”中确认你用的模式已开启“润色转录文本”；“逐字”模式不会润色。
       </p>
     </Disclosure>
     <Disclosure id="raw-text" summary="显示“已插入原始文本”">
       <p>
-        润色没有成功，所以插入的是未经润色的文字。时间过长时，请在“模型” ▸
+        润色没有成功，所以插入的是未经润色的文字。时间过长时，请在“模型” →
         “润色”中换一个更快的模型，或调高“超时”。已达用量上限时，请稍后再用，或在同一页换提供商。
       </p>
     </Disclosure>
     <Disclosure summary="本地润色很慢">
       <p>
-        推理模型整理一句简短的话，可能也要先思考 10 到 60 秒。请在“模型” ▸
+        推理模型整理一句简短的话，可能也要先思考 10 到 60 秒。请在“模型” →
         “润色”中把“思考强度”保持为“关闭”。
       </p>
     </Disclosure>
     <Disclosure id="wrong-language" summary="识别出来的语言不对">
       <p>
-        “自动检测”会根据你说的话判断语言。如果判断错了，请在“模型” ▸ “语音选项”
-        ▸ “语言”中选择你的语言。
+        “自动检测”会根据你说的话判断语言。如果判断错了，请在“模型” → “语音选项”
+        → “语言”中选择你的语言。
       </p>
     </Disclosure>
     <Disclosure id="names" summary="人名和术语总是写错">
@@ -285,7 +304,7 @@ const help = callRecordingHelp(locale);
       </p>
     </Disclosure>
     <Disclosure summary="输出的中文简繁体不对">
-      <p>在“模型” ▸ “语音选项” ▸ “中文简繁体”中选择简体或繁体。</p>
+      <p>在“模型” → “语音选项” → “中文简繁体”中选择简体或繁体。</p>
     </Disclosure>
     <Disclosure summary="模型下载中断了">
       <p>
@@ -304,12 +323,16 @@ const help = callRecordingHelp(locale);
   <div class="question-list">
     <Disclosure summary="怎么让智能体使用 Glyvox？">
       <p>
-        请在“设置” ▸ “命令行与 AI
+        请在“设置” → “命令行与 AI
         智能体”中打开“允许命令行控制”，再点按“安装命令”和“安装技能”。
         <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
           AI 智能体指南
         </a>
         会示范如何处理一整个文件夹的录音。
+      </p>
+      <p>
+        不用智能体也可以自己运行这个命令：它能转录整个文件夹并导出
+        JSON，同样免费。
       </p>
     </Disclosure>
     <Disclosure summary="终端找不到 glyvox">
@@ -326,7 +349,7 @@ const help = callRecordingHelp(locale);
     </Disclosure>
     <Disclosure summary="智能体能读到什么？">
       <p>
-        命令返回的内容它都能读到，包括转录稿和听写记录。智能体可能会把这些文字发送到它背后的
+        命令返回的内容它都能读到，包括转录文本和听写记录。智能体可能会把这些文字发送到它背后的
         AI 服务，即使你用的是本地模型。
       </p>
     </Disclosure>
@@ -338,7 +361,7 @@ const help = callRecordingHelp(locale);
     <Disclosure summary="Glyvox 没有更新">
       <p>
         下载的 App 每天检查一次更新，有新版本时会先问你要不要安装。想改成退出
-        App 时自动安装，请在“设置” ▸
+        App 时自动安装，请在“设置” →
         “更新”中开启“自动下载更新”。想立即检查，请在同一页点按“检查更新…”。
       </p>
       <p>
@@ -350,13 +373,22 @@ const help = callRecordingHelp(locale);
       <p>更新后如果 Glyvox 没有自己打开，请从“应用程序”文件夹打开。</p>
     </Disclosure>
     <Disclosure summary="我用的是哪个版本？">
-      <p>“设置” ▸ “更新”会在 Glyvox 旁显示版本号和构建号。</p>
+      <p>“设置” → “更新”会在 Glyvox 旁显示版本号和构建号。</p>
     </Disclosure>
     <Disclosure summary="可以自己编译吗？">
       <p>
         可以。Glyvox 以 <a href={license?.url ?? siteLinks.source}>GPL-3.0</a>{" "}
         开源，你可以阅读、修改，并用 Xcode
         自己编译。自己编译的版本功能完整，但不会自动更新。要更新，请拉取最新代码后重新编译。
+      </p>
+    </Disclosure>
+    <Disclosure summary="Glyvox 会发送使用数据吗？">
+      <p>
+        不会。它
+        <a href={href("/privacy/", locale) + "#no-analytics"}>
+          不发送使用统计和崩溃报告
+        </a>
+        ，只在检查更新、下载模型和使用你选择的云端服务时联网。
       </p>
     </Disclosure>
   </div>
@@ -371,7 +403,7 @@ const help = callRecordingHelp(locale);
   <p>请用意见反馈表单告诉开发者：无需账号，内容只有开发者会看到。请写明：</p>
   <ul>
     <li>你的 macOS 版本和 Mac 机型</li>
-    <li>“设置” ▸ “更新”中显示的 Glyvox 版本</li>
+    <li>“设置” → “更新”中显示的 Glyvox 版本</li>
     <li>所用的语音模型和润色服务</li>
     <li>你做了什么、预期结果和实际结果</li>
   </ul>

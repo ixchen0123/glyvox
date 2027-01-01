@@ -52,9 +52,15 @@ const help = callRecordingHelp(locale);
     </Disclosure>
     <Disclosure summary="Can it open when I log in?">
       <p>
-        Yes. Turn on Open at login in Settings ▸ Behavior; it is off until you
+        Yes. Turn on Open at login in Settings → Behavior; it is off until you
         do. Glyvox then waits in the menu bar without opening a window. It has
         to be in your Applications folder.
+      </p>
+    </Disclosure>
+    <Disclosure summary="Can I make the text in Glyvox larger?">
+      <p>
+        Yes, with Text size in Settings → Appearance; the menu and recording
+        window keep their size. Every control also has a name for VoiceOver.
       </p>
     </Disclosure>
   </div>
@@ -73,7 +79,7 @@ const help = callRecordingHelp(locale);
       <div class="guide-body">
         <p>
           Glyvox needs Accessibility for its default shortcut and to insert
-          text. Turn it on in System Settings ▸ Privacy & Security ▸
+          text. Turn it on in System Settings → Privacy & Security →
           Accessibility, called Device Control and Data Access in macOS 27.0 to
           27.2.
         </p>
@@ -94,7 +100,7 @@ const help = callRecordingHelp(locale);
         <p>To fix it:</p>
         <ol class="guide-steps">
           <li>
-            Open System Settings ▸ Privacy & Security ▸ System & App Protection
+            Open System Settings → Privacy & Security → System & App Protection
             Override.
           </li>
           <li>
@@ -103,7 +109,7 @@ const help = callRecordingHelp(locale);
           </li>
           <li>
             If you can’t find that switch, select Glyvox and click − to remove
-            it. Then click + ▸ “Choose App…”, pick Glyvox in your Applications
+            it. Then click + → “Choose App…”, pick Glyvox in your Applications
             folder and click Open. Remove it first: you can’t add Glyvox again
             while it is in the list.
           </li>
@@ -146,9 +152,9 @@ const help = callRecordingHelp(locale);
     <Disclosure id="no-sound" summary="Nothing is recorded">
       <p>
         Allow Microphone when macOS asks. If you refused it before, turn on
-        Glyvox in System Settings ▸ Privacy & Security ▸ Microphone. Choose the
+        Glyvox in System Settings → Privacy & Security → Microphone. Choose the
         input from the microphone button in the sidebar, the menu bar, or
-        Settings ▸ Microphone.
+        Settings → Microphone.
       </p>
       <p>
         If Glyvox heard no sound or received no audio, check the mute switch on
@@ -164,7 +170,7 @@ const help = callRecordingHelp(locale);
     </Disclosure>
     <Disclosure id="fn-key" summary="The fn key doesn’t work as a shortcut">
       <p>
-        Set System Settings ▸ Keyboard ▸ “Press 🌐 key to” to “Do Nothing”.
+        Set System Settings → Keyboard → “Press 🌐 key to” to “Do Nothing”.
         Shortcuts made of a single modifier key also need the permission that
         lets Glyvox insert text.
       </p>
@@ -173,7 +179,7 @@ const help = callRecordingHelp(locale);
       <p>
         When Trigger Delay is 0, ⌃⌥ starts dictation as soon as both keys are
         down. A shortcut that contains them, such as ⌃⌥E, never gets its turn,
-        and Settings ▸ Keyboard shortcuts says so below it. Choose other keys or
+        and Settings → Keyboard shortcuts says so below it. Choose other keys or
         set Trigger Delay.
       </p>
     </Disclosure>
@@ -223,7 +229,7 @@ const help = callRecordingHelp(locale);
     <Disclosure id="stopped" summary="The recording stopped by itself">
       <p>
         A dictation can last up to 10 minutes. It stops sooner if Maximum
-        recording in Settings ▸ Behavior is set lower, or if long recordings are
+        recording in Settings → Behavior is set lower, or if long recordings are
         still waiting on Home. The recording window counts down first, then
         Glyvox pastes what you said until that point without sending it. For a
         longer recording, use Record Audio in Transcribe, which has{" "}
@@ -277,7 +283,7 @@ const help = callRecordingHelp(locale);
     </Disclosure>
     <Disclosure summary="How do I delete what Glyvox saved?">
       <p>
-        Open Settings ▸ Data & reset. You can remove your history and
+        Open Settings → Data & reset. You can remove your history and
         transcripts, the audio files, or both. Your settings and models stay.
         Reset App… also deletes your settings, profiles, vocabulary, provider
         keys and downloaded models.
@@ -297,6 +303,20 @@ const help = callRecordingHelp(locale);
         .
       </p>
     </Disclosure>
+    <Disclosure summary="Can Glyvox tell speakers apart?">
+      <p>
+        Yes,{" "}
+        <a
+          href={
+            href("/guides/private-meeting-transcription/", locale) + "#speakers"
+          }
+        >
+          in recordings
+        </a>
+        . Turn on Identify speakers in Settings → Experimental features; it is
+        off by default and can be wrong.
+      </p>
+    </Disclosure>
   </div>
 </GuideSection>
 
@@ -305,7 +325,7 @@ const help = callRecordingHelp(locale);
     <Disclosure id="fillers" summary="Filler words stay in my text">
       <p>
         Refinement removes them, and it is off until you choose a provider. In
-        Models ▸ Refinement, choose Apple Intelligence, or another provider and
+        Models → Refinement, choose Apple Intelligence, or another provider and
         one of its models. Glyvox hasn’t compared those models, so it doesn’t
         recommend one. In Profiles, check that Refine transcript is on for your
         profile; Verbatim never refines.
@@ -314,7 +334,7 @@ const help = callRecordingHelp(locale);
     <Disclosure id="raw-text" summary="It says “raw text inserted”">
       <p>
         Refinement failed, so you got your words as they were recognized. If it
-        took too long, choose a faster model or raise Timeout in Models ▸
+        took too long, choose a faster model or raise Timeout in Models →
         Refinement. If the service reached its usage limit, wait or choose
         another provider there.
       </p>
@@ -322,7 +342,7 @@ const help = callRecordingHelp(locale);
     <Disclosure summary="Local refinement is slow">
       <p>
         Reasoning models can think for 10 to 60 seconds before a one-line
-        cleanup. Keep Thinking effort set to Off in Models ▸ Refinement.
+        cleanup. Keep Thinking effort set to Off in Models → Refinement.
       </p>
     </Disclosure>
     <Disclosure
@@ -331,7 +351,7 @@ const help = callRecordingHelp(locale);
     >
       <p>
         Detect Automatically picks the language from what you say. If it guesses
-        wrong, choose your language in Models ▸ Speech options ▸ Language.
+        wrong, choose your language in Models → Speech options → Language.
       </p>
     </Disclosure>
     <Disclosure id="names" summary="Names and terms come out wrong">
@@ -341,7 +361,7 @@ const help = callRecordingHelp(locale);
       </p>
     </Disclosure>
     <Disclosure summary="Chinese comes out in the wrong script">
-      <p>Choose the script in Models ▸ Speech options ▸ Chinese script.</p>
+      <p>Choose the script in Models → Speech options → Chinese script.</p>
     </Disclosure>
     <Disclosure summary="A model download stopped">
       <p>
@@ -362,12 +382,16 @@ const help = callRecordingHelp(locale);
   <div class="question-list">
     <Disclosure summary="How do I let an agent use Glyvox?">
       <p>
-        Turn on Allow command-line control in Settings ▸ Command line and AI
+        Turn on Allow command-line control in Settings → Command line and AI
         agents, then choose Install Command and Install Skill. The{" "}
         <a href={href("/guides/let-ai-agents-use-glyvox/", locale)}>
           AI agent guide
         </a>{" "}
         walks through a whole folder of recordings.
+      </p>
+      <p>
+        The same command works without an agent: it transcribes a whole folder
+        and exports JSON, for free.
       </p>
     </Disclosure>
     <Disclosure summary="Terminal can’t find glyvox">
@@ -400,7 +424,7 @@ const help = callRecordingHelp(locale);
       <p>
         The downloaded app checks once a day and asks before it installs an
         update. To install updates when you quit instead, turn on Download
-        updates automatically in Settings ▸ Updates. To check now, choose Check
+        updates automatically in Settings → Updates. To check now, choose Check
         for Updates… there.
       </p>
       <p>
@@ -416,7 +440,7 @@ const help = callRecordingHelp(locale);
     </Disclosure>
     <Disclosure summary="Which version do I have?">
       <p>
-        Settings ▸ Updates shows the version and build number next to Glyvox.
+        Settings → Updates shows the version and build number next to Glyvox.
       </p>
     </Disclosure>
     <Disclosure summary="Can I build it myself?">
@@ -426,6 +450,16 @@ const help = callRecordingHelp(locale);
         it, change it and build it with Xcode. A copy you build has every
         feature but doesn’t update itself. Pull the latest code and build again
         to update it.
+      </p>
+    </Disclosure>
+    <Disclosure summary="Does Glyvox send usage data?">
+      <p>
+        No. It{" "}
+        <a href={href("/privacy/", locale) + "#no-analytics"}>
+          sends no usage data or crash reports
+        </a>
+        , and goes online only to check for updates, download models and use the
+        cloud services you choose.
       </p>
     </Disclosure>
   </div>
@@ -443,7 +477,7 @@ const help = callRecordingHelp(locale);
   </p>
   <ul>
     <li>your macOS version and Mac model</li>
-    <li>the Glyvox version from Settings ▸ Updates</li>
+    <li>the Glyvox version from Settings → Updates</li>
     <li>the speech model and refinement provider you use</li>
     <li>what you did, what you expected and what happened</li>
   </ul>
