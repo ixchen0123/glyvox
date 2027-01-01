@@ -186,12 +186,8 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
     /// edited text, so only a running transcription calls it, before anybody can edit.
     mutating func rebuildTurns(vocabulary: inout TranscriptVocabulary) {
         turns = TranscriptTurn.group(words, gaps: gaps ?? [])
-        let script = turnScript
-        for index in turns.indices {
-            let original = turns[index].originalText
-            let text = vocabulary.apply(to: original, script: script)
-            if text != original { turns[index].editedText = text }
-        }
+        let texts = vocabulary.apply(to: turns.map(\.originalText), script: turnScript)
+        for (index, text) in texts.enumerated() where text != turns[index].originalText { turns[index].editedText = text }
     }
     /// Nil leaves the turns in the script they were recognized in.
     private var turnScript: ChineseScript? {

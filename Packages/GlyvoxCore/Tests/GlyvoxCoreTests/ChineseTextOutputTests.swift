@@ -90,4 +90,37 @@ final class ChineseTextOutputTests: XCTestCase {
         XCTAssertNil(document.turns[0].editedText)
         XCTAssertEqual(document.turns.map(\.originalText), ["范老師說可以", "后小姐后天来"])
     }
+
+    /// All turns go through Vocabulary together (AD-482), and each comes out as it would alone.
+    func testTurnsTogetherAreWrittenAsEachAlone() {
+        let parts = ["glivox", "Glyvox", "GLYVOX ", "后小姐", "後小姐", "后天来", "范老師說", "范围很大", "「", "」", "。", "，", " ", "\n", "", "e\u{301}", "\u{301}",
+                     "👩‍👩‍👧", "🇹", "🇼", "글리복스", "글리복스를", "トヨタ", "とよた", "new", "york", "New York", "C#", ".NET", "3.5", "台北101", "ß", "SS", "İ"]
+        let entries = [DictionaryEntry(term: "Glyvox", aliases: ["glivox", "글리복스", "格力佛斯"]), DictionaryEntry(term: "后小姐", aliases: ["後天"]),
+                       DictionaryEntry(term: "范围"), DictionaryEntry(term: "TOYOTA", aliases: ["とよた", "トヨタ"]),
+                       DictionaryEntry(term: "New York", aliases: ["new york"]), DictionaryEntry(term: "é", aliases: ["ss"]),
+                       DictionaryEntry(term: "", aliases: ["york"]), DictionaryEntry(term: "台北", aliases: ["101"], caseSensitive: true)]
+        var random = SequenceGenerator(seed: 482), changed = 0
+        for round in 0..<300 {
+            let chosen = entries.filter { _ in Bool.random(using: &random) }
+            // A turn or an entry that holds the mark itself goes the slow way.
+            let marked = round % 10 == 0 ? [DictionaryEntry(term: "a\0b", aliases: ["york\0new"])] : []
+            let texts = (0..<Int.random(in: 0...8, using: &random)).map { _ in
+                (0..<Int.random(in: 0...5, using: &random)).map { _ in parts.randomElement(using: &random)! }.joined()
+            } + (round % 15 == 0 ? ["new\0york"] : [])
+            let all = chosen + marked
+            for script in [nil, ChineseScript.traditional, .simplified] {
+                var vocabulary = TranscriptVocabulary(all)
+                let alone = texts.map { text in
+                    DictionaryPostProcessor.apply(script.map { ChineseScriptConverter.written(text, in: $0, keeping: DictionaryPostProcessor.vocabulary(all)) } ?? text, entries: all)
+                }
+                // The second time with a turn that changed, as the next window brings it.
+                XCTAssertEqual(vocabulary.apply(to: Array(texts.dropLast()), script: script).map(scalars), alone.dropLast().map(scalars), "\(texts)")
+                XCTAssertEqual(vocabulary.apply(to: texts, script: script).map(scalars), alone.map(scalars), "\(texts)")
+                changed += zip(texts, alone).filter { $0 != $1 }.count
+            }
+        }
+        XCTAssertGreaterThan(changed, 500)
+    }
+
+    private func scalars(_ text: String) -> [UInt32] { text.unicodeScalars.map(\.value) }
 }
