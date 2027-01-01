@@ -2594,9 +2594,13 @@ at recording start (`RecordingSnapshot.request`, `.speed`, `OutputSnapshot`).
 - `HighRiskFlags` (version 0, no engine confidence) flags numbers and negations
   refinement changed, names it introduced, code-like words not in Vocabulary
   (`identifiersHoldSend`) and speech-guard corrections. Flags and review compare amounts only through
-  `SpokenNumbers.match` (AD-388), by meaning: 百分之五十 is 50%, 三點半 is 3:30. In a sentence it is the
-  only check on a number refinement wrote: `RefinementFidelity` uses it just for an answer whose
-  language nothing but numbers and signs can show (AD-387). Give an amount a reading only where the
+  `SpokenNumbers.match` (AD-388), by meaning: 百分之五十 is 50%, 三點半 is 3:30. `RefinementFidelity`
+  uses it just for an answer whose language nothing but numbers and signs can show (AD-387). In a
+  sentence `CheckedRefinement` puts a changed number or day back as it was said (AD-473): after the
+  fidelity check, before the Chinese script and Vocabulary, and under `keepsLength` only. A said one
+  must be gone and an unsaid one stand in its very place. In doubt leave it to the flags: a wrong
+  number put back is worse than one marked. When one is still wrong afterwards, the raw transcript is
+  used. Every dictation answer goes through it, never through `RefinementFidelity.check` alone. Give an amount a reading only where the
   words can mean nothing else; what cannot be read only equals itself. A percentage is no plain number, and a lost
   digit, a swapped month and day and the other half of the day always mark. A new language needs its
   words checked against every nearby number, not only the right one.
