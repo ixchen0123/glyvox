@@ -8,7 +8,7 @@
   "preview_urls": false,
   "routes": [{ "pattern": "glyvox.com", "custom_domain": true }],
   // The feedback form's POST /api/feedback (worker/feedback.ts): at most five
-  // submissions a minute from one client IP. Bindings are not inherited, so
+  // submissions a minute from one network. Bindings are not inherited, so
   // the dev environment repeats it with its own namespace.
   // Only this Worker answers into the production feedback survey; the dev
   // environment and `wrangler dev` (a loopback client) use the dev survey.

@@ -16,9 +16,9 @@ site's own Worker, `POST /api/feedback` (`worker/feedback.ts`), which:
   HEIC as JPEG before sending), recognised by their bytes as PNG, JPEG, WebP
   or GIF whatever their name or type, and keeps only what a browser needs to
   show the picture (a JPEG ends with its first picture and keeps its
-  orientation and color profile; PNG and WebP keep a fixed list of chunks; GIF
-  keeps its comments) before storing them in the private R2 bucket `FEEDBACK_IMAGES`
-  (`glyvox-feedback`, `glyvox-feedback-dev` for the dev site) as
+  orientation and color profile; PNG and WebP keep a fixed list of chunks; a GIF
+  keeps its pictures, timing and loop) before storing them in the private R2
+  bucket `FEEDBACK_IMAGES` (`glyvox-feedback`, `glyvox-feedback-dev` for the dev site) as
   `<submission id>/<n>.<ext>`. The buckets' lifecycle rule deletes objects
   after 90 days. Images are never sent to PostHog: the response's Images
   answer lists one link per image,
@@ -28,7 +28,8 @@ site's own Worker, `POST /api/feedback` (`worker/feedback.ts`), which:
   If PostHog does not take the message, its images are deleted;
 - drops submissions from bots silently (a filled hidden `website` field, or
   `elapsed` under 2.5 s since the page loaded) and rate-limits five per minute
-  per client IP with the Workers rate-limiting binding (`FEEDBACK_LIMIT`);
+  per client IPv4 address or IPv6 /64 network with the Workers rate-limiting
+  binding (`FEEDBACK_LIMIT`), before it reads the message;
 - sends one `survey sent` event per submission to PostHog's capture API with a
   new anonymous `distinct_id`, `$process_person_profile: false`,
   `$geoip_disable: true`, a fresh `$survey_submission_id`, `$survey_completed`

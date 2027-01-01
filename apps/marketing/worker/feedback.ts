@@ -37,7 +37,7 @@ export interface FeedbackLimiter {
 }
 
 export interface FeedbackEnv extends ImageEnv {
-  /** Workers rate limiting (wrangler.jsonc `ratelimits`), per client IP. */
+  /** Workers rate limiting (wrangler.jsonc `ratelimits`), per network. */
   FEEDBACK_LIMIT?: FeedbackLimiter;
   /** Which survey receives submissions (wrangler.jsonc `vars`): only the
    * production Worker sets "production"; the dev site sets "dev". */
@@ -210,6 +210,30 @@ function formPage(url: URL, locale: string, outcome: "sent" | "failed") {
   });
 }
 
+/** What the rate limit counts: an IPv4 address, or the /64 network of an
+ * IPv6 address, since one connection can use any address in it. */
+export function networkOf(ip: string | null) {
+  if (!ip?.includes(":")) return ip ?? "unknown";
+  // IPv4 written as IPv6.
+  if (ip.includes(".")) return ip.slice(ip.lastIndexOf(":") + 1);
+  const [before, after] = ip
+    .split("::")
+    .map((part) => (part ? part.split(":") : []));
+  const zeros = after ? 8 - before.length - after.length : 0;
+  const groups = [...before, ...Array(zeros).fill("0"), ...(after ?? [])];
+  const network = groups
+    .slice(0, 4)
+    .map((group) => parseInt(group, 16).toString(16));
+  return `${network.join(":")}::/64`;
+}
+
+/** The language of the page a form is on, before its fields are read. */
+function pageLocale(request: Request) {
+  const page = request.headers.get("Referer") ?? "";
+  const first = URL.canParse(page) ? new URL(page).pathname.split("/")[1] : "";
+  return codes.has(first) ? first : "en";
+}
+
 export async function handleFeedback(
   request: Request,
   env: FeedbackEnv,
@@ -241,6 +265,15 @@ export async function handleFeedback(
   const limit = isMultipart ? feedbackLimits.upload : feedbackLimits.body;
   const declared = Number(request.headers.get("Content-Length") ?? 0);
   if (declared > limit) return json(413, { error: "size" });
+  // Before the message and its images are read.
+  if (env.FEEDBACK_LIMIT) {
+    const key = networkOf(request.headers.get("CF-Connecting-IP"));
+    const { success } = await env.FEEDBACK_LIMIT.limit({ key });
+    if (!success)
+      return isForm
+        ? formPage(url, pageLocale(request), "failed")
+        : json(429, { error: "busy" }, { "Retry-After": "60" });
+  }
   const raw = new Uint8Array(await request.arrayBuffer());
   if (raw.length > limit) return json(413, { error: "size" });
 
@@ -273,15 +306,6 @@ export async function handleFeedback(
       : "en";
   const failed = (status: number, error: string) =>
     isForm ? formPage(url, locale, "failed") : json(status, { error });
-
-  if (env.FEEDBACK_LIMIT) {
-    const key = request.headers.get("CF-Connecting-IP") ?? "unknown";
-    const { success } = await env.FEEDBACK_LIMIT.limit({ key });
-    if (!success)
-      return isForm
-        ? formPage(url, locale, "failed")
-        : json(429, { error: "busy" }, { "Retry-After": "60" });
-  }
 
   const read = readFeedback(fields);
   if (!read.ok && read.reason === "spam")

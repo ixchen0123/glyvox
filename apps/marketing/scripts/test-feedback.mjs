@@ -6,6 +6,7 @@ import {
   captureBody,
   feedbackLimits,
   handleFeedback,
+  networkOf,
   readFeedback,
   surveyFor,
 } from "../worker/feedback.ts";
@@ -217,7 +218,7 @@ test("other sites, methods, types and oversized bodies are refused", async () =>
   assert.equal(posthog.calls.length, 0);
 });
 
-test("the rate limit is keyed on the client IP and stops sending", async () => {
+test("a network that sent too many is answered before its message is read", async () => {
   const keys = [];
   const limiter = {
     limit: async ({ key }) => {
@@ -226,14 +227,56 @@ test("the rate limit is keyed on the client IP and stops sending", async () => {
     },
   };
   const posthog = fakePostHog();
+  const sent = (headers) =>
+    new Request("https://glyvox.com/api/feedback", {
+      method: "POST",
+      headers: {
+        Origin: "https://glyvox.com",
+        "Content-Type": "multipart/form-data; boundary=x",
+        "CF-Connecting-IP": "203.0.113.9",
+        ...headers,
+      },
+      body: "a message that is never read",
+    });
+  const refused = sent({ Accept: "application/json" });
   const response = await handleFeedback(
-    request(valid),
+    refused,
     { FEEDBACK_LIMIT: limiter },
     posthog.send,
   );
   assert.equal(response.status, 429);
+  assert.equal(response.headers.get("Retry-After"), "60");
+  assert.equal(refused.bodyUsed, false);
   assert.deepEqual(keys, ["203.0.113.9"]);
+  // Without JavaScript: back to the page the form is on, in its language.
+  for (const [page, back] of [
+    ["/zh-tw/feedback/", "/zh-tw/feedback/#failed"],
+    ["/feedback/", "/feedback/#failed"],
+    ["", "/feedback/#failed"],
+  ]) {
+    const form = await handleFeedback(
+      sent(page ? { Referer: `https://glyvox.com${page}` } : {}),
+      { FEEDBACK_LIMIT: limiter },
+      posthog.send,
+    );
+    assert.equal(form.status, 303);
+    assert.equal(form.headers.get("Location"), `https://glyvox.com${back}`);
+  }
   assert.equal(posthog.calls.length, 0);
+});
+
+test("the rate limit counts a network, not each of its IPv6 addresses", () => {
+  for (const [ip, key] of [
+    ["203.0.113.9", "203.0.113.9"],
+    ["::ffff:203.0.113.9", "203.0.113.9"],
+    ["2001:db8:12:34:aaaa:bbbb:cccc:dddd", "2001:db8:12:34::/64"],
+    ["2001:DB8:0012:34::1", "2001:db8:12:34::/64"],
+    ["2001:db8::1", "2001:db8:0:0::/64"],
+    ["2001:db8:12:35::1", "2001:db8:12:35::/64"],
+    ["::1", "0:0:0:0::/64"],
+    [null, "unknown"],
+  ])
+    assert.equal(networkOf(ip), key);
 });
 
 test("a PostHog failure is reported, not hidden", async () => {
@@ -345,7 +388,18 @@ const webpBody = bytes(
   riffChunk("EXIF", bytes("secret!!")),
 );
 const webp = bytes("RIFF", le32(webpBody.length + 4), "WEBP", webpBody);
-const gif = bytes("GIF89a", [1, 0, 1, 0, 0, 0, 0, 0x3b]);
+const gifPicture = bytes(
+  [0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0x80],
+  [9, 9, 9, 8, 8, 8], // its own two colours
+  [2, 2, 0x44, 1, 0],
+);
+const gif = bytes(
+  "GIF89a",
+  [1, 0, 1, 0, 0x80, 0, 0],
+  [0, 0, 0, 255, 255, 255],
+  gifPicture,
+  [0x3b],
+);
 const has = (data, text) => Buffer.from(data).includes(Buffer.from(text));
 
 function fakeBucket() {
@@ -482,6 +536,68 @@ test("blocks a browser does not draw are left out", () => {
   );
   assert.equal(has(w, "secret"), false);
   assert.equal(has(w, "ICCP") && has(w, "VP8 "), true);
+});
+
+test("a GIF keeps its pictures, timing and loop, and nothing else", () => {
+  const blocks = (...parts) =>
+    bytes(...parts.map((part) => bytes([part.length], part)), [0]);
+  const extension = (label, ...parts) => bytes([0x21, label], blocks(...parts));
+  const start = gif.subarray(0, 19);
+  const loop = extension(0xff, bytes("NETSCAPE2.0"), bytes([1, 0, 0]));
+  const timing = extension(0xf9, bytes([5, 10, 0, 1]));
+  // 249 from the left: not to be taken for a timing block.
+  const placed = bytes([0x2c, 0xf9], gifPicture.subarray(2));
+  const clean = bytes(start, loop, timing, placed, timing, gifPicture, [0x3b]);
+  const comment = extension(0xfe, bytes("secret "), bytes("comment"));
+  const marked = bytes(
+    start,
+    comment,
+    loop,
+    extension(0xff, bytes("XMP DataXMP"), bytes("secret place")),
+    timing,
+    placed,
+    extension(0x01, bytes("where text goes"), bytes("secret text")),
+    comment,
+    timing,
+    extension(0x01, bytes("where text goes"), bytes("secret text")),
+    timing,
+    gifPicture,
+    [0x3b],
+    "secret after the end",
+  );
+  assert.deepEqual(stripMetadata(clean, "gif"), clean);
+  assert.deepEqual(stripMetadata(marked, "gif"), clean);
+  assert.deepEqual(stripMetadata(gif, "gif"), gif);
+  // More hidden in the blocks that stay.
+  assert.deepEqual(
+    stripMetadata(
+      bytes(
+        start,
+        extension(
+          0xff,
+          bytes("NETSCAPE2.0"),
+          bytes([1, 0, 0]),
+          bytes("secret"),
+        ),
+        extension(0xf9, bytes([5, 10, 0, 1], "secret")),
+        placed,
+        timing,
+        gifPicture,
+        [0x3b],
+      ),
+      "gif",
+    ),
+    clean,
+  );
+  // Cut off while it was sent, or broken after its first picture.
+  const half = gif.subarray(0, -4);
+  assert.deepEqual(stripMetadata(half, "gif"), bytes(half, [0x3b]));
+  assert.deepEqual(
+    stripMetadata(bytes(gif.subarray(0, -1), "secret"), "gif"),
+    gif,
+  );
+  for (const none of [start, bytes("GIF89a"), bytes(start, comment, [0x3b])])
+    assert.equal(stripMetadata(none, "gif"), null);
 });
 
 test("images are stored stripped and the response links to them", async () => {

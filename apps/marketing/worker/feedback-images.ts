@@ -265,12 +265,70 @@ function stripWebp(bytes: Uint8Array): Uint8Array | null {
   return out;
 }
 
+/** The bytes a GIF colour table takes, from the flags of the block before it. */
+const gifTable = (flags: number) =>
+  flags & 0x80 ? 3 * 2 ** ((flags & 7) + 1) : 0;
+
+/** Where a GIF block's parts end, after the empty one; -1 when cut off. */
+function gifPartsEnd(bytes: Uint8Array, from: number) {
+  let i = from;
+  while (i < bytes.length) {
+    const size = bytes[i];
+    i += size + 1;
+    if (size === 0) return i;
+  }
+  return -1;
+}
+
+/** Keeps each picture, how long and how it is shown, and how often the GIF
+ * repeats. Comments, XMP, text blocks, whatever else those blocks hold and
+ * what follows the last picture are left out. */
+function stripGif(bytes: Uint8Array): Uint8Array | null {
+  let i = 13 + gifTable(bytes[10]);
+  const kept: Uint8Array[] = [bytes.subarray(0, i)];
+  let pictures = 0;
+  while (i < bytes.length) {
+    if (bytes[i] === 0x2c) {
+      // Cut off while it was sent: what there is can still be shown.
+      const end = gifPartsEnd(bytes, i + 11 + gifTable(bytes[i + 9]));
+      kept.push(bytes.subarray(i, end < 0 ? bytes.length : end));
+      pictures++;
+      if (end < 0) break;
+      i = end;
+      continue;
+    }
+    const end = bytes[i] === 0x21 ? gifPartsEnd(bytes, i + 2) : -1;
+    if (end < 0) break;
+    const label = bytes[i + 1];
+    const size = bytes[i + 2];
+    if (label === 0xf9 && size >= 4)
+      kept.push(
+        Uint8Array.from([0x21, 0xf9, 4, ...bytes.subarray(i + 3, i + 7), 0]),
+      );
+    // The timing before a text block belongs to the text.
+    else if (label === 0x01 && ascii(kept[kept.length - 1], 0, 2) === "!\xf9")
+      kept.pop();
+    else if (
+      label === 0xff &&
+      /^(NETSCAPE2\.0|ANIMEXTS1\.0)$/.test(ascii(bytes, i + 3, size)) &&
+      bytes[i + 14] >= 3 &&
+      bytes[i + 15] === 1
+    )
+      kept.push(
+        bytes.subarray(i, i + 14),
+        Uint8Array.from([3, 1, bytes[i + 16], bytes[i + 17], 0]),
+      );
+    i = end;
+  }
+  return pictures ? concat([...kept, Uint8Array.of(0x3b)]) : null;
+}
+
 /** The image without metadata, or null when its structure is broken. */
 export function stripMetadata(bytes: Uint8Array, kind: ImageKind) {
   if (kind === "jpg") return stripJpeg(bytes);
   if (kind === "png") return stripPng(bytes);
   if (kind === "webp") return stripWebp(bytes);
-  return bytes;
+  return stripGif(bytes);
 }
 
 export interface PreparedImage {
