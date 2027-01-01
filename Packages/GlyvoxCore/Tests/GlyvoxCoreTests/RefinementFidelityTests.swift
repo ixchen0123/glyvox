@@ -894,6 +894,81 @@ final class RefinementFidelityTests: XCTestCase {
         XCTAssertNil(RefinementFidelity.check(output: output, for: request).violation)
     }
 
+    /// A correction written the other way round says the opposite of what was meant (AD-476).
+    func testRejectsAnAnswerThatUndoesACorrection() {
+        let undone: [(String, String)] = [
+            ("會議改到星期四不對是星期五下午", "會議改到星期四，不是星期五下午。"),
+            ("幫我寫一封信給客戶不對是寫給廠商說交貨要延到下個月", "幫我寫一封信給客戶，不是寫給廠商，交貨要延到下個月。"),
+            ("包裹寄到台中我說錯了是台南", "包裹寄到台南，我說錯了是台中。"),
+            ("约三点不对四点", "约三点或四点。"),
+            ("the call starts at nine no at ten tomorrow", "The call starts at nine, not ten, tomorrow."),
+            ("we need twelve no fifteen chairs for saturday", "We need twelve chairs for Saturday."),
+            ("send it to john no wait jane", "Send it to John, not Jane."),
+            ("リハーサルは三時いや五時からです", "リハーサルは三時か五時からです。"),
+            ("회의는 세 시 아니 네 시에 해요", "회의는 네 시가 아니라 세 시에 해요."),
+            // The one undone counts, whatever was corrected before or after it.
+            ("寄給小陳不對寄給小林然後約星期四不對星期五", "寄給小林，然後約星期四，不是星期五。"),
+            ("約星期四不對星期五然後寄給小陳不對寄給小林", "約星期四，不是星期五，然後寄給小林。"),
+            ("寄給小陳不對寄給小林然後約星期四不對星期五", "寄給小陳，不是小林，然後約星期五。"),
+            ("下午三點半不對四點半來然後訂五公斤不對六公斤", "下午三點半，不是四點半來，然後訂六公斤。"),
+        ]
+        for (transcript, output) in undone {
+            XCTAssertEqual(RefinementFidelity.check(output: output, for: clean(transcript)).violation, .undoesCorrection, "\(transcript) → \(output)")
+        }
+    }
+
+    func testKeepsACorrectionMadeAsItWasMeant() {
+        let kept: [(String, String)] = [
+            ("會議改到星期四不對是星期五下午", "會議改到星期五下午，不是星期四。"),
+            ("會議改到星期四不對是星期五下午", "會議改到星期四，不對，是星期五下午。"),
+            ("we need twelve no fifteen chairs for saturday", "We need fifteen chairs for Saturday."),
+            // Back to the first.
+            ("寄給小陳不對寄給小林算了還是寄給小陳好了", "寄給小陳，不是小林。"),
+            ("約星期四不對星期五喔不還是星期四", "約星期四，不是星期五。"),
+            ("send it to john no wait jane no wait john", "Send it to John, not Jane."),
+            ("約三點不對四點那就三點好了", "約三點，不是四點。"),
+            ("寄給小陳不對寄給小林啊寄給小陳好了", "寄給小陳，不是小林。"),
+            ("三時いや五時いややっぱり三時で", "五時ではなく三時で。"),
+            ("約星期四不對星期五算了照原本的", "約星期四，不是星期五。"),
+            ("we need twelve no fifteen chairs actually the first number was right", "We need twelve chairs, not fifteen."),
+            // On to a third.
+            ("寄給小陳不對寄給小林不對寄給小王", "寄給小王，不是小林。"),
+            ("約三點不對四點不對五點", "約五點，不是四點。"),
+            ("約星期四不對星期五早上十點半在三樓開會不對星期六", "約星期六早上十點半在三樓開會，不是星期五。"),
+            ("send it to john no wait jane no wait mary", "Send it to Mary, not Jane."),
+            // Said so.
+            ("約星期四不對我是說不是星期五", "約星期四，不是星期五。"),
+            ("這題不對不是三是四", "這題不對，不是三，是四。"),
+            ("call at three no not at four", "Call at three, not at four."),
+            // The new name as Vocabulary spells it.
+            ("寄給小陳不對寄給小林", "寄給曉霖，不是小陳。"),
+            ("send it to john no wait jane", "Send it to Jayne, not John."),
+            // What follows may be about the second one.
+            ("約三點不對四點不行", "約三點，不是四點。"),
+            ("meet at three actually at four i am busy", "Meet at three, not at four. I am busy."),
+            ("meet at three no at four i'm busy", "Meet at three, not at four, I'm busy."),
+            ("約三點抱歉四點我有事", "約三點，不是四點，我有事。"),
+            ("yes at three no at four", "Yes at three, not at four."),
+            ("明天三點不對四點不是要開會嗎", "明天不是四點要開會嗎？"),
+        ]
+        for (transcript, output) in kept {
+            XCTAssertNil(RefinementFidelity.check(output: output, for: clean(transcript)).violation, "\(transcript) → \(output)")
+        }
+    }
+
+    func testOnlyUneditedCleanInstructionsMustFollowCorrections() {
+        func violation(_ change: (inout RefineRequest) -> Void) -> RefinementFidelity.Violation? {
+            var request = clean("會議改到星期四不對是星期五下午")
+            change(&request)
+            return RefinementFidelity.check(output: "會議改到星期四，不是星期五下午。", for: request).violation
+        }
+        XCTAssertEqual(violation { _ in }, .undoesCorrection)
+        XCTAssertNil(violation { $0.profile = RefinementProfile.defaults[1] }, "Concise")
+        XCTAssertNil(violation { $0.profile.task = "List both days." })
+        XCTAssertNil(violation { $0.baseRules += "\nKeep what was said first." })
+        XCTAssertNil(violation { $0.context.selectedText = "星期四" })
+    }
+
     /// Whoever asks for more than cleanup gets it.
     func testOnlyUneditedCleanInstructionsMustNotAct() {
         func violation(_ change: (inout RefineRequest) -> Void) -> RefinementFidelity.Violation? {

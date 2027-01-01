@@ -14,6 +14,7 @@ public enum RefinementFidelity {
         case omitsMost
         case actsOnSpeech
         case addsUnspoken
+        case undoesCorrection
 
         public var message: String {
             switch self {
@@ -23,6 +24,7 @@ public enum RefinementFidelity {
             case .omitsMost: return String(localized: "Refinement left out most of what you said.", bundle: .module)
             case .actsOnSpeech: return String(localized: "Refinement acted on what you said instead of writing it down.", bundle: .module)
             case .addsUnspoken: return String(localized: "Refinement added something you didn’t say.", bundle: .module)
+            case .undoesCorrection: return String(localized: "Refinement didn’t follow a correction you made.", bundle: .module)
             }
         }
     }
@@ -63,7 +65,19 @@ public enum RefinementFidelity {
         if holdsNothingSaid(of: request.transcript, in: checked.text, vocabulary: request.dictionary.map(\.term), speechLanguages: request.speechLanguages) {
             return Checked(text: checked.text, violation: .addsUnspoken)
         }
+        if undoesCorrection(request.transcript, in: checked.text, speechLanguages: request.speechLanguages) {
+            return Checked(text: checked.text, violation: .undoesCorrection)
+        }
         return checked
+    }
+
+    /// Whether the answer says the opposite of what the speaker settled on, keeps only what they took back or leaves both
+    /// open (AD-476): 星期四不對是星期五 written as 星期四，不是星期五.
+    static func undoesCorrection(_ transcript: String, in output: String, speechLanguages: [String]) -> Bool {
+        guard SpokenCorrections.mayTakeBack(transcript) else { return false }
+        let numbers = SpokenNumbers.match(raw: transcript, final: output, speechLanguages: speechLanguages)
+        let days = SpokenDays.match(raw: transcript, final: output, numbers: numbers)
+        return SpokenCorrections(raw: transcript, final: output, numbers: numbers, days: days).isUndone
     }
 
     /// The answer to deliver, or the reason it must not be delivered.

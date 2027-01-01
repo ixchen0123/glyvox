@@ -28,6 +28,8 @@ struct SpokenCorrections {
         func explains(_ amount: SpokenNumbers.Amount) -> Bool { [old, new].contains { $0.map { SpokenNumbers.same($0, amount) } ?? false } }
     }
     private(set) var resolved: [Resolved] = []
+    /// Whether `final` surely undid a correction that the speaker left standing. Such an answer is not used.
+    private(set) var isUndone = false
 
     init(raw: String, final: String, numbers: SpokenNumbers.Match, days: SpokenDays.Match) {
         guard raw != final else { return }
@@ -36,7 +38,8 @@ struct SpokenCorrections {
             (raw: said.filter(\.isSure).map { $0.amount(in: text) }, final: kept.map { $0.amount(in: written) })
         }
         var candidates: [Candidate] = []
-        for cue in Self.cues(in: text) {
+        let cues = Self.cues(in: text)
+        for cue in cues {
             var amounts = (raw: numbers.raw, final: numbers.final), pair = Self.pair(around: cue, in: text, numbers.raw), day: SpokenNumbers.Amount?
             // 明天不對後天 (AD-432), 早上不對下午 (AD-437)
             for dates in dates where pair == nil {
@@ -44,6 +47,13 @@ struct SpokenCorrections {
             }
             if !cue.isClear, pair == nil { continue }
             let settled = Self.settled(after: cue, pair: pair, in: text, amounts.raw)
+            let before = (reversed.count, kept.count + keptWords.count)
+            defer {
+                // 寄給曉霖，不是小陳 spells 小林 as Vocabulary has it.
+                let isKept = kept.count + keptWords.count > before.1 && Self.negators(of: Self.takenBack(by: cue, pair, in: text), in: written, amounts.final).isEmpty
+                if isKept || reversed.dropFirst(before.0).contains(where: { !Self.asks($0, in: written) }),
+                   !Self.isRevised(cue, pair, settled, cues, in: text, amounts.raw) { isUndone = true }
+            }
             if Self.negators(of: settled, in: text, amounts.raw).isEmpty {
                 reversed += Self.negators(of: settled, in: written, amounts.final).filter { !reversed.contains($0) }
             }
@@ -123,6 +133,9 @@ struct SpokenCorrections {
         let found = find(clear, isClear: true)
         return found + find(unclear, isClear: false).filter { cue in !found.contains { NSIntersectionRange($0.range, cue.range).length > 0 } }
     }
+
+    /// Without such words nothing else here has to be read.
+    static func mayTakeBack(_ text: String) -> Bool { !cues(in: text as NSString).isEmpty }
 
     private static let gap = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ",，、。.…"))
     /// What people say before the cue, and what leads to the new words after it.
@@ -237,6 +250,58 @@ struct SpokenCorrections {
     private static let particle = make("(?<=[가-힣]{2})(?:이?한테|에게|에서?|으?로|[을를이가은는])$")
     private static func withoutParticle(_ word: String) -> String { particle.stringByReplacingMatches(in: word, with: "") }
 
+    // MARK: - Whether it stayed that way
+
+    /// 算了照原本的, "the first one was right", やっぱり最初の, 원래대로.
+    private static let goingBack = make("算了|[還还]是|照[舊旧]|原[本來来先]|本[來来]|[前剛刚]面?那|第一[個个]|一[開开]始|最初|やっぱ|やはり|元の|もとの|前の|아니다|역시|원래|처음|아까"
+        + "|\\b(?:scratch that|never ?mind|forget (?:it|that)|first|original(?:ly)?|previous|earlier|former)\\b")
+
+    private static let answer = make("\\b(?:yes|yeah|yep)\\b"), subject = make("^\\W*(?:i|we|you|he|she|it|they|there|that)\\b")
+    private static let question = make("^[^。.！!？?\\n]*(?:[嗎吗][^。.！!？?\\n]{0,2}$|[嗎吗]?[？?])")
+
+    /// 不是四點要開會嗎 negates nothing.
+    private static func asks(_ word: NSRange, in text: NSString) -> Bool {
+        matches(question, text.substring(from: word.location))
+    }
+
+    private static func matches(_ pattern: NSRegularExpression, _ text: String) -> Bool {
+        pattern.firstMatch(in: text, range: NSRange(location: 0, length: (text as NSString).length)) != nil
+    }
+
+    private static func takenBack(by cue: Cue, _ pair: Pair?, in text: NSString) -> Settled {
+        pair.map { .amount($0.old, lead: $0.lead) } ?? lastWord(before: cue, in: text).map { .word($0) } ?? .nothing
+    }
+
+    /// Whether the speaker may have come back to what they took back, or taken back what replaced it, or said something
+    /// else about it: 星期四不對星期五喔不還是星期四, 三點不對四點不行, "three, actually four is taken".
+    private static func isRevised(_ cue: Cue, _ pair: Pair?, _ settled: Settled, _ cues: [Cue], in text: NSString, _ amounts: [SpokenNumbers.Amount]) -> Bool {
+        var end = NSMaxRange(cue.range)
+        switch settled {
+        case .amount(let new, _):
+            end = NSMaxRange(new.place)
+            let old = pair?.old ?? amounts.last { NSMaxRange($0.place) <= cue.range.location }
+            if let old, amounts.contains(where: { $0.place.location >= end && SpokenNumbers.same($0, old) }) { return true }
+        case .word(let new):
+            let rest = text.substring(from: end) as NSString
+            if case .word(let old) = takenBack(by: cue, nil, in: text), count(old, in: rest) > 0 { return true }
+            if let place = place(of: new, in: rest) { end += NSMaxRange(place) }
+        case .nothing: break
+        }
+        let rest = text.substring(from: end)
+        if goesOn(rest) || matches(goingBack, String(rest.prefix(40))) { return true }
+        if !cue.isClear, let pair {
+            // "Monday yes, Tuesday no, Wednesday yes" answers, and "at three, no, at four I'm busy" stays at three.
+            if matches(subject, rest) || matches(answer, text as String) || (cue.words.lowercased() != "no" && !ends(after: pair.new, in: text)) { return true }
+        }
+        return cues.contains { later in
+            guard later.range.location >= end, later.range.location - end <= 60 else { return false }
+            // 寄給小林然後約星期四不對星期五 corrects something else.
+            let other = Self.pair(around: later, in: text, amounts)
+            guard case .amount(let new, _) = settled else { return other == nil }
+            return (other?.old ?? amounts.first { $0.place.location >= NSMaxRange(later.range) }).map { isSameKind(new, $0) } ?? false
+        }
+    }
+
     // MARK: - Whether the text says either, or both
 
     private static let either = "或(?:是|者)?|[還还]是|[和跟與与]|以?及|\\b(?:or|and)\\b|か|や|と|または|もしくは|あるいは|이?나|[와과]|이?랑|하고|또는|혹은"
@@ -302,7 +367,6 @@ struct SpokenCorrections {
 
     /// The 這 of 這週三不對下週三 is part of the day itself.
     private static func judges(_ cue: Cue, of day: SpokenNumbers.Amount? = nil, in text: NSString) -> Bool {
-        func matches(_ pattern: NSRegularExpression, _ text: String) -> Bool { pattern.firstMatch(in: text, range: NSRange(location: 0, length: (text as NSString).length)) != nil }
         let before = text.substring(to: cue.range.location), said = hesitation.stringByReplacingMatches(in: before, with: "")
         // 第三章喔不對第四章 is a correction.
         return cue.words.first.map("不違".contains) == true && said == before && matches(judgement, day.map { text.substring(to: $0.place.location) } ?? before) || matches(report, said)
@@ -332,7 +396,7 @@ struct SpokenCorrections {
     private static let further = make("^[^。！？!?\\n]{0,4}?(?:也|都|才|呢|還是|还是|比[較较]|更|不行|不[對对]|不可|不能|不[夠够]|不好|[沒没]|[對对](?![面方外話话])|も|だめ|ダメ|無理|도(?![착시])|안 )"
         + "|^\\W*(?:\\w+\\W+)?(?:is|are|was|isn['’]t|aren['’]t|does|doesn['’]t|won['’]t|can['’]t|not|too|also|either|yes)\\b")
 
-    private static func goesOn(_ rest: String) -> Bool { further.firstMatch(in: rest, range: NSRange(location: 0, length: (rest as NSString).length)) != nil }
+    private static func goesOn(_ rest: String) -> Bool { matches(further, rest) }
 
     /// After an apology or a mere "no", only an amount that ends the sentence is surely what replaces the other:
     /// 會議三點不好意思四點我有事 may mean that four is a bad time.

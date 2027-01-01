@@ -175,6 +175,7 @@ enum RefinementRun {
         case .omitsMost: "left out most of the text"
         case .actsOnSpeech: "acted on the text instead of rewriting it"
         case .addsUnspoken: "added something the text does not say"
+        case .undoesCorrection: "did not follow a correction in the text"
         case .changesLanguage: "changed the language of the text"
         // No earlier dictation is compared outside a dictation.
         case .repeatsEarlierDictation: "repeated an earlier dictation"

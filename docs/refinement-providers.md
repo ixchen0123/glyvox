@@ -57,6 +57,10 @@ sentence that it cannot work on the text, held to the same condition. No list of
 a fifth of its words, and of its sounds written in Latin letters, are in the speech. Speech of fewer than about ten
 words or Chinese characters, Cantonese, an answer that holds an amount that was said, and a refusal that repeats
 part of the speech are let through.
+So is an answer that undid a correction (`RefinementFidelity.undoesCorrection`), held to the same condition: it
+negates what the speaker settled on, keeps only what they took back, or leaves both open ("at three, no, at four"
+as "at three, then at four"). It passes where the speaker may have come back to the first, gone on to a third or
+said something else about the second. The whole text is then delivered as recognized, a long one too.
 So is an answer that copied the language notes (`RefinementFidelity.copiesNotes`), whatever the instructions,
 unless the profile has a TASK or text is selected. The examples ("A" -> B) and lines are read from the notes that
 were sent, edited ones included. A name, a time, a weekday, a number with its unit or product, or a whole line
@@ -177,6 +181,7 @@ in the context they are copied instead, and an edit changes nothing.
 | Writes much of the speech again under it (AD-448) | Unedited cleanup |
 | Answers or carries out what was said instead of writing it down (AD-430) | Unedited cleanup |
 | Holds nothing of what was said, such as a refusal | Unedited cleanup, from about ten words |
+| Undoes a correction: 星期四不對是星期五 written as 星期四，不是星期五 (AD-476) | Unedited cleanup |
 
 Unedited cleanup means the instructions of Clean, the base rules and the language notes as Glyvox ships
 them, without a Task or selected text: anything a person wrote may ask for less or for more. In doubt

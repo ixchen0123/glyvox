@@ -182,6 +182,7 @@ final class OnboardingRefinementTrialTests: XCTestCase {
             (.omitsMost, "left out most of the text"), (.includesReasoning, "wrote its reasoning into the text"),
             (.changesLanguage, "changed the language of the text"), (.repeatsEarlierDictation, "repeated an earlier dictation"),
             (.actsOnSpeech, "acted on the text instead of rewriting it"), (.addsUnspoken, "added something the text does not say"),
+            (.undoesCorrection, "did not follow a correction in the text"),
         ]
         for (violation, did) in reasons {
             let error = RefinementRun.rejection(violation, LLMConfig(kind: .claudeCode))

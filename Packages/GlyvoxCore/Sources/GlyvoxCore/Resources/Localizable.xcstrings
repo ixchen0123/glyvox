@@ -13120,6 +13120,34 @@
         }
       }
     },
+    "Refinement didn’t follow a correction you made." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El refinamiento no respetó una corrección que hiciste."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整形で、言い直した内容が正しく反映されませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "润色没有按你改口后的内容来写。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "潤稿沒有照你改口後的內容寫。"
+          }
+        }
+      }
+    },
     "Refinement failed; the raw text is shown." : {
       "localizations" : {
         "es" : {
