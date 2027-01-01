@@ -55,7 +55,7 @@ export const es: PageCopy = {
     ideaHint: "Qué intentas hacer y qué te lo impide hoy.",
     optional: "(opcional)",
     version: "Versión de Glyvox",
-    versionHint: "Aparece en Ajustes ▸ Actualizaciones.",
+    versionHint: "Aparece en Ajustes → Actualizaciones.",
     mac: "Versión de macOS y Mac",
     macPlaceholder: "macOS 26.1, MacBook Air M3",
     email: "Correo electrónico",

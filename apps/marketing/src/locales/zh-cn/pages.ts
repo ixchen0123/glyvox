@@ -52,7 +52,7 @@ export const zhCn: PageCopy = {
     ideaHint: "你想完成什么，目前卡在哪里。",
     optional: "（选填）",
     version: "Glyvox 版本",
-    versionHint: "“设置” ▸ “更新”中会显示版本。",
+    versionHint: "“设置” → “更新”中会显示版本。",
     mac: "macOS 版本和 Mac 机型",
     macPlaceholder: "macOS 26.1，MacBook Air M3",
     email: "电子邮件",

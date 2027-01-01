@@ -55,7 +55,7 @@ export const ja: PageCopy = {
     ideaHint: "やりたいことと、今それを妨げていること。",
     optional: "（任意）",
     version: "Glyvox のバージョン",
-    versionHint: "「設定」▸「アップデート」に表示されます。",
+    versionHint: "「設定」→「アップデート」に表示されます。",
     mac: "macOS のバージョンと Mac",
     macPlaceholder: "macOS 26.1、MacBook Air M3",
     email: "メールアドレス",
