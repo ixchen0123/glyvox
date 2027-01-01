@@ -1518,6 +1518,10 @@ and Local releases below.
   the request; up to the limit the request is unchanged. A new refiner goes through it too.
   Replacements, `RefinementFidelity`, flags and review use the whole list. The 50 and the closeness
   limit are measured: measure again before changing them.
+- A dictation that Apple Intelligence would clearly not refine within the timeout is not sent, and its
+  recognized words are delivered at once (AD-470). Only `RefinementPace` judges it, from what this device
+  refined before, never from a number measured elsewhere; in doubt it is sent. An edit of selected text is
+  always sent.
 - `VocabularyList` alone reads lists of words from other apps, for Import on the Vocabulary page and
   `glyvox dictionary import` (AD-458, `docs/cli.md`). It adds a replacement only where it would take
   effect, and two columns become replacements only when they can mean nothing else. All words are saved
