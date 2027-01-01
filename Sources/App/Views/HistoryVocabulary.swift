@@ -67,7 +67,11 @@ struct HistoryVocabularyForm: View {
         .padding(Theme.cardPadding)
         .frame(width: 400)
         .fixedSize(horizontal: false, vertical: true)
-        .onAppear { focus = draft.heard.isEmpty ? .heard : .word }
+        .task {
+            // The popover starts in its first field, where the picked word already is.
+            await Task.yield()
+            focus = draft.heard.isEmpty ? .heard : .word
+        }
         .task(id: Request(line: draft.line, entries: container.dictionary.entries)) { await draft.check(against: container.dictionary.entries) }
     }
 

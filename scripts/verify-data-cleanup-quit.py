@@ -83,6 +83,7 @@ enum OperationDeadline {
     var servers = 0
     var isUnsaved = false
     var hasUnsavedTranscripts = false
+    let hasUnsavedWord = false
     func commitName(in store: StoreFixture) { commits += 1 }
     func finishServers(in settings: StoreFixture) { servers += 1 }
     func hasUnsavedText(in store: StoreFixture) -> Bool { isUnsaved }

@@ -48,7 +48,14 @@ enum OffscreenWindows {
         replace(NSApplication.self, NSSelectorFromString("activateIgnoringOtherApps:"), nothingWith)
     }
 
-    private static func moveAway(_ window: NSWindow) {
+    /// Told where AppKit would show a popover, which then stays transparent as well.
+    static var onPopover: ((NSRect) -> Void)?
+
+    static func moveAway(_ window: NSWindow) {
+        if let onPopover, window.className.contains("Popover") {
+            window.alphaValue = 0
+            onPopover(window.frame)
+        }
         window.animationBehavior = .none
         window.hasShadow = false
         window.ignoresMouseEvents = true

@@ -140,6 +140,14 @@ enum AccessibilityAudit {
                     .map { "missing \($0)" }
             })
             container.navigation.drafts.discardList()
+            // A word picked in a dictation (AD-461).
+            let correction = container.navigation.drafts.beginCorrection(in: "audit", picked: "gly vox")
+            audit("history-vocabulary", HistoryVocabularyForm(draft: correction, close: {}, onAdd: {}), height: 200, expect: { nodes in
+                [String(localized: "Word or misheard phrase"), String(localized: "Replace with"), String(localized: "Cancel"), String(localized: "Add")]
+                    .filter { label in !nodes.contains { $0.name == label } }
+                    .map { "missing \($0)" }
+            })
+            container.navigation.drafts.discardCorrection()
             // The transcript editor with its Recent names and Summarize menus (AD-086).
             let llm = container.settings.llm
             container.settings.llm = LLMConfig(kind: .openAICompatible, model: "audit-fixture")

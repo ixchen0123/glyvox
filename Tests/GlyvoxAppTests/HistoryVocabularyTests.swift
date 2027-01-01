@@ -136,7 +136,8 @@ final class HistoryVocabularyTests: XCTestCase {
     @MainActor func testWhatWasTypedWaitsForItsDictation() async throws {
         let isolated = IsolatedContainer()
         defer { isolated.tearDown() }
-        let drafts = isolated.container.navigation.drafts, profiles = isolated.container.profiles
+        let drafts = isolated.container.navigation.drafts
+        func pending() -> Set<QuitReview.Work> { QuitReview.pending(in: isolated.container) }
         drafts.word = "Kestrel"
 
         let untouched = drafts.beginCorrection(in: "one", picked: "格力佛斯")
@@ -158,16 +159,17 @@ final class HistoryVocabularyTests: XCTestCase {
         drafts.beginCorrection(in: "one", picked: "格力佛斯")
         XCTAssertEqual(drafts.correction?.word, "Glyv")
         XCTAssertEqual(drafts.word, "Kestrel", "The row on Vocabulary holds another word")
+        XCTAssertEqual(pending(), [.unsavedChanges, .unsavedWord], "Quitting names both places")
         drafts.word = ""
-        XCTAssertTrue(drafts.hasUnsavedText(in: profiles), "Quitting asks first")
+        XCTAssertEqual(pending(), [.unsavedWord])
 
         drafts.beginCorrection(in: "one", picked: "林雅涵")
         XCTAssertEqual(drafts.correction?.heard, "林雅涵")
         XCTAssertEqual(drafts.correction?.word, "")
-        XCTAssertFalse(drafts.hasUnsavedText(in: profiles))
+        XCTAssertEqual(pending(), [])
 
         drafts.correction?.heard = "林雅"
-        XCTAssertTrue(drafts.hasUnsavedText(in: profiles))
+        XCTAssertEqual(pending(), [.unsavedWord])
         drafts.forgetTranscripts()
         XCTAssertNil(drafts.correction, "It quotes a dictation that was deleted")
     }

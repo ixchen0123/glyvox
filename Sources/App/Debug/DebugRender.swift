@@ -397,7 +397,7 @@ enum DebugRender {
             }
         }
         let pages: [Page] = pageName == "all" ? Page.allCases
-            : [Page(rawValue: pageName == "profiles-by-app" ? Page.profiles.rawValue : pageName == "home-by-app" ? Page.home.rawValue : pageName) ?? .home]
+            : [Page(rawValue: pageName == "history-vocabulary" ? Page.history.rawValue : pageName == "profiles-by-app" ? Page.profiles.rawValue : pageName == "home-by-app" ? Page.home.rawValue : pageName) ?? .home]
         for page in pages {
             // `GLYVOX_RENDER_CONTRAST=1` renders the Increase Contrast appearances.
             let highContrast = env["GLYVOX_RENDER_CONTRAST"] == "1"
@@ -565,7 +565,18 @@ enum DebugRender {
                     window.orderOut(nil)
                 }
                 let name = pageName == "all" ? page.rawValue : pageName
-                saveWindow(host, to: dir.appendingPathComponent("\(name)-\(suffix).png"))
+                let picture = dir.appendingPathComponent("\(name)-\(suffix).png")
+                if pageName == "history-vocabulary" {
+                    savePopover(over: window, to: picture) {
+                        // The form opens by itself when the page comes back with a word that is not added yet.
+                        container.navigation.page = .home
+                        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+                        Task { await PreviewData.pickWord(in: container); container.navigation.page = page }
+                    }
+                    container.navigation.drafts.discardCorrection()
+                } else {
+                    saveWindow(host, to: picture)
+                }
                 // Two live Settings pages would compete for the next cleanup request.
                 if confirms { window.contentView = nil }
             }
@@ -627,10 +638,48 @@ enum DebugRender {
         window.orderOut(nil)
     }
 
+    /// The page with its popover, where AppKit puts it. Past the corner of the screen it
+    /// would turn around, so the page waits on the screen for it, transparent to the eye and to clicks.
+    private static func savePopover(over window: NSWindow, to url: URL, open: () -> Void) {
+        guard RenderMode.value("OFFSCREEN") == "1", let host = window.contentView else { preconditionFailure("This page needs GLYVOX_RENDER_OFFSCREEN=1") }
+        var place: NSRect?
+        OffscreenWindows.onPopover = { frame in place = place ?? frame.offsetBy(dx: -window.frame.minX, dy: -window.frame.minY) }
+        defer { OffscreenWindows.onPopover = nil }
+        window.alphaValue = 0
+        window.orderFrontRegardless()
+        window.center()
+        open()
+        let deadline = Date().addingTimeInterval(8)
+        while place == nil, Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+        OffscreenWindows.moveAway(window)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        guard let place, let form = window.childWindows?.first?.contentView, let frame = form.superview,
+              let page = picture(of: host), let popover = picture(of: frame) else { preconditionFailure("No popover opened") }
+        // `cacheDisplay` draws its glass edge as a coloured ring.
+        let rect = NSRect(x: place.minX, y: place.maxY - frame.bounds.height, width: frame.bounds.width, height: frame.bounds.height)
+        // A popover may reach past the window.
+        let size = NSSize(width: max(host.bounds.width, rect.maxX), height: host.bounds.height)
+        guard let canvas = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width) * page.pixelsWide / Int(host.bounds.width),
+                                            pixelsHigh: page.pixelsHigh, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return }
+        canvas.size = size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: canvas)
+        page.draw(in: host.bounds)
+        popover.draw(in: rect)
+        NSGraphicsContext.restoreGraphicsState()
+        try? canvas.representation(using: .png, properties: [:])?.write(to: url)
+        window.orderOut(nil)
+    }
+
+    private static func picture(of view: NSView) -> NSBitmapImageRep? {
+        guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
+        view.cacheDisplay(in: view.bounds, to: rep)
+        return rep
+    }
+
     private static func saveWindow(_ host: NSView, to url: URL) {
-        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
-        host.cacheDisplay(in: host.bounds, to: rep)
-        try? rep.representation(using: .png, properties: [:])?.write(to: url)
+        try? picture(of: host)?.representation(using: .png, properties: [:])?.write(to: url)
     }
 
     /// The inset window buttons sit 16 points from the leading edge: the left, or the right

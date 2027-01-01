@@ -56,6 +56,14 @@ enum PreviewData {
         return (try? VocabularyImport(VocabularyList.lines(in: drafts.wordList.text), into: store.entries)).map { WordList.Checked(list: drafts.wordList, plan: $0) }
     }
 
+    /// A word picked in the newest dictation, already corrected and checked, so its form opens with the page (AD-461).
+    static func pickWord(in container: AppContainer) async {
+        guard let id = try? container.history?.recent(limit: 1).first?.id else { return }
+        let draft = container.navigation.drafts.beginCorrection(in: String(id), picked: "gly vox")
+        draft.word = "Glyvox"
+        await draft.check(against: container.dictionary.entries)
+    }
+
     /// The Home overview for sample history, computed by the real query.
     static func overview(days: Int? = nil) -> HistoryStore.Overview {
         guard let store = try? HistoryStore(inMemory: true) else { return .empty }

@@ -22,6 +22,7 @@ final class DebugLaunchTests: XCTestCase {
             (["--render-window", "home", "/tmp/out"], [:]),
             // Sample data does not help: the app opens its own container first.
             (["--render-window", "models", "/tmp/out"], ["GLYVOX_RENDER_SAMPLE_DATA": "1", "GLYVOX_RENDER_ASR": "openRouter"]),
+            (["--render-window", "history-vocabulary", "/tmp/out"], ["GLYVOX_RENDER_SAMPLE_DATA": "1"]),
             (["--render-hud", "/tmp/hud.png"], [:]),
             (["--render-profile-states", "/tmp/out"], [:]),
             (["--preview-profiles", "/tmp/data"], [:]),

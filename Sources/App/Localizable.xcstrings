@@ -3447,6 +3447,34 @@
         }
       }
     },
+    "A word from History is not added to Vocabulary yet. If you quit now, what you typed for it will be lost." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una palabra del Historial aún no se ha añadido a Vocabulario. Si sales ahora, se perderá lo que has escrito."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「履歴」から選んだ語は、まだ語彙に追加されていません。今すぐ終了すると、入力した内容は失われます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从“历史记录”选取的词还没有加入词汇。如果现在退出，输入的内容就会丢失。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從「記錄」選的詞還沒加入詞彙。現在結束，為它輸入的內容就會不見。"
+          }
+        }
+      }
+    },
     "About %lld hr left" : {
       "localizations" : {
         "es" : {

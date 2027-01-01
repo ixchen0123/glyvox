@@ -198,6 +198,7 @@ final class QuitReviewTests: XCTestCase {
         let speech = "The dictation in progress is not text yet. If you quit now, it will be lost."
         let kept = "Recordings kept for retry are not saved. If you quit now, they will be lost."
         let changes = "Some text or changes in Profiles or Vocabulary are not saved. If you quit now, they will be lost."
+        let word = "A word from History is not added to Vocabulary yet. If you quit now, what you typed for it will be lost."
         let text = "The dictation in progress is already text. If you quit now, Glyvox saves it in History first."
         let recording = "Glyvox will stop and save the recording before quitting. If saving fails, captured audio remains available for recovery in Transcribe."
         let media = "Processing of a recording or file will stop. Its audio is kept, and you can continue later."
@@ -219,6 +220,8 @@ final class QuitReviewTests: XCTestCase {
             ([.delivery], .timedOut, [unsaved], "Discard Unsaved Text and Quit"),
             ([.keptRecordings], .initial, [kept], "Quit and Discard"),
             ([.unsavedChanges], .initial, [changes], "Quit and Discard"),
+            ([.unsavedWord], .initial, [word], "Quit and Discard"),
+            ([.unsavedChanges, .unsavedWord, .text], .initial, [changes, word, text], "Quit and Discard"),
             ([.media], .initial, [media], "Quit Glyvox"),
             ([.importing], .initial, [importing], "Quit Glyvox"),
             ([.summary], .initial, [summary], "Quit Glyvox"),

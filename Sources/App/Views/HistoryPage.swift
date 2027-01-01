@@ -876,6 +876,7 @@ extension HistoryEntry {
 
 struct HistoryCard<RecordingControls: View>: View {
     @Environment(AppContainer.self) private var container
+    @Environment(\.textScale) private var textScale
     let entry: HistoryEntry
     @Bindable var state: HistoryCardState
     let record: DictationRecord
@@ -932,7 +933,7 @@ struct HistoryCard<RecordingControls: View>: View {
                 .appFont(.body)
                 .foregroundStyle(.secondary)
                 // From the row, whose first button is there only for this.
-                .popover(item: $state.vocabulary, attachmentAnchor: .rect(.rect(CGRect(x: 0, y: 0, width: 16, height: 18))), arrowEdge: .bottom) { draft in
+                .popover(item: $state.vocabulary, attachmentAnchor: .rect(.rect(CGRect(x: 0, y: 0, width: 16 * textScale, height: 18 * textScale))), arrowEdge: .bottom) { draft in
                     HistoryVocabularyForm(draft: draft, close: { state.vocabulary = nil }, onAdd: state.confirmAdded)
                         .onDisappear { drafts.closeCorrection(draft) }
                 }

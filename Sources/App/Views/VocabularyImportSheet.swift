@@ -199,9 +199,13 @@ private struct VocabularyImportRow: View {
         text.count > VocabularyImport.maximumLength ? text.prefix(VocabularyImport.maximumLength) + "…" : text
     }
 
-    private var reason: String? {
-        switch row.reason {
-        case nil: nil
+    private var reason: String? { row.reason?.text }
+}
+
+extension VocabularyImport.Reason {
+    /// Why a word is left out, in Import Vocabulary and for a word picked in History.
+    var text: String {
+        switch self {
         case .header: String(localized: "Column name")
         case .incomplete: String(localized: "No correct spelling given")
         case .tooLong: String(localized: "Longer than \(VocabularyImport.maximumLength) characters")

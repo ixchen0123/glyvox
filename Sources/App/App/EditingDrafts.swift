@@ -440,10 +440,13 @@ final class EditingDrafts {
 
     // MARK: - Leaving
 
+    /// What was typed for a word picked in History would be lost by quitting now.
+    var hasUnsavedWord: Bool { correction?.isTyped == true }
+
     /// Something typed on Profiles or Vocabulary would be lost by quitting now.
     func hasUnsavedText(in store: ProfileStore) -> Bool {
         let renames = name.map { draft in store.profiles.contains { $0.id == draft.profileID } && draft.text != draft.original } ?? false
-        return renames || unfinishedEditor(in: store) != nil || !wordList.isEmpty || correction?.isTyped == true || !(word + replacement).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return renames || unfinishedEditor(in: store) != nil || !wordList.isEmpty || !(word + replacement).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }
 
@@ -495,17 +498,9 @@ final class CorrectionDraft: Identifiable {
     var explanation: String? {
         if let problem { return problem }
         guard let checked else { return nil }
-        return switch checked.reason {
-        case nil where checked.heard.isEmpty: String(localized: "“\(checked.word)” will be added as the correct spelling")
-        case nil: String(localized: "When “\(checked.heard)” appears in later dictations, it becomes “\(checked.word)”")
-        // Only a list has these.
-        case .header, .incomplete, .repeated: nil
-        case .tooLong: String(localized: "Longer than \(VocabularyImport.maximumLength) characters")
-        case .tooShort: String(localized: "One character is never replaced")
-        case .known(let word): String(localized: "“\(word)” is already in Vocabulary.").withoutLoneStop
-        case .preferred(let word): String(localized: "“\(word)” is a correct spelling and is never replaced")
-        case .replaced(let word): String(localized: "Already replaced with “\(word)”")
-        }
+        if let reason = checked.reason { return reason.text }
+        return checked.heard.isEmpty ? String(localized: "“\(checked.word)” will be added as the correct spelling")
+            : String(localized: "When “\(checked.heard)” appears in later dictations, it becomes “\(checked.word)”")
     }
 }
 
