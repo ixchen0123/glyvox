@@ -90,9 +90,11 @@ if there was one. Such a dictation may miss words, so it is never sent automatic
 and never replaces selected text.
 
 An input can also deliver nothing but silence: muted, or not the one the user
-speaks into. A dictation of 3 s or more without any sound
-(`AudioActivity.isSilent`) is not recognized or kept, and says that no sound was
-heard from that microphone (AD-266).
+speaks into. A dictation without any sound (`AudioActivity.isSilent`) is not
+recognized. Like one in which no words were recognized, it is not kept, whatever its
+length (AD-435). From 3 s it says why: no sound was heard from that microphone
+(AD-266), or no speech was recognized. A shorter one ends quietly, except on a retry and
+in guided setup's Try It, which always explain it.
 
 ## Settings changes
 

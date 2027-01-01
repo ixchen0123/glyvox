@@ -6,9 +6,9 @@ the estimated managed bytes before confirmation. A failed
 preview retries the preview, never the deletion. Cancel is the default action.
 Shortening dictation retention also asks before removing older audio.
 The audio size is everything audio cleanup deletes: saved recordings, unfinished
-imports and recordings, and the transcription queue's copies
-(`ManagedDataFiles.audioBytes`). Only saved recordings are counted one by one, so the
-confirmation says when the size includes the others. The command line's `cleanup
+imports and recordings, the transcription queue's copies and those that an interrupted
+`glyvox` command left (`ManagedDataFiles.audioBytes`). Only saved recordings are counted
+one by one, so the confirmation says when the size includes the others. The command line's `cleanup
 preview` shows the same numbers.
 
 | Action | Deletes | Preserves |

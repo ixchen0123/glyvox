@@ -79,10 +79,10 @@ the app never opens Desktop, Documents or Downloads and no permission window can
 appear. It clones each input (`clonefile`, copying when the volume differs) into
 a private staging folder under the app's data directory and sends the staged
 name with the original name; the app accepts staged names only, never a path.
-Staged files are removed when their job ends and orphans at launch. Outputs are
-written to a temporary sibling and renamed; an existing file is refused unless
-`--overwrite` is given. FAT and exFAT disks cannot refuse a rename, so there an empty
-file takes a new name first and is then replaced (AD-408).
+Staged files are removed when their job ends, and orphans at launch and when audio files
+are removed (AD-452). Outputs are written to a temporary sibling and renamed; an existing
+file is refused unless `--overwrite` is given. FAT and exFAT disks cannot refuse a rename,
+so there an empty file takes a new name first and is then replaced (AD-408).
 
 ## Safety
 
@@ -122,6 +122,8 @@ file takes a new name first and is then replaced (AD-408).
   language. Transcript text and exported files show the label in the app's language, and
   `transcripts speakers` accepts both.
 - CLI text is English. Dates are ISO 8601 UTC, durations seconds.
+- On a terminal, text for people shows `?` for a control character, such as one in the name
+  of a downloaded file, as `ls` does (AD-454). What goes to a file or another tool is unchanged.
 - Exit codes: 0 success; 1 failure; 2 usage; 3 command-line control is off;
   4 not found; 5 setup needed (model, key, permission); 6 busy; 7 some items
   failed or have no result any more; 8 confirmation required; 9 the app could not be reached; 130
@@ -190,7 +192,7 @@ From 0.38.3, `open`, `cleanup request` and `record start` run again with 0 while
 transcript has unsaved changes: the app now keeps those changes when its editor closes
 (AD-363).
 
-### Exit codes that changed with AD-431
+### Exit codes that changed in 0.38.15
 
 No exit code, error code or JSON field was renamed or removed. `waiting` is new, and one
 situation ends differently:
@@ -369,7 +371,8 @@ situation ends differently:
   width as one entry. An accent makes another word.
 - `dictionary import` also reads a list of words from another app (AD-458), exactly as
   Import on the Vocabulary page does: one word, or `misheard → correct` (also `->` and
-  `=>`), on each line, columns copied from a spreadsheet, or CSV. When the first row names a
+  `=>`), on each line, columns copied from a spreadsheet, or CSV. `--csv` reads the list as
+  CSV, which a `.csv` file is by itself. When the first row names a
   column that Glyvox knows, such as `word`, `misheard` or `replacement`, only those columns
   count. Without names, exactly two columns of words are `misheard → correct`; otherwise only
   the first column that is not all numbers counts. In other text, commas separate columns

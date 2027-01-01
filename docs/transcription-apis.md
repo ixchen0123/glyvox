@@ -261,7 +261,8 @@ visual fixtures only during `--render-window`; no credentials or network calls.
 
 - OpenAI offers GPT-Transcribe and both GPT-4o transcription variants.
   GPT-Transcribe uses `languages[]` and `keywords[]`; GPT-4o uses `language`
-  and `prompt`. Both GPT-4o variants write at most 2,000 tokens per request and
+  and `prompt`. Filipino is sent as `tl`, since OpenAI lists no `fil` (AD-465).
+  Both GPT-4o variants write at most 2,000 tokens per request and
   return a cut-off transcript without saying so (AD-267), so `CloudOutputCap`
   sends recordings over four minutes in even parts, cut at quiet points, at the same
   time and joins them in order. An answer of 1,900 output tokens or more counts as

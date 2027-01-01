@@ -319,8 +319,9 @@ Motion stops after each interaction; Reduce Motion removes it.
 
 Below the hero, one readiness card
 shows the active pipeline and expands to the setup checks, opening on its own when
-a check fails; it never moves above the hero. Summary ranks apps by words with
-their real icons and lists streak, dictations, active days and the longest
+a check fails; it never moves above the hero. Finish Setup, a primary button beside its
+summary, appears only while guided setup can fix what is missing. Summary ranks apps
+by words with their real icons and lists streak, dictations, active days and the longest
 dictation, all computed locally by `HistoryStore.overview`. Keep the brand
 colours inside Home; other pages stay neutral.
 
@@ -499,7 +500,8 @@ Keep the native menu compact and group it in this order: recording, History and
 Settings; current microphone, profile and refinement choices plus Models; app
 commands (Check for Updates and Quit). Glyvox Settings opens Settings directly, putting off any active guide. Reopen it under Permissions. The recording row shows a native shortcut badge, with no duplicate
 shortcut handler or permanent status header. While processing, its disabled title
-names the stage and Cancel remains available. Recovery and shortcut setup appear
+names the stage and Cancel remains available. Work in Transcribe is named for what stopping
+it means: Pause Transcription, Cancel Summary or Cancel Import. Recovery and shortcut setup appear
 only when needed. Models contains role-labeled states, Manage Models and conditional
 Unload Models. The active profile determines speech status and refinement off.
 Current refinement failures appear on its submenu title, with raw-transcript

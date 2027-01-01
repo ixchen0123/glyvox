@@ -221,7 +221,9 @@ for the original destination even if the app is already frontmost. Individual
 AX calls retain their 300 ms timeout.
 
 Cursor insertion uses one normal paste command after checking the captured app
-and, when the editor exposes them, its field and selection. Both old `auto` and `paste` preferences use this path;
+and, when the editor exposes them, its field and selection. Both old `auto` and `paste` preferences use this path.
+The command is ⌘ and the key that types V on the keyboard layout in use, since Dvorak and
+Turkish F have V elsewhere (`PasteKey`, AD-443).
 Settings no longer offers an AX-write mode. Glyvox does not attempt an
 `AXSelectedText` write before pasting: some editors advertise that attribute as
 writable but cannot verify a replacement.

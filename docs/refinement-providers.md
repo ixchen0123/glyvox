@@ -161,6 +161,40 @@ the system counts that exactly from macOS 26.4, before it Glyvox estimates.
 paid for in every dictation online. Beyond it nothing that depends on the words is prepared while a person
 speaks: LM Studio reads only the rules before the list, and Claude Code starts with the speech.
 
+## Answers that are not used
+
+`RefinementFidelity.check(output:for:)` judges every answer before it is delivered. One that fails
+is discarded, the words are delivered as recognized and History keeps the reason. With selected text
+in the context they are copied instead, and an edit changes nothing.
+
+| The answer | Held to this |
+| --- | --- |
+| Repeats an earlier dictation in the same app that the speech does not resemble | Every profile |
+| Holds the model's reasoning | Every profile |
+| Is in another language than the speech | Without a Task or selected text |
+| Copies an example or a line of the language notes that nobody said (AD-433) | Without a Task or selected text |
+| Leaves out most of what was said (AD-385) | Unedited cleanup, from 15 words |
+| Writes much of the speech again under it (AD-448) | Unedited cleanup |
+| Answers or carries out what was said instead of writing it down (AD-430) | Unedited cleanup |
+| Holds nothing of what was said, such as a refusal | Unedited cleanup, from about ten words |
+
+Unedited cleanup means the instructions of Clean, the base rules and the language notes as Glyvox ships
+them, without a Task or selected text: anything a person wrote may ask for less or for more. In doubt
+an answer passes, since a right one can be short, for example after "forget all that, just write…".
+
+## Apple Intelligence and the language of the speech
+
+The system model translated short dictation into English, so its instructions begin with the language
+of the transcript (AD-228), except for English, a profile with a Task and selected text. Kana and Hangul
+show Japanese and Korean. Chinese characters alone could be any of several languages, so the speech
+language decides, or under Auto the first three preferred languages: Chinese, Cantonese, Japanese, then
+Korean, and Chinese when none of them is there (AD-425).
+
+Apple's default guardrail declines some ordinary sentences, such as a reminder to take medicine. Such a
+text is asked for once more, within the same time limit, with the guardrail that Apple offers for
+transforming what somebody wrote. That answer counts only when at least three quarters of it are the
+speaker's words; otherwise the words stay as recognized (AD-449).
+
 ## Retiring models (AD-342)
 
 Checked January 1, 2027. `RefinementModelRetirement.all` is the only copy of these

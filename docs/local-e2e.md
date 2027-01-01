@@ -34,9 +34,11 @@ Glyvox, starts hotkeys, reads the user's preferences or history, or touches
 Keychain items; readiness tests use a disposable container with injected
 permissions and a dictation boundary that refuses to record. The runner requires
 at least one executed App case and no unsuccessful ones (`app-tests.json`).
-Tests open settings only through `TestScratch.defaults(_:)`, Debug tools through
-`DebugScratch.defaults(_:)`. Both keep the file in a temporary folder removed with
-the process: a plain `UserDefaults` suite name leaves a file in
+Tests open settings only through `TestScratch.defaults(_:)`, which keeps them in memory
+(AD-356), and Debug tools through `DebugScratch.defaults(_:)`, whose file is in a
+temporary folder removed with the process. A test about the settings file itself uses
+`TestScratch.defaultsOnDisk(_:)` and is listed with its reason in `test-release.py`.
+A plain `UserDefaults` suite name leaves a file in
 `~/Library/Preferences` for good, because removing the domain only empties it.
 `test-release.py` refuses any other `UserDefaults(suiteName:)`. Files from earlier
 runs are listed, and deleted only with `--delete`, by
@@ -275,7 +277,10 @@ recording fixture; cancellation evidence then includes the actual processing
 state and elapsed time, distinguishing inference from startup.
 `--e2e-expect-silence` asserts no outcome, history or kept audio for a silent
 fixture; `notice` reports what a recording of 3 s or more says about it.
-`--e2e-profile` selects a built-in or fixture profile by name.
+`--e2e-profile` selects a built-in or fixture profile by name, and `--e2e-chinese-script` the
+Chinese script. Refinement is off unless `--e2e-refiner` names `appleIntelligence`, `claudeCode`,
+`codex` or `openAICompatible`; the last needs `--e2e-endpoint` with a loopback address and takes
+`--e2e-llm-model`.
 `--e2e-vocabulary-bias on|off` sets Settings > Behavior > Vocabulary in speech
 recognition; the fixture's `dictionary.json` in the `--e2e-local` directory
 supplies the terms. `eval/vocab-bias/run_eval.py` uses it to compare both states.
