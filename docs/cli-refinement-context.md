@@ -80,7 +80,9 @@ kept as the user's own choice; Glyvox does not set it.
 Fast mode (`speed`) and effort (`output_config.effort`) still reach the request
 with the betas, usage statistics and nonessential traffic disabled, in cold and warm
 runs, and the model list still says which models have fast mode (`--models`; checked
-with 2.1.348 on 2026-12-25). `DISABLE_TELEMETRY` also stops Claude Code from fetching
+with 2.1.348 on 2026-12-25). `opus`, `claude-opus-5-5` and `claude-fable-5-2` send `speed`;
+`claude-opus-5-6` never does (same version, 2027-01-02), so Glyvox shows no fast mode for a name
+that means Opus 5.6, nor without a chosen model (AD-465). `DISABLE_TELEMETRY` also stops Claude Code from fetching
 feature flags, so repeat both checks when it updates.
 
 ### Cannot be switched off (Claude Code 2.1.348)

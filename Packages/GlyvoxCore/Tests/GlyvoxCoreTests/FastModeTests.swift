@@ -156,6 +156,30 @@ final class FastModeTests: XCTestCase {
                            "Without a chosen model Claude Code could bill another one at fast mode prices")
             XCTAssertEqual(CLIModelInfo.selected("claude-opus-5-5", in: claude)?.supportsFastMode, true)
         }
+        do {
+            // The same names on an account whose default is Opus 5.6, in either order.
+            let entries: [[String: Any]] = [
+                ["value": "default", "resolvedModel": "claude-opus-5-6", "supportsFastMode": true],
+                ["value": "opus", "resolvedModel": "claude-opus-5-6[1m]", "supportsFastMode": true],
+                ["value": "claude-opus-5-6", "supportsFastMode": true],
+                ["value": "claude-opus-5-5", "supportsFastMode": true],
+                ["value": "fable", "resolvedModel": "claude-fable-5-2", "supportsFastMode": true],
+            ]
+            for models in [entries, entries.reversed()] {
+                let claude = try CLIModelCatalog.parseClaude(["models": models])
+                for model in ["", "default", "opus", "claude-opus-5-6", "claude-opus-5-6[1m]"] {
+                    XCTAssertEqual(CLIModelInfo.selected(model, in: claude)?.supportsFastMode, false, model)
+                }
+                for model in ["claude-opus-5-5", "fable", "claude-fable-5-2"] {
+                    XCTAssertEqual(CLIModelInfo.selected(model, in: claude)?.supportsFastMode, true, model)
+                }
+            }
+            // The alias goes by the model it means today.
+            let today = try CLIModelCatalog.parseClaude(["models": [
+                ["value": "opus", "resolvedModel": "claude-opus-5-5", "supportsFastMode": true],
+            ]])
+            XCTAssertEqual(CLIModelInfo.selected("opus", in: today)?.supportsFastMode, true)
+        }
     }
 
     /// The switch is remembered per provider, survives a round trip and reaches each API refiner.

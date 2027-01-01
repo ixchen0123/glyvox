@@ -14,7 +14,7 @@ public struct CLIModelInfo: Identifiable, Equatable, Sendable {
     public let isDefault: Bool
     public let hidden: Bool
     /// The CLI offers fast mode for this model: Claude Code's `supportsFastMode`, never for its
-    /// `default` entry (AD-465), and Codex's `fast` speed tier (AD-168).
+    /// `default` entry or Opus 5.6 (AD-465), and Codex's `fast` speed tier (AD-168).
     public let supportsFastMode: Bool
 
     /// Ultra is Codex's multi-agent workflow, not a per-inference effort.
@@ -153,10 +153,12 @@ public actor CLIModelCatalog {
                 // without effort support. Old SDK replies omit resolvedModel too.
                 levels = model["resolvedModel"] == nil ? nil : []
             }
-            let fast = model["supportsFastMode"] as? Bool ?? false
-            // Without a chosen model, fast mode also changes the model: Claude Code starts on Opus 5.5
-            // at fast mode prices where the account's default is Opus 5.6, and the catalogue cannot say
-            // so. https://code.claude.com/docs/en/fast-mode.md, checked 2027-01-02.
+            // Opus 5.6 has no fast mode at Anthropic. Chosen by its name it runs at standard speed. Where
+            // the account's default or the `opus` alias means it, Claude Code starts on Opus 5.5 at fast
+            // mode prices instead, and for the default the catalogue cannot say so.
+            // https://code.claude.com/docs/en/fast-mode.md, checked 2027-01-02.
+            let isOpus56 = (model["resolvedModel"] as? String ?? id).hasPrefix("claude-opus-5-6")
+            let fast = !isOpus56 && (model["supportsFastMode"] as? Bool ?? false)
             result.append(CLIModelInfo(id: id, title: model["displayName"] as? String ?? id,
                                        efforts: levels, isDefault: id == "default", supportsFastMode: fast && id != "default"))
             if let resolved = model["resolvedModel"] as? String, resolved != id {
