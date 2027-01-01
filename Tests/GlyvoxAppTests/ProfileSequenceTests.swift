@@ -274,6 +274,34 @@ final class ProfileSequenceTests: XCTestCase {
         XCTAssertEqual(drafts.wordList.text, "Kestrel", "What was typed is there when the window opens again")
     }
 
+    /// A pipe that nobody has written to yet is like a file that iCloud still has to download.
+    func testAFileThatTakesLongNeverReplacesWhatCameAfterIt() async throws {
+        let folder = TestScratch.directory.appendingPathComponent("words-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let pipe = folder.appendingPathComponent("slow.txt"), file = folder.appendingPathComponent("words.txt")
+        XCTAssertEqual(mkfifo(pipe.path, 0o600), 0)
+        try "Glyvox".write(to: file, atomically: true, encoding: .utf8)
+        func read(_ drafts: EditingDrafts, meanwhile: () async -> Void) async throws -> String {
+            let slow = Task { await drafts.openList(pipe, for: drafts.wordListID) }
+            while drafts.listBeingRead == nil { await Task.yield() }
+            await meanwhile()
+            let writer = try FileHandle(forWritingTo: pipe)
+            try writer.write(contentsOf: Data("Kestrel".utf8))
+            try writer.close()
+            await slow.value
+            XCTAssertNil(drafts.listBeingRead)
+            return drafts.wordList.text
+        }
+        let waited = EditingDrafts(), typed = EditingDrafts(), chosen = EditingDrafts()
+        let arrived = try await read(waited) {}
+        XCTAssertEqual(arrived, "Kestrel")
+        let kept = try await read(typed) { typed.typeList("Chen") }
+        XCTAssertEqual(kept, "Chen")
+        let last = try await read(chosen) { await chosen.openList(file, for: chosen.wordListID) }
+        XCTAssertEqual(last, "Glyvox")
+    }
+
     func testOnlyTheListThatWasShownIsAdded() async throws {
         let folder = TestScratch.directory.appendingPathComponent("words-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }

@@ -11,8 +11,8 @@ struct VocabularyImportSheet: View {
     /// The last list that was checked. Renders begin with one, since a picture does not wait for it.
     @State var checked: WordList.Checked?
     @State private var showsSkipped = false
-    /// Only once it takes long enough to wonder why nothing happens.
-    @State private var showsChecking = false
+    /// What goes on, only once it takes long enough to wonder why nothing happens.
+    @State private var progress: String?
 
     private var drafts: EditingDrafts { container.navigation.drafts }
     private var list: WordList { drafts.wordList }
@@ -39,9 +39,9 @@ struct VocabularyImportSheet: View {
             }
             if let preview, !preview.added.isEmpty || !preview.skipped.isEmpty { results(preview) }
             HStack(spacing: Theme.controlSpacing) {
-                if showsChecking {
+                if let progress {
                     ProgressView().controlSize(.small).accessibilityHidden(true)
-                    Text("Checking the list…").supportingText()
+                    Text(progress).supportingText()
                 }
                 Spacer()
                 Button("Cancel") {
@@ -64,7 +64,7 @@ struct VocabularyImportSheet: View {
         .background { PageSurface() }
         .allowsQuitting()
         .onDisappear { drafts.closeList() }
-        .task(id: Request(list: list, entries: container.dictionary.entries)) { await update() }
+        .task(id: Request(list: list, entries: container.dictionary.entries, reading: drafts.listBeingRead)) { await update() }
     }
 
     // MARK: - The preview
@@ -72,12 +72,19 @@ struct VocabularyImportSheet: View {
     private struct Request: Equatable {
         let list: WordList
         let entries: [DictionaryEntry]
+        let reading: UUID?
     }
 
     /// Follows the list and the vocabulary, once for a pause in typing instead of for every letter.
     /// Another change cancels this one.
     private func update() async {
-        showsChecking = false
+        progress = nil
+        // Its words come soon and need not wait for a check of the ones before.
+        if drafts.listBeingRead != nil {
+            guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+            progress = String(localized: "Reading the file…")
+            return
+        }
         guard !list.isEmpty, !list.isJSON else { checked = nil; return }
         if checked != nil {
             try? await Task.sleep(for: .milliseconds(250))
@@ -87,13 +94,13 @@ struct VocabularyImportSheet: View {
             try await Task.sleep(for: .seconds(1))
             // The list may be done just now.
             try Task.checkCancellation()
-            showsChecking = true
+            progress = String(localized: "Checking the list…")
         }
         // Also at once when this one is cancelled, or it would speak for a list that is gone.
         let result = await withTaskCancellationHandler { await list.checked(against: container.dictionary.entries) } onCancel: { long.cancel() }
         long.cancel()
         guard !Task.isCancelled else { return }
-        showsChecking = false
+        progress = nil
         checked = result
     }
 

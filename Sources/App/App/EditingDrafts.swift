@@ -174,21 +174,27 @@ final class EditingDrafts {
     /// Another one once the list was added or cancelled or its window closed. A file still being read
     /// belongs to the one before, and would come back where nobody sees it.
     private(set) var wordListID = UUID()
+    /// The file being read, which takes a while when iCloud still has to download it.
+    private(set) var listBeingRead: UUID?
 
     /// An emptied editor has nothing left of the file.
     func typeList(_ text: String) {
         guard text != wordList.text else { return }
         if text.isEmpty { wordList = WordList() } else { wordList.text = text }
-        wordListProblem = nil
+        (wordListProblem, listBeingRead) = (nil, nil)
     }
 
-    /// Takes the place of what the editor held, unless the file cannot be read or its window is closed.
+    /// Takes the place of what the editor held, unless the file cannot be read, its window is closed, or
+    /// something was typed or another file chosen while it was read.
     func openList(_ file: URL, for id: UUID) async {
+        guard id == wordListID else { return }
+        let reading = UUID()
+        (wordListProblem, listBeingRead) = (nil, reading)
         do {
             let list = try await WordList(contentsOf: file)
-            if id == wordListID { (wordList, wordListProblem) = (list, nil) }
+            if reading == listBeingRead { (wordList, listBeingRead) = (list, nil) }
         } catch {
-            if id == wordListID { wordListProblem = FailureText.reason(error) }
+            if reading == listBeingRead { (wordListProblem, listBeingRead) = (FailureText.reason(error), nil) }
         }
     }
 
@@ -199,7 +205,7 @@ final class EditingDrafts {
     }
 
     /// The text stays for the next time.
-    func closeList() { wordListID = UUID() }
+    func closeList() { (wordListID, listBeingRead) = (UUID(), nil) }
 
     struct AddedList: Equatable {
         let addition: DictionaryStore.Addition
