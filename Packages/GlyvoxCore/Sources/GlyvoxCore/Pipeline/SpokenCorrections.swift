@@ -31,12 +31,16 @@ struct SpokenCorrections {
     init(raw: String, final: String, numbers: SpokenNumbers.Match, days: SpokenDays.Match) {
         guard raw != final else { return }
         let text = raw as NSString, written = final as NSString
-        let dates = (raw: days.raw.filter(\.isSure).map { $0.amount(in: text) }, final: days.final.map { $0.amount(in: written) })
+        let dates = [(days.raw, days.final), (days.parts.raw, days.parts.final)].map { said, kept in
+            (raw: said.filter(\.isSure).map { $0.amount(in: text) }, final: kept.map { $0.amount(in: written) })
+        }
         var candidates: [Candidate] = []
         for cue in Self.cues(in: text) {
             var amounts = (raw: numbers.raw, final: numbers.final), pair = Self.pair(around: cue, in: text, numbers.raw), day: SpokenNumbers.Amount?
-            // 明天不對後天 (AD-432)
-            if pair == nil, let found = Self.pair(around: cue, in: text, dates.raw) { (amounts, pair, day) = (dates, found, found.old) }
+            // 明天不對後天 (AD-432), 早上不對下午 (AD-437)
+            for dates in dates where pair == nil {
+                if let found = Self.pair(around: cue, in: text, dates.raw) { (amounts, pair, day) = (dates, found, found.old) }
+            }
             if !cue.isClear, pair == nil { continue }
             let settled = Self.settled(after: cue, pair: pair, in: text, amounts.raw)
             if Self.negators(of: settled, in: text, amounts.raw).isEmpty {

@@ -152,6 +152,102 @@ final class SpokenDaysTests: XCTestCase {
         XCTAssertTrue(match.added.isEmpty && match.missing.isEmpty)
     }
 
+    // MARK: - Parts of the day (AD-437)
+
+    /// 明天下午開會 written as 明天上午開會 names no hour, so no time differs.
+    func testAnotherPartOfTheDayHoldsTheSendAndIsListedWhole() {
+        for (raw, final, said, written) in [
+            ("明天下午開會", "明天上午開會。", "下午", "上午"), ("我早上再把檔案寄給你", "我晚上再把檔案寄給你。", "早上", "晚上"), ("下午記得去接小孩", "晚上記得去接小孩。", "下午", "晚上"),
+            ("昨晚寄出去了", "昨早寄出去了。", "昨晚", "昨早"), ("星期五中午一起吃飯", "星期五晚上一起吃飯。", "中午", "晚上"), ("凌晨的飛機", "下午的飛機。", "凌晨", "下午"),
+            ("周六上午去医院", "周六下午去医院。", "上午", "下午"), ("白天再打給他", "半夜再打給他。", "白天", "半夜"), ("週五晚聚餐", "週五早聚餐。", "晚", "早"),
+            // One is right and the other is not.
+            ("上午寄貨下午收款", "上午寄貨，晚上收款。", "下午", "晚上"), ("早上開會下午三點結束", "晚上開會，下午三點結束。", "早上", "晚上"),
+            ("早上開會下午三點結束", "下午開會，下午三點結束。", "早上", "下午"),
+            ("this morning i sent the contract", "This evening I sent the contract.", "morning", "evening"), ("let's talk tomorrow afternoon", "Let's talk tomorrow morning.", "afternoon", "morning"),
+            ("the night shift is short two people", "The morning shift is short two people.", "night", "morning"),
+            ("朝の薬を飲みました", "夜の薬を飲みました。", "朝", "夜"), ("明日の午前に伺います", "明日の午後に伺います。", "午前", "午後"), ("今夜電話します", "今朝電話します。", "今夜", "今朝"),
+            ("토요일 아침에 만나요", "토요일 저녁에 만나요.", "아침", "저녁"), ("내일 오전에 보내 드릴게요", "내일 오후에 보내 드릴게요.", "오전", "오후"), ("낮에 전화해 주세요", "밤에 전화해 주세요.", "낮", "밤"),
+            ("nos vemos el martes por la mañana", "Nos vemos el martes por la noche.", "mañana", "noche"), ("te llamo por la tarde", "Te llamo por la mañana.", "tarde", "mañana"),
+            ("a las ocho de la mañana", "A las 8 de la noche.", "mañana", "noche"), ("a las tres de la tarde", "A las 3 de la noche.", "tarde", "noche"),
+            ("我 tomorrow morning 會去", "我 tomorrow evening 會去。", "morning", "evening"),
+        ] {
+            XCTAssertEqual(holds(raw, final).map { [$0.kind.rawValue, $0.text] }, [["number", written]], "\(raw) → \(final)")
+            let found = checks(raw, final)
+            XCTAssertEqual(found.count, 1, final)
+            XCTAssertEqual(found.first?.reasons, [.number], final)
+            XCTAssertTrue(found.first?.original.contains(said) == true && found.first?.proposed.contains(written) == true, "\(final) \(found)")
+        }
+        // A translation names the same part, or another one.
+        XCTAssertEqual(SpokenDays.match(raw: "我明天早上去", final: "I'll go tomorrow evening.").changes.map(\.written.unit), [.part])
+    }
+
+    /// Some words share their hours with two others that share none: 傍晚 is late 下午 and early 晚上.
+    func testOnePartOfTheDayInOtherWordsIsNoChange() {
+        assertNothing([
+            ("明天早上打給我", "明天上午打給我。"), ("傍晚再聯絡", "晚上再聯絡。"), ("傍晚再聯絡", "下午再聯絡。"), ("半夜被吵醒", "深夜被吵醒。"), ("清晨出門", "早上出門。"), ("夜裡下雨", "半夜下雨。"),
+            ("中午過後再說", "下午再說。"), ("中午以前給你", "上午給你。"), ("週五晚聚餐", "週五晚上聚餐。"), ("早晚各量一次", "早上和晚上各量一次。"), ("我中午呃我早晚各量一次", "我早上和晚上各量一次。"), ("白天很熱晚上很冷", "日間很熱，夜間很冷。"), ("從黑夜到白天", "從夜晚到白天。"),
+            ("see you this evening", "See you tonight."), ("i'll call at night", "I'll call in the evening."),
+            ("夕方に電話します", "晩に電話します。"), ("今晩行きます", "今夜行きます。"), ("お昼過ぎに行きます", "午後に行きます。"), ("早朝に出ます", "朝に出ます。"),
+            ("오늘 밤에 봐요", "오늘 저녁에 봐요."), ("아침에 보냈어요", "오전에 보냈어요."), ("te veo hoy en la noche", "Te veo esta noche."),
+        ])
+        for (raw, final) in [("我明天早上去", "I'll go tomorrow morning."), ("晚上再說", "Let's talk about it tonight."), ("te llamo por la tarde", "I'll call you in the afternoon."), ("午後に連絡します", "下午聯絡。")] {
+            XCTAssertEqual(SpokenDays.match(raw: raw, final: final).changes, [], final)
+        }
+    }
+
+    /// 晚上兩點 and 凌晨兩點 are one time. Beside an hour the hours decide, and the change is listed once.
+    func testThePartBesideAnHourBelongsToTheHour() {
+        assertNothing([
+            ("晚上兩點才睡", "凌晨兩點才睡。"), ("中午一點開會", "下午一點開會。"), ("晚上大概兩點才睡", "凌晨兩點左右才睡。"), ("下午三點開會", "15:00 開會。"), ("早上九點到下午五點", "9:00 到 17:00。"),
+            ("저녁 일곱 시에 봐요", "오후 7시에 봐요."), ("a las ocho de la tarde", "A las 8 de la noche."), ("a las dos de la mañana", "A las 2 de la madrugada."),
+        ])
+        XCTAssertEqual(holds("早上八點開會", "晚上八點開會。").count, 1)
+        XCTAssertEqual(checks("早上八點開會", "晚上八點開會。").count, 1)
+    }
+
+    func testLeavingAPartOutOrMovingItIsNoChange() {
+        assertNothing([
+            ("早上早上我會先到", "早上我會先到。"), ("我早上已經寄了", "我已經寄了。"), ("今天晚上呃就是晚上要討論", "今天晚上要討論。"), ("晚上我再跟你說早上的事", "早上的事，我晚上再跟你說。"),
+            ("in the morning i'll send it and review it at night", "I'll review it at night and send it in the morning."),
+        ])
+    }
+
+    func testTheSameCharactersInOtherWordsAreNoParts() {
+        assertNothing([
+            ("你太晚上床了早上起不來", "你太晚睡了，早上起不來。"), ("他放下午餐就走了晚上才回來", "他放下午餐就走，晚上才回來。"), ("馬上午休了晚上再說", "馬上要午休了，晚上再說。"), ("提早上線晚上慶祝", "提前上線，晚上慶祝。"),
+            ("llego tarde mañana", "Mañana llego tarde."), ("más tarde te llamo por la noche", "Te llamo luego por la noche."), ("朝日新聞を夜に読みました", "夜に朝日新聞を読みました。"),
+            ("가격이 낮은 편이에요 밤에 봤어요", "밤에 봤는데 가격이 낮은 편이에요."), ("mañana salgo", "Salgo mañana."),
+        ])
+        for text in ["太晚上床", "放下午餐", "馬上午休", "提早上線", "其中午餐", "那晚點說", "那晚餐呢", "那早就好了", "最後晚了三天", "聰明早知", "白天鵝", "早晚", "週五晚餐", "週六早午餐", "三日間", "早上がり", "3日間の予定", "一晩中", "朝日新聞", "晩年", "낮은", "밤나무", "llego tarde", "mañana"] {
+            XCTAssertEqual(SpokenDays.match(raw: text, final: "").parts.raw.filter(\.isSure), [], text)
+        }
+    }
+
+    /// As for 明天不對後天.
+    func testAPartTheSpeakerTookBack() {
+        assertNothing([
+            ("早上不對下午開會", "下午開會。"), ("明天早上不對明天下午去", "明天下午去。"), ("今晚不對今早寄的", "今早寄的。"),
+            ("let's meet in the morning no wait in the afternoon", "Let's meet in the afternoon."), ("午前じゃなくて午後です", "午後です。"), ("오전 아니 오후에 가요", "오후에 가요."),
+        ])
+        assertHolds([
+            ("早上不對下午開會", "早上開會。"), ("早上不對下午開會", "晚上開會。"), ("早上不對下午", "早上，不是下午。"),
+            ("let's meet in the morning no wait in the afternoon", "Let's meet in the morning."), ("午前じゃなくて午後です", "午前です。"), ("오전 아니 오후에 가요", "오전에 가요."),
+        ])
+    }
+
+    /// `RefinementFidelity` judges an answer by its numbers, and a part of the day must not discard one.
+    func testPartsAreNoNumbers() {
+        let match = SpokenNumbers.match(raw: "早上開會", final: "晚上開會。")
+        XCTAssertTrue(match.added.isEmpty && match.missing.isEmpty)
+    }
+
+    func testManyPartsAreComparedQuickly() {
+        let start = ContinuousClock.now
+        let said = String(repeating: "早上開會，下午放假，晚上出差，", count: 200)
+        XCTAssertEqual(SpokenDays.match(raw: said, final: said.replacingOccurrences(of: "下午", with: "半夜")).changes.count, 200)
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(20))
+    }
+
     func testManyDaysAreComparedQuickly() {
         let start = ContinuousClock.now
         let said = String(repeating: "明天開會，後天放假，下週三出差，", count: 200)
@@ -163,7 +259,7 @@ final class SpokenDaysTests: XCTestCase {
     func testKnownMisses() {
         for (raw, final) in [
             ("今天送貨明天收款", "明天送貨，今天收款。"), ("明天開會", "1 月 5 日開會。"), ("see you this friday", "See you next Friday."), ("聽日開會", "昨天開會。"),
-            ("明天下午開會", "明天上午開會。"),
+            ("早上送貨晚上收款", "晚上送貨，早上收款。"), ("中午開會", "午餐時間開會。"), ("聽朝開會", "今晚開會。"),
         ] {
             XCTAssertEqual(SpokenDays.match(raw: raw, final: final).changes, [], final)
         }

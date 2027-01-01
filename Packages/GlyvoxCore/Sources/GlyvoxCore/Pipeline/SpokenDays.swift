@@ -1,18 +1,30 @@
 import Foundation
 
 /// The days a text names by how far they are from today (AD-432): 明天, tomorrow and 내일 are one day ahead, 下週 and
-/// "next week" one week. `HighRiskFlags`, `ReviewMarks` and `SpokenCorrections` all read them here.
+/// "next week" one week. And the parts of a day, by the hours people mean (AD-437): 早上, 下午, tonight.
+/// `HighRiskFlags`, `ReviewMarks` and `SpokenCorrections` all read them here.
 ///
 /// A day is changed only where one is gone and another of the same unit came. Leaving one out is no change: what was
 /// said twice goes once, and so does what was taken back. In doubt nothing is found.
 enum SpokenDays {
-    enum Unit: String { case day, week, month, year }
+    enum Unit: String { case day, week, month, year, part }
 
     struct Day: Equatable {
         let unit: Unit, offset: Int, range: NSRange
         /// False where the characters may belong to other words: 以後天天, 說明天氣. Such a day never proves a change,
         /// but it can explain one in the other text.
-        let isSure: Bool
+        fileprivate(set) var isSure: Bool
+        /// Of a part of the day. 傍晚 shares some with 下午 and some with 晚上, which share none.
+        var hours: Hours = []
+
+        func isSame(as other: Day) -> Bool { unit == other.unit && (unit == .part ? !hours.isDisjoint(with: other.hours) : offset == other.offset) }
+    }
+
+    /// Hours of 24, each a bit.
+    struct Hours: OptionSet {
+        let rawValue: Int
+        init(rawValue: Int) { self.rawValue = rawValue }
+        init(_ ranges: [ClosedRange<Int>]) { rawValue = ranges.joined().reduce(0) { $0 | 1 << $1 } }
     }
 
     /// A day in the final text that stands for another one in the transcript.
@@ -20,32 +32,54 @@ enum SpokenDays {
 
     struct Match {
         fileprivate(set) var raw: [Day] = [], final: [Day] = []
+        fileprivate(set) var parts: (raw: [Day], final: [Day]) = ([], [])
         fileprivate(set) var changes: [Change] = []
     }
 
-    static func match(raw: String, final: String) -> Match {
+    /// `numbers`: the amounts of both texts, whose hours decide for the parts of the day beside them.
+    static func match(raw: String, final: String, numbers: SpokenNumbers.Match? = nil) -> Match {
         guard raw != final else { return Match() }
         let isJapanese = (raw: hasKana(raw), final: hasKana(final))
         let japanese = isJapanese.raw || isJapanese.final
         var result = Match(raw: days(in: raw, isJapanese: isJapanese.raw, beside: japanese), final: days(in: final, isJapanese: isJapanese.final, beside: japanese))
-        result.changes = changes(from: result.raw, to: result.final)
+        result.parts = (parts(in: raw, isJapanese: isJapanese.raw), parts(in: final, isJapanese: isJapanese.final))
+        if let numbers { leaveToTheHours(&result.parts, numbers) }
+        result.changes = changes(from: result.raw, to: result.final) + changes(from: result.parts.raw, to: result.parts.final)
         return result
+    }
+
+    /// 晚上兩點 and 凌晨兩點 are one time, and so are 中午一點 and 下午一點. Such a part proves no change, and explains none
+    /// where the other text has the same hour with its part.
+    private static func leaveToTheHours(_ parts: inout (raw: [Day], final: [Day]), _ numbers: SpokenNumbers.Match) {
+        func hour(beside part: Day, _ amounts: [SpokenNumbers.Amount]) -> Int? {
+            amounts.firstIndex { $0.stated != nil && NSIntersectionRange($0.place, part.range).length > 0 }
+        }
+        let hours = (raw: parts.raw.map { hour(beside: $0, numbers.raw) }, final: parts.final.map { hour(beside: $0, numbers.final) })
+        let same = numbers.pairs.filter { hours.final.contains($0.key) && hours.raw.contains($0.value) }
+        func left(_ days: [Day], _ hours: [Int?], without same: some Collection<Int>) -> [Day] {
+            zip(days, hours).compactMap { day, hour in
+                guard let hour else { return day }
+                var day = day
+                day.isSure = false
+                return same.contains(hour) ? nil : day
+            }
+        }
+        parts = (left(parts.raw, hours.raw, without: same.values), left(parts.final, hours.final, without: same.keys))
     }
 
     private static func changes(from said: [Day], to written: [Day]) -> [Change] {
         guard said.contains(where: \.isSure), written.contains(where: \.isSure) else { return [] }
-        func same(_ a: Day, _ b: Day) -> Bool { a.unit == b.unit && a.offset == b.offset }
-        func count(_ day: Day, in days: [Day], onlySure: Bool) -> Int { days.filter { same($0, day) && ($0.isSure || !onlySure) }.count }
+        func count(_ day: Day, in days: [Day], onlySure: Bool) -> Int { days.filter { $0.isSame(as: day) && ($0.isSure || !onlySure) }.count }
         // 明天開會後天放假 → 明天開會，明天放假: the second 明天 is the changed one.
         var length = Array(repeating: Array(repeating: 0, count: written.count + 1), count: said.count + 1)
         for i in said.indices.reversed() {
             for j in written.indices.reversed() {
-                length[i][j] = same(said[i], written[j]) ? length[i + 1][j + 1] + 1 : max(length[i + 1][j], length[i][j + 1])
+                length[i][j] = said[i].isSame(as: written[j]) ? length[i + 1][j + 1] + 1 : max(length[i + 1][j], length[i][j + 1])
             }
         }
         var i = 0, j = 0, old: [(index: Int, day: Day)] = [], new: [(index: Int, day: Day)] = []
         while i < said.count || j < written.count {
-            if i < said.count, j < written.count, same(said[i], written[j]) { (i, j) = (i + 1, j + 1); continue }
+            if i < said.count, j < written.count, said[i].isSame(as: written[j]) { (i, j) = (i + 1, j + 1); continue }
             // Both keep their place among the days the texts share.
             if j == written.count || (i < said.count && length[i + 1][j] >= length[i][j + 1]) { old.append((j, said[i])); i += 1 } else { new.append((j, written[j])); j += 1 }
         }
@@ -54,7 +88,7 @@ enum SpokenDays {
             let isNew = count(day, in: said, onlySure: false) == 0
             let gone = old.filter { _, other in
                 let left = count(other, in: written, onlySure: false)
-                return other.unit == day.unit && other.offset != day.offset && other.isSure && (left == 0 || isNew && left < count(other, in: said, onlySure: true))
+                return other.unit == day.unit && !other.isSame(as: day) && other.isSure && (left == 0 || isNew && left < count(other, in: said, onlySure: true))
             }
             return gone.min { abs($0.index - place) < abs($1.index - place) }.map { Change(said: $0.day, written: day) }
         }
@@ -67,14 +101,10 @@ enum SpokenDays {
     /// `beside`: whether either text is Japanese, whose 来週 and 先月 are parts of other words in Chinese.
     private static func days(in text: String, isJapanese: Bool, beside japanese: Bool) -> [Day] {
         let ns = text as NSString, whole = NSRange(location: 0, length: ns.length)
-        let found = [japanese ? hanAndKana : han, hangul, latinLetters].flatMap { reader in
-            reader.pattern.matches(in: text, range: whole).compactMap { match in
-                reader.words.indices.first { match.range(at: $0 + 1).location != NSNotFound }.map { (word: reader.words[$0], range: match.range) }
-            }
-        }
+        let found = words(in: text, [japanese ? hanAndKana : han, hangul, latinLetters])
         guard !found.isEmpty else { return [] }
         let others = otherWords.matches(in: text, range: whole).map(\.range)
-        return found.sorted { $0.range.location < $1.range.location }.flatMap { word, range -> [Day] in
+        return found.flatMap { word, range -> [Day] in
             var offsets = word.offsets, isSure = !others.contains { NSIntersectionRange($0, range) == range }
             // The year before last in Chinese, and the year before in Japanese. Nobody can tell where only the other text has kana.
             if japanese, ns.substring(with: range) == "前年" { (offsets, isSure) = (isJapanese ? [-1] : [-1, -2], isSure && isJapanese) }
@@ -82,16 +112,40 @@ enum SpokenDays {
         }
     }
 
-    private struct Word { let unit: Unit, offsets: [Int], pattern: String }
+    private static func parts(in text: String, isJapanese: Bool) -> [Day] {
+        let found = words(in: text, [isJapanese ? partsInHanAndKana : partsInHan, partsInHangul, partsInLatinLetters])
+        guard !found.isEmpty else { return [] }
+        let others = wordsWithoutParts.matches(in: text, range: NSRange(location: 0, length: (text as NSString).length)).map(\.range)
+        return found.map { word, range in
+            Day(unit: .part, offset: 0, range: range, isSure: !others.contains { NSIntersectionRange($0, range) == range }, hours: word.hours)
+        }
+    }
+
+    private typealias Reader = (pattern: NSRegularExpression, words: [Word])
+
+    private static func words(in text: String, _ readers: [Reader]) -> [(word: Word, range: NSRange)] {
+        readers.flatMap { reader in
+            reader.pattern.matches(in: text, range: NSRange(location: 0, length: (text as NSString).length)).compactMap { match in
+                reader.words.indices.first { match.range(at: $0 + 1).location != NSNotFound }.map { (word: reader.words[$0], range: match.range) }
+            }
+        }.sorted { $0.range.location < $1.range.location }
+    }
+
+    private struct Word {
+        let unit: Unit, offsets: [Int], pattern: String
+        var hours: Hours = []
+    }
 
     private static func make(_ pattern: String) -> NSRegularExpression { try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) }
 
     /// One for each script: a pattern for all of them together takes twenty times as long.
     private static let han = reader(chinese), hanAndKana = reader(chinese + japaneseWords), hangul = reader(korean)
-    private static let latinLetters = reader(latin, before: "(?<!\\p{Latin})", after: "(?!\\p{Latin})")
+    private static let latinLetters = reader(latin, before: latinStart, after: latinEnd)
+
+    private static let latinStart = "(?<!\\p{Latin})", latinEnd = "(?!\\p{Latin})"
 
     /// One pattern with a group for each word, so that the longest one that begins first is read: 下下週 is no 下週.
-    private static func reader(_ words: [Word], before: String = "", after: String = "") -> (pattern: NSRegularExpression, words: [Word]) {
+    private static func reader(_ words: [Word], before: String = "", after: String = "") -> Reader {
         (make(before + "(?:" + words.map { "(\($0.pattern))" }.joined(separator: "|") + ")" + after), words)
     }
 
@@ -180,11 +234,73 @@ enum SpokenDays {
         "(?:다음|지난|이번|저번) ?주(?:제|소|문|자|식|인|장|변|민|방|사|차|연|행|최|전|택|유|력|류|기|무|스|체)", "(?:다음|지난|이번|저번) ?달(?:라|리|력|걀|성)",
         "hoy\\sen\\sd[ií]a",
     ].joined(separator: "|"))
+
+    // MARK: - Parts of the day
+
+    /// 日間 is the daytime, and in Japanese 3日間 are three days.
+    private static let partsInHan = reader(chineseParts + [part(6...17, pattern: "(?<![0-9一二三四五六七八九十兩两幾几數数\\s])日[間间]")])
+    private static let partsInHanAndKana = reader(japaneseParts + chineseParts), partsInHangul = reader(koreanParts)
+    private static let partsInLatinLetters = reader(latinParts, before: latinStart, after: latinEnd)
+
+    private static func part(_ hours: ClosedRange<Int>..., pattern: String) -> Word {
+        Word(unit: .part, offsets: [], pattern: pattern, hours: Hours(hours))
+    }
+
+    /// 中午過後 is 下午, and 中午以前 is 上午. noon and 正午 are hours, which `SpokenNumbers` reads.
+    private static let chineseParts: [Word] = {
+        let weekday = "(?<=(?:[週周]|星期|[禮礼]拜)[一二三四五六日天])"
+        return [
+            part(5...11, 18...23, pattern: "早晚"), part(0...4, pattern: "凌晨"), part(4...8, pattern: "清晨|大清早|一大早|清早|拂[曉晓]|黎明"),
+            part(9...11, pattern: "中午[以之]?前"), part(13...17, pattern: "中午(?:[以之]|[過过]了?)?[後后]|下午|午[後后]"), part(12...12, pattern: "中午"),
+            part(5...11, pattern: "早上|上午|早晨|[早晨][間间]|[今明昨當当每隔]早|" + weekday + "早(?![餐午飯饭茶安點点到些])"), part(17...18, pattern: "傍晚|[黃黄]昏"),
+            part(0...4, 21...23, pattern: "深夜|半夜|午夜"), part(0...4, 18...23, pattern: "夜[裡裏里間间晚]|[今昨當当入黑]夜"),
+            part(18...23, pattern: "晚上|晚[間间]|[今明昨前當当每那隔]晚|" + weekday + "晚(?![餐飯饭宴安點点到些])"), part(6...17, pattern: "白天|白[晝昼]"),
+        ]
+    }()
+
+    private static let japaneseParts: [Word] = [
+        part(3...8, pattern: "早朝|明け方|夜明け"), part(0...4, pattern: "未明"), part(9...11, pattern: "お?昼前"), part(0...11, pattern: "午前中?"), part(5...11, pattern: "[今明毎翌]?朝"),
+        part(12...16, pattern: "お?昼(?:過ぎ|すぎ|下がり)"), part(8...17, pattern: "昼間"), part(12...14, pattern: "お?昼"), part(12...17, pattern: "午後"), part(15...18, pattern: "夕方|夕刻|夕暮れ"),
+        part(0...5, 21...23, pattern: "真?夜中|深夜"), part(0...4, 18...23, pattern: "[今昨毎]?[夜晩]|ゆうべ"),
+    ]
+
+    private static let koreanParts: [Word] = [
+        part(0...6, pattern: "새벽"), part(0...11, pattern: "오전"), part(5...11, pattern: "아침"), part(12...13, pattern: "점심"), part(13...17, pattern: "오후"),
+        part(11...16, pattern: "(?<![가-힣])[대한]?낮(?=에|엔|이|과|까지|부터|시간|[^가-힣]|$)"), part(17...19, pattern: "초저녁"), part(18...22, pattern: "저녁"),
+        part(0...4, 21...23, pattern: "한밤중?|심야"), part(0...4, 18...23, pattern: "(?:오늘|어젯|지난|매일|내일|어제) ?밤|(?<![가-힣])밤(?=[에엔이새까부마늘은]|[^가-힣]|$)"),
+    ]
+
+    /// In Spanish "mañana" and "tarde" are the morning and the afternoon only after an article or the like, and around
+    /// eight the same hour is said "de la tarde" and "de la noche".
+    private static let latinParts: [Word] = {
+        let article = "(?<=\\b(?:las?|el|una|es[at]a|cada|aquella|otra|misma|toda|buena) )"
+        let eight = "(?<=\\b(?:seis|siete|ocho|nueve|media|cuarto|[6-9]|[0-9][0-9]) de la )"
+        return [
+            part(0...11, pattern: "early (?:in the )?morning"), part(5...11, pattern: "mornings?|mañanas|" + article + "mañana"),
+            part(12...12, pattern: "midday|lunch ?time"), part(12...13, pattern: "mediodía"), part(13...18, pattern: "late afternoon"), part(13...17, pattern: "afternoons?"),
+            part(12...21, pattern: eight + "tarde"), part(13...19, pattern: "tardes|" + article + "tarde"), part(18...23, pattern: "evenings?"),
+            part(0...4, 18...23, pattern: "tonight|nights?|anoche"), part(0...4, 20...23, pattern: "noches?"), part(0...5, pattern: "madrugada"), part(6...17, pattern: "daytime"),
+        ].map { Word(unit: .part, offsets: [], pattern: $0.pattern.replacingOccurrences(of: " ", with: "\\s"), hours: $0.hours) }
+    }()
+
+    /// Where the same characters may belong to other words.
+    private static let wordsWithoutParts = make([
+        "早晚", // sooner or later
+        // 太晚上床, 放下午餐, 馬上午休, 提早上線, 那晚點說, 每晚一天
+        "[提最更及趁儘盡尽較较越稍很太]早上", "早上(?:[線线](?!上)|[架市映床車车課课がげり])", "[太很最更較较越稍點点]晚上", "晚上(?:[線线](?!上)|[架市映床車车])",
+        "[馬马線线早晚網网]上午", "上午[餐睡休覺觉飯饭夜]", "[放留剩丟丢吃樓楼底桌]下午", "下午[餐睡休覺觉飯饭夜]", "[其手心集當当途空]中午", "中午(?:[餐睡覺觉夜]|休(?!息))",
+        "[前當当那隔]晚[點点一到來来些了餐飯饭宴]", "每[早晚][一兩两二三]", "[今明昨]早[已就]", "[發发聰聪透文]明[早晚]", "白天[鵝鹅]",
+        // 朝日新聞, 北朝, 晩年, 徹夜
+        "朝[日鮮廷貢臣倉霞比陽]", "[王北南清唐漢元宋]朝", "晩[年婚成秋餐酌]", "[一通徹初]夜", "一晩",
+        // 밤나무
+        "밤(?:나무|색|고구마|양갱|송이|빵|껍질|꿀)",
+    ].joined(separator: "|"))
 }
 
 extension SpokenDays.Day {
     /// As `SpokenCorrections` reads what a speaker took back: 明天不對後天 is corrected like 三點不對四點.
     func amount(in text: NSString) -> SpokenNumbers.Amount {
-        SpokenNumbers.Amount(range: range, display: text.substring(with: range), place: range, readings: ["\(unit.rawValue) from now:\(offset)"])
+        let readings = unit == .part ? (0..<24).filter { !hours.isDisjoint(with: .init([$0...$0])) }.map { "part of the day:\($0)" } : ["\(unit.rawValue) from now:\(offset)"]
+        return SpokenNumbers.Amount(range: range, display: text.substring(with: range), place: range, readings: Set(readings))
     }
 }

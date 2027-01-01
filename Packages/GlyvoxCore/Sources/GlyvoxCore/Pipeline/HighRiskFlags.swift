@@ -84,7 +84,7 @@ public enum HighRiskFlags {
         // Amounts compare by what they mean: 三百, 300 and 3百 are one amount, 三點半 and 3:30 one time.
         // Membership alone misses swapped values and dropped repeats.
         let numbers = SpokenNumbers.match(raw: raw, final: final)
-        let days = SpokenDays.match(raw: raw, final: final)
+        let days = SpokenDays.match(raw: raw, final: final, numbers: numbers)
         let corrections = SpokenCorrections(raw: raw, final: final, numbers: numbers, days: days)
         // 三萬不對五萬 → 五萬 lost an amount that was taken back.
         func isTakenBack(_ range: NSRange) -> Bool { corrections.resolved.contains { NSIntersectionRange($0.taken, range) == range } }
