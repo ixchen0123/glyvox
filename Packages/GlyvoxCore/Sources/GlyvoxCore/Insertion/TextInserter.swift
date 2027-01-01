@@ -304,6 +304,8 @@ public final class TextInserter {
     /// a busy Electron window can show the pasted text later than a second.
     /// A confirmed paste still returns as soon as the text appears.
     var confirmationTimeout: Duration = .seconds(2)
+    /// How long a reviewed paste waits for its field to have the keyboard again.
+    var reviewedFocusTimeout: Duration = .seconds(1)
     /// For all requests of one reading of a web body, or of the elements beside a web field, together;
     /// a slower one keeps the recovery notice.
     var webReadTime: Duration = .milliseconds(200)
@@ -461,8 +463,8 @@ public final class TextInserter {
     /// a field, or use the clipboard as a recovery destination after review.
     func insertReviewed(_ text: String, target: InsertionTarget?, onDelivered: (() -> Void)? = nil,
                         onPosted: (() -> Void)? = nil) async -> InsertionResult {
-        // No baseline read is needed here. Validate after the receiver wait
-        // and again immediately before posting, inside insertViaPaste.
+        // No baseline read is needed here. Validate after the receiver wait, once the panel
+        // gave the keyboard back, and again immediately before posting, inside insertViaPaste.
         if let target, environment.isTrusted(), isRefused(target) {
             var kept = Self.keptDraft
             kept.detail = Self.explanation(.appNotAllowed)
@@ -1116,7 +1118,13 @@ public final class TextInserter {
         // replacing it now could paste this newer text there instead.
         await waitForUnverifiedReceiver(of: pasteboard)
         guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
-        if let reviewedTarget, !matchesReview(reviewedTarget) { return Self.keptDraft }
+        if let reviewedTarget {
+            // The review panel had the keyboard. macOS gives it back to the app in front a moment after
+            // the panel closes, and until then nothing shows that the field still has the focus.
+            guard await Self.waitForMatch(timeout: reviewedFocusTimeout, matches: { self.matchesReview(reviewedTarget) }) else {
+                return Self.keptDraft
+            }
+        }
         // A previous confirmed paste may still hold the clipboard. Its text is
         // already in its field, so take over the clipboard it displaced instead
         // of snapshotting that transcript; its delayed restore can never clobber

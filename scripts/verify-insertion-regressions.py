@@ -107,6 +107,7 @@ REQUIRED_TESTS = (
     'TextInsertionTests/testPastePressesTheKeyThatMeansVOnTheKeyboardLayout()',
     'TextDeliveryRegressionTests/testPasteIsNotPostedWhenTheDestinationChangesWhileTheClipboardIsRead()',
     'TextDeliveryRegressionTests/testSomethingCopiedWhileTheClipboardIsReadReturnsAfterThePaste()',
+    'TextDeliveryRegressionTests/testReviewedPasteWaitsUntilTheFieldHasTheKeyboardAgain()',
     # Delivery releases the pipeline before clipboard restoration and history.
     'TextDeliveryRegressionTests/testHoldShortcutImmediatelyAfterConfirmedDeliveryStartsRecording()',
     'TextDeliveryRegressionTests/testToggleShortcutImmediatelyAfterConfirmedDeliveryStartsRecording()',

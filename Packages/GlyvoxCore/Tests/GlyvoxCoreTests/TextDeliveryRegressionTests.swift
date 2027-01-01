@@ -278,6 +278,36 @@ final class TextDeliveryRegressionTests: XCTestCase {
         await expectDraft(await inserter.captureTarget(forReview: true))
     }
 
+    /// The panel had the keyboard until it closed, and the app gets it back a moment later. Paste was
+    /// refused in between, as if the field had changed.
+    func testReviewedPasteWaitsUntilTheFieldHasTheKeyboardAgain() async throws {
+        for returns in [true, false] {
+            let editor = Editor()
+            defer { editor.close() }
+            let inserter = editor.inserter()
+            let target = await inserter.captureTarget(forReview: true)
+            let change = editor.clipboard.changeCount
+            if returns { inserter.reviewedFocusTimeout = .seconds(30) }
+            var reads = 0
+            editor.systemField = editor.foreignField
+            editor.onSystemFocusRead = { [unowned editor] in
+                XCTAssertEqual(editor.clipboard.changeCount, change, "Nothing is written while it waits")
+                reads += 1
+                if returns, reads == 4 {
+                    editor.systemField = nil
+                    editor.onSystemFocusRead = nil
+                }
+            }
+            let result = await inserter.insertReviewed(Editor.dictation, target: target)
+            XCTAssertEqual(result.delivery, returns ? .delivered : .notDelivered)
+            XCTAssertEqual(editor.posts, returns ? 1 : 0)
+            XCTAssertEqual(editor.activations, 0)
+            XCTAssertEqual(editor.value, returns ? Editor.dictation : "cat")
+            await inserter.finishClipboardRestoration(immediately: true)
+            XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.previousClipboard)
+        }
+    }
+
     func testReviewedPasteRechecksFocusAndOwnershipAfterStaging() async throws {
         for replaceClipboard in [false, true] {
             let editor = Editor()
@@ -3157,6 +3187,7 @@ private final class Editor {
         inserter.restoreDelay = 0
         inserter.unverifiedRestoreDelay = 0
         inserter.confirmationTimeout = .milliseconds(50)
+        inserter.reviewedFocusTimeout = .zero
         return inserter
     }
 
