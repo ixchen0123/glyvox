@@ -507,7 +507,7 @@ Where cue times come from:
 
 | Transcript | Cue times |
 | --- | --- |
-| Whisper and Soniox | The engine's own word times. A cut inside one returned word is estimated |
+| Whisper and Soniox | The engine's own word times. A cut inside one returned word is estimated, and so are the one or two that Whisper timed far behind the words that follow (`TranscriptWord.inOrder`, AD-439) |
 | Segment timing with pauses | **Estimated.** The text is spread over the speech between the pauses by its length, and punctuation and word boundaries are matched to the pauses |
 | Segment timing in documents saved before 0.33.0 | **Estimated** from text length alone across the whole segment; later cuts can be off by a second or more |
 | Edited or converted text | Unchanged beginnings, endings and longer passages (about ten Latin or four wide characters) and one-for-one script conversion keep the times above; each replaced part is **estimated** in proportion |

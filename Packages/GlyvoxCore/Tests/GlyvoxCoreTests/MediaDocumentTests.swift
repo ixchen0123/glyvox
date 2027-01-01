@@ -369,6 +369,48 @@ final class MediaDocumentTests: XCTestCase {
         XCTAssertEqual(saved.originalText, "First Second")
     }
 
+    /// Times Whisper Large v3 Turbo really gave at the start of a window (AD-439): the first word up to
+    /// 29 seconds behind the next, so its passage and subtitle started that late.
+    @MainActor func testAWordTimedFarBehindTheNextOneStartsNoPassageLate() async throws {
+        typealias Word = TranscriptWord
+        func times(_ words: [Word]) -> [[Double]] { words.map { [$0.start, $0.end] } }
+        let window: [Word] = [.init(start: 203.71, end: 204.57, text: "好"), .init(start: 174.86, end: 175.08, text: "負"), .init(start: 175.08, end: 175.26, text: "責")]
+        let ordered = Word.inOrder(window, from: 174.53, to: 199.5)
+        XCTAssertEqual(times(ordered), [[174.53, 174.86], [174.86, 175.08], [175.08, 175.26]])
+        XCTAssertEqual(ordered.map(\.text), window.map(\.text))
+        XCTAssertEqual(TranscriptTurn.group(ordered).map(\.start), [174.53])
+        // Inside a window, the room is what the words around it leave.
+        XCTAssertEqual(times(Word.inOrder([.init(start: 1, end: 2, text: "a"), .init(start: 29, end: 30, text: "b"), .init(start: 2.25, end: 3, text: "c")], from: 0, to: 25)),
+                       [[1, 2], [2, 2.25], [2.25, 3]])
+        // Two in a row, as Whisper timed an invented 謝謝大家 in front of 也會用手語.
+        XCTAssertEqual(times(Word.inOrder([.init(start: 1311, end: 1312, text: "到"), .init(start: 1339, end: 1340, text: "謝謝"), .init(start: 1340, end: 1340, text: "大家"),
+                                           .init(start: 1312.5, end: 1313, text: "也"), .init(start: 1313, end: 1314, text: "會")], from: 1311, to: 1336)),
+                       [[1311, 1312], [1312, 1312.25], [1312.25, 1312.5], [1312.5, 1313], [1313, 1314]])
+        // One word too early among the others.
+        XCTAssertEqual(times(Word.inOrder([.init(start: 10, end: 11, text: "a"), .init(start: 11, end: 12, text: "b"), .init(start: 2, end: 3, text: "c")], from: 0, to: 25)),
+                       [[10, 11], [11, 12], [12, 12.5]])
+        // A lone word after the end of the audio.
+        XCTAssertEqual(times(Word.inOrder([.init(start: 29.7, end: 29.8, text: "a")], from: 0, to: 2)), [[1.5, 2]])
+        // Times in order, overlapping words and measured passages stay.
+        let kept: [[Word]] = [
+            [.init(start: 1, end: 2.5, text: "a"), .init(start: 2, end: 3, text: "b"), .init(start: 2, end: 2, text: "c")],
+            [.init(start: 9, end: 10, text: "a", timing: .segment), .init(start: 1, end: 2, text: "b", timing: .segment)], [],
+        ]
+        for words in kept { XCTAssertEqual(Word.inOrder(words, from: 0, to: 25), words) }
+
+        let root = try directory()
+        let samples = (0..<10 * 16_000).map { Float(sin(Double($0) / 10) * 0.1) }
+        let url = root.appendingPathComponent("words.wav"); try WAVEncoder.encode(samples: samples).write(to: url)
+        let history = try HistoryStore(directory: root), media = MediaJobRunner(history: history, directory: root,
+            factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in nil }), credentialReader: { _ in nil },
+            windowDecoder: { _, offset, _ in [.init(start: offset + 29, end: offset + 29.9, text: "好"), .init(start: offset + 0.4, end: offset + 3, text: "負責人")] })
+        media.importFile(url, configuration: .init(identifySpeakers: false))
+        try await waitUntil("the transcription ends") { !media.isBusy }
+        let saved = try XCTUnwrap(media.document)
+        XCTAssertEqual(saved.turns.first?.start, 0); XCTAssertEqual(saved.turns.first?.end, 3)
+        XCTAssertEqual(saved.originalText, "好負責人")
+    }
+
     /// Opt-in direct-file integration. No speaker output, microphone, Keychain or daily data access.
     func testInstalledLocalInferenceOnRecordedFixture() async throws {
         let environment = ProcessInfo.processInfo.environment

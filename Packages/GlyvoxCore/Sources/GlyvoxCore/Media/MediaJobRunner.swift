@@ -639,7 +639,7 @@ public final class MediaJobRunner {
                     let config = languageLock.config(for: initial.configuration.asr, seconds: seconds)
                     let window = try await decodeWindow(chunk, offset: offset, config: config, of: asset.duration)
                     hasHeard = true
-                    var words = TranscriptJoin.separated(window.words)
+                    var words = TranscriptJoin.separated(TranscriptWord.inOrder(window.words, from: offset, to: offset + seconds))
                     let wasLocked = languageLock.language != nil
                     languageLock.observe(words.map(\.text).joined(), seconds: seconds)
                     if !wasLocked, languageLock.language != nil, let saved = document?.words {
