@@ -150,7 +150,11 @@ final class FastModeTests: XCTestCase {
                 ["value": "haiku"],
             ]])
             XCTAssertEqual(claude.map(\.id), ["default", "claude-opus-5-5", "sonnet", "claude-sonnet-5-5", "haiku"])
-            XCTAssertEqual(claude.map(\.supportsFastMode), [true, true, false, false, false])
+            XCTAssertEqual(claude.map(\.supportsFastMode), [false, true, false, false, false])
+            // Settings, the command and the request all ask this way.
+            XCTAssertEqual(CLIModelInfo.selected("", in: claude)?.supportsFastMode, false,
+                           "Without a chosen model Claude Code could bill another one at fast mode prices")
+            XCTAssertEqual(CLIModelInfo.selected("claude-opus-5-5", in: claude)?.supportsFastMode, true)
         }
     }
 
