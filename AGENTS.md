@@ -1525,7 +1525,8 @@ and Local releases below.
 - `VocabularyList` alone reads lists of words from other apps, for Import on the Vocabulary page and
   `glyvox dictionary import` (AD-458, `docs/cli.md`). It adds a replacement only where it would take
   effect, and two columns become replacements only when they can mean nothing else. All words are saved
-  at once or none is. The page names what it leaves out before anything is added. A change to it runs
+  at once or none is. A word a list created keeps `imported` until a person changes it (AD-471); no other
+  word ever gets it. The page names what it leaves out before anything is added. A change to it runs
   `VocabularyImportTests` and `ProfileSequenceTests` with `GLYVOX_LONG_TESTS=1`.
 - Chinese that a person receives goes through `ChineseScriptConverter.written`, never `convert`,
   which is only for comparing two texts (AD-404; `test-release.py` checks). It judges each sentence
@@ -1550,6 +1551,9 @@ and Local releases below.
   outgoing text in `RefineRequest.cleanInstructions`. An answer that acts on the speech
   (`actsOnSpeech`, AD-430) is rejected under the same condition; let one through rather than reject a
   right answer.
+  So is one that surely undid a correction (`undoesCorrection`, AD-476). `SpokenCorrections.isUndone` decides, never for a
+  speaker who may have come back to the first, gone on to a third or said something else about the second; those answers
+  only hold a send.
   So is one that writes much of the speech again as a list under it (`repeatsSpeech`, AD-448): both
   signs must hold, since what was said twice adds no words and a list may open every line alike. So
   is one that holds nothing that was said, such as a model's sentence that it cannot work on the
