@@ -640,12 +640,17 @@ final class ModelSequenceWorld {
         if container.downloads.isBusy { reached.insert(.relaunchedUnfinished) }
         container.downloads.cancelAll()
         work?.cancel()
+        // No command outlives the app that answers it.
+        let commands = background
+        background = []
+        for command in commands { command.cancel() }
         let models = container.models, factory = container.factory, running = work
         // Quitting frees the same things, but also tells every CLI tool of this process to stop.
         let downloads = container.downloads
         try await finishing("Quitting") {
             await factory.endOnlineRequests()
             await running?.value
+            for command in commands { await command.value }
             try await models.prepareForDataReset()
             while downloads.isBusy { try await Task.sleep(for: .microseconds(200), tolerance: .zero) }
         }

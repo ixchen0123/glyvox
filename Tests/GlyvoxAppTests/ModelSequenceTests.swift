@@ -99,6 +99,13 @@ final class ModelSequenceTests: XCTestCase {
                            .network(.works), .download(.whisper)])
     }
 
+    /// A command that waited for a stopped load outlived the app here and loaded its model beside the
+    /// next one. Really quitting ends the process, so the relaunch of these tests ends commands too.
+    func testQuittingEndsACommandThatWaitsForAStoppedLoad() async {
+        await assertHolds([.download(.qwen), .download(.parakeet), .loadAnswers(works: true), .stubborn(true), .choose(.qwen),
+                           .choose(.parakeet), .choose(.qwen), .loadFromCommand(.qwen), .stubborn(false), .relaunch])
+    }
+
     /// A second request for a finished model, such as one from the command line, must not leave
     /// it marked unfinished when it is cancelled.
     func testASecondDownloadOfAnInstalledModelKeepsIt() async {
