@@ -1367,7 +1367,7 @@ class AccessibilityAccessTests(PortableTestCase):
 class OutputMutingTests(PortableTestCase):
     """AD-457: only the app that a person uses may mute this Mac."""
     ROOT = Path(__file__).resolve().parents[1]
-    HOME = 'Packages/GlyvoxCore/Sources/GlyvoxCore/Audio/OutputMuting.swift'
+    HOME = 'Packages/GlyvoxCore/Sources/GlyvoxCore/Audio/OutputHardware.swift'
     APP = 'Sources/App/App/AppContainer.swift'
 
     def files(self, *texts):

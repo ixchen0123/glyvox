@@ -136,7 +136,7 @@ end of the next recording and at the next launch. While that lasts Glyvox cannot
 turned the sound on and may mute it once more.
 
 `OutputMutingTests` covers this with outputs that exist only in memory, also in random
-orders. A change to `OutputMuting.swift` runs it with `GLYVOX_LONG_TESTS=1`. Tests, renders
+orders. A change to `OutputMuting.swift` or `OutputHardware.swift` runs it with `GLYVOX_LONG_TESTS=1`. Tests, renders
 and `--e2e-local` never reach a real output (`test-release.py` checks). Real headsets,
 displays and a real crash need a check by hand.
 
