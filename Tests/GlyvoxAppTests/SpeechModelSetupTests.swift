@@ -86,4 +86,35 @@ final class SpeechModelSetupTests: ControlTestCase {
         XCTAssertEqual(container.settings.asr.speechModelID, "studio-speech")
         XCTAssertFalse(container.settings.asr.needsModel)
     }
+
+    func testAServerOfOnesOwnNeverTakesOverAProvidersKey() async throws {
+        let server: [String: JSONValue] = ["model": "custom/studio-speech", "base-url": "http://localhost:9000/v1"]
+        for preset in EndpointPreset.asr {
+            container.settings.asr = ASRConfig()
+            container.settings.asr.select(preset.kind)
+            container.settings.asr.selectModel(try XCTUnwrap(SpeechModelInfo.models(for: preset.kind).first?.id ?? "any/model"))
+            _ = try await data("models use", server)
+            XCTAssertEqual(container.settings.asr.baseURL, "http://localhost:9000/v1")
+            XCTAssertEqual(container.settings.asr.keyRef, "asr.custom", preset.name)
+            let keys = try await data("keys list")["keys"]?.arrayValue ?? []
+            XCTAssertTrue(keys.contains { $0["id"] == "asr.custom" && $0["provider"] == "custom" }, preset.name)
+        }
+        // The same after a model on this Mac, and in settings nobody has touched.
+        container.settings.asr = ASRConfig(kind: .parakeet)
+        _ = try await data("models use", server)
+        XCTAssertEqual(container.settings.asr.keyRef, "asr.custom")
+
+        container.settings.asr = ASRConfig(kind: .parakeet, baseURL: "http://localhost:9000/v1", apiKeyRef: "asr.groq")
+        _ = try await data("models use", server)
+        XCTAssertEqual(container.settings.asr.keyRef, "asr.custom", "The address alone was left from before")
+
+        // A server in use keeps its key, and a provider's own address keeps the provider's.
+        container.settings.asr = ASRConfig(kind: .openAICompatible, baseURL: "http://localhost:9000/v1", model: "one", apiKeyRef: "asr.openai")
+        _ = try await data("models use", server)
+        XCTAssertEqual(container.settings.asr.keyRef, "asr.openai")
+        container.settings.asr = ASRConfig()
+        container.settings.asr.select(.groq)
+        _ = try await data("models use", ["model": "custom/whisper-new", "base-url": "https://api.groq.com/openai/v1/"])
+        XCTAssertEqual(container.settings.asr.keyRef, "asr.groq")
+    }
 }
