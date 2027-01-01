@@ -60,13 +60,14 @@ public struct AnthropicThinking: Sendable, Equatable {
     /// `max_tokens` covers thinking as well as the answer. Thinking-free requests
     /// keep the short cap; deeper effort gets room to think before answering, kept
     /// under the size at which non-streaming requests risk the provider's timeout.
-    static func adaptiveMaxTokens(for effort: ThinkingEffort) -> Int {
-        switch effort {
-        case .off, .minimal, .low: return 4096
-        case .medium: return 8192
-        case .high: return 16_000
-        default: return 20_000
+    static func adaptiveMaxTokens(for effort: ThinkingEffort, answerTokens: Int = AnthropicRefiner.maxTokens) -> Int {
+        let usual = switch effort {
+        case .off, .minimal, .low: 4096
+        case .medium: 8192
+        case .high: 16_000
+        default: 20_000
         }
+        return min(usual + answerTokens - AnthropicRefiner.maxTokens, 21_000)
     }
 
     /// The thinking, effort and `max_tokens` fields for `effort`, already mapped to a
@@ -91,7 +92,7 @@ public struct AnthropicThinking: Sendable, Equatable {
                 fields["max_tokens"] = answerTokens
             } else {
                 fields["thinking"] = ["type": "adaptive"]
-                fields["max_tokens"] = Self.adaptiveMaxTokens(for: effort)
+                fields["max_tokens"] = Self.adaptiveMaxTokens(for: effort, answerTokens: answerTokens)
             }
             fields["output_config"] = ["effort": effort.levelName]
         case .adaptiveDefault(let off):
@@ -103,7 +104,7 @@ public struct AnthropicThinking: Sendable, Equatable {
                 }
                 fields["max_tokens"] = answerTokens
             } else {
-                fields["max_tokens"] = Self.adaptiveMaxTokens(for: effort)
+                fields["max_tokens"] = Self.adaptiveMaxTokens(for: effort, answerTokens: answerTokens)
             }
             fields["output_config"] = ["effort": effort.levelName]
         }

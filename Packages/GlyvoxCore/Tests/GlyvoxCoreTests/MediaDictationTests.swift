@@ -508,7 +508,7 @@ final class MediaDictationTests: XCTestCase {
 
     /// AD-440: a section gets time for what its model has to write, and never less than a dictation.
     func testRefinementOfASectionGetsTimeByItsLength() {
-        func limit(_ text: String, _ dictation: Double = 20) -> Double { DictationPipeline.mediaRefinementLimit(for: text, dictation: dictation) }
+        func limit(_ text: String, _ dictation: Double = 20) -> Double { RefinementParts.timeLimit(for: text, dictation: dictation) }
         XCTAssertEqual(limit(""), 20)
         XCTAssertLessThan(limit("Please check glide vox today"), 21)
         XCTAssertEqual(limit(String(repeating: "會", count: 1_500)), 120)

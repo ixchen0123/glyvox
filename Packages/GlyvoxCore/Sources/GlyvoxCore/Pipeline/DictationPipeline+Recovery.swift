@@ -91,7 +91,8 @@ extension DictationPipeline {
         reviewGeneration = token
         reviewOutcome = nil
         lastIssue = nil
-        let snapshot = recordingSnapshot()
+        var snapshot = recordingSnapshot()
+        snapshot.refinesLongText = true
         set(.transcribing)
         processingTask = Task {
             do {
@@ -135,7 +136,8 @@ extension DictationPipeline {
         let recovery = recoveries[index]
         // Its text is being saved right now, which ends this recording (AD-316).
         guard !isSavingHistory || !unsavedHistory.contains(where: { $0.recoveryID == recovery.info.id }) else { return }
-        let snapshot = recordingSnapshot(output: recovery.output, app: recovery.profileApp, request: recovery.request)
+        var snapshot = recordingSnapshot(output: recovery.output, app: recovery.profileApp, request: recovery.request)
+        snapshot.refinesLongText = recovery.reviewOnly
         generation = UUID()
         discardRefinementPreparation()
         stopRequestedAt = nil

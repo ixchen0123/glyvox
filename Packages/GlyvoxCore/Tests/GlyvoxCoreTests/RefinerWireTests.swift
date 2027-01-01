@@ -38,6 +38,23 @@ final class RefinerWireTests: XCTestCase {
         XCTAssertTrue((messages[0]["content"] as? String ?? "").contains("<transcription>"))
     }
 
+    /// AD-440: an answer to ten minutes of speech reached the cap of a short dictation and was discarded.
+    func testALongTextGetsRoomForItsAnswerFromAnthropic() throws {
+        var request = sampleRequest()
+        func cap(_ characters: Int, _ model: String, _ effort: ThinkingEffort = .off, minimal: Bool = false) throws -> Int {
+            request.transcript = String(repeating: "會", count: characters)
+            let refiner = AnthropicRefiner(baseURL: URL(string: "https://api.anthropic.com/v1")!, model: model, apiKey: "sk-test", effort: effort)
+            return try XCTUnwrap(refiner.payload(for: request, minimal: minimal)["max_tokens"] as? Int)
+        }
+        for model in ["claude-haiku-4-5-20251001", "claude-opus-5-5"] {
+            let short = try cap(200, model), long = try cap(3_000, model)
+            XCTAssertEqual(try cap(1_000, model), short, "A usual dictation asks for what it always did")
+            XCTAssertEqual(long - short, 6_000 - AnthropicRefiner.maxTokens, model)
+            XCTAssertLessThanOrEqual(try cap(60_000, model, .max), 21_000, model)
+        }
+        XCTAssertEqual(try cap(3_000, "claude-haiku-4-5-20251001", minimal: true), 6_000)
+    }
+
     func testGeminiGenerateContentShape() throws {
         let refiner = GeminiRefiner(baseURL: URL(string: "https://generativelanguage.googleapis.com/v1beta")!, model: "gemini-2.5-flash", apiKey: "key-test")
         let request = try refiner.makeRequest(refiner.payload(for: sampleRequest()))

@@ -117,7 +117,7 @@ why and Resume does not try again.
 
 Refining a section has more time than a dictation, where someone waits to paste: the
 chosen limit plus a second for every 15 estimated tokens, at most 300 seconds unless the
-person chose more (AD-440, `mediaRefinementLimit`). Apple Intelligence also gets a long
+person chose more (AD-440, `RefinementParts.timeLimit`). Apple Intelligence also gets a long
 section in parts, since ten minutes of speech fill its room and take it minutes to write.
 `RefinementParts` cuts them in equal shares where a sentence ends, and joins the answers
 with `TranscriptJoin`. A part is at most about 830 estimated tokens, measured with the real
@@ -127,7 +127,11 @@ language again before changing it. Each finished part is saved in `refinedPart`,
 from; it is never shown or exported, and goes when `unrefinedTurn` does. A part that fails
 keeps its own recognized words, and the others are still refined. Only plain cleanup is
 divided: a profile with a task or instructions of the person's own gets all of the words
-at once, as every other provider does.
+at once, as every other provider does. History's Retranscribe and `glyvox refine` follow the
+same rule, since nobody waits to paste there either; the command returns refined text or an
+error, never a mix. Claude gets room for an answer as long as the words
+(`AnthropicRefiner.answerTokens`): with the cap of a short dictation it stopped in the middle,
+and the whole answer was discarded.
 
 Meanwhile the page, Copy, exports and the `glyvox` command show the recognized words
 of a paused transcript. Editing that passage with `glyvox transcripts edit` settles it,

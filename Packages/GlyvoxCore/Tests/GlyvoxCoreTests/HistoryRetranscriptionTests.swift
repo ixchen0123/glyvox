@@ -143,6 +143,58 @@ final class HistoryRetranscriptionTests: XCTestCase {
         }
     }
 
+    /// AD-440: a long recording transcribed again had the time limit of a dictation someone waits for, and
+    /// Apple Intelligence could not finish it in one request. Dictation itself stays as it was.
+    func testALongReviewIsRefinedInPartsWithTimeForItsLength() async throws {
+        let sentence = "We all met on Monday morning and looked at the whole plan again."
+        let words = Array(repeating: sentence, count: 60).joined(separator: " ")
+        let asked = Locked<[String]>([]), limits = Locked<[TimeInterval]>([])
+        let fixture = try Fixture(speech: HistorySpeech([.success(words), .success(words)]), refiner: { config in
+            limits.withLock { $0.append(config.timeoutSeconds) }
+            return ReviewRefiner(asked: asked, failing: 1)
+        })
+        defer { fixture.cleanUp() }
+        fixture.settings.llm = LLMConfig(kind: .appleIntelligence)
+        fixture.settings.llm.timeoutSeconds = 20
+        let original = try fixture.saveOriginal()
+
+        fixture.pipeline.retranscribe(original)
+        try await waitUntil("The review finishes") { !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
+        let parts = asked.value
+        XCTAssertGreaterThan(parts.count, 2)
+        XCTAssertEqual(parts.joined(separator: " "), words, "Nothing is left out or sent twice")
+        XCTAssertEqual(limits.value, [300], "One model for every part, with the longest time a part can get")
+        XCTAssertEqual(fixture.pipeline.reviewOutcome?.raw, words)
+        XCTAssertEqual(fixture.pipeline.reviewOutcome?.final,
+                       parts.enumerated().map { $0.offset == 1 ? $0.element : $0.element + " Done." }.joined(separator: " "),
+                       "Only the part that failed keeps its recognized words")
+        XCTAssertNotNil(fixture.pipeline.lastIssue)
+
+        asked.withLock { $0 = [] }
+        limits.withLock { $0 = [] }
+        fixture.pipeline.insertionEnabled = false
+        fixture.pipeline.processSamples(Fixture.samples)
+        try await waitUntil("The dictation finishes") { !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
+        XCTAssertEqual(asked.value, [words])
+        XCTAssertEqual(limits.value, [20])
+    }
+
+    /// AD-440: only a text nobody waits for gets more than the time the person set.
+    func testOnlyLongTextWorkGetsTimeForItsLength() throws {
+        let fixture = try Fixture(speech: HistorySpeech([]))
+        defer { fixture.cleanUp() }
+        let words = String(repeating: "會", count: 1_500)
+        for (kind, dictation) in [(LLMProviderKind.appleIntelligence, 20.0), (.codex, 60)] {
+            fixture.settings.llm = LLMConfig(kind: kind)
+            fixture.settings.llm.timeoutSeconds = 20
+            var snapshot = fixture.pipeline.recordingSnapshot()
+            XCTAssertEqual(DictationPipeline.refinementLimit(for: words, snapshot: snapshot), dictation)
+            snapshot.refinesLongText = true
+            XCTAssertEqual(DictationPipeline.refinementLimit(for: words, snapshot: snapshot), 120)
+            XCTAssertEqual(DictationPipeline.refinementLimit(for: "", snapshot: snapshot), dictation)
+        }
+    }
+
     /// Audio saves follow retention, failed saves retry without duplicates, history and audio cleanup handle pending saves.
     func testAudioRetentionSaveRetryAndCleanupKeepPendingAudioConsistent() async throws {
         // SuccessfulDictationSavesAudioWhenRetentionEnabled
@@ -288,7 +340,7 @@ final class HistoryRetranscriptionTests: XCTestCase {
         let pipeline: DictationPipeline
         let probe: Probe
 
-        init(speech: HistorySpeech) throws {
+        init(speech: HistorySpeech, refiner: (@Sendable (LLMConfig) -> any Refiner)? = nil) throws {
             suite = "glyvox.history-retranscription.\(UUID().uuidString)"
             directory = TestScratch.directory.appendingPathComponent(suite)
             settings = AppSettings(defaults: TestScratch.defaults(suite))
@@ -299,7 +351,7 @@ final class HistoryRetranscriptionTests: XCTestCase {
             factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in
                 XCTFail("Tests must not read credentials")
                 return nil
-            }, transcriberBuilder: { _ in speech })
+            }, transcriberBuilder: { _ in speech }, refinerBuilder: refiner)
             recorder = HistoryTestRecorder()
             let probe = Probe()
             self.probe = probe
@@ -343,6 +395,17 @@ private final class HistoryTestRecorder: AudioRecording, @unchecked Sendable {
     func start(microphone: MicrophonePreference) throws { isRecording = true }
     func stop() -> [Float] { isRecording = false; return [Float](repeating: 0.125, count: 16_000) }
     func cancel() { isRecording = false }
+}
+
+private struct ReviewRefiner: Refiner {
+    let id = "history-test-refiner"
+    let asked: Locked<[String]>
+    let failing: Int
+    func refine(_ request: RefineRequest) async throws -> RefineResult {
+        let index = asked.withLock { $0.append(request.transcript); return $0.count - 1 }
+        if index == failing { throw RefinerError.incompleteOutput }
+        return RefineResult(text: request.transcript + " Done.", engine: id, latencyMs: 1, promptVersion: "test")
+    }
 }
 
 private actor HistorySpeech: Transcriber {

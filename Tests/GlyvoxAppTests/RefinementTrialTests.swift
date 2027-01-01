@@ -1,6 +1,7 @@
 import Foundation
 import GlyvoxControl
 @testable import GlyvoxCore
+import Synchronization
 import XCTest
 
 /// AD-244: setup saves a subscription only after a good answer. Stand-in refiners only;
@@ -116,6 +117,40 @@ final class OnboardingRefinementTrialTests: XCTestCase {
         let key = try XCTUnwrap(RefinementRun.failure(RefinerError.http(status: 401, body: ""), cloud) as? ControlError)
         XCTAssertEqual(key.code, .setupRequired)
         XCTAssertTrue(key.message.contains("API key"))
+    }
+
+    /// AD-440: `glyvox refine` sent a long text at once with the time limit of a dictation.
+    func testACommandRefinesALongTextInPartsWithTimeForEach() async throws {
+        let clean = try XCTUnwrap(RefinementProfile.defaults.first { $0.id == RefinementProfile.cleanID })
+        let text = Array(repeating: "We all met on Monday morning and looked at the whole plan again.", count: 60).joined(separator: " ")
+        let request = RefineRequest(transcript: text, profile: clean, context: .empty, family: .general, dictionary: [])
+        let asked = Mutex<[(text: String, seconds: TimeInterval)]>([])
+        func run(_ kind: LLMProviderKind, failing: Int? = nil) async throws -> String {
+            asked.withLock { $0 = [] }
+            var config = LLMConfig(kind: kind)
+            config.timeoutSeconds = 20
+            return try await RefinementRun.refined(request, by: config) { part, config in
+                let index = asked.withLock { $0.append((part.transcript, config.timeoutSeconds)); return $0.count - 1 }
+                if index == failing { throw RefinerError.incompleteOutput }
+                return RefineResult(text: part.transcript + " Done.", engine: "test", latencyMs: 1, promptVersion: "test")
+            }
+        }
+        let refined = try await run(.appleIntelligence), parts = asked.withLock { $0 }
+        XCTAssertGreaterThan(parts.count, 1)
+        XCTAssertEqual(parts.map(\.text).joined(separator: " "), text, "Nothing is left out or sent twice")
+        XCTAssertEqual(refined, parts.map { $0.text + " Done." }.joined(separator: " "))
+        XCTAssertTrue(parts.allSatisfy { $0.seconds > 60 }, "\(parts.map(\.seconds))")
+
+        let whole = try await run(.openAICompatible)
+        XCTAssertEqual(whole, text + " Done.")
+        XCTAssertEqual(asked.withLock { $0.count }, 1)
+        XCTAssertGreaterThan(asked.withLock { $0[0].seconds }, 60)
+
+        // A command returns refined text or an error, never a mix it does not mention.
+        do {
+            _ = try await run(.appleIntelligence, failing: 1)
+            XCTFail("A part that failed must be reported")
+        } catch { XCTAssertTrue(error is ControlError, "\(error)") }
     }
 
     /// A discarded answer names its own reason (AD-385), never another one's.

@@ -93,13 +93,11 @@ extension DictationPipeline {
         let asr = Self.mediaSpeech(current.asr, speechModel: speechModel, language: language)
         var profile = current.profile
         profile.usesLLM = refine && profile.usesLLM && current.llm.kind != .none
-        // Made before the words are known, so it may take as long as any section gets.
-        var llm = current.llm
-        llm.timeoutSeconds = max(llm.timeoutSeconds, Self.longestMediaRefinement)
-        let snapshot = RecordingSnapshot(asr: asr, profile: profile, llm: llm,
+        let snapshot = RecordingSnapshot(asr: asr, profile: profile, llm: current.llm,
             microphone: current.microphone, output: current.output, baseRules: current.baseRules,
             dictionary: current.dictionary, useAppContext: false, languageNotes: current.languageNotes,
-            vocabularyBiasesOnDeviceSpeech: current.vocabularyBiasesOnDeviceSpeech, marksGaps: true)
+            vocabularyBiasesOnDeviceSpeech: current.vocabularyBiasesOnDeviceSpeech, marksGaps: true,
+            refinesLongText: true)
         let selection = MediaDictationSelection(profileID: profile.id, engineID: asr.engineID,
             model: asr.modelDisplayName, language: asr.language,
             chineseScript: asr.effectiveChineseScript, uploadsAudio: !asr.runsOnThisMac,
@@ -117,34 +115,48 @@ extension DictationPipeline {
             }
             // The person's own server may be the one the dictation needs, so it is never left at work (AD-423).
             if snapshot.asr.kind == .openAICompatible { SpeechUploads.current?.neverHold() }
-            return try await worker().recognizeMedia(samples, snapshot: snapshot, limit: current.llm.timeoutSeconds)
-        }, refine: { try await worker().refineMedia($0, snapshot: snapshot, limit: current.llm.timeoutSeconds) },
+            return try await worker().recognizeMedia(samples, snapshot: snapshot)
+        }, refine: { try await worker().refineMedia($0, snapshot: snapshot) },
            hidesUploads: snapshot.asr.kind == .openAICompatible && !snapshot.asr.runsOnThisMac,
            refinedAtOnce: Self.refinedAtOnce(snapshot))
     }
 
-    /// The system model is slow and holds little, so it gets a long section in parts. Only for plain
-    /// cleanup: a summary or the person's own instructions need all of the words (AD-440). The size is
-    /// measured: a third of it turned part of an English meeting into a list without its reasons, and
-    /// much more leaves no room for the answer on macOS 26.
     private static func refinedAtOnce(_ snapshot: RecordingSnapshot) -> Int? {
-        guard snapshot.llm.kind == .appleIntelligence else { return nil }
-        let request = RefineRequest(transcript: "", profile: snapshot.profile, baseRules: snapshot.baseRules, context: .empty,
-                                    family: .general, dictionary: [], speechLanguages: snapshot.asr.refinementLanguages(),
-                                    languageNoteOverrides: snapshot.languageNotes)
-        return request.keepsLength ? 2_500 : nil
+        RefinementParts.size(for: RefineRequest(transcript: "", profile: snapshot.profile, baseRules: snapshot.baseRules,
+                                                context: .empty, family: .general, dictionary: [],
+                                                speechLanguages: snapshot.asr.refinementLanguages(),
+                                                languageNoteOverrides: snapshot.languageNotes), by: snapshot.llm.kind)
     }
 
-    private nonisolated static let longestMediaRefinement: TimeInterval = 300
-    /// A dictation's limit is for someone who waits to paste. Nobody does here, and a section can hold
-    /// ten minutes of speech: its model also gets a second for every 15 tokens to write (AD-440).
-    nonisolated static func mediaRefinementLimit(for text: String, dictation limit: TimeInterval) -> TimeInterval {
-        max(limit, min(limit + Double(MeetingSummaryPrompt.tokenThirds(text)) / 45, longestMediaRefinement))
+    /// Refines what History transcribed again, in as many requests as it needs. A part that fails keeps
+    /// its recognized words, and the others are still refined.
+    func refineReview(_ transcript: Transcript, context: AppContext, snapshot: RecordingSnapshot, token: UUID,
+                      timings: inout DictationTimings) async -> RefinementStage {
+        let parts = Self.refinedAtOnce(snapshot).map { RefinementParts.split(transcript.text, limit: $0) } ?? []
+        guard parts.count > 1 else {
+            return await refine(transcript, context: context, snapshot: snapshot, token: token, timings: &timings)
+        }
+        var whole = RefinementStage(refined: "")
+        for part in parts {
+            let words = part.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !words.isEmpty else { continue }
+            let stage = await refine(Transcript(text: words, engine: transcript.engine, latencyMs: 0),
+                                     context: context, snapshot: snapshot, token: token, timings: &timings)
+            guard isCurrent(token) else { return stage }
+            whole.refined = RefinementParts.join(whole.refined, stage.refined)
+            whole.llmMs += stage.llmMs
+            whole.llmEngine = whole.llmEngine ?? stage.llmEngine
+            whole.promptVersion = whole.promptVersion ?? stage.promptVersion
+            guard whole.llmError == nil, stage.llmError != nil else { continue }
+            (whole.llmError, whole.failure, whole.llmRejected, whole.skipReason) =
+                (stage.llmError, stage.failure, stage.llmRejected, stage.skipReason)
+        }
+        return whole
     }
 
     /// Speech as `process` recognizes it for a review, with the same rule for silence. A file without
     /// words is a finished transcript without text, not a failure.
-    private func recognizeMedia(_ samples: [Float], snapshot: RecordingSnapshot, limit: TimeInterval) async throws -> MediaDictationRequest.Speech {
+    private func recognizeMedia(_ samples: [Float], snapshot: RecordingSnapshot) async throws -> MediaDictationRequest.Speech {
         guard !AudioActivity.isSilent(samples) else { return .init(raw: "", text: "") }
         let token = generation
         reviewGeneration = token
@@ -165,7 +177,7 @@ extension DictationPipeline {
         let raw = transcript.isEmpty ? "" : transcript.text
         var speech = MediaDictationRequest.Speech(raw: raw, text: Self.finalText(raw, snapshot: snapshot), gaps: transcript.gaps)
         if !raw.isEmpty, Self.refinementSkipReason(for: raw, snapshot: snapshot) == nil {
-            speech.refinement = .init(run: { try await self.refineMedia(raw, snapshot: snapshot, limit: limit) },
+            speech.refinement = .init(run: { try await self.refineMedia(raw, snapshot: snapshot) },
                                       discard: { self.discardRefinementPreparation(for: token) })
         } else {
             discardRefinementPreparation(for: token)
@@ -174,13 +186,11 @@ extension DictationPipeline {
     }
 
     /// Refinement has its own time limit, which starts here and includes what is left of preparing the model.
-    private func refineMedia(_ raw: String, snapshot: RecordingSnapshot, limit: TimeInterval) async throws -> MediaDictationRequest.Refined {
+    private func refineMedia(_ raw: String, snapshot: RecordingSnapshot) async throws -> MediaDictationRequest.Refined {
         let token = generation
         // Does nothing when recognizing the speech began it.
         startRefinementPreparation(context: .empty, snapshot: snapshot, token: token)
         defer { discardRefinementPreparation(for: token) }
-        var snapshot = snapshot
-        snapshot.llm.timeoutSeconds = Self.mediaRefinementLimit(for: raw, dictation: limit)
         var timings = DictationTimings()
         let stage = await refine(Transcript(text: raw, engine: snapshot.asr.engineID, latencyMs: 0),
                                  context: .empty, snapshot: snapshot, token: token, timings: &timings)

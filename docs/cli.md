@@ -412,6 +412,9 @@ setup, quitting and relaunching, and buttons that only open another window.
   their existing exclusion: the queue waits for them, and they can pause it.
   Cleanup is never refused because files are queued: the queue stops at a
   checkpoint first, then gives up what the chosen scope removes.
+- `refine` takes as long as the text needs (AD-440): the chosen limit plus a second for every
+  15 estimated tokens, at most 300 seconds for each request. Apple Intelligence gets a long
+  text in parts.
 - `history retranscribe` has no job to come back to, so it follows the same rule inside
   the command (AD-423): an online service that has all of the audio may finish. Anything
   else stops, and starts again after the dictation or recording unless that could be

@@ -23,12 +23,21 @@ extension DictationPipeline {
         }
     }
 
+    /// A dictation gets the limit the person set, whatever its length.
+    nonisolated static func refinementLimit(for text: String, snapshot: RecordingSnapshot) -> TimeInterval {
+        var limit = snapshot.llm.timeoutSeconds
+        if snapshot.refinesLongText { limit = RefinementParts.timeLimit(for: text, dictation: limit) }
+        return snapshot.llm.kind.isCLI ? max(60, limit) : limit
+    }
+
     /// Build once, discover/load a managed model and start a supported CLI while
     /// recording/ASR is running. No transcript is sent until final recognition.
     func startRefinementPreparation(context: AppContext, snapshot: RecordingSnapshot, token: UUID) {
         guard refinementPreparation?.token != token else { return }
         discardRefinementPreparation()
-        let config = snapshot.llm
+        var config = snapshot.llm
+        // Made before the words are known, so it may take as long as the longest text gets.
+        if snapshot.refinesLongText { config.timeoutSeconds = max(config.timeoutSeconds, RefinementParts.longest) }
         let profile = snapshot.profile
         guard profile.usesLLM, config.kind != .none else { return }
         // The same context as the final request, or the warmed prompt would be wasted.
@@ -47,7 +56,7 @@ extension DictationPipeline {
         let preparation = RefinementPreparation(token: token)
         refinementPreparation = preparation
         let prepare = prepareRefinement
-        preparation.task = Task { [factory] in
+        preparation.task = Task { [factory, config] in
             // A cold native load may finish while a long recording continues.
             // Its speculative lifetime is independent of the final refinement
             // deadline, which still bounds the remaining wait plus the request.
@@ -202,7 +211,9 @@ extension DictationPipeline {
                                      processingStarted: processingStarted, timings: timings)
             })
         }
-        let refinement = await refine(transcript, context: context, snapshot: snapshot, token: token, timings: &timings)
+        let refinement = reviewOnly
+            ? await refineReview(transcript, context: context, snapshot: snapshot, token: token, timings: &timings)
+            : await refine(transcript, context: context, snapshot: snapshot, token: token, timings: &timings)
         if keepCancelledText?.token == token { keepCancelledText = nil }
         guard isCurrent(token) else { return }
 
@@ -574,8 +585,7 @@ extension DictationPipeline {
         let preparation = refinementPreparation
         let attempt = RefinementAttempt()
         do {
-            let timeout = llmConfig.kind.isCLI ? max(60, llmConfig.timeoutSeconds) : llmConfig.timeoutSeconds
-            let result = try await OperationDeadline.run(seconds: timeout) { @MainActor [self] in
+            let result = try await OperationDeadline.run(seconds: Self.refinementLimit(for: transcript.text, snapshot: snapshot)) { @MainActor [self] in
                 guard isCurrent(token) else { throw CancellationError() }
                 guard let task = preparation?.task else { throw RefinerError.invalidResponse }
                 let refiner = try await task.value

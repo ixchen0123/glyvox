@@ -11,8 +11,36 @@ public struct RefinedPart: Codable, Equatable, Sendable {
     public var notice: String?
 }
 
-/// Divides what a long recording says into requests the system model finishes (AD-440).
-enum RefinementParts {
+/// How a text nobody waits to paste is refined: a section in Transcribe, a dictation that History
+/// transcribes again, or the text of a command (AD-440). Dictation keeps the limit the person set.
+public enum RefinementParts {
+    static let longest: TimeInterval = 300
+
+    /// A dictation's limit is for someone who waits. These texts can hold ten minutes of speech, so
+    /// their model also gets a second for every 15 tokens to write.
+    public static func timeLimit(for text: String, dictation limit: TimeInterval) -> TimeInterval {
+        max(limit, min(limit + Double(MeetingSummaryPrompt.tokenThirds(text)) / 45, longest))
+    }
+
+    /// How much one request refines, in thirds of a token; nil sends all the words at once. The system
+    /// model is slow and holds little. Only for plain cleanup: a summary or the person's own
+    /// instructions need all of the words. The size is measured: a third of it turned part of an
+    /// English meeting into a list without its reasons, and much more leaves no room for the answer
+    /// on macOS 26.
+    static func size(for request: RefineRequest, by kind: LLMProviderKind) -> Int? {
+        kind == .appleIntelligence && request.keepsLength ? 2_500 : nil
+    }
+
+    /// The requests that refine all of `request`, in order.
+    public static func requests(for request: RefineRequest, by kind: LLMProviderKind) -> [RefineRequest] {
+        guard let size = size(for: request, by: kind) else { return [request] }
+        return split(request.transcript, limit: size).compactMap { part in
+            var request = request
+            request.transcript = part.trimmingCharacters(in: .whitespacesAndNewlines)
+            return request.transcript.isEmpty ? nil : request
+        }
+    }
+
     /// Equal shares of at most about `limit`, cut where a sentence ends, so that none is left short.
     /// Nothing is left out: the shares put together are `text`.
     static func split(_ text: String, limit: Int) -> [Substring] {
@@ -51,7 +79,7 @@ enum RefinementParts {
     }
 
     /// A list keeps its own lines; everything else goes on as one text.
-    static func join(_ head: String, _ tail: String) -> String {
+    public static func join(_ head: String, _ tail: String) -> String {
         let isList = [head.split(separator: "\n").last, tail.split(separator: "\n").first].contains {
             $0?.prefixMatch(of: /\s*(?:[-*•]\s|\d+[.)]\s|\d+[、．])/) != nil
         }

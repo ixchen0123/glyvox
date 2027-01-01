@@ -225,7 +225,7 @@ public final class DictationPipeline {
     struct RecordingSnapshot: Sendable, Equatable {
         let asr: ASRConfig
         let profile: RefinementProfile
-        var llm: LLMConfig
+        let llm: LLMConfig
         let microphone: MicrophonePreference
         let output: OutputSnapshot
         let baseRules: String
@@ -243,6 +243,8 @@ public final class DictationPipeline {
         var speed = SpeedOptions()
         /// Transcribe marks what a model could not finish; dictation fails there.
         var marksGaps = false
+        /// Nobody waits to paste this text, so its refinement gets time for its length (AD-440).
+        var refinesLongText = false
     }
     var recordingAtStart: RecordingSnapshot?
     let sendScript: @Sendable (String, String) async throws -> Void

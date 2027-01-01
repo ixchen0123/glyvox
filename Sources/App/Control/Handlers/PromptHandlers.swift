@@ -109,8 +109,9 @@ enum PromptHandlers {
     }
 }
 
-/// One refinement outside a dictation: the pipeline's request, deadline, fidelity check,
-/// script conversion and dictionary, without insertion or History.
+/// One refinement outside a dictation: the pipeline's request, fidelity check, script conversion and
+/// dictionary, without insertion or History. Nobody waits to paste it, so a long text gets the time
+/// and the parts that a section in Transcribe does (AD-440). It is all refined, or an error says why not.
 @MainActor
 enum RefinementRun {
     struct Outcome {
@@ -133,22 +134,36 @@ enum RefinementRun {
         let config = container.settings.llm
         try checkUsable(config, container)
         let request = request(text, profile: profile, container)
-        let factory = container.factory
         let started = ContinuousClock.now
-        let result: RefineResult
-        do {
-            result = try await OperationDeadline.run(seconds: config.kind.isCLI ? max(60, config.timeoutSeconds) : config.timeoutSeconds) {
-                guard let refiner = await factory.refiner(for: config) else { throw RefinerError.invalidResponse }
-                return try await refiner.refine(request)
-            }
-        } catch { throw failure(error, config) }
-        if let served = result.servedBy { container.pipeline.onLLMUsed?(served, config) }
-        let checked = RefinementFidelity.check(output: result.text, for: request)
-        if let violation = checked.violation { throw rejection(violation, config) }
-        let converted = ChineseScriptConverter.written(checked.text, in: request.chineseScript,
+        let refined = try await refined(request, by: config, onLLMUsed: container.pipeline.onLLMUsed) { [factory = container.factory] part, config in
+            guard let refiner = await factory.refiner(for: config) else { throw RefinerError.invalidResponse }
+            return try await refiner.refine(part)
+        }
+        let converted = ChineseScriptConverter.written(refined, in: request.chineseScript,
                                                        keeping: DictionaryPostProcessor.vocabulary(request.dictionary))
         return Outcome(text: DictionaryPostProcessor.apply(converted, entries: request.dictionary), config: config,
                        seconds: (ContinuousClock.now - started) / .seconds(1))
+    }
+
+    /// The checked answer to `request`, asked for in as many parts as the provider needs, each with
+    /// its own time limit.
+    static func refined(_ request: RefineRequest, by config: LLMConfig, onLLMUsed: ((String, LLMConfig) -> Void)? = nil,
+                        with refine: @escaping @Sendable (RefineRequest, LLMConfig) async throws -> RefineResult) async throws -> String {
+        var text = ""
+        for part in RefinementParts.requests(for: request, by: config.kind) {
+            var allowed = config
+            allowed.timeoutSeconds = RefinementParts.timeLimit(for: part.transcript, dictation: config.timeoutSeconds)
+            if config.kind.isCLI { allowed.timeoutSeconds = max(60, allowed.timeoutSeconds) }
+            let result: RefineResult
+            do {
+                result = try await OperationDeadline.run(seconds: allowed.timeoutSeconds) { [allowed] in try await refine(part, allowed) }
+            } catch { throw failure(error, config) }
+            if let served = result.servedBy { onLLMUsed?(served, config) }
+            let checked = RefinementFidelity.check(output: result.text, for: part)
+            if let violation = checked.violation { throw rejection(violation, config) }
+            text = RefinementParts.join(text, checked.text)
+        }
+        return text
     }
 
     /// Why the provider's answer is not returned. The text that was sent stays as it was.

@@ -29,8 +29,15 @@ public struct AnthropicRefiner: Refiner {
         self.id = "anthropic:\(model)"
     }
 
-    /// Dictation output is never long; this only caps runaway replies.
+    /// What the answer to a short text gets; this only caps runaway replies.
     static let maxTokens = 2048
+
+    /// Ten minutes of speech take more than that, and an answer that reaches its cap is discarded
+    /// (AD-440). Twice the estimate, since the count differs by language and model, and never so much
+    /// that a request with thinking risks the provider's timeout.
+    static func answerTokens(for transcript: String) -> Int {
+        min(max(maxTokens, MeetingSummaryPrompt.tokenThirds(transcript) * 2 / 3), 12_000)
+    }
 
     /// No `temperature`: Claude 4.7 and later reject it. Depth is set per model
     /// through `AnthropicThinking`: `output_config.effort` where the model takes it,
@@ -40,14 +47,15 @@ public struct AnthropicRefiner: Refiner {
     /// requires. Used to retry a 400: a provider that rejects an optional field
     /// must not cost the user their dictation.
     func payload(for request: RefineRequest, minimal: Bool = false) -> [String: Any] {
+        let answerTokens = Self.answerTokens(for: request.transcript)
         var payload: [String: Any] = [
             "model": model,
-            "max_tokens": Self.maxTokens,
+            "max_tokens": answerTokens,
             "system": PromptBuilder.systemPrompt(for: request),
             "messages": [["role": "user", "content": PromptBuilder.userMessage(for: request)]],
         ]
         guard !minimal else { return payload }
-        payload.merge(AnthropicThinking(model: model).fields(for: effort, answerTokens: Self.maxTokens)) { _, new in new }
+        payload.merge(AnthropicThinking(model: model).fields(for: effort, answerTokens: answerTokens)) { _, new in new }
         return payload
     }
 
@@ -75,7 +83,7 @@ public struct AnthropicRefiner: Refiner {
         // default still needs the room when its thinking fields are dropped.
         let minimal = standard.filter { ["model", "max_tokens", "system", "messages"].contains($0.key) }
         let key = try RefinerCompatibility.Key(endpoint: baseURL, wire: "anthropic-messages", model: model,
-            options: standard.filter { !["messages", "system"].contains($0.key) }, apiKey: apiKey)
+            options: standard.filter { !["messages", "system", "max_tokens"].contains($0.key) }, apiKey: apiKey)
         let useMinimal = await compatibility.prefersMinimal(key)
         do {
             var (data, http) = try await send(makeRequest(useMinimal ? minimal : full))
