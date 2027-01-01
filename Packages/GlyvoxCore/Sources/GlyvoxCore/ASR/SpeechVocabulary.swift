@@ -27,8 +27,7 @@ public enum SpeechVocabulary {
         var total = 0
         var result: [String] = []
         for raw in vocabulary {
-            guard result.count < maximumTerms, let term = sanitized(raw) else { continue }
-            guard scripts(of: term).isSubset(of: allowed) else { continue }
+            guard result.count < maximumTerms, let term = usable(raw, scripts: allowed) else { continue }
             guard seen.insert(term.folding(options: [.caseInsensitive, .widthInsensitive], locale: nil)).inserted else { continue }
             let cost = term.count + (result.isEmpty ? 0 : 2)
             // A shorter one further on may still fit (AD-471).
@@ -37,6 +36,17 @@ public enum SpeechVocabulary {
             result.append(term)
         }
         return result
+    }
+
+    /// Whether `terms` would return any. The first usable one always fits, so the rest of a long list is not read.
+    public static func hasTerms(_ vocabulary: [String], language: String?) -> Bool {
+        let allowed = allowedScripts(for: language)
+        return vocabulary.contains { usable($0, scripts: allowed) != nil }
+    }
+
+    private static func usable(_ raw: String, scripts allowed: Set<WritingScript>) -> String? {
+        guard let term = sanitized(raw), scripts(of: term).isSubset(of: allowed) else { return nil }
+        return term
     }
 
     static func sanitized(_ raw: String) -> String? {

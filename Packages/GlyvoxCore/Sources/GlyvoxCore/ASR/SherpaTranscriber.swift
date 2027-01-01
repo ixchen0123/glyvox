@@ -41,7 +41,7 @@ public actor SherpaTranscriber: Transcriber {
     /// Call with the recording's captured hints before prewarming the model.
 
     public static func anticipate(_ hints: TranscriptionHints) {
-        let wanted = !hints.onDeviceVocabulary.isEmpty
+        let wanted = hints.hasOnDeviceVocabulary
         anticipatedHotwordDecoding.withLock { $0 = wanted }
         let language = hints.language
         anticipatedLanguage.withLock { $0 = language }
@@ -260,7 +260,7 @@ public actor SherpaTranscriber: Transcriber {
 
         init(model: Model, hints: TranscriptionHints = .init()) throws {
             try self.init(model: model, hints: hints,
-                          hotwordDecoding: model.supportsHotwords && !hints.onDeviceVocabulary.isEmpty)
+                          hotwordDecoding: model.supportsHotwords && hints.hasOnDeviceVocabulary)
         }
 
         init(model: Model, hotwordDecoding: Bool) throws {

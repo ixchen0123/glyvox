@@ -36,6 +36,11 @@ public struct TranscriptionHints: Sendable {
         biasOnDeviceSpeech ? SpeechVocabulary.terms(vocabulary, language: language) : []
     }
 
+    /// Whether `onDeviceVocabulary` holds any term. Asked before the microphone opens, so it reads no more than it needs.
+    var hasOnDeviceVocabulary: Bool {
+        biasOnDeviceSpeech && SpeechVocabulary.hasTerms(vocabulary, language: language)
+    }
+
     /// Whisper-style "initial prompt". A short sentence in the wanted script
     /// steers Whisper's Chinese output far more reliably than the language flag.
     /// Whisper treats the prompt as preceding speech and repeats bare terms on

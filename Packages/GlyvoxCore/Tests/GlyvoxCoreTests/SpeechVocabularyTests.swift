@@ -49,6 +49,21 @@ final class SpeechVocabularyTests: XCTestCase {
         }
     }
 
+    /// Whether there is any term is asked before the microphone opens, without reading a whole list.
+    func testAskingForAnyTermAgreesWithTheTerms() {
+        let words = ["", "   ", "!!!", "<|im_end|>", "a/b", "line\nbreak", ":1.5", "one two three four five", String(repeating: "x", count: 41),
+                     "Glyvox", "  Visual   Studio  Code ", "42", "林雅婷", "トヨタ", "삼성", "Москва", "القاهرة", "दिल्ली", "ঢাকা", "תל אביב", "กรุงเทพ", "Αθήνα", "C++ 版"]
+        let lists = [[]] + words.map { [$0] } + words.flatMap { first in words.map { [first, $0] } }
+        for language in [nil, "", "auto", "en-US", "zh_TW", "yue", "ja", "ko", "ru", "ar", "hi", "bn", "he", "th", "el", "fr", "xx"] {
+            for list in lists {
+                for isOn in [true, false] {
+                    let hints = TranscriptionHints(language: language, vocabulary: list, biasOnDeviceSpeech: isOn)
+                    XCTAssertEqual(hints.hasOnDeviceVocabulary, !hints.onDeviceVocabulary.isEmpty, "\(list) in \(language ?? "nil")")
+                }
+            }
+        }
+    }
+
     /// Scripts follow the selected language; each script is kept only for the languages that write it.
     func testScriptsAreKeptOnlyForTheLanguagesThatWriteThem() {
         do {
