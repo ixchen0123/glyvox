@@ -267,18 +267,22 @@ private final class NoteCopy {
 
     private lazy var swaps: [Swap] = {
         let raw = values(numbers.raw, said, shortDays: true), final = values(numbers.final, written, shortDays: false)
-        // Each explains one of the other text: "four people at three" has no second four.
-        var open = Array(raw.indices), new: [Int] = []
-        for (index, value) in final.enumerated() {
-            let paired = numbers.final.firstIndex { $0.range == value.range }.flatMap { numbers.pairs[$0] }.map { numbers.raw[$0].range }
-            if let match = open.firstIndex(where: { raw[$0].range == paired }) ?? open.firstIndex(where: { value.day != nil && raw[$0].day == value.day }) {
-                open.remove(at: match)
-            } else {
-                new.append(index)
+        /// Each explains one of the other text: "four people at three" has no second four.
+        func unexplained(_ said: [Int]) -> (new: [Int], open: [Int]) {
+            var open = said, new: [Int] = []
+            for (index, value) in final.enumerated() {
+                let paired = numbers.final.firstIndex { $0.range == value.range }.flatMap { numbers.pairs[$0] }.map { numbers.raw[$0].range }
+                if let match = open.firstIndex(where: { raw[$0].range == paired }) ?? open.firstIndex(where: { value.day != nil && raw[$0].day == value.day }) {
+                    open.remove(at: match)
+                } else {
+                    new.append(index)
+                }
             }
+            new.removeAll { index in open.contains { Self.isSame(final[index], raw[$0]) } }
+            return (new, open)
         }
-        new.removeAll { index in open.contains { Self.isSame(final[index], raw[$0]) } }
-        guard !new.isEmpty, !open.isEmpty else { return [] }
+        var (new, open) = unexplained(Array(raw.indices))
+        guard !final.isEmpty, !open.isEmpty else { return [] }
 
         let difference = written.map(\.text).difference(from: said.map(\.text))
         var removed = Set<Int>(), inserted = Set<Int>()
@@ -289,6 +293,18 @@ private final class NoteCopy {
             }
         }
         let kept = Array(zip(written.indices.filter { !inserted.contains($0) }, said.indices.filter { !removed.contains($0) }))
+        // 네 알겠습니다 (yes, I see) also reads as four pills. Where its words are still there and are no number, they
+        // explain none elsewhere.
+        let places = Dictionary(uniqueKeysWithValues: kept.map { ($0.1, $0.0) })
+        let others = raw.indices.filter { index in
+            said.indices.filter { NSIntersectionRange(said[$0].range, raw[index].range).length > 0 }.contains { word in
+                guard let place = places[word] else { return true }
+                return final.contains { NSIntersectionRange($0.range, written[place].range).length > 0 }
+            }
+        }
+        if others.count < raw.count { (new, open) = unexplained(others) }
+        guard !new.isEmpty, !open.isEmpty else { return [] }
+
         // Of 延遲 200 毫秒，不是兩百個 either may be the new one. The place tells.
         return final.indices.filter { index in new.contains { index == $0 || Self.isSame(final[index], final[$0]) } }.compactMap { index in
             let value = final[index], places = written.indices.filter { NSIntersectionRange(written[$0].range, value.range).length > 0 }
