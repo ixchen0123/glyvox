@@ -293,6 +293,24 @@ final class ControlServerTests: ControlTestCase {
         XCTAssertEqual(output["next"], .string(AccessibilityPage.current.path))
     }
 
+    /// The interface says Apple 智能 in Simplified Chinese; commands keep the name scripts already read (AD-463).
+    func testCommandsKeepOneNameForAppleIntelligence() async throws {
+        container.settings.llm.select(.appleIntelligence)
+        try await AppleIntelligenceName.$language.withValue("zh-Hans") {
+            XCTAssertEqual(container.settings.llm.displayName, "Apple 智能")
+            let status = try await data("status")
+            XCTAssertEqual(status["refinement"]?.objectValue?["provider"], "appleIntelligence")
+            XCTAssertEqual(status["refinement"]?.objectValue?["name"], "Apple Intelligence")
+            let shown = try await data("refinement show")
+            XCTAssertEqual(shown["name"], "Apple Intelligence")
+            let providers = (try await data("refinement providers")["providers"]?.arrayValue ?? []).compactMap(\.objectValue)
+            XCTAssertEqual(providers.first { $0["id"] == "appleIntelligence" }?["name"], "Apple Intelligence")
+            let checks = (try await data("doctor")["checks"]?.arrayValue ?? []).compactMap(\.objectValue)
+            let refinement = try XCTUnwrap(checks.first { $0["id"] == "refinement" })
+            XCTAssertEqual(refinement["message"]?.stringValue?.hasPrefix("Apple Intelligence is "), true, "\(refinement)")
+        }
+    }
+
     func testEverySpeechModelIDLeadsBackToItsModel() throws {
         let resolver = SpeechModelResolver(container)
         let ids = resolver.choices.map(\.id)

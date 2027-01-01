@@ -240,11 +240,11 @@ private struct StageModelTable: View {
                 RowDivider()
                 columns {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(model.name).appFont(.body, weight: .medium).lineLimit(2)
+                        Text(model.shownName).appFont(.body, weight: .medium).lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                         if let location = location(model) { Text(location).supportingText() }
                     }
-                    .help(model.name == model.id ? model.id : "\(model.name)\n\(model.id)")
+                    .help(model.name == model.id ? model.id : "\(model.shownName)\n\(model.id)")
                 } count: {
                     Text(model.stage.dictations.formatted()).appFont(.detail).monospacedDigit()
                 } average: {
@@ -254,7 +254,7 @@ private struct StageModelTable: View {
                         .appFont(.detail).monospacedDigit()
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel([model.name, location(model) ?? "",
+                .accessibilityLabel([model.shownName, location(model) ?? "",
                                      String(localized: "\(model.stage.dictations) dictations"),
                                      String(localized: "\(DurationLabel.seconds(model.stage.averageSeconds)) on average"),
                                      model.stage.secondsPer100Words.map(StageRate.label) ?? ""]

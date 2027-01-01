@@ -43,7 +43,10 @@ page without one.
 | Simplified Chinese | 你 | — | “…” | 本地 or 设备端 before a noun (本地模型), 本机 only for the place (留在本机); 边栏, 输入框, 发言人, 点按; 发送 is pressing Return in the other app, so delivery is 输出 |
 
 Keycap and key names (Control, Option, Return, Esc, fn), model, provider and
-product names are never translated.
+product names are never translated. One exception: Simplified Chinese writes Apple
+Intelligence as macOS does, Apple 智能, with no space before the next Chinese
+character. History, logs and commands keep the English name in every language
+(`AppleIntelligenceName`, AD-463).
 
 ## Known gaps
 

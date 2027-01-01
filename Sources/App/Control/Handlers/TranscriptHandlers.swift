@@ -112,7 +112,7 @@ enum TranscriptHandlers {
         let began = await (try context.queue).runFirst {
             // That can take a while, and typing may have begun since.
             guard !drafts.isEdited(transcript: document.id) else { return isEdited.withLock { $0 = true } }
-            context.progress("Summarizing with \(llm.displayName)")
+            context.progress("Summarizing with \(llm.fixedName)")
             media.summarize(id: document.id, configuration: llm, template: template)
         }
         guard began else { throw CommandFailure.busyDictating }

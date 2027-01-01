@@ -260,6 +260,7 @@ enum RefinementNames {
         switch kind {
         case .none: "Off"
         case .openAICompatible: "Local / self-hosted"
+        case .appleIntelligence: AppleIntelligenceName.fixed
         default: kind.title
         }
     }

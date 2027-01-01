@@ -45,6 +45,20 @@ final class PipelineConfigurationTests: XCTestCase {
             XCTAssertTrue(fixture.probe.built.allSatisfy { $0 == original })
         }
 
+        do { // HistoryKeepsTheFixedNameOfAppleIntelligenceInEveryInterfaceLanguage (AD-463)
+            let fixture = try ConfigurationFixture()
+            defer { fixture.close() }
+            fixture.settings.llm = LLMConfig(kind: .appleIntelligence, model: "system", minWordsForLLM: 0)
+            try await AppleIntelligenceName.$language.withValue("zh-Hans") {
+                XCTAssertEqual(fixture.settings.llm.displayName, "Apple 智能")
+                fixture.pipeline.processSamples(ConfigurationFixture.samples)
+                try await waitUntil { !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
+            }
+            let record = try XCTUnwrap(fixture.history.recent().first)
+            XCTAssertEqual(record.llmEngine, "system")
+            XCTAssertEqual(record.refinementModel, "Apple Intelligence")
+        }
+
         do { // RetranscriptionCapturesRefinerAndDoesNotDeliverOrAddHistory
             let fixture = try ConfigurationFixture()
             defer { fixture.close() }

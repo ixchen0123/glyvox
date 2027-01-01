@@ -116,6 +116,20 @@ final class ModelDisplayNameTests: XCTestCase {
         XCTAssertEqual(config.displayName, "Claude Code · Default model")
         config.select(.appleIntelligence)
         XCTAssertEqual(config.displayName, "Apple Intelligence")
+        // Only what people read follows the interface language, as macOS does (AD-463).
+        for language in Bundle.module.localizations {
+            let shown = language == "zh-Hans" ? "Apple 智能" : "Apple Intelligence"
+            AppleIntelligenceName.$language.withValue(language) {
+                XCTAssertEqual([config.kind.title, config.kind.shortTitle, config.providerDisplayName, config.displayName],
+                               Array(repeating: shown, count: 4), language)
+                XCTAssertEqual([config.fixedName, config.engineLabel], ["Apple Intelligence", "Apple Intelligence"], language)
+                XCTAssertEqual(LLMConfig(kind: .claudeCode, model: "sonnet").fixedName, "Claude Code · Sonnet", language)
+                // A name saved in History is translated only where people read it.
+                let model = { StageStatistics.Model(id: "apple-intelligence:system", name: $0, onDevice: true, stage: .init()) }
+                XCTAssertEqual(model("Apple Intelligence").shownName, shown, language)
+                XCTAssertEqual(model("Cloud X").shownName, "Cloud X", language)
+            }
+        }
         config.select(.none)
         XCTAssertEqual(config.displayName, "Off")
 

@@ -129,7 +129,7 @@ export const changelog: ChangelogText = {
       {
         title: "整句都是汉字的日语，不再变成中文",
         description:
-          "语音语言选择日语时，如果短句全是汉字，Apple Intelligence 可能会把它写成中文，例如把“三時半”写成“三时半”。现在 Glyvox 会告诉它你说的是日语。如果语音语言选择“自动”，Glyvox 会参考 Mac 的首选语言；其中有中文时，仍然会优先当作中文。",
+          "语音语言选择日语时，如果短句全是汉字，Apple 智能可能会把它写成中文，例如把“三時半”写成“三时半”。现在 Glyvox 会告诉它你说的是日语。如果语音语言选择“自动”，Glyvox 会参考 Mac 的首选语言；其中有中文时，仍然会优先当作中文。",
       },
       {
         title: "glyvox history retranscribe 会等你听写完",
@@ -209,7 +209,7 @@ export const changelog: ChangelogText = {
       {
         title: "较长的转录文本也能生成摘要",
         description:
-          "以前摘要的时间上限和听写一样短，所以较长的转录文本可能会失败，使用 Mac 上的模型时更容易发生。现在每一段都有更多时间，也会切成 Apple Intelligence 放得下的长度。如果还是失败，Glyvox 会说明原因和下一步。中文摘要也会和转录文本使用同一种字形。生成摘要时不能听写，但可以到“转录”取消摘要。",
+          "以前摘要的时间上限和听写一样短，所以较长的转录文本可能会失败，使用 Mac 上的模型时更容易发生。现在每一段都有更多时间，也会切成 Apple 智能放得下的长度。如果还是失败，Glyvox 会说明原因和下一步。中文摘要也会和转录文本使用同一种字形。生成摘要时不能听写，但可以到“转录”取消摘要。",
       },
       {
         title: "音频文件不完整时，Glyvox 会告诉你",
@@ -929,7 +929,7 @@ export const changelog: ChangelogText = {
       {
         title: "设置向导可以选用 Claude Code 或 Codex",
         description:
-          "如果这台 Mac 已安装并登录 Claude Code 或 Codex，设置向导的最后一步现在可以直接用它润色，使用你的 Claude 或 ChatGPT 订阅。选用前会说明文字发送到哪里，再发送一句示例，确认能用才会开启润色。不能用时，会尽量说明原因，例如还没登录、已达到用量上限或没有网络。Apple Intelligence 可以使用时，仍会优先推荐它。润色关闭时，“主页”的“打开模型”会直接带你到润色设置。",
+          "如果这台 Mac 已安装并登录 Claude Code 或 Codex，设置向导的最后一步现在可以直接用它润色，使用你的 Claude 或 ChatGPT 订阅。选用前会说明文字发送到哪里，再发送一句示例，确认能用才会开启润色。不能用时，会尽量说明原因，例如还没登录、已达到用量上限或没有网络。Apple 智能可以使用时，仍会优先推荐它。润色关闭时，“主页”的“打开模型”会直接带你到润色设置。",
       },
       {
         title: "录音停止前会倒计时",
@@ -989,7 +989,7 @@ export const changelog: ChangelogText = {
       {
         title: "全新安装时，润色默认关闭",
         description:
-          "在新安装的 Glyvox 中，除非你在“模型”中选择润色提供商，否则会直接输入语音模型识别出的文字。如果 Mac 支持 Apple Intelligence，设置向导仍会让你选用。",
+          "在新安装的 Glyvox 中，除非你在“模型”中选择润色提供商，否则会直接输入语音模型识别出的文字。如果 Mac 支持 Apple 智能，设置向导仍会让你选用。",
       },
       {
         title: "模型无法使用时会直接告诉你",
@@ -1125,9 +1125,9 @@ export const changelog: ChangelogText = {
     title: "润色保留你说的语言",
     changes: [
       {
-        title: "Apple Intelligence 不再翻译成英文",
+        title: "Apple 智能不再翻译成英文",
         description:
-          "Apple Intelligence 有时会把其他语言的短句听写改写成英文。Glyvox 现在会告诉它你说的是哪种语言、要求它不要翻译，夹杂的其他语言词语也照你说的保留。",
+          "Apple 智能有时会把其他语言的短句听写改写成英文。Glyvox 现在会告诉它你说的是哪种语言、要求它不要翻译，夹杂的其他语言词语也照你说的保留。",
       },
       {
         title: "短句也会检查语言",
@@ -1678,9 +1678,9 @@ export const changelog: ChangelogText = {
           "“转录”不再在中文和日文每句后面多加空格，日文的简短回应如“うん”也不会再被写成中文的“嗯”。",
       },
       {
-        title: "Apple Intelligence 不再多加破折号",
+        title: "Apple 智能不再多加破折号",
         description:
-          "用 Apple Intelligence 润色时，普通文字有时会像只有一项的列表那样以“-”开头。现在不会了。",
+          "用 Apple 智能润色时，普通文字有时会像只有一项的列表那样以“-”开头。现在不会了。",
       },
     ],
   },
@@ -1825,7 +1825,7 @@ export const changelog: ChangelogText = {
       {
         title: "润色不会改变你的语言",
         description:
-          "润色结果如果改变了你所说的语言（不论哪种文字），就会被丢弃，改用原始转录文本。泰语、老挝语、高棉语和缅甸语的听写不再因为“太短”而被跳过；设置流程也不再为 Apple Intelligence 无法书写的语言提供它。",
+          "润色结果如果改变了你所说的语言（不论哪种文字），就会被丢弃，改用原始转录文本。泰语、老挝语、高棉语和缅甸语的听写不再因为“太短”而被跳过；设置流程也不再为 Apple 智能无法书写的语言提供它。",
       },
     ],
   },
@@ -1935,7 +1935,7 @@ export const changelog: ChangelogText = {
       {
         title: "“主页”和新手引导中的设置更清楚",
         description:
-          "已安装的语音模型即使还没加载，“主页”也视为就绪，并会指出试用、许可证和保留录音造成的阻碍。“试一试”现在要完成一次真实的听写才算完成；Mac 支持时，“就绪”步骤会提供 Apple Intelligence 润色。",
+          "已安装的语音模型即使还没加载，“主页”也视为就绪，并会指出试用、许可证和保留录音造成的阻碍。“试一试”现在要完成一次真实的听写才算完成；Mac 支持时，“就绪”步骤会提供 Apple 智能润色。",
       },
       {
         title: "推荐和已验证的本地模型",
@@ -2332,7 +2332,7 @@ export const changelog: ChangelogText = {
     title: "设备端智能、回放和自动化",
     changes: [
       {
-        title: "用 Apple Intelligence 润色",
+        title: "用 Apple 智能润色",
         description:
           "在运行 macOS 26 或更高版本的受支持 Mac 上，每次听写都由设备端的 Foundation Models 会话整理。润色不可用或失败时，保留原始转录文本。",
       },

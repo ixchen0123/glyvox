@@ -26,7 +26,7 @@ enum GeneralHandlers {
                         "name": .string(container.profiles.activeProfile.displayName)],
             "speech": ["id": .optional(SpeechModelResolver.chosenID(of: speech)), "name": .string(speech.displayName),
                        "local": .bool(speech.kind.isLocal)],
-            "refinement": ["provider": .string(llm.kind.rawValue), "name": .string(llm.kind == .none ? "Off" : llm.displayName), "model": .string(llm.model),
+            "refinement": ["provider": .string(llm.kind.rawValue), "name": .string(llm.kind == .none ? "Off" : llm.fixedName), "model": .string(llm.model),
                            "active": .bool(llm.kind != .none && container.effectiveProfile.usesLLM)],
             "microphone": ["name": .optional(device?.name), "systemDefault": .bool(container.settings.microphone == .systemDefault),
                            "connected": .bool(device != nil)],

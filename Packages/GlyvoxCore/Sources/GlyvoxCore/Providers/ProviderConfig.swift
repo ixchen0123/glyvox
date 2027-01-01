@@ -95,7 +95,7 @@ public enum LLMProviderKind: String, Codable, CaseIterable, Sendable, Identifiab
         case .groq: return "Groq"
         case .claudeCode: return "Claude Code CLI"
         case .codex: return "Codex CLI"
-        case .appleIntelligence: return "Apple Intelligence"
+        case .appleIntelligence: return AppleIntelligenceName.shown
         case .none: return String(localized: "Off", bundle: .module)
         }
     }
@@ -112,7 +112,7 @@ public enum LLMProviderKind: String, Codable, CaseIterable, Sendable, Identifiab
         case .groq: return "Groq"
         case .claudeCode: return "Claude Code"
         case .codex: return "Codex"
-        case .appleIntelligence: return "Apple Intelligence"
+        case .appleIntelligence: return AppleIntelligenceName.shown
         case .none: return String(localized: "Off", bundle: .module)
         }
     }

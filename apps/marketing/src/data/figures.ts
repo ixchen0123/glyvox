@@ -365,7 +365,13 @@ export const settingPictures = {
         label: provider,
         choices: [
           off,
-          "Apple Intelligence",
+          [
+            "Apple Intelligence",
+            "Apple Intelligence",
+            "Apple 智能",
+            "Apple Intelligence",
+            "Apple Intelligence",
+          ],
           [
             "Local / self-hosted",
             "本機／自行架設",

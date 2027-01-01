@@ -139,7 +139,7 @@ struct HomePage: View {
         let llm = container.settings.llm
         let speech = String(localized: "Speech: \(container.speechConfig.engineLabel)")
         guard llm.kind != .none, container.effectiveProfile.usesLLM else { return speech }
-        return speech + "\n" + String(localized: "Refinement: \(llm.engineLabel)")
+        return speech + "\n" + String(localized: "Refinement: \(llm.kind == .appleIntelligence ? llm.displayName : llm.engineLabel)")
     }
 
     private var readinessCard: some View {

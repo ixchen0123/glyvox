@@ -477,7 +477,7 @@ extension DictationPipeline {
             submitted: report.submitted,
             speechModel: snapshot.asr.displayName,
             speechOnDevice: snapshot.asr.runsOnThisMac,
-            refinementModel: refinement.llmEngine == nil ? nil : snapshot.llm.displayName,
+            refinementModel: refinement.llmEngine == nil ? nil : snapshot.llm.fixedName,
             refinementOnDevice: refinement.llmEngine == nil ? nil : snapshot.llm.runsOnThisMac
         )
         // Delivered text always reaches history, whatever happens next.

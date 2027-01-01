@@ -151,17 +151,17 @@ struct ReadinessChecks {
         }
         switch readiness.refinementTone {
         case .busy:
-            return Check(id: "refinement", state: .warning, message: "\(llm.displayName) is still being checked.", next: "glyvox refinement test")
+            return Check(id: "refinement", state: .warning, message: "\(llm.fixedName) is still being checked.", next: "glyvox refinement test")
         case .attention:
             if llm.kind == .appleIntelligence { return problem("Apple Intelligence is not available.", "System Settings > Apple Intelligence & Siri") }
-            if readiness.refinementNeedsKey { return problem("\(llm.displayName) has no usable API key.", KeyHandlers.setCommand(llm.keyRef)) }
+            if readiness.refinementNeedsKey { return problem("\(llm.fixedName) has no usable API key.", KeyHandlers.setCommand(llm.keyRef)) }
             if readiness.refinementNeedsModel {
-                return problem("\(llm.displayName) has no model chosen.", "glyvox refinement models")
+                return problem("\(llm.fixedName) has no model chosen.", "glyvox refinement models")
             }
             if llm.kind.isCLI, llm.cliExecutable == nil { return problem("The \(llm.kind.title) command was not found.", "glyvox refinement show") }
-            return problem("\(llm.displayName) does not answer.", "glyvox refinement test")
+            return problem("\(llm.fixedName) does not answer.", "glyvox refinement test")
         default:
-            return Check(id: "refinement", state: .ok, message: "\(llm.displayName) is ready.")
+            return Check(id: "refinement", state: .ok, message: "\(llm.fixedName) is ready.")
         }
     }
 

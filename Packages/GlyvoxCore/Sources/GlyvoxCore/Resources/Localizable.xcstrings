@@ -4751,6 +4751,35 @@
         }
       }
     },
+    "Apple Intelligence" : {
+      "comment" : "Apple’s name for it, as macOS writes it in this language",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 智能"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence"
+          }
+        }
+      }
+    },
     "Apple Intelligence declined to summarize some passages, so this summary may be incomplete." : {
       "localizations" : {
         "es" : {
@@ -4935,13 +4964,13 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Apple Intelligence 仍在准备中。请在 iPhone 的“设置”App 中查看。"
+                  "value" : "Apple 智能仍在准备中。请在 iPhone 的“设置”App 中查看。"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Apple Intelligence 准备中 · 请检查“系统设置”"
+                  "value" : "Apple 智能准备中 · 请检查“系统设置”"
                 }
               }
             }
@@ -4984,7 +5013,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Intelligence 需要 macOS 26 或更高版本。"
+            "value" : "Apple 智能需要 macOS 26 或更高版本。"
           }
         },
         "zh-Hant" : {
@@ -7781,13 +7810,13 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "请在 iPhone 的“设置”App 中打开 Apple 智能（Apple Intelligence）。"
+                  "value" : "请在 iPhone 的“设置”App 中打开 Apple 智能。"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "请在“系统设置”中启用 Apple 智能（Apple Intelligence）。"
+                  "value" : "请在“系统设置”中启用 Apple 智能。"
                 }
               }
             }
@@ -18570,13 +18599,13 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "这台 iPhone 不支持 Apple 智能（Apple Intelligence）。"
+                  "value" : "这台 iPhone 不支持 Apple 智能。"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "这台 Mac 不支持 Apple Intelligence。"
+                  "value" : "这台 Mac 不支持 Apple 智能。"
                 }
               }
             }
@@ -19580,13 +19609,13 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "无法使用 Apple Intelligence。请在 iPhone 的“设置”App 中检查。"
+                  "value" : "无法使用 Apple 智能。请在 iPhone 的“设置”App 中检查。"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "不可用 · 请在“系统设置”中检查 Apple Intelligence"
+                  "value" : "不可用 · 请在“系统设置”中检查 Apple 智能"
                 }
               }
             }
