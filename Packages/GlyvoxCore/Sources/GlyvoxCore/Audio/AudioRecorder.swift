@@ -98,7 +98,7 @@ struct CaptureSurroundings {
     }
     /// Calls back on the main queue when the device leaves or changes its format. Returns what ends it.
     var listen: (AudioDeviceID, @escaping @Sendable () -> Void) -> () -> Void = { device, onChange in
-        let listeners = DeviceListeners(deviceID: device, onChange: onChange)
+        let listeners = DeviceListeners(object: device, addresses: DeviceListeners.input, onChange: onChange)
         return { listeners.remove() }
     }
     /// Read on the audio thread too.
@@ -809,19 +809,21 @@ private func captureInput(_ refCon: UnsafeMutableRawPointer,
         .render(flags: flags, timeStamp: timeStamp, bus: bus, frames: frames)
 }
 
-/// Core Audio listeners on the capturing device: its removal, or a change to its
-/// rate or input channels. The callback leaves Core Audio's notification thread
-/// for the main queue before the recorder looks at anything.
+/// Core Audio listeners on one object, such as the capturing device: its removal, or a
+/// change to its rate or input channels. The callback leaves Core Audio's notification
+/// thread for `queue` before anybody looks at anything.
 ///
 /// The C listener API, not the block one: Swift wraps a closure in a new block on
 /// every call, so `AudioObjectRemovePropertyListenerBlock` never matched the block
 /// that was added and the listener kept firing after removal.
-private final class DeviceListeners {
-    private let deviceID: AudioDeviceID
+final class DeviceListeners {
+    private let object: AudioObjectID
+    private let addresses: [AudioObjectPropertyAddress]
     private let target: Unmanaged<DeviceListenerTarget>
     private var removed = false
 
-    private static var addresses: [AudioObjectPropertyAddress] {
+    /// What ends or changes a recording from an input.
+    static var input: [AudioObjectPropertyAddress] {
         var channels = MicrophoneDevices.address(kAudioDevicePropertyStreamConfiguration)
         channels.mScope = kAudioDevicePropertyScopeInput
         return [MicrophoneDevices.address(kAudioDevicePropertyDeviceIsAlive),
@@ -829,11 +831,12 @@ private final class DeviceListeners {
                 channels]
     }
 
-    init(deviceID: AudioDeviceID, onChange: @escaping @Sendable () -> Void) {
-        self.deviceID = deviceID
-        target = Unmanaged.passRetained(DeviceListenerTarget(onChange: onChange))
-        for var address in Self.addresses {
-            AudioObjectAddPropertyListener(deviceID, &address, deviceListener, target.toOpaque())
+    init(object: AudioObjectID, addresses: [AudioObjectPropertyAddress], queue: DispatchQueue = .main,
+         onChange: @escaping @Sendable () -> Void) {
+        (self.object, self.addresses) = (object, addresses)
+        target = Unmanaged.passRetained(DeviceListenerTarget(queue: queue, onChange: onChange))
+        for var address in addresses {
+            AudioObjectAddPropertyListener(object, &address, deviceListener, target.toOpaque())
         }
     }
 
@@ -842,8 +845,8 @@ private final class DeviceListeners {
     func remove() {
         guard !removed else { return }
         removed = true
-        for var address in Self.addresses {
-            AudioObjectRemovePropertyListener(deviceID, &address, deviceListener, target.toOpaque())
+        for var address in addresses {
+            AudioObjectRemovePropertyListener(object, &address, deviceListener, target.toOpaque())
         }
         // A notification already running on Core Audio's thread may still read the
         // target; release it once that has certainly finished.
@@ -854,8 +857,9 @@ private final class DeviceListeners {
 
 /// Unchecked: immutable after creation.
 private final class DeviceListenerTarget: @unchecked Sendable {
+    let queue: DispatchQueue
     let onChange: @Sendable () -> Void
-    init(onChange: @escaping @Sendable () -> Void) { self.onChange = onChange }
+    init(queue: DispatchQueue, onChange: @escaping @Sendable () -> Void) { (self.queue, self.onChange) = (queue, onChange) }
 }
 
 private func deviceListener(_ object: AudioObjectID, _ count: UInt32,
@@ -863,7 +867,7 @@ private func deviceListener(_ object: AudioObjectID, _ count: UInt32,
                             _ clientData: UnsafeMutableRawPointer?) -> OSStatus {
     guard let clientData else { return noErr }
     let target = Unmanaged<DeviceListenerTarget>.fromOpaque(clientData).takeUnretainedValue()
-    DispatchQueue.main.async { target.onChange() }
+    target.queue.async { target.onChange() }
     return noErr
 }
 #endif

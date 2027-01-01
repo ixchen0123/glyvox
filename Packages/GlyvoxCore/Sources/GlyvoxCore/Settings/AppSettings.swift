@@ -248,6 +248,8 @@ public final class AppSettings {
     public var vocabularyBiasesOnDeviceSpeech: Bool {
         didSet { persist("vocabularyBiasesOnDeviceSpeech", vocabularyBiasesOnDeviceSpeech) }
     }
+    /// AD-457: the Mac's other sounds are muted while a dictation records. Off by default.
+    public var mutesOtherSounds: Bool { didSet { persist("mutesOtherSounds", mutesOtherSounds) } }
     public var maxRecordingSeconds: Int {
         didSet {
             let clamped = SpeechInputLimits.clampedRecordingSeconds(maxRecordingSeconds)
@@ -397,6 +399,7 @@ public final class AppSettings {
         profileHotkeys = Array((Self.load("profileHotkeys", from: defaults) ?? [ProfileHotkey]()).prefix(ProfileHotkey.maximumCount))
         editHotkey = Self.load("editHotkey", from: defaults) ?? nil
         vocabularyBiasesOnDeviceSpeech = Self.load("vocabularyBiasesOnDeviceSpeech", from: defaults) ?? true
+        mutesOtherSounds = Self.load("mutesOtherSounds", from: defaults) ?? false
         let savedRecordingSeconds: Int = Self.load("maxRecordingSeconds", from: defaults) ?? SpeechInputLimits.defaultRecordingSeconds
         maxRecordingSeconds = SpeechInputLimits.clampedRecordingSeconds(savedRecordingSeconds)
         interfaceStyle = Self.load("interfaceStyle", from: defaults) ?? .standard

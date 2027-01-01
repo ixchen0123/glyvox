@@ -113,6 +113,7 @@ public enum SettingsCatalog {
         SettingSpec("behavior.read-app-context",
                     "Send the app, window title and nearby text to the refinement provider; selected text is then edited.", .boolean, false),
         SettingSpec("behavior.vocabulary-in-speech", "Offer Vocabulary terms to local speech models that take them.", .boolean, true),
+        SettingSpec("behavior.mute-while-dictating", "Mute the Mac's other sounds while a dictation records.", .boolean, false),
         SettingSpec("behavior.maximum-recording", "Seconds before a dictation stops and is transcribed.", .integer(10...600), 600),
         // Output
         SettingSpec("output.destination", "Where dictated text goes: the cursor, or a script's standard input.",

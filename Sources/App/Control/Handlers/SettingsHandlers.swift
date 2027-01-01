@@ -258,6 +258,7 @@ enum SettingsHandlers {
             "behavior.open-at-login": openAtLogin,
             "behavior.read-app-context": toggle(\.useAppContext),
             "behavior.vocabulary-in-speech": toggle(\.vocabularyBiasesOnDeviceSpeech),
+            "behavior.mute-while-dictating": toggle(\.mutesOtherSounds),
             "behavior.maximum-recording": integer(\.maxRecordingSeconds),
             "output.destination": choice(\.outputDestination), "output.script": script,
             "send.with-shift": toggle(\.sendWithShift), "send.flagged-words": choice(\.flagHandling),

@@ -19,6 +19,7 @@ Older databases are tested too, because data from before the rename was carried 
 | `models.*`, `transcribe.withTimestamps` preferences | `transcribe.withTimestamps` since 0.37.0 | The default applies |
 | `transcription-queue.json`, since 0.33.0 | One optional field (`importedID`), and optional `holds` beside the jobs: why files wait. A reason that this version does not know is left out, and its files are tried again | Damaged: renamed to `transcription-queue.unreadable-…`, and Transcribe says so. Not openable: left alone and read again before new work. A single job that cannot be read is kept, not run, and written back unchanged |
 | `cloud-copies.json`, since 0.37.4 | None | Damaged: set aside. Not openable: left alone and read again at the next use. An entry that cannot be read is written back unchanged |
+| `muted-outputs.json`, since AD-457 | New; exists only while Glyvox has muted an output | Ignored: nothing is unmuted, and the next mute replaces it. Entries older than an hour are dropped |
 | `speed-metrics.json` | None | Damaged: set aside, counting starts again. Not openable: counted in memory only |
 
 What a newer version wrote also survives being saved by an older one, from the first

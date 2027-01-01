@@ -195,6 +195,8 @@ struct SequenceViolation: Error, Equatable {
         /// The microphone is open only while recording or finding the destination, and closes
         /// when the person leaves.
         case microphoneCloses
+        /// The Mac's other sounds are muted only while the microphone records (AD-457).
+        case soundReturns
         /// Work ends: nothing stays busy, and an idle pipeline holds nothing of a session.
         case workEnds, leavesNothingBehind
         /// At most three kept dictations within the memory limit.
@@ -738,6 +740,10 @@ final class PipelineSequenceWorld {
     let clock = SequenceClock()
     let desktop = SequenceDesktop()
     let recorder: SequenceRecorder
+    let outputs = FakeOutputs()
+    private let muter: OutputMuter
+    /// The recording whose microphone failed. Its sound returns at once, whenever it is stopped.
+    private var interrupted: Int?
     let speech: SequenceSpeech
     let answers = SequenceGate<SequenceStep.Refinement>()
     let comparisons = SequenceGate<Void>(always: ())
@@ -810,11 +816,12 @@ final class PipelineSequenceWorld {
         let clock = clock
         recorder = SequenceRecorder(time: { MainActor.assumeIsolated { clock.now } })
         speech = SequenceSpeech(id: settings.asr.engineID, clock: clock)
+        muter = OutputMuter(system: outputs.system, marks: .inMemory())
         pipeline = DictationPipeline(settings: settings, dictionary: DictionaryStore(directory: directory), profiles: profiles, history: history,
             factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in nil },
                                    transcriberBuilder: { [speech] _ in speech },
                                    refinerBuilder: { [answers] _ in SequenceRefiner(answers: answers) }),
-            recorder: recorder, inserter: desktop.inserter(clock: clock),
+            recorder: MutingRecorder(recorder, outputs: muter, isOn: { true }), inserter: desktop.inserter(clock: clock),
             sendScript: { [scripts, outputsWork] text, _ in
                 scripts.withLock { $0.append(text) }
                 if !outputsWork.value { throw ScriptDelivery.Failure.execution("refused by the test") }
@@ -1257,6 +1264,7 @@ final class PipelineSequenceWorld {
             }
             // The recorder keeps what it captured until it is stopped.
             reached.insert(.interrupted)
+            interrupted = recorder.number
             recorder.interruptionHandler?(.inputChanged)
         case .microphone(let works): recorder.works = works
         case .leave: desktop.front = nil
@@ -1567,6 +1575,9 @@ final class PipelineSequenceWorld {
 
         try require(recorder.isRecording == (pipeline.isRecording || pipeline.startingCapture != nil), .microphoneCloses,
                     "Microphone open: \(recorder.isRecording), state \(pipeline.state)")
+        muter.drain()
+        try require(outputs.isMuted("speakers") == (recorder.isRecording && interrupted != recorder.number), .soundReturns,
+                    "Speakers muted: \(outputs.isMuted("speakers")), microphone open: \(recorder.isRecording)")
 
         let keptWords = saidDiscarded.intersection(Set(saved.keys).union(unsaved).union(keptNumbers))
         try require(keptWords.isEmpty, .escIsHeld, "Said that recordings \(keptWords.sorted()) were discarded, but their words were kept")

@@ -110,6 +110,36 @@ An interruption while the destination is still being found cancels the dictation
 says why. After the shortcut was let go the speech is complete, so it is processed as
 usual once the destination is known (AD-334).
 
+## Muting other sounds
+
+`behavior.mute-while-dictating` (off by default) mutes the Mac's output while a
+dictation records (AD-457). Transcribe's recordings are never muted. `MutingRecorder`
+wraps the dictation recorder, so stopping, cancelling and an interruption all restore the
+sound, before recognition begins and without waiting for the pipeline. `OutputMuter`
+does the work on a queue of its own: the microphone never waits for an output, and a
+refused request changes nothing about the recording.
+
+- Only the output's mute changes, never a volume. An output without a mute is left alone.
+- An output is written to `muted-outputs.json` before it is muted and crossed out once macOS
+  reports it unmuted. If it cannot be written down, it is not muted.
+- After a crash the next launch restores it, if it is still muted at the same volume and no
+  more than an hour has passed. Otherwise the mute may be the person's own, and it stays.
+  The same holds for an output that was disconnected, when it returns.
+- What was muted before the recording stays muted. Once the person turns the sound on,
+  nothing more is muted in that recording. Another volume alone changes nothing.
+- When the output changes during a recording, the new one is muted and the old one restored.
+  A headset that reconnects because its microphone opened is muted again.
+- The next recording mutes an output only after the last one's restoring was confirmed.
+
+If macOS refuses to restore an output, it is asked again each second, five times, then at the
+end of the next recording and at the next launch. While that lasts Glyvox cannot tell who
+turned the sound on and may mute it once more.
+
+`OutputMutingTests` covers this with outputs that exist only in memory, also in random
+orders. A change to `OutputMuting.swift` runs it with `GLYVOX_LONG_TESTS=1`. Tests, renders
+and `--e2e-local` never reach a real output (`test-release.py` checks). Real headsets,
+displays and a real crash need a check by hand.
+
 ## Random orders
 
 `MicrophoneSequenceTests` runs random orders of disconnecting, reconnecting, new

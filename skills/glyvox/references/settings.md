@@ -32,6 +32,7 @@ the next time Glyvox opens.
 | `behavior.open-at-login` | on or off | `off` | Open Glyvox in the menu bar at login. macOS keeps this setting. |
 | `behavior.read-app-context` | on or off | `off` | Send the app, window title and nearby text to the refinement provider; selected text is then edited. |
 | `behavior.vocabulary-in-speech` | on or off | `on` | Offer Vocabulary terms to local speech models that take them. |
+| `behavior.mute-while-dictating` | on or off | `off` | Mute the Mac's other sounds while a dictation records. |
 | `behavior.maximum-recording` | 10 to 600 | `600` | Seconds before a dictation stops and is transcribed. |
 | `output.destination` | cursor, script | `cursor` | Where dictated text goes: the cursor, or a script's standard input. |
 | `output.script` | text | `(empty)` | Full path of the executable script. |

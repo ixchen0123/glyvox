@@ -1364,6 +1364,30 @@ class AccessibilityAccessTests(PortableTestCase):
         self.assertEqual(callers, ['Packages/GlyvoxCore/Sources/GlyvoxCore/Settings/AccessibilityAccess.swift'])
 
 
+class OutputMutingTests(PortableTestCase):
+    """AD-457: only the app that a person uses may mute this Mac."""
+    ROOT = Path(__file__).resolve().parents[1]
+    HOME = 'Packages/GlyvoxCore/Sources/GlyvoxCore/Audio/OutputMuting.swift'
+    APP = 'Sources/App/App/AppContainer.swift'
+
+    def files(self, *texts):
+        return {str(path.relative_to(self.ROOT)) for folder in ('Sources', 'Packages', 'Tests', 'apps/ios', 'scripts')
+                for path in (self.ROOT / folder).rglob('*.swift')
+                if '/.build/' not in str(path) and any(text in path.read_text() for text in texts)}
+
+    def test_one_file_mutes_and_nothing_sets_a_volume(self):
+        self.assertEqual(self.files('kAudioDevicePropertyMute'), {self.HOME})
+        code = (self.ROOT / self.HOME).read_text()
+        self.assertEqual(code.count('AudioObjectSetPropertyData('), 1)
+        self.assertIn('var address = mute\n', code.split('static func setMuted')[1].split('AudioObjectSetPropertyData(')[0])
+
+    def test_tests_and_isolated_data_never_reach_a_real_output(self):
+        self.assertEqual(self.files('OutputSystem.live', 'OutputMuter(system: .live'), set())
+        self.assertIn('OutputMuter(system: isolatedData ? fixtureOutputs : .live,', (self.ROOT / self.APP).read_text())
+        makers = {name for name in self.files('OutputMuter(') if 'Tests/' not in name}
+        self.assertEqual(makers, {self.APP})
+
+
 class ChineseOutputTests(PortableTestCase):
     ROOT = Path(__file__).resolve().parents[1]
     # These compare two texts, which `convert` changes alike. Text for a person goes through `written` (AD-404).

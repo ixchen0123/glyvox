@@ -427,5 +427,8 @@ before claiming the app is VoiceOver-ready:
 9. Recording window: hold the shortcut for five seconds without speaking.
    VoiceOver reads once why nothing was pasted, and only after the microphone is
    off. Do the same with Recording window set to None.
+   With `behavior.mute-while-dictating` on, VoiceOver is silent too while the microphone
+   records. Restoring the sound is asked for before anything is announced; listen for a
+   first word that is cut off.
 10. Repeat 1–4 at Text size Larger, with Increase Contrast, Reduce Motion and
    Reduce Transparency each turned on in System Settings.

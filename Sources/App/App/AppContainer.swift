@@ -26,6 +26,8 @@ final class AppContainer {
         /// Fixtures never register a shortcut, listen to the keyboard or paste.
         var hotkeys = HotkeySystem.inert
         var inserter: TextInserter?
+        /// Fixtures have no sound to mute (AD-457).
+        var outputs = OutputSystem.inert
         /// Replaces what macOS says about the network, for the queue.
         var offline: (@Sendable () -> AsyncStream<Bool>)?
     }
@@ -73,6 +75,8 @@ final class AppContainer {
             : profiles.selection(forApp: frontmostApp.current?.bundleID)
     }
     var history: HistoryStore? { pipeline.historyStore }
+    /// Mutes the Mac's other sounds while a dictation records, if Settings says so (AD-457).
+    let outputs: OutputMuter
     let engineStatus: EngineStatus
     let factory: EngineFactory
     /// Dictation copies still to delete at cloud speech providers (AD-324).
@@ -235,15 +239,22 @@ final class AppContainer {
             }
         }
         if let boundary = dictationBoundary { recordingPreflight = boundary.recordingPreflight }
-        let recorder: any AudioRecording = dictationBoundary?.recorder ?? AudioRecorder()
+        let microphone: any AudioRecording = dictationBoundary?.recorder ?? AudioRecorder()
+        let fixtureOutputs = dictationBoundary?.outputs ?? .inert
         let requestMicrophoneAccess: @Sendable () async -> Bool
         if let boundary = dictationBoundary { requestMicrophoneAccess = boundary.requestMicrophoneAccess }
         else { requestMicrophoneAccess = { await AudioRecorder.requestMicrophoneAccess() } }
         #else
         let recordingPreflight: (@MainActor @Sendable (ASRConfig, LLMConfig, Bool, MicrophonePreference, Bool) async throws -> Void)? = nil
-        let recorder: any AudioRecording = AudioRecorder()
+        let microphone: any AudioRecording = AudioRecorder()
+        let fixtureOutputs = OutputSystem.inert
         let requestMicrophoneAccess: @Sendable () async -> Bool = { await AudioRecorder.requestMicrophoneAccess() }
         #endif
+        // Isolated data never touches this Mac's sound, and a copy without the data lease has nowhere
+        // to write down what it muted.
+        outputs = OutputMuter(system: isolatedData ? fixtureOutputs : .live,
+                              marks: lease == nil ? .none : .file(dir.appendingPathComponent("muted-outputs.json")))
+        let recorder = MutingRecorder(microphone, outputs: outputs, isOn: { MainActor.assumeIsolated { settings.mutesOtherSounds } })
         pipeline = DictationPipeline(
             settings: settings,
             dictionary: dictionary,
@@ -389,6 +400,7 @@ final class AppContainer {
         launchOrigin = origin
         // Usage data left by 0.13.0 through 0.26.x: queue, anonymous ID, crash report.
         if !isolatedData { RetiredTelemetryData.remove() }
+        outputs.recover()
         Self.log.notice("start: accessibility=\(AccessibilityAccess.current.rawValue, privacy: .public)")
 
         let panel = IndicatorPanelController(pipeline: pipeline,
@@ -645,6 +657,9 @@ final class AppContainer {
     /// How long quitting waits for a stopped audio copy to remove its unfinished file.
     @ObservationIgnored var quitExportSeconds: TimeInterval = 3
 
+    /// How long quitting waits for macOS to turn the sound on again. What takes longer, the next launch does.
+    @ObservationIgnored var quitSoundSeconds: TimeInterval = 1
+
     /// What quitting waits for after `beginShutdown`. False when known words did not reach History.
     @discardableResult func finishShutdown() async -> Bool {
         // Words that are already known reach History before anything they need is stopped (AD-327).
@@ -668,6 +683,7 @@ final class AppContainer {
         if !isSaved { Self.log.error("Quit before a dictation was saved in History") }
         // Last, so a slow disk never holds up the words.
         await audioExports.finishStopping(seconds: quitExportSeconds)
+        try? await OperationDeadline.run(seconds: quitSoundSeconds) { [outputs] in await outputs.finish() }
         return isSaved
     }
 
