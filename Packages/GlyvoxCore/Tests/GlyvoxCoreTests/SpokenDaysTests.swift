@@ -169,8 +169,10 @@ final class SpokenDaysTests: XCTestCase {
         }
     }
 
-    /// Held although it is right, as 三點不對四點四點在公司 is: what the speaker settled on was said twice.
+    /// Held although it is right, as it is for amounts: what the speaker settled on was said twice, and 才 may say
+    /// something about both, as in 三樓不對四樓才對.
     func testKnownNeedlessHolds() {
         XCTAssertEqual(holds("今天不對明天明天早上八點", "明天早上八點。").map(\.kind), [.negation])
+        XCTAssertEqual(holds("今天不對明天才有空", "明天才有空。").map(\.kind), [.negation])
     }
 }
