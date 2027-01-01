@@ -232,13 +232,14 @@ public enum ManagedDataFiles {
         return total
     }
     /// Everything audio cleanup deletes: saved recordings, unfinished imports and
-    /// recordings, and the copies a transcription queue keeps of its files.
+    /// recordings, the copies a transcription queue keeps of its files, and what the
+    /// `glyvox` command left on its way in or out.
     public static func audioBytes(in root: URL) throws -> Int64 {
         try bytes(in: root.appendingPathComponent("Recordings")) + unfinishedAudioBytes(in: root)
     }
     /// The same without the saved recordings, which are the only ones counted one by one.
     public static func unfinishedAudioBytes(in root: URL) throws -> Int64 {
-        try ["MediaStaging", "MeetingStaging", "TranscriptionInputs"].reduce(0) { try $0 + bytes(in: root.appendingPathComponent($1)) }
+        try ["MediaStaging", "MeetingStaging", "TranscriptionInputs", "Control/Staging"].reduce(0) { try $0 + bytes(in: root.appendingPathComponent($1)) }
     }
     /// The entire designated app-data root belongs to the app. Never follows
     /// symlink children; deleting a link leaves its external target untouched.

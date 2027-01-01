@@ -52,10 +52,16 @@ public struct ControlStaging: Sendable {
         try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
     }
 
-    /// Clears what interrupted commands left. Run at launch, before anyone can connect.
-    public func removeAll() {
-        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
-        for file in files { try? FileManager.default.removeItem(at: file) }
+    /// Clears what interrupted commands left: at launch, before anyone can connect, and when audio is
+    /// removed, since a file here can be a copy of a recording. Tries every file, then says that one stays.
+    public func removeAll() throws {
+        let files: [URL]
+        do { files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) } catch CocoaError.fileReadNoSuchFile { return }
+        var failure: (any Error)?
+        for file in files {
+            do { try FileManager.default.removeItem(at: file) } catch CocoaError.fileNoSuchFile {} catch { failure = error }
+        }
+        if let failure { throw failure }
     }
 }
 

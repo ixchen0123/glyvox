@@ -33,8 +33,9 @@ final class FileTests: XCTestCase {
         let adopted = folder.appendingPathComponent("adopted.mp3")
         try staging.adopt(name, to: adopted)
         XCTAssertTrue(FileManager.default.fileExists(atPath: adopted.path))
-        staging.removeAll()
+        try staging.removeAll()
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: paths.staging.path), [])
+        XCTAssertNoThrow(try ControlStaging(directory: folder.appendingPathComponent("never made")).removeAll())
         XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
     }
 

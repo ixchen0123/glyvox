@@ -28,7 +28,7 @@ final class ControlServer {
         guard !started, container.dataLease?.holdsLease == true else { return }
         started = true
         // Nobody can be connected yet, so whatever is staged belongs to a copy that is gone.
-        ControlStaging(directory: paths.staging).removeAll()
+        try? ControlStaging(directory: paths.staging).removeAll()
         update()
         observeChanges({ [weak self] in _ = self?.container.settings.commandLineEnabled }) { [weak self] in self?.update() }
     }

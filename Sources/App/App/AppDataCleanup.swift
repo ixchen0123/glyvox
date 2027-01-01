@@ -1,4 +1,5 @@
 import AppKit
+import GlyvoxControl
 import GlyvoxCore
 import Observation
 
@@ -159,7 +160,13 @@ extension AppContainer {
         ]
         if scope != .history {
             steps.append(.init("meetingDrafts", title: String(localized: "Removing interrupted recording audio")) {
-                try await Task.detached { try unlessReset { try MeetingAudioStore.removeDrafts(in: directory) } }.value
+                try await Task.detached {
+                    try unlessReset {
+                        // A command that ended early leaves its copy of a recording here.
+                        try ControlStaging(directory: ControlPaths(dataDirectory: directory).staging).removeAll()
+                        try MeetingAudioStore.removeDrafts(in: directory)
+                    }
+                }.value
                 self.meeting?.refreshDrafts()
             })
         }

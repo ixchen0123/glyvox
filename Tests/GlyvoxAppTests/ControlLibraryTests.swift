@@ -527,6 +527,33 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertEqual(try history.dictations(DictationFilter()).total, 0)
     }
 
+    /// The command that asked for a copy of a recording can end before it takes the copy.
+    func testRemovingAudioRemovesACopyThatNoCommandTook() async throws {
+        for scope in [DataCleanupScope.audio, .historyAndAudio] {
+            let asset = try history.saveRecording(samples: Self.samples)
+            let audio = try await run("history audio", ["id": .string(asset.id)])
+            let name = try XCTUnwrap(audio.artifacts.first?.staged)
+            let copy = staging.directory.appendingPathComponent(name)
+            XCTAssertGreaterThan(try history.cleanupPreview().unfinishedAudioBytes, 32_000, "The size names all that is removed")
+            await container.performCleanup(.history)
+            XCTAssertNil(container.cleanup.error)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: copy.path), "Removing History keeps the audio")
+            await container.performCleanup(scope)
+            XCTAssertNil(container.cleanup.error)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: copy.path), scope.rawValue)
+        }
+        // A copy that cannot be removed is not reported as gone.
+        let asset = try history.saveRecording(samples: Self.samples)
+        _ = try await run("history audio", ["id": .string(asset.id)])
+        XCTAssertEqual(chmod(staging.directory.path, 0o500), 0)
+        await container.performCleanup(.audio)
+        XCTAssertNotNil(container.cleanup.error)
+        XCTAssertEqual(chmod(staging.directory.path, 0o700), 0)
+        await container.performCleanup(.audio)
+        XCTAssertNil(container.cleanup.error)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: staging.directory.path), [])
+    }
+
     // MARK: Transcripts
 
     /// AD-319: a version this app cannot read is counted, named and never replaced by another.
