@@ -140,7 +140,7 @@ const groups: Group[] = [
             "Suelta varios archivos: se ponen en cola y puedes reintentar los que fallen",
             "voiceInkFiles",
           ],
-          ["Mac, iPhone", "voiceInk"],
+          ["Mac, iPhone, iPad", "voiceInk"],
           [
             "Pon archivos en cola en la ventana o cambia de modo por sitio web, app o palabra clave.",
             "voiceInkFiles",
@@ -159,8 +159,12 @@ const groups: Group[] = [
             "Tu dispositivo; los modelos en la nube requieren Pro",
             "superwhisperPlans",
           ],
-          ["Con Pro. Lotes: sin comprobar", "superwhisperPlans"],
-          ["Mac, Windows, Linux, iPhone, iPad, Android", "superwhisper"],
+          ["Con Pro. Lotes: no aparecen", "superwhisperFiles"],
+          [
+            "Mac, Windows, Linux, iPhone, iPad, Android",
+            "superwhisper",
+            "superwhisperIos",
+          ],
           [
             "Usa una licencia Pro en todos tus dispositivos o responde con la voz a agentes de programación en el Mac.",
             "superwhisperPlans",
@@ -228,7 +232,7 @@ const groups: Group[] = [
             "apple",
           ],
           ["No aparece", "apple"],
-          ["Integrado en el Mac", "apple"],
+          ["Integrado en el Mac y el iPhone", "apple", "appleIphone"],
           ["Empieza con el atajo del sistema, sin instalar nada.", "apple"],
         ],
       },
@@ -241,10 +245,10 @@ const groups: Group[] = [
   <GuideSection id="glance" title="De un vistazo">
     <Products />
     <p>
-      Comprobado el 22 de diciembre de 2026 en las páginas de cada producto, a
-      las que llevan los números de las tablas de abajo. «Sin comprobar»
-      significa que esas páginas no daban una respuesta clara. Los modelos en la
-      nube que conectes tú pueden cobrarse aparte.
+      Comprobado el 1 de enero de 2027 en las páginas de cada producto, a las
+      que llevan los números de las tablas de abajo. «Sin comprobar» significa
+      que esas páginas no daban una respuesta clara. Los modelos en la nube que
+      conectes tú pueden cobrarse aparte.
     </p>
     <div class="question-list">
       {groups.map((group) => (

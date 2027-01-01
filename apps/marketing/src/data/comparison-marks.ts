@@ -45,7 +45,7 @@ export const comparisonRows = Object.entries({
   MacWhisper: "+++--+-",
   "Wispr Flow": "--+++++",
   Typeless: "-?+++++",
-  "Apple Dictation": "~-+--?-",
+  "Apple Dictation": "~-+--+-",
 }).map(([name, row]) => ({
   name,
   marks: [...row].map((mark) => marks[mark]!),

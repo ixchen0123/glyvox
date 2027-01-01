@@ -131,7 +131,7 @@ const groups: Group[] = [
             "Drop in several files; they queue, and a failed one can be retried",
             "voiceInkFiles",
           ],
-          ["Mac, iPhone", "voiceInk"],
+          ["Mac, iPhone, iPad", "voiceInk"],
           [
             "Queue files in the window, or switch modes by website, app or spoken trigger.",
             "voiceInkFiles",
@@ -147,8 +147,12 @@ const groups: Group[] = [
             "superwhisperPlans",
           ],
           ["Your device; cloud models need Pro", "superwhisperPlans"],
-          ["With Pro. Batches: not checked", "superwhisperPlans"],
-          ["Mac, Windows, Linux, iPhone, iPad, Android", "superwhisper"],
+          ["With Pro. Batches: not listed", "superwhisperFiles"],
+          [
+            "Mac, Windows, Linux, iPhone, iPad, Android",
+            "superwhisper",
+            "superwhisperIos",
+          ],
           [
             "Use one Pro license on all your devices, or answer coding agents by voice on a Mac.",
             "superwhisperPlans",
@@ -222,7 +226,7 @@ const groups: Group[] = [
             "apple",
           ],
           ["Not listed", "apple"],
-          ["Built into the Mac", "apple"],
+          ["Built into the Mac and iPhone", "apple", "appleIphone"],
           ["Start with the system shortcut and install nothing.", "apple"],
         ],
       },
@@ -235,7 +239,7 @@ const groups: Group[] = [
   <GuideSection id="glance" title="At a glance">
     <Products />
     <p>
-      Checked 2026-12-22 on each product’s own pages, which the numbers in the
+      Checked 2027-01-01 on each product’s own pages, which the numbers in the
       tables below link to. “Not checked” means those pages gave no clear
       answer. Cloud models you connect yourself may cost extra.
     </p>

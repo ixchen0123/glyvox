@@ -121,7 +121,7 @@ const groups: Group[] = [
             "複数ファイルをドロップして順番に処理。失敗したファイルは再試行可能",
             "voiceInkFiles",
           ],
-          ["Mac、iPhone", "voiceInk"],
+          ["Mac、iPhone、iPad", "voiceInk"],
           [
             "ウインドウで複数ファイルを処理、またはサイト、アプリ、発話でモードを切り替え。",
             "voiceInkFiles",
@@ -137,8 +137,12 @@ const groups: Group[] = [
             "superwhisperPlans",
           ],
           ["自分のデバイス。クラウドモデルは Pro が必要", "superwhisperPlans"],
-          ["Pro が必要。一括処理は未確認", "superwhisperPlans"],
-          ["Mac、Windows、Linux、iPhone、iPad、Android", "superwhisper"],
+          ["Pro が必要。一括処理は記載なし", "superwhisperFiles"],
+          [
+            "Mac、Windows、Linux、iPhone、iPad、Android",
+            "superwhisper",
+            "superwhisperIos",
+          ],
           [
             "1 つの Pro ライセンスを全デバイスで使用、または Mac でコーディングエージェントに声で返答。",
             "superwhisperPlans",
@@ -203,7 +207,7 @@ const groups: Group[] = [
           ["macOS に付属", "apple"],
           ["Mac または Apple のサーバ。「キーボード」設定で確認可能", "apple"],
           ["記載なし", "apple"],
-          ["Mac に標準搭載", "apple"],
+          ["Mac と iPhone に標準搭載", "apple", "appleIphone"],
           ["インストールせず、標準のショートカットですぐに開始。", "apple"],
         ],
       },
@@ -216,7 +220,7 @@ const groups: Group[] = [
   <GuideSection id="glance" title="ひと目で比較">
     <Products />
     <p>
-      2026年12月22日に各製品の公式ページで確認しました。下の表の番号から出典を開けます。「未確認」は、そのページでははっきりした答えが見つからなかったことを示します。自分で接続するクラウドモデルには別途料金がかかる場合があります。
+      2027年1月1日に各製品の公式ページで確認しました。下の表の番号から出典を開けます。「未確認」は、そのページでははっきりした答えが見つからなかったことを示します。自分で接続するクラウドモデルには別途料金がかかる場合があります。
     </p>
     <div class="question-list">
       {groups.map((group) => (

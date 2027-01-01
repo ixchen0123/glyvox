@@ -103,7 +103,7 @@ const groups: Group[] = [
           ["单台 Mac 一次性付费 25 美元，可试用 7 天", "voiceInk"],
           ["Mac 上的本地模型，或你连接的云端服务", "voiceInkModels"],
           ["可拖入多个文件排队，失败的可以重试", "voiceInkFiles"],
-          ["Mac、iPhone", "voiceInk"],
+          ["Mac、iPhone、iPad", "voiceInk"],
           [
             "在窗口里排队转录，或按网站、App、口述触发词切换模式。",
             "voiceInkFiles",
@@ -119,8 +119,12 @@ const groups: Group[] = [
             "superwhisperPlans",
           ],
           ["你的设备；云端模型需要 Pro", "superwhisperPlans"],
-          ["需要 Pro；批量：未核实", "superwhisperPlans"],
-          ["Mac、Windows、Linux、iPhone、iPad、Android", "superwhisper"],
+          ["需要 Pro；批量：未列出", "superwhisperFiles"],
+          [
+            "Mac、Windows、Linux、iPhone、iPad、Android",
+            "superwhisper",
+            "superwhisperIos",
+          ],
           [
             "一份 Pro 授权用于所有设备，或在 Mac 上用语音回答编程智能体。",
             "superwhisperPlans",
@@ -182,7 +186,7 @@ const groups: Group[] = [
           ["macOS 内置", "apple"],
           ["你的 Mac 或 Apple 服务器，可在“键盘”设置中查看", "apple"],
           ["未列出", "apple"],
-          ["Mac 内置", "apple"],
+          ["Mac 和 iPhone 内置", "apple", "appleIphone"],
           ["直接用系统快捷键听写，无需安装。", "apple"],
         ],
       },
@@ -195,7 +199,7 @@ const groups: Group[] = [
   <GuideSection id="glance" title="一览表">
     <Products />
     <p>
-      2026-12-22
+      2027-01-01
       逐一核对各产品自己的页面，下方表格里的编号可点开来源。“未核实”表示在这些页面上找不到明确答案。自行连接的云端模型可能另行收费。
     </p>
     <div class="question-list">

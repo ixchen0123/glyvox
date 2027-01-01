@@ -1,9 +1,12 @@
-// Recheck each source before changing its date or the localized rows. Every
-// cell of the comparison names the sources it comes from by id; a cell without
-// one says it was not checked.
-const checked = "2026-12-22";
+// Every cell of the comparison names the sources it comes from by id; a cell
+// without one says it was not checked. Recheck a source before changing its date
+// or the localized rows. `checked` is the UTC day on which every source without
+// a date of its own was opened and compared with its cells. A source that was
+// not opened then keeps its earlier day in its own `checked`, and the guide's
+// opening sentence, in every language, must not give one day for all of them.
+const checked = "2027-01-01";
 const glyvoxDocs =
-  "https://github.com/ixchen0123/glyvox/blob/v0.34.0-build.863";
+  "https://github.com/ixchen0123/glyvox/blob/v0.38.15-build.1794";
 
 const entries = {
   glyvox: { label: "Glyvox", url: `${glyvoxDocs}/README.md` },
@@ -62,6 +65,14 @@ const entries = {
     label: "Superwhisper · Plans",
     url: "https://superwhisper.com/docs/billing/plans",
   },
+  superwhisperFiles: {
+    label: "Superwhisper · File transcription",
+    url: "https://superwhisper.com/docs/get-started/transcribe-files",
+  },
+  superwhisperIos: {
+    label: "Superwhisper · iOS",
+    url: "https://superwhisper.com/docs/get-started/ios",
+  },
   superwhisperAgents: {
     label: "Superwhisper · Coding agents",
     url: "https://superwhisper.com/docs/get-started/coding-agents",
@@ -100,7 +111,11 @@ const entries = {
     label: "Apple",
     url: "https://support.apple.com/guide/mac-help/dictate-messages-and-documents-mh40584/mac",
   },
-} satisfies Record<string, { label: string; url: string }>;
+  appleIphone: {
+    label: "Apple · iPhone",
+    url: "https://support.apple.com/guide/iphone/dictate-text-iph2c0651d2/ios",
+  },
+} satisfies Record<string, { label: string; url: string; checked?: string }>;
 
 export type SourceId = keyof typeof entries;
 
@@ -120,8 +135,9 @@ export interface Group {
   rows: { name: string; cells: Cell[] }[];
 }
 
-/** Claude Code's own dictation, compared in the coding-agent guide. */
+/** Claude Code's own dictation, compared in the coding-agent guide. It has a
+ * date of its own: the day its page was last compared with that guide. */
 export const claudeVoice = {
   url: "https://code.claude.com/docs/en/voice-dictation",
-  checked,
+  checked: "2027-01-01",
 };

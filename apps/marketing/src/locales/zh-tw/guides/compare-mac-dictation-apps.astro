@@ -103,7 +103,7 @@ const groups: Group[] = [
           ["單台 Mac 買斷 25 美元，可試用 7 天", "voiceInk"],
           ["Mac 上的本機模型，或你連接的雲端服務", "voiceInkModels"],
           ["可拖入多個檔案排隊，失敗的可以重試", "voiceInkFiles"],
-          ["Mac、iPhone", "voiceInk"],
+          ["Mac、iPhone、iPad", "voiceInk"],
           [
             "在視窗裡排隊轉錄，或依網站、App、口述觸發詞切換模式。",
             "voiceInkFiles",
@@ -119,8 +119,12 @@ const groups: Group[] = [
             "superwhisperPlans",
           ],
           ["你的裝置；雲端模型需要 Pro", "superwhisperPlans"],
-          ["需要 Pro；批次：未查證", "superwhisperPlans"],
-          ["Mac、Windows、Linux、iPhone、iPad、Android", "superwhisper"],
+          ["需要 Pro；批次：未列出", "superwhisperFiles"],
+          [
+            "Mac、Windows、Linux、iPhone、iPad、Android",
+            "superwhisper",
+            "superwhisperIos",
+          ],
           [
             "一份 Pro 授權用在所有裝置，或在 Mac 上用語音回答程式助理。",
             "superwhisperPlans",
@@ -182,7 +186,7 @@ const groups: Group[] = [
           ["macOS 內建", "apple"],
           ["你的 Mac 或 Apple 伺服器，可在「鍵盤」設定查看", "apple"],
           ["未列出", "apple"],
-          ["Mac 內建", "apple"],
+          ["Mac 和 iPhone 內建", "apple", "appleIphone"],
           ["直接用系統快捷鍵聽寫，不必安裝。", "apple"],
         ],
       },
@@ -195,7 +199,7 @@ const groups: Group[] = [
   <GuideSection id="glance" title="一覽表">
     <Products />
     <p>
-      2026-12-22
+      2027-01-01
       逐一查核各產品自己的頁面，下方表格裡的編號可點開來源。「未查證」表示在這些頁面找不到明確答案。自行連接的雲端模型可能另外收費。
     </p>
     <div class="question-list">
