@@ -14,7 +14,7 @@ export const changelog: ChangelogText = {
       {
         title: "El refinamiento añade menos cosas que no dijiste",
         description:
-          "A veces, en lugar de limpiar tus palabras, el modelo de refinamiento escribía una respuesta, como «No se puede procesar esta solicitud», o repetía un texto largo en forma de lista. Con el perfil Limpio y sus instrucciones originales, Glyvox ahora reconoce muchas de esas respuestas y normalmente pega lo que dijiste. Los dictados muy cortos y las respuestas que repiten muchas de tus palabras aún pueden pasar.",
+          "A veces, en lugar de limpiar tus palabras, el modelo de refinamiento escribía una respuesta, como «No se puede procesar esta solicitud», o repetía un texto largo en forma de lista. Con el perfil Limpio y sus instrucciones originales, Glyvox ahora reconoce muchas de esas respuestas y normalmente pega lo que dijiste. Apple Intelligence también podía cambiar la hora o el día de la semana que dijiste por un ejemplo de las instrucciones de Glyvox, como «el miércoles» en lugar de «el martes»; ahora Glyvox suele detectarlo y pega lo que dijiste. Los dictados muy cortos y las respuestas que repiten muchas de tus palabras aún pueden pasar.",
       },
       {
         title: "Los textos largos se refinan hasta el final",

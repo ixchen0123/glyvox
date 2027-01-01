@@ -53,7 +53,7 @@ export const changelog: ChangelogEntry[] = [
     title: "Refinement stays closer to what you said",
     changes: [
       {
-        title: "“Tomorrow” written as “yesterday” now stops",
+        title: "Glyvox stops when “tomorrow” becomes “yesterday”",
         description:
           "Refinement can swap the day or time of day you said, such as “yesterday” for “tomorrow”, and Glyvox didn’t notice. Send after pasting and Review before pasting now stop at such a swap in English, Chinese, Japanese, Korean or Spanish. They can still miss some, so check important dates before you send.",
         kind: "fixed",
@@ -61,7 +61,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Refinement adds less that you never said",
         description:
-          "Refinement sometimes wrote a reply, such as “This request can’t be processed”, or repeated a long text as a list. With the Clean profile and its original instructions, Glyvox now recognizes many of these and usually pastes what you said. Very short dictations, and replies that repeat many of your words, can still get through.",
+          "Refinement sometimes wrote a reply, such as “This request can’t be processed”, or repeated a long text as a list. With the Clean profile and its original instructions, Glyvox now recognizes many of these and usually pastes what you said. Apple Intelligence could also replace a time or weekday you said with an example from Glyvox’s instructions, such as “at three” with “at four”; now Glyvox usually notices and pastes what you said. Very short dictations, and replies that repeat many of your words, can still get through.",
         kind: "fixed",
       },
       {
