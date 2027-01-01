@@ -27,7 +27,7 @@ final class EventTapHotkey {
     private var deliveredPress = false
     private var keysWereHidden = false
     private var retryTimer: HotkeySystem.Cancel?
-    private var interruptionObservers: [NSObjectProtocol] = []
+    private var focusObserver: NSObjectProtocol?
 
     private let createsTap: Bool
     private let system: HotkeySystem
@@ -37,18 +37,13 @@ final class EventTapHotkey {
         self.createsTap = createsTap
         self.group = group
         self.system = system
-        interruptionObservers.append(system.notifications.addObserver(
+        focusObserver = system.notifications.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
-        ) { [weak self] _ in MainActor.assumeIsolated { self?.focusChanged() } })
-        for name in HotkeySystem.departures {
-            interruptionObservers.append(system.notifications.addObserver(
-                forName: name, object: nil, queue: .main
-            ) { [weak self] _ in MainActor.assumeIsolated { self?.endHold() } })
-        }
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.focusChanged() } }
     }
 
     isolated deinit {
-        for observer in interruptionObservers { system.notifications.removeObserver(observer) }
+        if let focusObserver { system.notifications.removeObserver(focusObserver) }
         stop()
     }
 
@@ -58,8 +53,8 @@ final class EventTapHotkey {
         system.onInputThread { input.focusChanged(to: pid) }
     }
 
-    /// The Mac sleeps or shows another user: nobody will see the keys come up.
-    private func endHold() {
+    /// The person left the Mac. Keys that are held for longer start nothing more until they come up.
+    func endHold() {
         guard let input else { return }
         system.onInputThread { input.reset() }
     }
@@ -438,8 +433,6 @@ protocol HotkeyTap: AnyObject, Sendable {
 /// monitor without a tap, a registered shortcut or a posted key.
 struct HotkeySystem: Sendable {
     typealias Cancel = () -> Void
-    /// After these nobody sees the keys come up.
-    static let departures = [NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification]
 
     var now: @Sendable () -> TimeInterval
     var instant: @Sendable () -> ContinuousClock.Instant

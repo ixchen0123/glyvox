@@ -20,7 +20,6 @@ final class CarbonHotkey {
     private let system: HotkeySystem
     private(set) var isDown = false
     var isRegistered: Bool { registration != nil }
-    private var departureObservers: [NSObjectProtocol] = []
     var onPress: (@MainActor () -> Void)?
     var onRelease: (@MainActor () -> Void)?
     /// The hold ended without a release that macOS reported. Counts as a release when nobody asks.
@@ -44,11 +43,6 @@ final class CarbonHotkey {
         guard CarbonHotkey.canRegister(hotkey), let registration = system.registerHotKey(hotkey, id) else { return false }
         self.registration = registration
         CarbonHotkey.registry[id] = self
-        departureObservers = HotkeySystem.departures.map { name in
-            system.notifications.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.endHold() }
-            }
-        }
         CarbonHotkey.log.notice("Carbon hotkey registered: \(hotkey.displayString, privacy: .public)")
         return true
     }
@@ -76,14 +70,12 @@ final class CarbonHotkey {
         registration?()
         registration = nil
         CarbonHotkey.registry[id] = nil
-        for observer in departureObservers { system.notifications.removeObserver(observer) }
-        departureObservers = []
         endHold()
     }
 
-    /// macOS reports no release once the shortcut is unregistered, the Mac sleeps or another
-    /// user takes over.
-    private func endHold(isReleased: Bool = false) {
+    /// macOS reports no release once the shortcut is unregistered, and may report none once the
+    /// person has left the Mac.
+    func endHold(isReleased: Bool = false) {
         guard isDown else { return }
         isDown = false
         if !isReleased, let onInterruption { onInterruption() } else { onRelease?() }

@@ -566,6 +566,7 @@ final class AppContainer {
         presence.onLeave = { [weak self] in
             self?.openLevelPreviews?.stop()
             self?.pipeline.personLeft()
+            self?.hotkeys.endHolds()
             self?.escapeKey.leave()
         }
         presence.onReturn = { [weak self] in self?.timesReturned += 1 }

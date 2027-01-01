@@ -189,6 +189,40 @@ final class CancelKeyWindowTests: XCTestCase {
         XCTAssertEqual(keyboard.escapes, [])
     }
 
+    /// The app's own wiring: whoever leaves the Mac lets go of Dictation, Edit and a profile shortcut
+    /// (AD-446). macOS reports nothing here, and the next press begins again.
+    func testLeavingTheMacLetsGoOfEveryShortcut() throws {
+        let keyboard = Keyboard(), workspace = NotificationCenter(), session = NotificationCenter()
+        let fixture = IsolatedContainer(hotkeys: keyboard.system)
+        defer { fixture.tearDown() }
+        let container = fixture.container, settings = container.settings
+        container.watchPresence(ScreenPresence(workspace: workspace, session: session, settle: {}, sessionIsAway: { true }))
+        let edit = Hotkey(keyCode: 14, modifiers: Hotkey.maskControl | Hotkey.maskAlternate)
+        let profile = Hotkey(keyCode: 14, modifiers: Hotkey.maskControl)
+        settings.hotkey = .optionSpace
+        settings.editHotkey = edit
+        settings.profileHotkeys = [ProfileHotkey(profileID: container.profiles.profiles[0].id, hotkey: profile)]
+        container.hotkeys.apply(settings.hotkey)
+        container.hotkeys.applyExtras(container.extraHotkeyBindings)
+        var released = 0
+        container.hotkeys.onRelease = { released += 1 }
+        container.hotkeys.onExtraRelease = { _ in released += 1 }
+        for (center, name) in [(workspace, NSWorkspace.willSleepNotification), (workspace, NSWorkspace.sessionDidResignActiveNotification),
+                               (session, Notification.Name("com.apple.screenIsLocked"))] {
+            for shortcut in [Hotkey.optionSpace, edit, profile] {
+                released = 0
+                try keyboard.press(true, shortcut)
+                XCTAssertEqual(container.hotkeys.heldShortcut, shortcut)
+                center.post(name: name, object: nil)
+                XCTAssertNil(container.hotkeys.heldShortcut, "\(name.rawValue), \(shortcut.displayString)")
+                XCTAssertEqual(released, 1)
+                // The release may still be reported on the lock screen.
+                try keyboard.press(false, shortcut)
+                XCTAssertEqual(released, 1)
+            }
+        }
+    }
+
     /// Settings and setup name Esc only where it works, and a shortcut of the person's own comes first.
     func testEscIsOfferedOnlyWhereItCancels() throws {
         let keyboard = Keyboard()

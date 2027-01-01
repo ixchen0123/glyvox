@@ -58,6 +58,8 @@ enum HotkeyStep: Equatable, Sendable, CustomStringConvertible {
     case secureInput(Bool)
     /// The keys are let go where no monitor can see it.
     case sleep, switchUser
+    /// Nobody has confirmed whether keys that come up on the lock screen are still reported (AD-335).
+    case lock(hidesKeys: Bool)
     case stallMain(Bool), stallInput(Bool)
     case otherWork(Bool), processed
     /// The message about the dictation before closes by itself.
@@ -66,7 +68,7 @@ enum HotkeyStep: Equatable, Sendable, CustomStringConvertible {
 
     /// Every kind of step, by its name in code.
     static let names = ["down", "up", "letGo", "repeats", "click", "switchApp", "wait", "shortcut", "extras", "delay", "toggles",
-                        "recorder", "practice", "access", "tapsTimeOut", "tapsDie", "letGoDuringCheck", "secureInput", "sleep", "switchUser",
+                        "recorder", "practice", "access", "tapsTimeOut", "tapsDie", "letGoDuringCheck", "secureInput", "sleep", "switchUser", "lock",
                         "stallMain", "stallInput", "otherWork", "processed", "messageCloses", "quit"]
     var name: String { String(description.dropFirst().prefix { $0 != "(" }) }
 
@@ -92,6 +94,7 @@ enum HotkeyStep: Equatable, Sendable, CustomStringConvertible {
         case .secureInput(let on): ".secureInput(\(on))"
         case .sleep: ".sleep"
         case .switchUser: ".switchUser"
+        case .lock(let hides): ".lock(hidesKeys: \(hides))"
         case .stallMain(let on): ".stallMain(\(on))"
         case .stallInput(let on): ".stallInput(\(on))"
         case .otherWork(let on): ".otherWork(\(on))"
@@ -150,11 +153,13 @@ final class HotkeySequenceWorld {
     }
     private struct Arrival { let sequence: Int64; let key: UInt16; let down: Bool; let made: Bool; let owesRelease: Bool }
 
-    private let center = NotificationCenter()
+    /// The workspace's notifications, and the ones about the lock.
+    private let center = NotificationCenter(), session = NotificationCenter()
     private let started = ContinuousClock.now
     private var service: HotkeyService!
     private var escape: EscapeKey!
     private var permissions: SystemPermissions!
+    private var presence: ScreenPresence!
 
     // The Mac.
     private var now = 1000.0
@@ -203,7 +208,7 @@ final class HotkeySequenceWorld {
     /// Keys that came up while no monitor could hear them, since that check.
     private var unheard: Set<Key> = []
     private var usedDown: Int64?
-    /// The Mac slept or showed another user since the last state change, which ends listening to Esc.
+    /// The person left since the last state change, which ends listening to Esc.
     private var hasLeft = false
     private var escHold: Int?
     private var escBeganWhileHolding = false
@@ -249,6 +254,17 @@ final class HotkeySequenceWorld {
             registerHotKey: { [weak self] hotkey, id in self?.register(hotkey, id: id) })
         service = HotkeyService(permissions: permissions, system: system)
         escape = EscapeKey(system: system)
+        // Nothing here waits for the person to come back.
+        presence = ScreenPresence(workspace: center, session: session, settle: { throw CancellationError() }, sessionIsAway: { false },
+                                  uptime: { 0 }, displayIsAsleep: { false }, holdDisplays: { {} })
+        // As in `AppContainer.watchPresence`.
+        presence.onLeave = { [weak self] in
+            guard let self else { return }
+            interruptHolds()
+            service.endHolds()
+            escape.leave()
+            hasLeft = true
+        }
         permissions.accessibilityDidChange = { [weak self] in self?.interruptHolds()
             self?.service.refreshPermissionState() }
         wire()
@@ -275,6 +291,7 @@ final class HotkeySequenceWorld {
         service.onPress = nil
         service.onRelease = nil
         service = nil
+        presence = nil
         escape.leave()
         escape = nil
         clocks = []
@@ -697,7 +714,7 @@ final class HotkeySequenceWorld {
             }
         case .switchApp:
             frontmost = frontmost == 100 ? 200 : 100
-            announce(NSWorkspace.didActivateApplicationNotification)
+            announce(NSWorkspace.didActivateApplicationNotification, in: center)
         case .wait(let ms):
             advance(Double(ms) / 1000)
         case .shortcut(let shortcut):
@@ -760,6 +777,8 @@ final class HotkeySequenceWorld {
             interruptHolds()
         case .sleep: leave(NSWorkspace.willSleepNotification, back: NSWorkspace.didWakeNotification)
         case .switchUser: leave(NSWorkspace.sessionDidResignActiveNotification, back: NSWorkspace.sessionDidBecomeActiveNotification)
+        case .lock(let hidesKeys):
+            leave(Notification.Name("com.apple.screenIsLocked"), back: Notification.Name("com.apple.screenIsUnlocked"), in: session, hidesKeys: hidesKeys)
         case .stallMain(let on):
             guard on != mainStalled else { return false }
             mainStalled = on
@@ -785,25 +804,27 @@ final class HotkeySequenceWorld {
         return true
     }
 
-    private func announce(_ name: Notification.Name) {
-        onMainNow { [weak self, center] in
-            if HotkeySystem.departures.contains(name) { self?.interruptHolds() }
+    private func announce(_ name: Notification.Name, in center: NotificationCenter) {
+        onMainNow { [weak self] in
             if name == NSWorkspace.didActivateApplicationNotification { self.map { $0.known = $0.frontmost } }
             center.post(name: name, object: nil)
-            // As in `AppContainer.watchPresence`.
-            if HotkeySystem.departures.contains(name) { self?.escape?.leave(); self?.hasLeft = true }
         }
     }
 
-    private func leave(_ name: Notification.Name, back: Notification.Name) {
-        announce(name)
+    private func leave(_ name: Notification.Name, back: Notification.Name, in center: NotificationCenter? = nil, hidesKeys: Bool = true) {
+        let center = center ?? self.center
+        announce(name, in: center)
         settle()
-        if !held.isEmpty { reached.insert(.missedRelease) }
         interruptHolds()
-        carbonDown = []
-        for key in held { release(key, seen: false) }
+        if hidesKeys {
+            if !held.isEmpty { reached.insert(.missedRelease) }
+            carbonDown = []
+            for key in held { release(key, seen: false) }
+        } else {
+            for key in held.sorted(by: { $0.rawValue < $1.rawValue }) { release(key); settle() }
+        }
         advance(1)
-        announce(back)
+        announce(back, in: center)
     }
 
     // MARK: - Rules

@@ -55,10 +55,38 @@ final class HotkeySequenceTests: XCTestCase {
         assertHolds([.shortcut(.optionSpace), .down(.option), .down(.space), .shortcut(.rightOption), .letGo])
     }
 
-    func testSleepAndAnotherUserEndAHeldRecording() {
+    func testSleepAnotherUserAndTheLockEndAHeldRecording() {
         for shortcut in HotkeyStep.Shortcut.allCases {
-            for away in [HotkeyStep.sleep, .switchUser] {
+            for away in Self.departures {
                 assertHolds([.shortcut(shortcut)] + shortcut.keys.map(HotkeyStep.down) + [away])
+            }
+        }
+    }
+
+    /// Nobody saw the keys come up, so the first press after unlocking the Mac looked like the one
+    /// before and did nothing, above all with a single key such as right ⌥ (AD-446). One that waited
+    /// out its trigger delay when the person left starts nothing.
+    func testTheFirstPressAfterComingBackWorks() throws {
+        for shortcut in HotkeyStep.Shortcut.allCases {
+            let other = shortcut == .fnSpace ? HotkeyStep.Shortcut.rightOption : .fnSpace
+            for setUp: [HotkeyStep] in [[.shortcut(shortcut)], [.shortcut(other), .extras([shortcut])]] {
+                for (delay, toggles) in [(0, false), (0, true), (500, false)] {
+                    for away in Self.departures {
+                        let keys = shortcut.keys.map(HotkeyStep.down), name = "\(shortcut), delay \(delay), toggles \(toggles), \(away)"
+                        let world = HotkeySequenceWorld()
+                        defer { world.close() }
+                        let before = setUp + [.delay(ms: delay), .toggles(toggles)] + keys + [.wait(ms: 100), away]
+                        for step in before { try world.run(step) }
+                        XCTAssertEqual(world.began, delay == 0 ? [shortcut] : [], name)
+                        // In Toggle no held key keeps the recording going, and the next press ends it.
+                        XCTAssertEqual(world.isRecording, toggles, name)
+                        for step in [.processed] + keys + [.wait(ms: 600)] { try world.run(step) }
+                        XCTAssertEqual(world.began.count, delay == 0 && !toggles ? 2 : 1, name)
+                        XCTAssertEqual(world.isRecording, !toggles, name)
+                        try world.run(.letGo)
+                        XCTAssertFalse(world.isRecording, name)
+                    }
+                }
             }
         }
     }
@@ -262,7 +290,7 @@ final class HotkeySequenceTests: XCTestCase {
     /// Whoever leaves the Mac, changes the shortcut or lets go gets Esc back at once.
     func testEscWithTheShortcutEndsWithTheRecording() {
         let recording: [HotkeyStep] = [.down(.control), .down(.option), .wait(ms: 300)]
-        for end: HotkeyStep in [.sleep, .switchUser, .shortcut(.rightOption), .toggles(true), .recorder(true), .practice(true), .quit] {
+        for end: HotkeyStep in Self.departures + [.shortcut(.rightOption), .toggles(true), .recorder(true), .practice(true), .quit] {
             assertHolds(recording + [end, .down(.escape), .up(.escape)])
             assertHolds(recording + [.down(.escape), .wait(ms: 200), end, .wait(ms: 700), .up(.escape), .down(.escape), .up(.escape)])
         }
@@ -386,6 +414,8 @@ final class HotkeySequenceTests: XCTestCase {
         escape.leave()
         XCTAssertEqual(heard, ["press", "release", "press", "interruption"])
     }
+
+    private static let departures: [HotkeyStep] = [.sleep, .switchUser, .lock(hidesKeys: true), .lock(hidesKeys: false)]
 
     private func assertHolds(_ steps: [HotkeyStep], file: StaticString = #filePath, line: UInt = #line) {
         var reached: [String: Int] = [:]
@@ -546,7 +576,7 @@ struct HotkeySequenceGenerator {
         let held = HotkeyStep.wait(ms: any([50, 300, 900]))
         let middle: [HotkeyStep] = switch next() % 4 {
         case 0: press
-        case 1: [any([.sleep, .switchUser, .repeats])]
+        case 1: [any([.sleep, .switchUser, lock(), .repeats])]
         default: [.repeats]
         }
         return [.processed, .toggles(true)] + press + [.down(.escape), held] + middle + [held, .up(.escape), .processed]
@@ -558,15 +588,17 @@ struct HotkeySequenceGenerator {
         let middle: [HotkeyStep] = switch next() % 5 {
         case 0: [.up(any(shortcut.keys))]
         case 1: shortcut.keys.map(HotkeyStep.up)
-        case 2: [any([.sleep, .switchUser, .processed, .stallMain(true)])]
+        case 2: [any([.sleep, .switchUser, lock(), .processed, .stallMain(true)])]
         default: [.repeats]
         }
         return [.processed, .toggles(false)] + shortcut.keys.map(HotkeyStep.down) + [.wait(ms: 700), .down(.escape), held] + middle
             + [held, .up(.escape), .stallMain(false), .letGo, .processed]
     }
 
+    private mutating func lock() -> HotkeyStep { .lock(hidesKeys: chance(70)) }
+
     private mutating func interruption() -> HotkeyStep {
-        switch next() % 25 {
+        switch next() % 26 {
         case 0: .click
         case 1: .switchApp
         case 2, 3: .wait(ms: any([10, 150, 600, 2100]))
@@ -587,6 +619,7 @@ struct HotkeySequenceGenerator {
         case 20: .processed
         case 21: chance(15) ? .quit : .letGo
         case 23: .letGoDuringCheck
+        case 24: lock()
         case 22: .shortcut(any(HotkeyStep.Shortcut.allCases))
         default: .down(any(HotkeyStep.Key.allCases))
         }

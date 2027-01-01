@@ -192,6 +192,14 @@ final class HotkeyService {
         for channel in extras { channel.updateDelay(cancelPending: cancelPending) }
     }
 
+    /// The Mac is locked, sleeps or shows another user, so nobody may see the keys come up. A shortcut
+    /// that stayed held would take the next press for the same one (AD-446).
+    func endHolds() {
+        carbon.endHold()
+        eventTap.endHold()
+        for channel in extras { channel.endHold() }
+    }
+
     func refreshPermissionState() {
         if extras.contains(where: \.usesEventTap) { applyExtras() }
         guard backend == .eventTap else { return }
@@ -313,6 +321,11 @@ private final class ExtraChannel {
     func stop() {
         carbon.unregister()
         eventTap.stop()
+    }
+
+    func endHold() {
+        carbon.endHold()
+        eventTap.endHold()
     }
 
     func updateDelay(cancelPending: Bool) { eventTap.updateDelay(cancelPending: cancelPending) }
