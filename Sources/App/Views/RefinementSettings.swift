@@ -253,6 +253,23 @@ extension RefinementSample {
     }
 }
 
+extension CredentialEditor {
+    /// A typed key waits to be saved. An emptied field does not count: only Save removes a key.
+    var hasUnsavedKey: Bool { canSave && !key.isEmpty }
+
+    /// Return in the field.
+    func saveOnReturn() async {
+        guard hasUnsavedKey else { return }
+        await save()
+    }
+}
+
+/// Whether an API key field on the page holds a key that is not saved.
+struct UnsavedAPIKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
 struct APIKeyField: View {
     let account: String
     var console: URL? = nil
@@ -269,6 +286,10 @@ struct APIKeyField: View {
                 SecureField("Enter API key", text: $editor.value)
                     .softField().fieldWidth().disabled(editor.isBusy)
                     .accessibilityLabel("API key")
+                    .onSubmit {
+                        guard !RenderMode.excludesCredentials else { return }
+                        Task { await editor.saveOnReturn() }
+                    }
                 Button("Save") {
                     guard !RenderMode.excludesCredentials else { return }
                     Task { await editor.save() }
@@ -296,6 +317,7 @@ struct APIKeyField: View {
                 }
             }
         }
+        .preference(key: UnsavedAPIKey.self, value: editor.hasUnsavedKey)
         .disabled(!RenderMode.offersKeyedProviders)
         .task(id: account) {
             guard !RenderMode.isActive, !RenderMode.excludesCredentials else { return }

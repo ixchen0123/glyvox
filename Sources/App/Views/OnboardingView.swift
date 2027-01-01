@@ -78,6 +78,7 @@ struct OnboardingView: View {
         .onAppear { flow.open(in: container) }
         .onDisappear { flow.close() }
         .task(id: speech.credential) { await speech.refreshKey() }
+        .onPreferenceChange(UnsavedAPIKey.self) { speech.hasUnsavedKey = $0 }
         .onReceive(NotificationCenter.default.publisher(for: Keychain.didChange).receive(on: DispatchQueue.main)) { _ in
             Task { await speech.refreshKey() }
         }
@@ -127,6 +128,10 @@ struct OnboardingView: View {
                 downloadStatus(download)
                     // The same height for both, so the button below stays in place.
                     .frame(maxWidth: 440, minHeight: 44 * textScale)
+            }
+            if step == .speech, speech.needsKeySaved {
+                Text("Save an API key first.").supportingText()
+                    .accessibilityIdentifier("onboarding.key-needed")
             }
             Button { animate { flow.advance() } } label: {
                 Text(continueTitle).frame(minWidth: 104).padding(.vertical, 5)
@@ -221,6 +226,10 @@ final class OnboardingSpeechChoice {
     var recommendedID: String { recommendation.model.catalogueID }
     private(set) var localInstalled = false
     private(set) var keyPresent = false
+    /// The provider's key was looked for and is not there; one that is locked is not missing.
+    private(set) var keyMissing = false
+    /// The key field holds a key that is not saved.
+    var hasUnsavedKey = false
     /// Observed: a page drawn before `configure` must draw again to follow the downloads.
     private weak var container: AppContainer?
     @ObservationIgnored private let isInstalled: (ASRConfig) -> Bool
@@ -277,7 +286,11 @@ final class OnboardingSpeechChoice {
         !useCloud && !localInstalled && download?.failure != nil && download?.canRetry == false
     }
     var canContinue: Bool {
-        languageIssue == nil && !downloadRefused && (!useCloud || preset != nil && !config.needsModel && keyPresent)
+        languageIssue == nil && !downloadRefused && (!useCloud || preset != nil && !config.needsModel && keyPresent && !hasUnsavedKey)
+    }
+    /// Saving the key is all that is left, which the field alone does not say once a key is typed.
+    var needsKeySaved: Bool {
+        useCloud && preset != nil && !config.needsModel && languageIssue == nil && (keyMissing || hasUnsavedKey)
     }
     /// The main button starts the chosen model's download and moves on.
     var needsDownload: Bool { !useCloud && !localInstalled && !isDownloading }
@@ -300,11 +313,19 @@ final class OnboardingSpeechChoice {
     func refreshInstalled() { localInstalled = isInstalled(localConfig) }
 
     func refreshKey() async {
-        keyPresent = false
-        guard let account = credential, !RenderMode.isActive, !RenderMode.excludesCredentials else { return }
-        let present = await Task.detached { Keychain.presence(account) == .saved }.value
+        noteKey(nil)
+        guard let account = credential else { return }
+        // Pictures show the field empty, as without a key.
+        if RenderMode.isActive { return noteKey(.missing) }
+        guard !RenderMode.excludesCredentials else { return }
+        let found = await Task.detached { Keychain.presence(account) }.value
         guard account == credential else { return }
-        keyPresent = present
+        noteKey(found)
+    }
+
+    /// What the last look found, or nil while looking.
+    func noteKey(_ found: Keychain.Presence?) {
+        (keyPresent, keyMissing) = (found == .saved, found == .missing)
     }
 
     func loadOpenRouterModels() async {
