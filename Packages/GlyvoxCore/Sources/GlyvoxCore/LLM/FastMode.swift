@@ -44,13 +44,14 @@ public enum FastMode {
     }
 
     /// Statuses after which a fast request is sent once more at standard speed:
-    /// 429 (the fast tier's own rate limit), 403 (an account or workspace that may
-    /// not use the tier) and 400 (an account the tier is not offered to).
-    static let refusals: Set<Int> = [400, 403, 429]
+    /// 429 (the fast tier's own rate limit), 529 (Anthropic's answer when the tier has no
+    /// capacity left), 403 (an account or workspace that may not use the tier) and 400
+    /// (an account the tier is not offered to).
+    static let refusals: Set<Int> = [400, 403, 429, 529]
 
-    /// A refusal other than a rate limit is remembered briefly, so the next
-    /// dictations go straight to standard speed instead of paying a round trip.
-    static func isLasting(_ status: Int) -> Bool { status != 429 }
+    /// A refusal of the account is remembered briefly, so the next dictations go straight to
+    /// standard speed instead of paying a round trip. A limit or a full tier passes by itself.
+    static func isLasting(_ status: Int) -> Bool { status == 400 || status == 403 }
 
     /// Scope of a remembered refusal: one endpoint, model and credential.
     static func refusalKey(endpoint: URL, wire: String, model: String, apiKey: String?) throws -> RefinerCompatibility.Key {

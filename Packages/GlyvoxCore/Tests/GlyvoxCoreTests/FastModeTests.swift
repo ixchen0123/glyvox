@@ -55,26 +55,27 @@ final class FastModeTests: XCTestCase {
         }
     }
 
-    /// A refused fast tier resends the same request at standard speed. A rate limit (429) is tried again
-    /// next time; an account that may not use the tier (403, 400) goes straight to standard speed for the
-    /// cached period, per credential. A failing options negotiation never remembers fast mode.
+    /// A refused fast tier resends the same request at standard speed. A rate limit (429) or a full
+    /// tier (529) is tried again next time; an account that may not use the tier (403, 400) goes straight
+    /// to standard speed for the cached period, per credential. A failing options negotiation never
+    /// remembers fast mode.
     func testRefusedFastTierFallsBackAndOnlyLastingRefusalsAreRemembered() async throws {
         for (wire, model) in [("anthropic", "claude-opus-5-5"), ("chat", "gpt-5.5"), ("gemini", "gemini-3.6-flash")] {
             let key = wire == "anthropic" ? "speed" : "service_tier"
-            do {
+            for status in [429, 529] {
                 let fixture = RefinerCompatibilityFixture(mode: .supported, wire: wire)
-                fixture.refuseFast = 429
+                fixture.refuseFast = status
                 defer { fixture.close() }
                 let refiner = refiner(wire: wire, model: model, fastMode: true, fixture: fixture)
                 let first = try await refiner.refine(request())
                 XCTAssertEqual(first.text, "Complete original words")
                 _ = try await refiner.refine(request("Different words"))
-                XCTAssertEqual(fixture.bodies.count, 4, wire)
+                XCTAssertEqual(fixture.bodies.count, 4, "\(wire) \(status)")
                 XCTAssertNotNil(fixture.bodies[0][key])
                 XCTAssertNil(fixture.bodies[1][key], "The fallback is the standard request")
                 let prompt = { (body: [String: Any]) in (body["messages"] ?? body["contents"]) as? NSObject }
                 XCTAssertTrue(prompt(fixture.bodies[0])?.isEqual(prompt(fixture.bodies[1])) == true, "The fallback resends the same prompt")
-                XCTAssertNotNil(fixture.bodies[2][key], "A rate limit is not remembered")
+                XCTAssertNotNil(fixture.bodies[2][key], "\(wire) \(status) passes by itself and is not remembered")
             }
             for status in [403, 400] {
                 let fixture = RefinerCompatibilityFixture(mode: .supported, wire: wire)

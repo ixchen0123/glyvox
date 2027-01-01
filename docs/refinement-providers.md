@@ -106,6 +106,10 @@ neither the model nor the saved effort is ever rewritten.
 `FastMode` lists model IDs. A new model gets the switch once its provider lists it,
 never because of its version number.
 
+A fast request answered with 400, 403, 429 or 529 is sent once more at standard speed.
+Anthropic answers 429 or 529 when fast mode's limits or capacity are used up (checked
+January 2, 2027). Only 400 and 403 are remembered, for five minutes.
+
 Google answers some retired IDs with a newer model: 2.5 Pro and 3.7 Flash with 3.8
 Flash, 2.5 Flash with 3.5 Flash-Lite, 3.5 Flash with 3.6 Flash, and 4 Argon with 4
 Carbon. `GeminiModelID.routed` holds that list, and those requests carry the thinking
