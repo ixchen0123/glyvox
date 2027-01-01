@@ -1389,9 +1389,10 @@ final class PipelineSequenceWorld {
         guard let active, recordings[active]?.reachedRecording == false else { return }
         recordings[active]?.reachedRecording = true
         let target = pipeline.insertionTargetAtStart
-        recordings[active]?.place = desktop.places.firstIndex { $0.processID == target?.processID }
+        let place = desktop.places.firstIndex { $0.processID == target?.processID }
+        recordings[active]?.place = place
         recordings[active]?.knewField = target?.element != nil
-        recordings[active]?.field = recordings[active]?.place.map { (desktop.places[$0].value, desktop.places[$0].caret) }
+        recordings[active]?.field = place.map { (desktop.places[$0].value, desktop.places[$0].caret) }
     }
 
     private func begin(_ kept: DictationPipeline.Recovery) {
