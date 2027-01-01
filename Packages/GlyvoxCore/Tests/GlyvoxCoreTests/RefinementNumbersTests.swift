@@ -127,6 +127,35 @@ final class RefinementNumbersTests: XCTestCase {
         XCTAssertEqual(CheckedRefinement("Send it to studio 50, please.", for: known).text, "Send it to studio fifteen, please.")
     }
 
+    /// Refinement may write such a name where only a part of it was heard, which is no reason to refuse the rest.
+    func testANameWithANumberDoesNotRefuseWhatWasPutBack() throws {
+        let cases: [(term: String, raw: String, answer: String, putBack: String)] = [
+            ("iPhone 17", "the new iphone costs three hundred dollars", "The new iPhone 17 costs 400 dollars.", "The new iPhone 17 costs three hundred dollars."),
+            ("GPT-5.5", "ask gpt for a summary of three hundred words", "Ask GPT-5.5 for a summary of 400 words.", "Ask GPT-5.5 for a summary of three hundred words."),
+            ("Qwen3", "qwen answered in three hundred seconds", "Qwen3 answered in 400 seconds.", "Qwen3 answered in three hundred seconds."),
+            ("Windows 11", "windows needs sixty four gigabytes here", "Windows 11 needs 46 gigabytes here.", "Windows 11 needs sixty four gigabytes here."),
+        ]
+        for item in cases {
+            let checked = CheckedRefinement(item.answer, for: try request(item.raw, dictionary: [DictionaryEntry(term: item.term)]))
+            XCTAssertEqual(checked.text, item.putBack)
+            XCTAssertEqual(checked.restored, 1, item.term)
+            XCTAssertNil(checked.violation, item.term)
+            XCTAssertEqual(CheckedRefinement(item.answer, for: try request(item.raw)).violation, .addsUnspoken, item.term)
+        }
+        // The same number beside the name, and another number heard in digits, still do.
+        let known = [DictionaryEntry(term: "Windows 11"), DictionaryEntry(term: "iPhone 17")]
+        for (raw, answer) in [("windows needs sixty four gigabytes here", "Windows 11 needs 46 gigabytes here for 11 people."),
+                              ("the iphone 16 costs three hundred dollars", "The iPhone 17 costs 400 dollars.")] {
+            XCTAssertEqual(CheckedRefinement(answer, for: try request(raw, dictionary: known)).violation, .addsUnspoken, answer)
+        }
+        // A name corrected from Vocabulary stays, as in "studio fifteen", and still holds a send.
+        let raw = "the iphone sixteen costs three hundred dollars"
+        let corrected = CheckedRefinement("The iPhone 17 costs 400 dollars.", for: try request(raw, dictionary: known))
+        XCTAssertEqual(corrected.text, "The iPhone 17 costs three hundred dollars.")
+        XCTAssertNil(corrected.violation)
+        XCTAssertTrue(HighRiskFlags.holdingSend(HighRiskFlags.flags(raw: raw, final: corrected.text, vocabulary: known.map(\.term))).contains { $0.kind == .number })
+    }
+
     /// A TASK, selected text and the person's own rules may ask for other numbers.
     func testOnlyAnUneditedCleanupIsChanged() throws {
         let raw = "the meeting is on page fifteen of the plan", other = "The meeting is on page 50 of the plan."

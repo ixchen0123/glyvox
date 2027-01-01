@@ -26,7 +26,12 @@ public struct CheckedRefinement: Equatable, Sendable {
         let again = RefinementFidelity.check(output: changed.putBack(), for: request)
         (text, restored) = (again.text, changed.places.count)
         // 兩次，一次一顆 → 一次，一次兩顆: putting one back is not enough, and the words as recognized lose nothing.
-        let isStillChanged = HighRiskFlags.flags(raw: request.transcript, final: again.text, vocabulary: terms, speechLanguages: request.speechLanguages).contains { $0.kind == .number }
+        func isChanged(_ final: String) -> Bool {
+            HighRiskFlags.flags(raw: request.transcript, final: final, vocabulary: terms, speechLanguages: request.speechLanguages).contains { $0.kind == .number }
+        }
+        // The 17 of an iPhone 17 in Vocabulary may be written where only "iPhone" was heard.
+        let isStillChanged = isChanged(again.text)
+            && (terms.isEmpty || isChanged(ChangedNumbers.withoutUnsaid(of: terms, in: again.text, raw: request.transcript, speechLanguages: request.speechLanguages)))
         // "At four." for "the bank closes at three" is nothing but the example, whatever number it holds.
         // The 75 refused answers that were right once the number was back all kept 82 percent or more.
         let isCopy = checked.violation != nil && RefinementFidelity.shareKept(of: request.transcript, in: again.text) < 0.8
@@ -209,6 +214,14 @@ struct ChangedNumbers {
     }
 
     private static func isInMonths(_ amount: SpokenNumbers.Amount) -> Bool { amount.readings.contains { $0.hasPrefix("l:") && $0.hasSuffix("months") } }
+
+    /// `final` without the numbers that nobody said and that are part of one of `terms`.
+    static func withoutUnsaid(of terms: [String], in final: String, raw: String, speechLanguages: [String]) -> String {
+        let text = NSMutableString(string: final)
+        let unsaid = SpokenNumbers.match(raw: raw, final: final, speechLanguages: speechLanguages).added.map(\.range).filter { isPart(of: terms, $0, in: final as NSString) }
+        for range in unsaid.sorted(by: { $0.location > $1.location }) { text.deleteCharacters(in: range) }
+        return text as String
+    }
 
     private static func isPart(of terms: [String], _ range: NSRange, in text: NSString) -> Bool {
         terms.contains { term in
