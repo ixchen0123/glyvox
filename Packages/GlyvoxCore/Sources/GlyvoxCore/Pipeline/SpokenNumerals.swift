@@ -804,6 +804,7 @@ enum SpokenNumerals {
             // й and ё keep their marks: they are letters of their own.
             return (match.range, ScriptProfile(word).count(.latin) > 0 ? word.folding(options: .diacriticInsensitive, locale: nil) : word)
         }
+        let keys = all.map(\.key)
         func touches(_ index: Int) -> Bool {
             let gap = NSRange(location: NSMaxRange(all[index - 1].range), length: all[index].range.location - NSMaxRange(all[index - 1].range))
             return ns.substring(with: gap).allSatisfy { $0 == " " || $0 == "-" || $0 == "\u{A0}" }
@@ -942,7 +943,7 @@ enum SpokenNumerals {
                 if hasOh { result[result.count - 1].isSpelled = false }
                 continue
             }
-            if let (value, end) = arabic(all.map(\.key), from: index, touches: touches) {
+            if let (value, end) = arabic(keys, from: index, touches: touches) {
                 // "And twenty" ends an amount whose first part was not read: 20 would be another number.
                 if all[index].key.hasPrefix("و"), names[all[index].key] == nil {
                     if value > 10 {
@@ -965,7 +966,7 @@ enum SpokenNumerals {
                 result[result.count - 1].isSpelled = false
                 continue
             }
-            guard var (value, end) = number(all.map(\.key), from: index, touches: touches) else { index += 1; continue }
+            guard var (value, end) = number(keys, from: index, touches: touches) else { index += 1; continue }
             // A thirty second clip is one of 30 seconds unless the other text says 32.
             if end - index > 1, all[end - 1].key == "second", value % 10 == 2, !has("\(value)(?![0-9])") { (value, end) = (value - 2, end - 1) }
             // Two thirds is 2/3. Three quarters may be nine months.
@@ -982,7 +983,7 @@ enum SpokenNumerals {
                 continue
             }
             // три целых пять десятых
-            if end < all.count, all[end].key.hasPrefix("цел"), let (tenths, after) = number(all.map(\.key), from: end + 1, touches: { _ in true }),
+            if end < all.count, all[end].key.hasPrefix("цел"), let (tenths, after) = number(keys, from: end + 1, touches: { _ in true }),
                after < all.count, let places = ["десят": 1, "сот": 2, "тысячн": 3].first(where: { all[after].key.hasPrefix($0.key) })?.value {
                 let digits = String(tenths)
                 add(after + 1, "\(value)." + String(repeating: "0", count: max(0, places - digits.count)) + digits)
@@ -1008,13 +1009,13 @@ enum SpokenNumerals {
                     add(last, digits)
                     continue
                 }
-                if let (decimals, after) = number(all.map(\.key), from: end + 1, touches: touches) {
+                if let (decimals, after) = number(keys, from: end + 1, touches: touches) {
                     add(after, "\(value).\(decimals)")
                     continue
                 }
             }
             // three thirty, twenty twenty six
-            if end < all.count, touches(end), value < 100, let (minute, after) = number(all.map(\.key), from: end, touches: touches),
+            if end < all.count, touches(end), value < 100, let (minute, after) = number(keys, from: end, touches: touches),
                (10...99).contains(minute) {
                 if value <= 24, minute < 60, has("0?(?:\(value)|\(value + 12)):[0-9]{2}") { add(after, "\(value):\(minute)"); continue }
                 // Twenty-nine fifty is $29.50.
