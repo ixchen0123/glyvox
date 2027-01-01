@@ -49,8 +49,7 @@ public enum PromptVocabulary {
         if onlyIfClose {
             var kept: [Match] = []
             for match in found.prefix(while: { $0.score >= leastScore }) where kept.count < count {
-                // 林雅涵 is no reason to name 林雅婷 where the list has 林雅涵 itself. 0.75 - 0.65 is a little less than 0.1.
-                if !kept.contains(where: { $0.score - match.score > 0.1 - 1e-9 && $0.isInPlace(of: match) }) { kept.append(match) }
+                if !kept.contains(where: { $0.score - match.score > closeToBest && $0.isInPlace(of: match) }) { kept.append(match) }
             }
             found = kept
         }
@@ -62,6 +61,10 @@ public enum PromptVocabulary {
     /// Chosen on 32 sentences and checked on 32 others: nothing plain was changed to a listed word, and
     /// names heard wrong were corrected as often as with only the right words in the list.
     private static let leastScore = 0.65
+
+    /// How far behind the best word for the same place another may be, from the same sentences: 林雅涵 is no
+    /// reason to name 林雅婷 where the list has 林雅涵 itself. Exactly 0.1 is too far, and 0.75 - 0.65 is a little less.
+    private static let closeToBest = 0.1 - 1e-9
 
     /// Where a word sounds most like the speech. `score` is 1 for the same sounds.
     private struct Match {
