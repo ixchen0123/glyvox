@@ -1513,6 +1513,16 @@ and Local releases below.
   another script needs no space beside them. A word outside Vocabulary has no protection, so never
   promise that a correct name stays. Any change to the file needs a new prompt evaluation, since its
   digest is part of the evidence.
+- A refinement request names at most 50 words of Vocabulary for Apple Intelligence and 300 for every
+  other provider (AD-466). `PromptVocabulary` chooses them by sound inside each refiner, just before
+  the request; up to the limit the request is unchanged. A new refiner goes through it too.
+  Replacements, `RefinementFidelity`, flags and review use the whole list. The 50 and the closeness
+  limit are measured: measure again before changing them.
+- `VocabularyList` alone reads lists of words from other apps, for Import on the Vocabulary page and
+  `glyvox dictionary import` (AD-458, `docs/cli.md`). It adds a replacement only where it would take
+  effect, and two columns become replacements only when they can mean nothing else. All words are saved
+  at once or none is. The page names what it leaves out before anything is added. A change to it runs
+  `VocabularyImportTests` and `ProfileSequenceTests` with `GLYVOX_LONG_TESTS=1`.
 - Chinese that a person receives goes through `ChineseScriptConverter.written`, never `convert`,
   which is only for comparing two texts (AD-404; `test-release.py` checks). It judges each sentence
   alone: one already in the chosen script keeps the characters both scripts write (范, 于, 干), one
@@ -1593,6 +1603,11 @@ and Local releases below.
   containing kana is Japanese and is never converted.
 - Secrets go in `Keychain` (service `com.ixchen.glyvox`), never in UserDefaults,
   files, or logs.
+- Each speech or refinement server of one's own has its own key (AD-469): scheme, host and port make the
+  server, never the path. Change a saved address only through `OwnServerSetup.changeServer` or `select`,
+  on every page, in commands and on iPhone; never assign `baseURL` or `apiKeyRef`. Account names hold
+  nothing else of the address. Setups from before keep the account they had, and nothing is moved in the
+  Keychain. Speech passes `SpeechServerKey.known`, so a server that a profile uses has one key.
 - Passive credential access must never prompt. Badges use `Keychain.presence`;
   reads distinguish missing from denied/locked. Only a selected-key Allow access
   action may authorize reading. Use `CredentialEditor` for key fields; never report
@@ -1680,7 +1695,9 @@ resource parameters, `String(localized:)` in the app and
 ternary explicitly: the compiler extracts only the first branch of a
 `LocalizedStringResource` ternary. Never localize prompts, identifiers, persisted
 values, model or provider names, or keycap names, and never compare against
-displayed text. A Core sentence that names a page, button or setting only the Mac has carries
+displayed text. The one exception is Apple Intelligence, which Simplified Chinese writes as macOS
+does, Apple 智能: show a provider through its title or `displayName`, and save or print it through
+`fixedName` (AD-463). A Core sentence that names a page, button or setting only the Mac has carries
 an `iphone` device variation beside `other` in every language (`docs/localization.md`,
 Sentences both apps show); it names the iPhone's pages as Glyvox Settings → …, since the
 keyboard shows it over other apps. Native menus (`MenuBarExtra`, `NSHostingMenu`, app commands)
@@ -2324,6 +2341,12 @@ scripts and docs cite.
   `AudioRecorder`, `CaptureStallPolicy`, `CaptureGap` or `MeetingCaptureSession` runs
   `MicrophoneSequenceTests` and `MeetingMicrophoneSequenceTests` with `GLYVOX_LONG_TESTS=1`; keep the
   shortest sequence of each fault as a fixed test.
+- Mute other sounds while dictating (AD-457, `docs/microphones.md`) is off by default and goes only
+  through `MutingRecorder` and `OutputMuter`. Only `OutputHardware.swift` may mute an output, and nothing
+  ever changes a volume. An output is written down before it is muted, and what Glyvox did not mute is
+  never unmuted. Recording never waits for an output. Tests, renders and fixtures use
+  `OutputSystem.inert` or outputs in memory. A change to `OutputMuting.swift` or `OutputHardware.swift`
+  runs `OutputMutingTests` with `GLYVOX_LONG_TESTS=1`.
 - Source builds sign ad-hoc through `Config/Signing.xcconfig` unless the git-ignored
   `Config/Local.xcconfig` names a team (`Config/Local.xcconfig.example`).
   `scripts/generate-project.py` creates it for the pinned team when that certificate
