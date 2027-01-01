@@ -62,6 +62,9 @@ unless the profile has a TASK or text is selected. The examples ("A" -> B) and l
 were sent, edited ones included. A name, a time, a weekday, a number with its unit or product, or a whole line
 counts as copied only when nothing in the speech, Vocabulary, earlier dictations or nearby text says it, in any
 way of writing it, or sounds like it.
+A number or weekday of an example that stands where the speech has another one, which is gone, counts as copied
+too: three became four in "at three for lunch". A "for" or 네 elsewhere in the speech, and numbers and weekdays in
+earlier dictations or nearby text, do not explain it. What sounds like it in the same place does: at three, no, at for.
 Numbers written as digits, spoken web and email addresses and dropped fillers do not count as
 another language (`RefinementFidelity.withoutSpokenForms`); a unit or month in another language does.
 Where only that leaves an answer in the same language, as when someone says just a number, every number

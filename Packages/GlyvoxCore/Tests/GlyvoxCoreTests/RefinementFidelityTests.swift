@@ -559,6 +559,101 @@ final class RefinementFidelityTests: XCTestCase {
         }
     }
 
+    /// The example in the place of another number or weekday, which is gone. That something else in the speech
+    /// sounds like it, as "for", 네 (yes) and 水族館, or that the speaker said it before, explains nothing.
+    func testRejectsAnExampleInThePlaceOfWhatWasSaid() {
+        let swapped: [(String, String, String)] = [
+            ("en", "please prepare the slides for the meeting at three this afternoon", "Please prepare the slides for the meeting at four this afternoon."),
+            ("en", "please prepare the slides for the meeting at three this afternoon", "Please prepare the slides for the meeting at 4 this afternoon."),
+            // Written by Apple Intelligence, with "thanks for" two sentences earlier.
+            ("en", "Hi Sam, um, thanks for sending the draft over. I read it on the train this morning and it looks good to me. Can we meet at three to go through the last two pages?",
+             "Hi Sam, thanks for sending the draft over. I read it on the train this morning and it looks good to me. Can we meet at four to go through the last two pages?"),
+            ("en", "hi sam um thanks for sending the draft over i read it on the train this morning and it looks good to me can we meet at three to go through the last two pages",
+             "Hi Sam, thanks for sending the draft over. I read it on the train this morning and it looks good to me. Can we meet at four to go through the last two pages?"),
+            ("en", "move the call to three no to two", "move the call to four"),
+            // Four people in the first sentence are no reason for the third.
+            ("en", "There are four people on the list for lunch. I booked the table for two hours. We meet at three.", "There are four people on the list for lunch. I booked the table for two hours. We meet at four."),
+            ("en,zh", "he said the repair takes three hours", "He said the repair takes four hours."),
+            ("en", "wait for three hours", "Wait four hours."),
+            ("en", "four people arrive at five", "Four people arrive at four."),
+            ("en", "half past three for lunch", "At four for lunch."),
+            ("en", "the game for the kids starts at three pm", "The game for the kids starts at four PM."),
+            ("en", "save the table for lunch at five", "Save the table for lunch at three."),
+            ("zh", "延遲三百毫秒，不是兩百個", "延遲 200 毫秒，不是兩百個。"),
+            ("ja", "木曜に水族館へ行きます", "水曜に水族館へ行きます。"),
+            ("ko", "네 은행은 세 시에 문을 닫아요", "네, 은행은 네 시에 문을 닫아요."),
+            ("ko", "네 세 시에 데리러 갈게요", "네 시에 데리러 갈게요."),
+            ("ko", "네이버 회의는 세 시간 걸려요", "네이버 회의는 네 시간 걸려요."),
+            ("es", "el miércoles no puedo, nos vemos el jueves", "El miércoles no puedo, nos vemos el miércoles."),
+            ("fr", "quatre personnes viennent à trois heures", "Quatre personnes viennent à quatre heures."),
+            ("de", "wir haben drei vor ort", "Wir haben vier."),
+            ("de", "für vier leute um drei bitte", "Für vier Leute um vier bitte."),
+            ("it", "siamo in quattro e ci vediamo alle tre", "Siamo in quattro e ci vediamo alle quattro."),
+            ("pt", "são quatro pessoas às três", "São quatro pessoas às quatro."),
+            ("ru", "в субботу не могу, позвони в пятницу", "В субботу не могу, позвони в субботу."),
+            ("ar", "نحن أربعة نلتقي الساعة ثلاثة", "نحن أربعة نلتقي الساعة أربعة."),
+            ("hi", "हम चार लोग तीन बजे मिलते हैं", "हम चार लोग चार बजे मिलते हैं।"),
+            ("id", "kami empat orang datang jam tiga", "Kami empat orang datang jam empat."),
+        ]
+        for (languages, transcript, output) in swapped {
+            XCTAssertEqual(RefinementFidelity.check(output: output, for: noted(transcript, languages)).violation, .addsUnspoken, "\(transcript) ⇒ \(output)")
+        }
+        // A number or weekday of another sentence is no reason for this one.
+        let said = [("en", "the bank closes at three", "The bank closes at four."), ("es", "nos vemos el jueves", "Nos vemos el miércoles."),
+                    ("en", "see you after lunch", "See you at four."), ("es", "nos vemos pronto", "Nos vemos el miércoles.")]
+        for context in [AppContext(recentDictations: ["thanks for the update, el miércoles no puedo"]), AppContext(textBeforeCursor: "Notes for Anna, miércoles")] {
+            for (language, transcript, output) in said {
+                XCTAssertEqual(RefinementFidelity.check(output: output, for: noted(transcript, language, context: context)).violation, .addsUnspoken, output)
+            }
+        }
+    }
+
+    /// A correction, the same time or day in other words, and a word that was misheard.
+    func testKeepsANumberThatReplacesAnotherForAReason() {
+        let right: [(String, String, String)] = [
+            ("en", "lunch for two at three no at four", "Lunch for two at four."),
+            ("en", "meet me at three no at for", "Meet me at four."),
+            ("en", "meet me at three i mean for o'clock", "Meet me at 4 o'clock."),
+            ("en", "at three for lunch and four for tea", "At three for lunch and four for tea."),
+            ("en", "three cats and four dogs", "Four dogs and three cats."),
+            ("en", "we meet at three and the train for four of us leaves at five we stay for three nights", "We meet at three, and the train for four of us leaves at five. We stay for three nights."),
+            ("en", "we meet at three on monday at three on tuesday and at for on friday", "We meet at three on Monday, at three on Tuesday, and at four on Friday."),
+            ("en", "book a table at three for 4 people", "Book a table for four people at three."),
+            ("en", "call at sixteen hundred for the report", "Call at four for the report."),
+            ("en", "at three forty five for tea", "At quarter to four for tea."),
+            ("en", "the flight leaves at fifteen hundred hours for tokyo", "The flight leaves at 15:00 for Tokyo."),
+            ("en", "first buy milk second call mom third pay rent fifth sleep", "1. Buy milk\n2. Call Mom\n3. Pay rent\n4. Sleep"),
+            ("en", "make it for not three", "Make it four."),
+            ("en", "two and two people for the demo", "Four people for the demo."),
+            ("en", "two times two people for the demo and one more", "Four people for the demo, and one more."),
+            ("en", "one and three people for the demo", "Four people for the demo."),
+            ("en", "two rooms with two people for one demo", "Four people for one demo."),
+            ("en", "the code is " + Array(repeating: "twelve", count: 30).joined(separator: " "), "The code is four."),
+            ("en", "a for months plan", "A four-month plan."),
+            ("zh", "不是三百毫秒是兩百毫秒", "是 200 毫秒。"),
+            ("ja", "火曜いや水曜に水族館へ", "水曜に水族館へ。"),
+            ("ja", "木曜いや水溶に集まりましょう", "水曜に集まりましょう。"),
+            ("ko", "네 세 시 아니 네 시에 만나요", "네, 네 시에 만나요."),
+            ("ko", "네 세 시 아니 내 시에 만나요", "네, 네 시에 만나요."),
+            ("es", "nos vemos el martes no el miercoles", "Nos vemos el miércoles."),
+            ("es,en", "quedamos mierco les lunch", "Quedamos el miércoles para almorzar."),
+            ("es,zh", "nos vemos 下週三 en 台北車站", "Nos vemos el próximo miércoles en 台北車站."),
+            ("fr", "à trois heures non à quatre heures", "À quatre heures."),
+            ("fr", "on part à quatre heures moins le quart", "On part à 3h45."),
+            ("fr", "on part à quatre heures moins dix", "On part à 3:50."),
+            ("de", "um drei uhr dreißig für vier leute", "Um halb vier für vier Leute."),
+            ("de", "um 3:30 uhr", "Um halb vier."),
+            ("it", "alle tre no alle quattro e mezza", "Alle quattro e mezza."),
+            ("ru", "в пятницу нет в субботу", "В субботу."),
+            ("id", "jam tiga eh bukan jam empat", "Jam empat."),
+        ]
+        for (languages, transcript, output) in right {
+            XCTAssertNil(RefinementFidelity.check(output: output, for: noted(transcript, languages)).violation, "\(transcript) ⇒ \(output)")
+        }
+        // A name of the user's own.
+        XCTAssertNil(RefinementFidelity.check(output: "We stay at the Four Seasons.", for: noted("we stay at the three seasons", "en", vocabulary: ["Four Seasons"])).violation)
+    }
+
     /// A name the request holds may be written, and a TASK or selected text may ask for any words.
     func testAnExampleMayComeFromTheRequestItself() {
         let transcript = "send it to john no i mean jane by friday", output = "Send it to Maya by Friday."
@@ -606,6 +701,9 @@ final class RefinementFidelityTests: XCTestCase {
             XCTAssertNil(RefinementFidelity.check(output: output, for: noted(transcript, language, notes: notes)).violation, output)
         }
         XCTAssertNil(RefinementFidelity.check(output: "at four", for: noted("quarter past three", "en", notes: ["en": ""])).violation)
+        let six = ["en": "- Self-corrections: \"at two, no, at six\" -> at six."]
+        XCTAssertEqual(RefinementFidelity.check(output: "The meeting for Anna is at six.", for: noted("the meeting for anna is at two", "en", notes: six)).violation, .addsUnspoken)
+        XCTAssertNil(RefinementFidelity.check(output: "Put six chairs in front.", for: noted("put two rows of three chairs in front", "en", notes: six)).violation)
     }
 
     /// No list of examples to keep: a note that gains one is checked at once, and one this cannot read fails here.
