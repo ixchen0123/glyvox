@@ -827,6 +827,25 @@ final class TextDeliveryRegressionTests: XCTestCase {
         }
     }
 
+    /// Reading back the words must not ask another app for what it copied right after them: that wait has
+    /// no limit, and it would be on the main thread (AD-447).
+    func testWhatAnAppCopiesRightAfterTheWordsIsNeverRead() async throws {
+        for isPasted in [true, false] {
+            let editor = Editor()
+            defer { editor.close() }
+            let inserter = editor.inserter()
+            let target = await inserter.captureTarget()
+            let app = LateContents {}
+            editor.clipboard.afterNextWrite { try app.copy(to: editor.clipboard) }
+            let result = isPasted ? await inserter.insert(Editor.dictation, target: target)
+                : inserter.copyOnly(Editor.dictation, notice: TextInserter.copiedNotice)
+            XCTAssertEqual(app.requests, 0, "pasted \(isPasted)")
+            XCTAssertEqual(editor.posts, 0)
+            XCTAssertEqual(result.failure, .clipboard)
+            XCTAssertEqual(editor.clipboard.string(forType: .string), "Produced late", "It stays there")
+        }
+    }
+
     func testCaptureWaitsForInitiallyValidButUnsettledEditor() async throws {
         let editor = Editor()
         defer { editor.close() }
@@ -3069,6 +3088,38 @@ private final class LateContents: NSObject, NSPasteboardItemDataProvider {
             requests += 1
             whileReading()
         }
+    }
+}
+
+/// A clipboard that another app writes to right after Glyvox did.
+private final class SharedClipboard: NSPasteboard {
+    @MainActor static var next: (() throws -> Void)?
+
+    override func writeObjects(_ objects: [any NSPasteboardWriting]) -> Bool {
+        defer { interrupt() }
+        return super.writeObjects(objects)
+    }
+
+    override func setString(_ string: String, forType type: NSPasteboard.PasteboardType) -> Bool {
+        defer { interrupt() }
+        return super.setString(string, forType: type)
+    }
+
+    private func interrupt() {
+        MainActor.assumeIsolated {
+            let work = Self.next
+            Self.next = nil
+            do { try work?() } catch { XCTFail("\(error)") }
+        }
+    }
+}
+
+private extension NSPasteboard {
+    /// AppKit alone makes pasteboards, so this one changes its class. It adds no storage.
+    @MainActor func afterNextWrite(_ work: @escaping () throws -> Void) {
+        XCTAssertEqual(class_getInstanceSize(SharedClipboard.self), class_getInstanceSize(object_getClass(self)))
+        object_setClass(self, SharedClipboard.self)
+        SharedClipboard.next = work
     }
 }
 
