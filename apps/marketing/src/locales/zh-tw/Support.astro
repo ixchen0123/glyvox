@@ -210,6 +210,14 @@ const help = callRecordingHelp(locale);
         仍會把你說過的話轉成文字，但不會替你送出。
       </p>
     </Disclosure>
+    <Disclosure id="mute" summary="說話時可以讓音樂安靜嗎？">
+      <p>
+        從 0.39.0
+        起可以。請在「設定」→「麥克風」開啟「聽寫時將其他聲音靜音」，這項預設關閉。靜音的是這台
+        Mac，不是那些
+        App：音樂和影片會繼續播放，只是沒有聲音，「旁白」也會安靜，通話的對方仍然聽得到你。錄音一停就恢復聲音。有些輸出裝置無法靜音，例如某些螢幕。
+      </p>
+    </Disclosure>
     <Disclosure id="call-recording" summary="通話錄音裡只有我的聲音">
       <p>
         在 FaceTime 通話，或在 Mac 上接聽的 iPhone
@@ -297,6 +305,14 @@ const help = callRecordingHelp(locale);
     <Disclosure id="names" summary="人名和術語老是寫錯">
       <p>
         請加到「詞彙」：先輸入 Glyvox 寫錯的字詞，再到「取代為」輸入正確的寫法。
+      </p>
+    </Disclosure>
+    <Disclosure id="import-words" summary="可以把別的 App 的詞彙搬過來嗎？">
+      <p>
+        從 0.39.0 起可以。先在那個 App
+        匯出或拷貝清單，再到「詞彙」按「匯入⋯」，貼上清單或選擇檔案。文字檔和
+        CSV 檔都可以，上限 1 MB，每行一個詞，或寫成「聽錯的說法 →
+        正確的寫法」。加入前會先讓你看過。
       </p>
     </Disclosure>
     <Disclosure summary="輸出的中文繁簡不對">

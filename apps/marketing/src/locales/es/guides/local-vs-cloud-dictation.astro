@@ -58,11 +58,14 @@ const guide = guidesFor(locale).find(
   >
     <p>
       El refinamiento usa la transcripción, las instrucciones del perfil y el
-      vocabulario. Con «Leer el contexto de la app» activado, el contexto
-      disponible también puede incluir la app activa, el título de la ventana,
-      la dirección del sitio web (sin la ruta de la página), el texto
-      seleccionado, el texto cercano al cursor y términos de dictados recientes
-      en la misma app.
+      vocabulario. Si este pasa de 300 palabras (50 con Apple Intelligence), usa
+      las que suenan más parecidas a lo que dijiste, así que una lista más larga
+      no cuesta más. Los reemplazos se aplican siempre: si un nombre se reconoce
+      como algo muy distinto, añade también esa forma mal reconocida. Con «Leer
+      el contexto de la app» activado, el contexto disponible también puede
+      incluir la app activa, el título de la ventana, la dirección del sitio web
+      (sin la ruta de la página), el texto seleccionado, el texto cercano al
+      cursor y términos de dictados recientes en la misma app.
     </p>
     <p>
       Desactiva «Leer el contexto de la app» en Ajustes para dejar fuera ese
@@ -123,11 +126,12 @@ const guide = guidesFor(locale).find(
     title="¿Dónde se guardan las claves y el historial?"
   >
     <p>
-      Las claves de API de los proveedores se guardan en el Llavero de macOS. El
-      historial de dictados es local y se puede buscar. Guardar el audio es
-      opcional, y puedes conservarlo 1, 7 o 30 días, o hasta que lo elimines. Si
-      dejas de conservar el audio, se elimina el audio guardado y se mantiene el
-      historial de texto.
+      Las claves de API de los proveedores se guardan en el Llavero de macOS.
+      Cada servidor tuyo tiene su propia clave. El historial de dictados es
+      local y se puede buscar. Guardar el audio es opcional, y puedes
+      conservarlo 1, 7 o 30 días, o hasta que lo elimines. Si dejas de conservar
+      el audio, se elimina el audio guardado y se mantiene el historial de
+      texto.
     </p>
     <p>
       Los proveedores en la nube aplican sus propias políticas de datos y su
