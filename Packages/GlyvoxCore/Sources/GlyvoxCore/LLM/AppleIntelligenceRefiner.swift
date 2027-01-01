@@ -9,16 +9,22 @@ public struct AppleIntelligenceRefiner: Refiner {
     private let timeout: TimeInterval
     private let availability: @Sendable () -> String?
     private let generate: @Sendable (String, String) async throws -> String
+    /// The same with the guardrail for an app that only transforms what someone else wrote.
+    private let transform: (@Sendable (String, String) async throws -> String)?
 
     public init(timeout: TimeInterval = 20) {
-        self.init(timeout: timeout, availability: { Self.unavailableReason }, generate: Self.generate)
+        self.init(timeout: timeout, availability: { Self.unavailableReason },
+                  generate: { try await Self.generate(instructions: $0, prompt: $1) },
+                  transform: { try await Self.generate(instructions: $0, prompt: $1, asTransformation: true) })
     }
 
     init(timeout: TimeInterval, availability: @escaping @Sendable () -> String?,
-         generate: @escaping @Sendable (String, String) async throws -> String) {
+         generate: @escaping @Sendable (String, String) async throws -> String,
+         transform: (@Sendable (String, String) async throws -> String)? = nil) {
         self.timeout = timeout
         self.availability = availability
         self.generate = generate
+        self.transform = transform
     }
 
     /// The system's own availability, as a value that setup can explain in plain words.
@@ -64,6 +70,37 @@ public struct AppleIntelligenceRefiner: Refiner {
         return true
     }
 
+    /// Whether the system model would not work with the text it was given.
+    static func isDeclined(_ error: any Error) -> Bool {
+        guard #available(macOS 26, *) else { return false }
+        switch error {
+        case LanguageModelSession.GenerationError.guardrailViolation, LanguageModelSession.GenerationError.refusal: return true
+        default: break
+        }
+        guard #available(macOS 27, iOS 27, *) else { return false }
+        switch error {
+        case LanguageModelError.guardrailViolation, LanguageModelError.refusal: return true
+        default: return false
+        }
+    }
+
+    /// The default guardrail declined a reminder to take medicine, a message to a lawyer and a clinic's
+    /// meeting, which stayed as recognized (AD-449). Only such a text is asked for again with Apple's
+    /// guardrail for content transformations, so every other answer stays what it was. There the model
+    /// declines in words of its own, in any language and without an error: at most half of those were the
+    /// speaker's, and at least five in six of a real cleanup (measured with 59 texts in seven languages).
+    static func isMostlySaid(_ answer: String, in said: String) -> Bool {
+        func words(_ text: String) -> [String] { RefinementFidelity.tokens(ChineseScriptConverter.convert(text, to: .simplified)) }
+        var left = words(said).reduce(into: [String: Int]()) { $0[$1, default: 0] += 1 }
+        let answer = words(answer)
+        let kept = answer.filter { word in
+            guard let count = left[word], count > 0 else { return false }
+            left[word] = count - 1
+            return true
+        }
+        return Double(kept.count) >= 0.75 * Double(answer.count)
+    }
+
     /// The name of the language Apple Intelligence cannot write for this setup, or
     /// nil when it can or Glyvox cannot tell. The language is the selected speech
     /// language, or the first preferred language under Auto. Refinement still runs:
@@ -94,7 +131,13 @@ public struct AppleIntelligenceRefiner: Refiner {
         let instructions = Self.languageDirective(for: request) + PromptBuilder.systemPrompt(for: request)
         let prompt = PromptBuilder.userMessage(for: request)
         let text = try await OperationDeadline.run(seconds: timeout) {
-            try await generate(instructions, prompt)
+            do { return try await generate(instructions, prompt) } catch {
+                guard Self.isDeclined(error), let transform else { throw error }
+                let text = try await transform(instructions, prompt)
+                let said = request.transcript + "\n" + (request.context.selectedText ?? "")
+                guard Self.isMostlySaid(text, in: said) else { throw error }
+                return text
+            }
         }
         try Task.checkCancellation()
         let cleaned = Self.droppingLoneBullet(ModelReply.finalText(text))
@@ -158,11 +201,12 @@ public struct AppleIntelligenceRefiner: Refiner {
         return String(text.dropFirst(marker.count))
     }
 
-    private static func generate(instructions: String, prompt: String) async throws -> String {
+    private static func generate(instructions: String, prompt: String, asTransformation: Bool = false) async throws -> String {
         guard #available(macOS 26, *) else {
             throw RecordingPrerequisiteError(String(localized: "Apple Intelligence requires macOS 26 or later.", bundle: .module))
         }
-        let session = LanguageModelSession(model: .default, instructions: instructions)
+        let model = asTransformation ? SystemLanguageModel(guardrails: .permissiveContentTransformations) : .default
+        let session = LanguageModelSession(model: model, instructions: instructions)
         // No output cap: hitting a cap could silently insert half a dictation.
         // Context limits, refusals and generation errors use the raw-text fallback.
         return try await session.respond(to: prompt, options: GenerationOptions(samplingMode: .greedy)).content

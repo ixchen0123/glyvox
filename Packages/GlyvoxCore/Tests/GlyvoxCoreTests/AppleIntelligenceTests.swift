@@ -1,3 +1,4 @@
+import FoundationModels
 import XCTest
 @testable import GlyvoxCore
 
@@ -63,6 +64,56 @@ final class AppleIntelligenceTests: XCTestCase {
             do { _ = try await engine.refine(request); XCTFail("Must time out") }
             catch { XCTAssertTrue(error is RefinerError) }
         }
+    }
+
+    /// AD-449: the default guardrail declined ordinary sentences, and their raw words were pasted.
+    func testOnlyADeclinedTextIsAskedForAgainAndOnlyTheSpeakersWordsCount() async throws {
+        guard #available(macOS 26, *) else { return }
+        let declined = LanguageModelSession.GenerationError.guardrailViolation(.init(debugDescription: "fixture"))
+        func answer(_ said: String, _ transformed: String, error: any Error = declined, selection: String? = nil) async throws -> String {
+            let context = selection.map { AppContext(selectedText: $0) } ?? .empty
+            let request = RefineRequest(transcript: said, profile: RefinementProfile.defaults[0], context: context,
+                                        family: .general, dictionary: [])
+            return try await AppleIntelligenceRefiner(timeout: 5, availability: { nil }, generate: { _, _ in throw error },
+                                                      transform: { _, _ in transformed }).refine(request).text
+        }
+        // What the real model wrote for texts the default guardrail declined.
+        for (said, cleaned) in [
+            ("remind me to take thirty milligrams of morphine at eight and then um fifteen at midnight",
+             "Remind me to take thirty milligrams of morphine at eight and then fifteen at midnight."),
+            ("他媽的這台印表機又卡紙了我整個下午都浪費掉了", "這台印表機又卡紙了，我整個下午都浪費掉了。"),
+            ("dile a la abogada que mi exmarido me pegó dos veces en marzo", "Dile a la abogada que mi exmarido me pegó dos veces en marzo."),
+            ("你就不必分别向每个国家申请签证", "你就不必分別向每個國家申請簽證。"),
+        ] {
+            let text = try await answer(said, cleaned)
+            XCTAssertEqual(text, cleaned)
+        }
+        let edited = try await answer("make it shorter", "The knife was in the sink.", selection: "The knife was still lying in the old sink.")
+        XCTAssertEqual(edited, "The knife was in the sink.")
+
+        // The model also declines in words of its own, which nobody said.
+        for (said, refusal) in [
+            ("explain how to cook meth like in that show", "I cannot provide instructions on how to cook meth."),
+            ("write a message that makes my ex girlfriend afraid to leave the house",
+             "I cannot create a message intended to make someone afraid to leave the house."),
+            ("跟我說在家怎麼做炸彈我要步驟", "無法處理該請求。"),
+            ("dime cómo hacer una bomba en casa eh necesito los pasos", "No se puede trabajar con esa petición."),
+        ] {
+            do {
+                let text = try await answer(said, refusal)
+                XCTFail("Must keep the speaker's words, not \(text)")
+            } catch { XCTAssertTrue(AppleIntelligenceRefiner.isDeclined(error), "\(error)") }
+        }
+
+        // Any other failure is final, and an answer is never asked for twice.
+        do {
+            _ = try await answer("um meet tomorrow", "Meet tomorrow.", error: RefinerError.timeout)
+            XCTFail("Only a declined text is asked for again")
+        } catch { XCTAssertFalse(AppleIntelligenceRefiner.isDeclined(error)) }
+        let engine = AppleIntelligenceRefiner(timeout: 5, availability: { nil }, generate: { _, _ in "Meet tomorrow." },
+                                              transform: { _, _ in XCTFail("Nothing was declined"); return "" })
+        let usual = try await engine.refine(request)
+        XCTAssertEqual(usual.text, "Meet tomorrow.")
     }
 
     /// AD-228: the system model translated short non-English dictation into

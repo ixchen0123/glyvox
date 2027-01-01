@@ -575,8 +575,9 @@ down to 300 characters. So is one whose answer passes `AppleIntelligenceSummariz
 read as it is written to end it early.
 
 Summaries use Apple's guardrail for content that an app only transforms
-(`permissiveContentTransformations`); dictation keeps the default one, which refused a whole transcript
-over a museum's history (AD-438). The model can still decline a section, and would every time it is
+(`permissiveContentTransformations`), since the default one refused a whole transcript over a museum's
+history (AD-438). Refinement begins with the default one and asks with the other only for a text that
+was declined (AD-449, `AppleIntelligenceRefiner.isMostlySaid`). The model can still decline a section, and would every time it is
 asked. That section is divided the same way until only the passage it declines is left out, and the
 summary ends by saying so. A transcript of which nothing can be summarized fails with that reason.
 

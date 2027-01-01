@@ -110,7 +110,8 @@ struct AppleIntelligenceSummarizer: Refiner {
     static let longestAnswer = 5_000
 
     /// Apple's guardrail for content that an app only rewrites or summarizes replaces the default one,
-    /// which refused a whole transcript over the history a museum guide told. Dictation keeps the default.
+    /// which refused a whole transcript over the history a museum guide told. Dictation begins with the
+    /// default (`AppleIntelligenceRefiner.isMostlySaid`).
     static func generate(instructions: String, prompt: String) async throws -> String {
         if let message = AppleIntelligenceRefiner.unavailableReason { throw RecordingPrerequisiteError(message) }
         guard #available(macOS 26, *) else { throw MediaError.unavailable }
@@ -122,19 +123,5 @@ struct AppleIntelligenceSummarizer: Refiner {
             guard answer.utf8.count <= longestAnswer else { throw AnswerRanOn() }
         }
         return answer
-    }
-
-    /// Whether the system model would not work with the text it was given.
-    static func isDeclined(_ error: any Error) -> Bool {
-        guard #available(macOS 26, *) else { return false }
-        switch error {
-        case LanguageModelSession.GenerationError.guardrailViolation, LanguageModelSession.GenerationError.refusal: return true
-        default: break
-        }
-        guard #available(macOS 27, iOS 27, *) else { return false }
-        switch error {
-        case LanguageModelError.guardrailViolation, LanguageModelError.refusal: return true
-        default: return false
-        }
     }
 }

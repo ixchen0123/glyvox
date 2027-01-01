@@ -333,7 +333,7 @@ public final class MediaJobRunner {
                 guard let halves = MeetingSummaryPrompt.halves(of: request) else { throw MediaError.summaryTooLong }
                 work.pending.replaceSubrange(0..<1, with: halves)
                 continue
-            } catch where AppleIntelligenceSummarizer.isDeclined(error) {
+            } catch where AppleIntelligenceRefiner.isDeclined(error) {
                 // The same request is declined every time, so one passage would cost the whole summary
                 // (AD-438). Dividing finds it, and only that much is left out.
                 work.leavesOutPassages = work.leavesOutPassages || MeetingSummaryPrompt.halves(of: request) == nil

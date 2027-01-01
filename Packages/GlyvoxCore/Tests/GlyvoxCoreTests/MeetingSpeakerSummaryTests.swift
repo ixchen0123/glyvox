@@ -789,13 +789,13 @@ final class MeetingSpeakerSummaryTests: XCTestCase {
     @MainActor func testADeclinedPassageNeverCostsTheWholeSummary() async throws {
         guard #available(macOS 26, *) else { return }
         let declined = LanguageModelSession.GenerationError.guardrailViolation(.init(debugDescription: "fixture"))
-        XCTAssertTrue(AppleIntelligenceSummarizer.isDeclined(declined))
-        XCTAssertFalse(AppleIntelligenceSummarizer.isDeclined(RefinerError.timeout))
-        XCTAssertFalse(AppleIntelligenceSummarizer.isDeclined(
+        XCTAssertTrue(AppleIntelligenceRefiner.isDeclined(declined))
+        XCTAssertFalse(AppleIntelligenceRefiner.isDeclined(RefinerError.timeout))
+        XCTAssertFalse(AppleIntelligenceRefiner.isDeclined(
             LanguageModelSession.GenerationError.exceededContextWindowSize(.init(debugDescription: "fixture"))))
         if #available(macOS 27, *) {
-            XCTAssertTrue(AppleIntelligenceSummarizer.isDeclined(LanguageModelError.guardrailViolation(.init(debugDescription: "fixture"))))
-            XCTAssertTrue(AppleIntelligenceSummarizer.isDeclined(LanguageModelError.refusal(.init(explanation: "", debugDescription: "fixture"))))
+            XCTAssertTrue(AppleIntelligenceRefiner.isDeclined(LanguageModelError.guardrailViolation(.init(debugDescription: "fixture"))))
+            XCTAssertTrue(AppleIntelligenceRefiner.isDeclined(LanguageModelError.refusal(.init(explanation: "", debugDescription: "fixture"))))
         }
         let root = try directory(), history = try HistoryStore(directory: root)
         var document = try completedDocument(history)
