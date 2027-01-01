@@ -128,8 +128,9 @@ final class HistoryVocabularyTests: XCTestCase {
         await Task.yield()
         second.word = "Kestrel"
         let added = await early
-        // Either it was added before the letters arrived, or what was typed is still there.
-        XCTAssertEqual(added, store.entries.contains { $0.term == "Kes" })
+        // It was added before the letters arrived or with all of them, or what was typed is still there.
+        XCTAssertEqual(store.entries.count { ["Kes", "Kestrel"].contains($0.term) }, added ? 1 : 0)
+        XCTAssertEqual(store.entries.count, added ? 3 : 2)
         if !added { XCTAssertEqual(drafts.correction?.word, "Kestrel") }
     }
 
