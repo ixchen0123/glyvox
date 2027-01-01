@@ -417,16 +417,17 @@ public final class TextInserter {
         let unverifiable = Self.neverShowsPaste(target)
         let body = unverifiable ? nil : webBody(target)
         let readBack = unverifiable ? nil : body.flatMap { bodyReadBack(text, body: $0, target: target) } ?? pasteReadBack(text, target: target)
-        // Reading the baseline may involve another process. Recheck the field
-        // and caret after that read, immediately before posting the only paste.
         guard !Task.isCancelled else { return InsertionResult(method: .clipboardOnly, notice: nil) }
-        if let reason = mismatch(target) {
-            Self.log.notice("insert: destination changed after baseline reason=\(reason.rawValue, privacy: .public)")
-            return copyOnly(text, notice: Self.notice(reason, target: target), detail: Self.explanation(reason), failure: reason)
+        // Reading the baseline and then the old clipboard may wait for other processes. Recheck the
+        // field and caret after both, immediately before the only paste.
+        let recheck = { [target] () -> InsertionResult? in
+            guard let reason = self.mismatch(target) else { return nil }
+            Self.log.notice("insert: destination changed before posting reason=\(reason.rawValue, privacy: .public)")
+            return self.copyOnly(text, notice: Self.notice(reason, target: target), detail: Self.explanation(reason), failure: reason)
         }
         var result = await insertViaPaste(text, pasteboard: environment.pasteboard,
-                                          postPaste: environment.postPaste, confirmation: readBack?.confirmed,
-                                          diagnose: readBack?.diagnose,
+                                          postPaste: environment.postPaste, recheck: recheck,
+                                          confirmation: readBack?.confirmed, diagnose: readBack?.diagnose,
                                           unverifiable: unverifiable,
                                           unconfirmedIsUnverified: Self.mayNotShowPaste(target),
                                           onDelivered: onDelivered, onPosted: onPosted)
@@ -1102,8 +1103,11 @@ public final class TextInserter {
     /// read back, but the pasted text may never appear there, so a missing
     /// confirmation is sent unverified as well. Any other target without confirmation keeps the text
     /// on the clipboard, except reviewed text, which is recovered from History.
+    /// `recheck` runs once the old clipboard is read: an app may produce its contents only then, which
+    /// takes seconds for a large picture or a table. What it returns ends the insertion without a paste.
     func insertViaPaste(_ text: String, pasteboard: NSPasteboard = .general,
-                        postPaste: (() -> Bool)? = nil, confirmation: (() -> Bool)? = nil,
+                        postPaste: (() -> Bool)? = nil, recheck: (() -> InsertionResult?)? = nil,
+                        confirmation: (() -> Bool)? = nil,
                         diagnose: (() -> InsertionFailure)? = nil,
                         unverifiable: Bool = false, unconfirmedIsUnverified: Bool = false,
                         reviewedTarget: InsertionTarget? = nil,
@@ -1117,13 +1121,18 @@ public final class TextInserter {
         // already in its field, so take over the clipboard it displaced instead
         // of snapshotting that transcript; its delayed restore can never clobber
         // this paste.
-        let previousChange = reviewedTarget == nil ? nil : pasteboard.changeCount
-        let saved = takeOverRestoration(of: pasteboard) ?? snapshot(pasteboard)
+        let previousChange = pasteboard.changeCount
+        var saved = takeOverRestoration(of: pasteboard) ?? snapshot(pasteboard)
+        if pasteboard.changeCount != previousChange {
+            guard reviewedTarget == nil else { return Self.clipboardChanged }
+            // Something newer was copied while the old contents were read: that is what has to return.
+            saved = snapshot(pasteboard)
+        }
+        if let changed = recheck?() { return changed }
         // Keep the temporary handoff local and out of clipboard-manager history.
         let item = NSPasteboardItem()
         item.setString(text, forType: .string)
         item.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.TransientType"))
-        if let previousChange, pasteboard.changeCount != previousChange { return Self.clipboardChanged }
         let preparedChange = pasteboard.prepareForNewContents(with: .currentHostOnly)
         guard pasteboard.writeObjects([item]) else {
             // The earlier transcript was already cleared; return what it displaced.

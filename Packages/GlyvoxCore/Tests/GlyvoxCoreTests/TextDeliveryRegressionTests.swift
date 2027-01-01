@@ -630,6 +630,53 @@ final class TextDeliveryRegressionTests: XCTestCase {
         XCTAssertEqual(editor.pasted, [Editor.dictation])
     }
 
+    /// An app may produce what it copied only when someone asks for it, which takes seconds for a large
+    /// picture. Whoever moves on meanwhile must not get the words into the new place.
+    func testPasteIsNotPostedWhenTheDestinationChangesWhileTheClipboardIsRead() async throws {
+        let changes: [(InsertionFailure, (Editor) -> Void)] = [
+            (.otherApp, { $0.frontmostPID = 999 }),
+            (.otherField, { $0.currentField = $0.otherField }),
+            (.caretMoved, { $0.range = CFRange(location: 1, length: 0) }),
+            (.away, { $0.away = true }),
+        ]
+        for (reason, change) in changes {
+            let editor = Editor()
+            defer { editor.close() }
+            let contents = LateContents { change(editor) }
+            try contents.copy(to: editor.clipboard)
+            let inserter = editor.inserter()
+            let target = await inserter.captureTarget()
+            XCTAssertEqual(contents.requests, 0)
+            let result = await inserter.insert(Editor.dictation, target: target)
+            XCTAssertEqual(contents.requests, 1, "The old clipboard is read before the paste")
+            XCTAssertEqual(result.failure, reason)
+            XCTAssertEqual(result.delivery, .notDelivered)
+            XCTAssertEqual(result.notice, TextInserter.copiedNotice)
+            XCTAssertEqual(editor.posts, 0, "\(reason)")
+            XCTAssertEqual(editor.value, "cat")
+            XCTAssertEqual(editor.clipboard.string(forType: .string), Editor.dictation, "The words stay ready to paste")
+        }
+    }
+
+    /// The old contents that were being read are gone by then, and the newer copy is what returns.
+    func testSomethingCopiedWhileTheClipboardIsReadReturnsAfterThePaste() async throws {
+        let editor = Editor()
+        defer { editor.close() }
+        let contents = LateContents {
+            editor.clipboard.clearContents()
+            editor.clipboard.setString("Copied meanwhile", forType: .string)
+        }
+        try contents.copy(to: editor.clipboard)
+        let inserter = editor.inserter()
+        let target = await inserter.captureTarget()
+        let result = await inserter.insert(Editor.dictation, target: target)
+        XCTAssertEqual(contents.requests, 1)
+        XCTAssertEqual(result.method, .paste)
+        XCTAssertEqual(editor.pasted, [Editor.dictation])
+        await inserter.finishClipboardRestoration()
+        XCTAssertEqual(editor.clipboard.string(forType: .string), "Copied meanwhile")
+    }
+
     func testCaptureWaitsForInitiallyValidButUnsettledEditor() async throws {
         let editor = Editor()
         defer { editor.close() }
@@ -2850,6 +2897,30 @@ private struct DeliveryRefiner: Refiner {
     func refine(_ request: RefineRequest) async throws -> RefineResult {
         if fails { throw RefinerError.timeout }
         return RefineResult(text: "Dictated text 中文🙂", engine: id, latencyMs: 0, promptVersion: "fixture")
+    }
+}
+
+/// Copied contents that are produced only when somebody reads them, as large pictures and tables are.
+@MainActor
+private final class LateContents: NSObject, NSPasteboardItemDataProvider {
+    private let whileReading: () -> Void
+    private(set) var requests = 0
+    init(whileReading: @escaping () -> Void) { self.whileReading = whileReading }
+
+    func copy(to clipboard: NSPasteboard) throws {
+        let item = NSPasteboardItem()
+        XCTAssertTrue(item.setDataProvider(self, forTypes: [.string]))
+        clipboard.clearContents()
+        XCTAssertTrue(clipboard.writeObjects([item]))
+    }
+
+    /// The reader in the test runs on the main thread, and so does this answer.
+    nonisolated func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {
+        item.setString("Produced late", forType: type)
+        MainActor.assumeIsolated {
+            requests += 1
+            whileReading()
+        }
     }
 }
 

@@ -105,6 +105,8 @@ REQUIRED_TESTS = (
     'TextInsertionTests/testSelectionFallbackRejectsMultipleCaretsMalformedRangesAndTransportErrors()',
     'TextInsertionTests/testUnknownAndChangedSelectionCannotAuthorizeInsertion()',
     'TextInsertionTests/testPastePressesTheKeyThatMeansVOnTheKeyboardLayout()',
+    'TextDeliveryRegressionTests/testPasteIsNotPostedWhenTheDestinationChangesWhileTheClipboardIsRead()',
+    'TextDeliveryRegressionTests/testSomethingCopiedWhileTheClipboardIsReadReturnsAfterThePaste()',
     # Delivery releases the pipeline before clipboard restoration and history.
     'TextDeliveryRegressionTests/testHoldShortcutImmediatelyAfterConfirmedDeliveryStartsRecording()',
     'TextDeliveryRegressionTests/testToggleShortcutImmediatelyAfterConfirmedDeliveryStartsRecording()',
