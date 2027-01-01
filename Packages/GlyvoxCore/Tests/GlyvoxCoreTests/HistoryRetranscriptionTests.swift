@@ -180,6 +180,90 @@ final class HistoryRetranscriptionTests: XCTestCase {
         XCTAssertEqual(limits.value, [20])
     }
 
+    /// AD-470: the person waited for the whole limit and then got the words as recognized anyway.
+    func testADictationTooLongToRefineInTimeArrivesAtOnce() async throws {
+        let sentence = "We all met on Monday morning and looked at the whole plan again."
+        let words = Array(repeating: sentence, count: 120).joined(separator: " ")
+        let notice = "This dictation is too long to refine in time; raw text inserted. Dictate in shorter parts, or raise Timeout in Models."
+        for (label, seconds, limit, retried, isSent) in [("slow Mac", 20.0, 20.0, false, false), ("slow Mac, retry", 20, 20, true, false),
+                                                        ("more time", 20, 60, false, true), ("fast Mac", 4, 20, false, true), ("nothing refined before", 0, 20, false, true)] {
+            let asked = Locked<[String]>([])
+            let fixture = try Fixture(speech: HistorySpeech((retried ? [.failure] : []) + [.success(words)]), refiner: { _ in ReviewRefiner(asked: asked, failing: -1) })
+            defer { fixture.cleanUp() }
+            fixture.settings.llm = LLMConfig(kind: .appleIntelligence)
+            fixture.settings.llm.timeoutSeconds = limit
+            if seconds > 0 {
+                try fixture.saveRefined(String(sentence.prefix(20)), seconds: 1)
+                for _ in 0..<3 { try fixture.saveRefined(Array(repeating: sentence, count: 60).joined(separator: " "), seconds: seconds) }
+            }
+            var states: [String] = []
+            fixture.pipeline.onStateChange = {
+                switch $0 {
+                case .refining: states.append("refining")
+                case .notice(let text, _): states.append(text)
+                default: break
+                }
+            }
+            if retried {
+                fixture.pipeline.startRecording()
+                try await waitUntil("\(label): recording") { fixture.pipeline.isRecording }
+                fixture.pipeline.stopAndProcess()
+                try await waitUntil("\(label): kept") { !fixture.pipeline.isBusy && fixture.pipeline.hasRecoverableRecording }
+                fixture.pipeline.retryRecording()
+            } else {
+                fixture.pipeline.processSamples(Fixture.samples)
+            }
+            try await waitUntil("\(label): finishes") { !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
+            XCTAssertEqual(asked.value, isSent ? [words] : [], label)
+            XCTAssertEqual(fixture.probe.insertedTexts, [isSent ? words + " Done." : words], label)
+            XCTAssertEqual(states.contains("refining"), isSent, label)
+            XCTAssertEqual(states.contains(notice), !isSent, "\(label): \(states)")
+            let record = try XCTUnwrap(fixture.history.recent().first, label)
+            XCTAssertEqual(record.error, isSent ? nil : "This dictation is too long to refine in time. Dictate in shorter parts, or raise Timeout in Models.", label)
+            if !isSent { XCTAssertEqual(record.llmMs, 0, label) }
+        }
+    }
+
+    /// AD-470: after Remove History the text of a retry only goes to History, and nobody waits for it.
+    func testARetryThatOnlyGoesToHistoryHasTimeForItsLength() async throws {
+        let sentence = "We all met on Monday morning and looked at the whole plan again."
+        let words = Array(repeating: sentence, count: 120).joined(separator: " ")
+        for failing in [-1, 1] {
+            let asked = Locked<[String]>([]), limits = Locked<[TimeInterval]>([])
+            let fixture = try Fixture(speech: HistorySpeech([.failure, .success(words)]), refiner: { config in
+                limits.withLock { $0.append(config.timeoutSeconds) }
+                return ReviewRefiner(asked: asked, failing: failing)
+            })
+            defer { fixture.cleanUp() }
+            fixture.settings.llm = LLMConfig(kind: .appleIntelligence)
+            fixture.pipeline.startRecording()
+            try await waitUntil("recording") { fixture.pipeline.isRecording }
+            fixture.pipeline.stopAndProcess()
+            try await waitUntil("kept") { !fixture.pipeline.isBusy && fixture.pipeline.hasRecoverableRecording }
+            try fixture.pipeline.beginDataMaintenance()
+            try await fixture.pipeline.prepareDataRemoval(.history)
+            fixture.pipeline.endDataMaintenance()
+            try fixture.saveRefined(String(sentence.prefix(20)), seconds: 1)
+            // So slow that even one part would seem too long.
+            for _ in 0..<3 { try fixture.saveRefined(Array(repeating: sentence, count: 60).joined(separator: " "), seconds: 2_000) }
+            asked.withLock { $0 = [] }
+            limits.withLock { $0 = [] }
+
+            fixture.pipeline.retryRecording()
+            try await waitUntil("saved") { !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
+            let parts = asked.value
+            XCTAssertGreaterThan(parts.count, 2)
+            XCTAssertEqual(parts.joined(separator: " "), words)
+            XCTAssertEqual(limits.value, [300])
+            XCTAssertTrue(fixture.probe.insertedTexts.isEmpty)
+            let record = try XCTUnwrap(fixture.history.recent().first)
+            XCTAssertEqual(record.finalText, parts.enumerated().map { $0.offset == failing ? $0.element : $0.element + " Done." }.joined(separator: " "))
+            let removed = "Nothing was pasted because you removed History after this recording."
+            XCTAssertEqual(record.error, failing < 0 ? removed
+                : "Part of the text couldn’t be refined; that part is shown as raw text. The refinement response was incomplete.\n" + removed)
+        }
+    }
+
     /// AD-440: only a text nobody waits for gets more than the time the person set.
     func testOnlyLongTextWorkGetsTimeForItsLength() throws {
         let fixture = try Fixture(speech: HistorySpeech([]))
@@ -365,6 +449,13 @@ final class HistoryRetranscriptionTests: XCTestCase {
                 }, recordingPreflight: { _, _, _, _, _ in }, requestMicrophoneAccess: { true })
             pipeline.onOutcome = { probe.outcomes.append($0) }
             pipeline.onRecordingBlocked = { probe.blockedRecordings += 1 }
+        }
+
+        /// A dictation that Apple Intelligence refined here before.
+        func saveRefined(_ text: String, seconds: Double) throws {
+            try history.save(DictationRecord(createdAt: Date(timeIntervalSinceNow: -60), mode: "clean", family: "general", rawTranscript: text, refinedText: text,
+                                             finalText: text, asrEngine: "original-speech", llmEngine: AppleIntelligenceRefiner.engineID,
+                                             audioSeconds: 1, asrMs: 10, llmMs: Int(seconds * 1000), inserted: true))
         }
 
         func saveOriginal() throws -> DictationRecord {

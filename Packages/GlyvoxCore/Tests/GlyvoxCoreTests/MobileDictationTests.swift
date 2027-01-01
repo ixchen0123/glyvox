@@ -6,6 +6,37 @@ import XCTest
 /// refinement is best effort, fidelity rejections keep the raw transcript and
 /// the dictionary has the last word.
 final class MobileDictationTests: XCTestCase {
+    /// AD-470: someone waits for the keyboard as long as for a paste on the Mac.
+    @MainActor func testADictationTooLongToRefineInTimeArrivesAtOnce() async throws {
+        let sentence = "We all met on Monday morning and looked at the whole plan again."
+        let words = Array(repeating: sentence, count: 120).joined(separator: " ")
+        for (seconds, retried, isSent) in [(20.0, false, false), (20, true, false), (4, false, true)] {
+            let label = "\(seconds) \(retried)", requests = Locked<[RefineRequest]>([])
+            let fixture = try KeptFixture(refiner: { _ in FixtureRefiner(requests: requests, reply: { $0 }) })
+            defer { fixture.remove() }
+            fixture.settings.llm = LLMConfig(kind: .appleIntelligence)
+            for (count, taken) in [(1, 1.0), (60, seconds), (60, seconds), (60, seconds)] {
+                let text = Array(repeating: sentence, count: count).joined(separator: " ")
+                try fixture.history.save(DictationRecord(mode: "Clean", family: "general", rawTranscript: text, refinedText: text, finalText: text, asrEngine: "fixture",
+                                                         llmEngine: AppleIntelligenceRefiner.engineID, audioSeconds: 1, asrMs: 1, llmMs: Int(taken * 1000), inserted: true))
+            }
+            var result: MobileDictationResult?
+            if retried {
+                fixture.speech.withLock { $0 = .failure("Fixture failed") }
+                result = try await fixture.dictate(seconds: 5)
+                XCTAssertNil(result, label)
+                fixture.speech.withLock { $0 = .text(words) }
+                result = await fixture.dictation.retry()
+            } else {
+                fixture.speech.withLock { $0 = .text(words) }
+                result = try await fixture.dictate(seconds: 5)
+            }
+            XCTAssertEqual(result?.final, words, label)
+            XCTAssertEqual(requests.value.count, isSent ? 1 : 0, label)
+            XCTAssertEqual(result?.refinementError, isSent ? nil : "This dictation is too long to refine in time. Dictate in shorter parts, or raise Timeout in Models.", label)
+        }
+    }
+
     @MainActor func testProcessingFallsBackToRawTextAndAppliesDictionaryLast() async throws {
         let dictionary = [DictionaryEntry(term: "Glyvox", aliases: ["gly vox"])]
         let speech = "i use gly vox every single day"
@@ -605,7 +636,8 @@ private final class KeptFixture {
     private let root = TestScratch.directory.appendingPathComponent("kept-recording-\(UUID().uuidString)")
     private let suite = "glyvox.kept-recording.\(UUID().uuidString)"
 
-    init(waitForLimit: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) throws {
+    init(refiner: (@Sendable (LLMConfig) -> (any Refiner)?)? = nil,
+         waitForLimit: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) throws {
         let script = speech
         settings = AppSettings(defaults: TestScratch.defaults(suite))
         settings.asr = ASRConfig(kind: .apple)
@@ -613,7 +645,7 @@ private final class KeptFixture {
         dictionary = DictionaryStore(directory: root)
         history = try HistoryStore(directory: root)
         let factory = EngineFactory(status: EngineStatus(), credentialReader: { _ in nil },
-                                    transcriberBuilder: { ScriptedSpeech(id: $0.engineID, script: script) })
+                                    transcriberBuilder: { ScriptedSpeech(id: $0.engineID, script: script) }, refinerBuilder: refiner)
         dictation = MobileDictation(settings: settings, profiles: ProfileStore(directory: root), dictionary: dictionary,
                                     factory: factory, history: history, recorder: recorder, environment: {
             RecordingPrerequisites.Environment(

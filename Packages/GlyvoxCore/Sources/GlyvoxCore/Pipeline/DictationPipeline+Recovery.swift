@@ -137,7 +137,7 @@ extension DictationPipeline {
         // Its text is being saved right now, which ends this recording (AD-316).
         guard !isSavingHistory || !unsavedHistory.contains(where: { $0.recoveryID == recovery.info.id }) else { return }
         var snapshot = recordingSnapshot(output: recovery.output, app: recovery.profileApp, request: recovery.request)
-        snapshot.refinesLongText = recovery.reviewOnly
+        snapshot.refinesLongText = recovery.reviewOnly || recovery.savesOnly
         generation = UUID()
         discardRefinementPreparation()
         stopRequestedAt = nil

@@ -327,7 +327,8 @@ extension DictationPipeline {
         switch failure {
         case .offline: String(localized: "Selected text unchanged. You’re offline.", bundle: .module)
         case .unreachable: String(localized: "Selected text unchanged. Can’t reach the refinement service.", bundle: .module)
-        case .timeout: String(localized: "Selected text unchanged. Refinement took too long.", bundle: .module)
+        // Words about a selection are always sent: one sentence about it may be all that was asked for (AD-470).
+        case .timeout, .tooLong: String(localized: "Selected text unchanged. Refinement took too long. Select less text, or raise Timeout in Models.", bundle: .module)
         case .limit: String(localized: "Selected text unchanged. The refinement service reached its usage limit.", bundle: .module)
         case .key: String(localized: "Selected text unchanged. Check your refinement key or sign-in in Models.", bundle: .module)
         case .model: String(localized: "Selected text unchanged. Choose another refinement model in Models.", bundle: .module)
@@ -433,6 +434,7 @@ extension DictationPipeline {
                     : report.sentUnverified ? String(localized: "\(reason); raw text pasted.", bundle: .module)
                     : String(localized: "\(reason); raw text inserted.", bundle: .module))
                 : String(localized: "\(reason); copy the raw text from History.", bundle: .module)
+            if let advice = refinement.failure?.advice { notice = notice.map { FailureText.sentences($0, advice) } }
             unsavedNotice = report.outputSucceeded ? notice : reason
         }
         func joined(_ first: String?, _ second: String?) -> String { [first, second].compactMap { $0 }.joined(separator: "\n") }
@@ -449,6 +451,8 @@ extension DictationPipeline {
 
         // The removed History must not name this recording's app again.
         let app = report.savedOnly != nil ? .empty : historyApp(context: context, target: target, snapshot: snapshot)
+        // Refined in parts, some of it can be refined although another part failed.
+        let refinementError = refinement.isRefined ? refinement.outcome.notice : refinement.llmError
         let record = DictationRecord(
             createdAt: clock.date(),
             appBundleId: app.bundleId,
@@ -468,8 +472,8 @@ extension DictationPipeline {
             asrMs: transcript.latencyMs,
             llmMs: refinement.llmMs,
             inserted: report.inserted,
-            error: (refinement.llmError != nil || report.deliveryError != nil)
-                ? [refinement.llmError, report.deliveryError].compactMap { $0 }.joined(separator: "\n") : nil,
+            error: (refinementError != nil || report.deliveryError != nil)
+                ? [refinementError, report.deliveryError].compactMap { $0 }.joined(separator: "\n") : nil,
             outputDestination: insertionEnabled ? output.target.historyValue : nil,
             outputSucceeded: insertionEnabled ? report.outputSucceeded : nil,
             flags: report.flags.map(DictationRecord.encodeFlags),

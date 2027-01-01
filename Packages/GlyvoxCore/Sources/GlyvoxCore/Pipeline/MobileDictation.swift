@@ -376,9 +376,10 @@ public final class MobileDictation {
         }
         do {
             if let reason = snapshot.profile.speechModel?.unavailableReason { throw RecordingPrerequisiteError(reason, kind: .modelMissing) }
-            let factory = factory
+            let factory = factory, history = history
             let work = Task { [weak self] in
-                try await Self.process(samples: samples, snapshot: snapshot, factory: factory, owner: current, refining: { task in
+                let pace = snapshot.profile.usesLLM ? await RefinementPace.read(from: history, for: snapshot.llm) : nil
+                return try await Self.process(samples: samples, snapshot: snapshot, factory: factory, owner: current, pace: pace, refining: { task in
                     guard let self, self.token == current else { return task.cancel() }
                     self.refining = task
                 }) { stage in
@@ -570,7 +571,7 @@ public final class MobileDictation {
     /// Transcribes and refines one capture with its captured setup. Throws for
     /// a speech failure; refinement never throws. Silence returns nothing to deliver.
     public static func process(samples: [Float], snapshot: MobileDictationSnapshot, factory: EngineFactory,
-                               owner: UUID = UUID(),
+                               owner: UUID = UUID(), pace: RefinementPace? = nil,
                                refining: @MainActor (Task<RefineResult, any Error>) -> Void = { _ in },
                                stage: @MainActor (Phase) -> Void = { _ in }) async throws -> MobileDictationResult? {
         // Silent recordings contain no speech; recognizers hallucinate on them
@@ -599,7 +600,7 @@ public final class MobileDictation {
             log.notice("refinement skipped: \(skipped, privacy: .public)")
         } else {
             stage(.refining)
-            await refine(&result, snapshot: snapshot, factory: factory, owner: owner, started: refining)
+            await refine(&result, snapshot: snapshot, factory: factory, owner: owner, pace: pace, started: refining)
         }
         // Script normalisation, then the dictionary always has the last word.
         let normalised = ChineseScriptConverter.written(result.refined, in: asr.effectiveChineseScript,
@@ -618,7 +619,7 @@ public final class MobileDictation {
 
     /// Best effort: errors, timeouts and fidelity rejections keep the raw transcript.
     static func refine(_ result: inout MobileDictationResult, snapshot: MobileDictationSnapshot,
-                       factory: EngineFactory, owner: UUID,
+                       factory: EngineFactory, owner: UUID, pace: RefinementPace? = nil,
                        started onStart: @MainActor (Task<RefineResult, any Error>) -> Void = { _ in }) async {
         let transcript = result.transcript
         let llm = snapshot.llm
@@ -632,6 +633,12 @@ public final class MobileDictation {
             chineseScript: snapshot.asr.effectiveChineseScript,
             speechLanguages: snapshot.asr.refinementLanguages(),
             languageNoteOverrides: snapshot.languageNotes)
+        // The words arrive at once instead of after the whole limit (AD-470).
+        if let pace, pace.isTooSlow(for: request, limit: llm.timeoutSeconds) {
+            log.notice("refinement skipped: too long for \(Int(llm.timeoutSeconds)) s")
+            result.refinementError = FailureText.reason(RefinerError.tooLong)
+            return
+        }
         let started = ProcessInfo.processInfo.systemUptime
         do {
             let work = Task {

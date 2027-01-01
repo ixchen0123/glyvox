@@ -286,3 +286,29 @@ Contracts and model availability checked on September 21, 2026:
 - [Cerebras reasoning](https://inference-docs.cerebras.ai/capabilities/reasoning)
 - [Groq models](https://console.groq.com/docs/models)
 - [Groq reasoning](https://console.groq.com/docs/reasoning)
+
+## Dictations too long for Apple Intelligence (AD-470)
+
+The system model writes about as much as was said, so a few minutes of speech can take longer than the
+time a person set it to wait for. Waiting that long and then pasting the recognized words helps nobody.
+`RefinementPace` therefore estimates the time from what this device refined before, and clearly too long
+words arrive at once, with the reason and what to do.
+
+- The speed comes from the latest 200 dictations in History: those that Apple Intelligence refined without
+  an error and that came out between half and twice as long as they were said. An edit or a summary reads
+  much and writes little, which would look slow. No number measured on another device is ever used.
+- Only dictations at least a tenth as long as the new text count, and of the latest nine the third fastest,
+  so a busy Mac or an older, slower system model changes little. With fewer than three the words are sent.
+- Only an estimate of more than 1.25 times the limit stops a request.
+- Only for cleanup with unedited instructions (`RefineRequest.keepsLength`). Other instructions may ask
+  for much less text, so those are always sent, and so are words over a selection.
+- An edit of selected text is always sent, since one sentence about it may be all that was asked for. When
+  it does take too long, the notice says to select less text or to raise Timeout.
+- A retry after Remove History only writes to History. Nobody waits for it, so it is refined in parts with
+  time for its length, as when a saved recording is transcribed again.
+- Other providers are always asked: how fast a service answers changes from one moment to the next.
+
+Measured with long texts in nine languages on one Mac: of those that needed just the limit, 3 in 1,000 were
+not sent; of those that needed 1.7 times as much, 13 in 100 still were, and of those that needed twice as
+much, 7 in 100. After the system model became 1.6 times as fast, three new dictations brought that first
+number back to 4 in 100 and five to 1 in 100.

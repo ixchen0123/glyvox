@@ -10,6 +10,8 @@ enum RefinementFailure: Equatable, CaseIterable {
     /// No connection to the service, including a local server that is not running.
     case unreachable
     case timeout
+    /// Not sent, because it would clearly take longer than that (AD-470).
+    case tooLong
     /// Too many requests, or a plan or balance that is used up.
     case limit
     /// A key or sign-in that is missing or refused.
@@ -28,6 +30,7 @@ enum RefinementFailure: Equatable, CaseIterable {
     init(_ error: any Error) {
         switch error {
         case RefinerError.timeout: self = .timeout
+        case RefinerError.tooLong: self = .tooLong
         case RefinerError.offline: self = .offline
         case RefinerError.http(let status, _) where status == 429 || status == 402: self = .limit
         case RefinerError.http(let status, _) where status == 401 || status == 403: self = .key
@@ -54,6 +57,7 @@ enum RefinementFailure: Equatable, CaseIterable {
         case .offline: String(localized: "You’re offline", bundle: .module)
         case .unreachable: String(localized: "Can’t reach the refinement service", bundle: .module)
         case .timeout: String(localized: "Refinement took too long", bundle: .module)
+        case .tooLong: String(localized: "This dictation is too long to refine in time", bundle: .module)
         case .limit: String(localized: "The refinement service reached its usage limit", bundle: .module)
         case .key: String(localized: "Check your refinement key or sign-in in Models", bundle: .module)
         case .model: String(localized: "Refinement model unavailable", bundle: .module)
@@ -62,6 +66,9 @@ enum RefinementFailure: Equatable, CaseIterable {
         case .unusable, .other: String(localized: "Refinement unavailable", bundle: .module)
         }
     }
+
+    /// What to do about it, after the words are said to be safe; nil where the reason already says it.
+    var advice: String? { self == .tooLong ? RefinerError.tooLongAdvice : nil }
 }
 
 #endif

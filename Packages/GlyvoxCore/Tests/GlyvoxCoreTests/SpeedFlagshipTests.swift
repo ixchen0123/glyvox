@@ -1697,6 +1697,27 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertNil(try fixture.history.recent().first?.flags)
     }
 
+    /// AD-470: one sentence about a long selection may be all that was asked for, so an edit is always sent.
+    func testAnEditOfALongSelectionIsSentHoweverSlowCleanupIs() async throws {
+        let fixture = try SpeedFixture(speech: "Make it one sentence", refiner: true)
+        defer { fixture.cleanUp() }
+        fixture.settings.llm = LLMConfig(kind: .appleIntelligence)
+        for ms in [1_000, 20_000, 20_000, 20_000] {
+            let text = String(repeating: "字", count: ms == 1_000 ? 30 : 400)
+            try fixture.history.save(DictationRecord(createdAt: Date(timeIntervalSinceNow: -60), mode: "Clean", family: "general", rawTranscript: text, refinedText: text,
+                                                     finalText: text, asrEngine: "fixture", llmEngine: AppleIntelligenceRefiner.engineID,
+                                                     audioSeconds: 1, asrMs: 1, llmMs: ms, inserted: true))
+        }
+        fixture.context.value = AppContext(bundleId: "com.apple.TextEdit", appName: "TextEdit", selectedText: String(repeating: "會", count: 3_000), processID: 101)
+        fixture.pipeline.startRecording(RecordingRequest(intent: .editSelection))
+        try await waitUntil("recording") { fixture.pipeline.isRecording }
+        fixture.pipeline.stopAndProcess()
+        try await fixture.finished()
+        XCTAssertNil(fixture.pipeline.lastIssue)
+        XCTAssertEqual(fixture.probe.insertedTexts.count, 1)
+        XCTAssertNil(try fixture.history.recent().first?.error)
+    }
+
     /// AD-361: an edit sent refinement the name and kind of the app with Read app context off. Only the
     /// selection goes out then, also when a kept recording is retried; History still names the app.
     func testAnEditSendsRefinementOnlyTheSelectionUnlessContextIsOn() async throws {
@@ -1769,7 +1790,11 @@ final class SpeedPipelineTests: XCTestCase {
         for (error, failure) in expected { XCTAssertEqual(RefinementFailure(error), failure, "\(error)") }
         for error in [RefinerError.modelNotChosen, .modelUnavailable("old")] { XCTAssertEqual(RefinementFailure(error), .model, "\(error)") }
         XCTAssertEqual(RefinementFailure(RefinerError.codexDefaultUnknown), .codexDefault)
-        let notices = RefinementFailure.allCases.map(DictationPipeline.unchangedSelectionNotice) + [DictationPipeline.unchangedSelectionNotice(nil)]
+        XCTAssertEqual(RefinementFailure(RefinerError.tooLong), .tooLong)
+        XCTAssertEqual(DictationPipeline.unchangedSelectionNotice(.timeout),
+                       "Selected text unchanged. Refinement took too long. Select less text, or raise Timeout in Models.")
+        // Words about a selection are always sent (AD-470).
+        let notices = RefinementFailure.allCases.filter { $0 != .tooLong }.map(DictationPipeline.unchangedSelectionNotice) + [DictationPipeline.unchangedSelectionNotice(nil)]
         XCTAssertEqual(Set(notices).count, notices.count)
         XCTAssertTrue(notices.allSatisfy { !$0.contains("⌘V") })
     }

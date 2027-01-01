@@ -461,6 +461,8 @@ public final class DictationPipeline {
     @MainActor final class RefinementPreparation {
         let token: UUID
         var task: Task<any Refiner, Error>?
+        /// Read while the person speaks, so nobody waits for it (AD-470).
+        var pace: Task<RefinementPace?, Never>?
         var prefixTask: Task<Void, Never>?
         var setupMs = 0
         var modelMs = 0

@@ -91,6 +91,8 @@ public enum RefinerError: Error, LocalizedError {
     case incompleteOutput
     case emptyOutput
     case timeout
+    /// Not sent: this device would clearly not finish in time (AD-470).
+    case tooLong
     /// The system reports no network (AD-264).
     case offline
     /// The user has not chosen a model yet (AD-284).
@@ -123,6 +125,7 @@ public enum RefinerError: Error, LocalizedError {
         case .incompleteOutput: return String(localized: "The refinement response was incomplete.", bundle: .module)
         case .emptyOutput: return String(localized: "The refinement provider returned empty text. Try again or choose another model in Models.", bundle: .module)
         case .timeout: return String(localized: "Refinement took too long. Try again or choose a faster model in Models.", bundle: .module)
+        case .tooLong: return FailureText.sentences(String(localized: "This dictation is too long to refine in time.", bundle: .module), Self.tooLongAdvice)
         case .offline: return String(localized: "You’re offline.", bundle: .module)
         case .modelNotChosen: return RecordingPrerequisites.missingRefinementModel
         case .codexDefaultUnknown: return String(localized: "Can’t read Codex’s default model. Choose a model in Models.", bundle: .module)
@@ -131,6 +134,11 @@ public enum RefinerError: Error, LocalizedError {
         case .modelRetired(let model):
             return String(localized: "\(model) may have been retired. Choose another refinement model in Models.", bundle: .module)
         }
+    }
+
+    /// An iPhone has no such setting.
+    static var tooLongAdvice: String {
+        String(localized: "Dictate in shorter parts, or raise Timeout in Models.", bundle: .module)
     }
 
     /// A subscription CLI signs in instead of using a key, so both are named.

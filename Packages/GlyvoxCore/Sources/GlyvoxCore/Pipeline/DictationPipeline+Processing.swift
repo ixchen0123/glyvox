@@ -55,6 +55,9 @@ extension DictationPipeline {
         )
         let preparation = RefinementPreparation(token: token)
         refinementPreparation = preparation
+        if !snapshot.refinesLongText {
+            preparation.pace = Task { [history] in await RefinementPace.read(from: history, for: config) }
+        }
         let prepare = prepareRefinement
         preparation.task = Task { [factory, config] in
             // A cold native load may finish while a long recording continues.
@@ -208,7 +211,8 @@ extension DictationPipeline {
                                      processingStarted: processingStarted, timings: timings)
             })
         }
-        let refinement = reviewOnly
+        // Nobody waits for what only History gets, so it has the time it needs (AD-470).
+        let refinement = reviewOnly || delivery == .historyOnly
             ? await refineReview(transcript, context: context, snapshot: snapshot, token: token, timings: &timings)
             : await refine(transcript, context: context, snapshot: snapshot, token: token, timings: &timings)
         if keepCancelledText?.token == token { keepCancelledText = nil }
@@ -565,7 +569,6 @@ extension DictationPipeline {
         var stage = RefinementStage(refined: transcript.text)
         stage.skipReason = Self.refinementSkipReason(for: transcript.text, snapshot: snapshot, hasSelection: context.hasSelection)
         guard stage.skipReason == nil else { return stage }
-        set(.refining)
         let context = context.forRefinement
         let request = RefineRequest(
             transcript: transcript.text,
@@ -578,11 +581,21 @@ extension DictationPipeline {
             speechLanguages: snapshot.asr.refinementLanguages(),
             languageNoteOverrides: snapshot.languageNotes
         )
-        let refinementStarted = ProcessInfo.processInfo.systemUptime
         let preparation = refinementPreparation
+        let limit = Self.refinementLimit(for: transcript.text, snapshot: snapshot)
+        if let pace = await preparation?.pace?.value, pace.isTooSlow(for: request, limit: limit) {
+            Self.log.notice("refinement skipped: too long for \(Int(limit)) s")
+            stage.llmError = FailureText.reason(RefinerError.tooLong)
+            stage.failure = .tooLong
+            stage.skipReason = "too long for the refinement limit, using raw transcript"
+            return stage
+        }
+        guard isCurrent(token) else { return stage }
+        set(.refining)
+        let refinementStarted = ProcessInfo.processInfo.systemUptime
         let attempt = RefinementAttempt()
         do {
-            let result = try await OperationDeadline.run(seconds: Self.refinementLimit(for: transcript.text, snapshot: snapshot)) { @MainActor [self] in
+            let result = try await OperationDeadline.run(seconds: limit) { @MainActor [self] in
                 guard isCurrent(token) else { throw CancellationError() }
                 guard let task = preparation?.task else { throw RefinerError.invalidResponse }
                 let refiner = try await task.value

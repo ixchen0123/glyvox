@@ -151,6 +151,100 @@
         }
       }
     },
+    "Dictate in shorter parts, or raise Timeout in Models." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dictate in shorter parts."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dictate in shorter parts, or raise Timeout in Models."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dicta en partes más cortas."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dicta en partes más cortas o aumenta el tiempo de espera en Modelos."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "短く分けて音声入力してください。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "短く分けて音声入力するか、「モデル」で「タイムアウト」を長くしてください。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请分段听写。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "请分段听写，或在“模型”中调高“超时”。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "device" : {
+              "iphone" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請分段聽寫。"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "請分段聽寫，或在「模型」調高「逾時」。"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "iPhone allows http addresses only on your local network. For this server, use an https address." : {
       "localizations" : {
         "es" : {
@@ -635,6 +729,62 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "This dictation is too long to refine in time" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dictado es demasiado largo para refinarlo a tiempo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力が長く、時間内に整形できません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这段听写太长，来不及润色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這段聽寫太長，來不及潤稿"
+          }
+        }
+      }
+    },
+    "This dictation is too long to refine in time." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dictado es demasiado largo para refinarlo a tiempo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力が長く、時間内に整形できません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这段听写太长，来不及润色。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這段聽寫太長，來不及潤稿。"
           }
         }
       }
@@ -13946,30 +14096,30 @@
         }
       }
     },
-    "Selected text unchanged. Refinement took too long." : {
+    "Selected text unchanged. Refinement took too long. Select less text, or raise Timeout in Models." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El texto seleccionado no ha cambiado. El refinamiento tardó demasiado."
+            "value" : "El texto seleccionado no ha cambiado. El refinamiento tardó demasiado. Selecciona menos texto o aumenta el tiempo de espera en Modelos."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選択したテキストは変更していません。整形に時間がかかりすぎました。"
+            "value" : "選択したテキストは変更していません。整形に時間がかかりすぎました。選択する範囲を短くするか、「モデル」で「タイムアウト」を長くしてください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选中的文本没有修改，因为润色太久没有响应。"
+            "value" : "选中的文本没有修改，因为润色太久没有响应。请少选一些文本，或在“模型”中调高“超时”。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選取的文字沒有修改，因為潤稿太久沒有回應。"
+            "value" : "選取的文字沒有修改，因為潤稿太久沒有回應。請少選一些文字，或在「模型」調高「逾時」。"
           }
         }
       }

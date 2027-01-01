@@ -5,7 +5,8 @@ import NaturalLanguage
 /// Apple's system model runs entirely on this Mac. Each dictation gets a new
 /// session so one app's context can never carry into another dictation.
 public struct AppleIntelligenceRefiner: Refiner {
-    public let id = "apple-intelligence:system"
+    static let engineID = "apple-intelligence:system"
+    public let id = engineID
     private let timeout: TimeInterval
     private let availability: @Sendable () -> String?
     private let generate: @Sendable (String, String) async throws -> String
