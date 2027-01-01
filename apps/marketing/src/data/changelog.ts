@@ -50,12 +50,24 @@ export const changelog: ChangelogEntry[] = [
     id: "0-38-16",
     version: "0.38.16",
     date: "2027-01-02",
-    title: "A changed day stops the send, and summaries get to the point",
+    title: "Refinement stays closer to what you said",
     changes: [
       {
         title: "“Tomorrow” written as “yesterday” now stops",
         description:
-          "Refinement can write another day than the one you said, such as “yesterday” for “tomorrow” or “this week” for “next week”. Glyvox didn’t notice. Now, when you use Send after pasting or Review before pasting, it stops when a day, week, month or year like these was swapped for another. Review lets you take your own word back. Glyvox looks for these words in English, Chinese, Japanese, Korean and Spanish. It can still miss some, such as morning written as evening when you named no time, so check important dates before you send.",
+          "Refinement can write another day or time of day than the one you said, such as “yesterday” for “tomorrow” or “this evening” for “this morning”. Glyvox didn’t notice. Now, when you use Send after pasting or Review before pasting, it stops when a day, week, month, year or part of the day like these was swapped for another. Review lets you take your own word back. Glyvox looks for these words in English, Chinese, Japanese, Korean and Spanish. With Japanese selected, it also reads numbers without kana the Japanese way, so 二百五 is 205. It can still miss some, such as two days that traded places, so check important dates before you send.",
+        kind: "fixed",
+      },
+      {
+        title: "Refinement adds less that you never said",
+        description:
+          "Instead of cleaning up your words, a refinement model sometimes wrote a reply, such as “This request can’t be processed”. Or it wrote out a long text and then repeated it as a list. Glyvox pasted both. With the Clean profile and its original instructions, it now recognizes many of these answers and usually pastes what you said instead. It also discards examples from Glyvox’s own language notes, which could turn up when you dictated only a few words. Very short dictations, and replies that repeat many of your words, can still get through.",
+        kind: "fixed",
+      },
+      {
+        title: "Long texts are refined to the end",
+        description:
+          "With Apple Intelligence, a Text only transcription with more than about four minutes of speech often ran out of time and stayed unrefined. Now Glyvox refines it in parts and allows more time. If a part can’t be refined, only that part stays as recognized, and Glyvox tells you. The same goes for transcribing a recording again from History and for the glyvox refine command. Claude’s answers to long texts are no longer cut short. Apple Intelligence also declines fewer ordinary sentences, such as a reminder to take medicine. When you dictate, the time limit is still the one you set.",
         kind: "fixed",
       },
       {
@@ -65,9 +77,21 @@ export const changelog: ChangelogEntry[] = [
         kind: "improved",
       },
       {
-        title: "Whisper subtitles no longer start late",
+        title: "Unfinished server addresses no longer get your API key",
         description:
-          "With timestamps and a Whisper model on your Mac, a subtitle could now and then appear up to half a minute after the words were spoken. Glyvox now finds these wrong times and corrects them. Finished transcripts don’t change: to correct one, transcribe the recording again.",
+          "While you typed the address of your own server, Glyvox tried to contact it after every letter. An unfinished address could receive your API key, or a file waiting to be transcribed. Now Glyvox uses the address only after you finish typing it, for example when you press Return. Switching to your own speech server with the glyvox command no longer takes the previous provider’s key along. If a server you set up earlier still uses a provider’s key, Models says so, and Use a Separate Key gives the server one of its own.",
+        kind: "fixed",
+      },
+      {
+        title: "An app that hangs no longer holds up your dictation",
+        description:
+          "Before it pastes, Glyvox reads your clipboard so that it can put it back afterwards. If the app you last copied from had stopped responding, Glyvox stopped as well, and even Esc did nothing. Now it waits at most five seconds, then pastes your words. While it waits, you can press Esc to cancel, and your words stay in History. If Glyvox can’t put back what you copied before, the recording window says so.",
+        kind: "fixed",
+      },
+      {
+        title: "Pasting supports Dvorak and Turkish F keyboards",
+        description:
+          "With a Dvorak, right-handed Dvorak or Turkish F keyboard layout, Glyvox pressed the wrong key, so your words weren’t pasted. In a terminal that could even clear the screen. Glyvox now finds the V key of the layout you use.",
         kind: "fixed",
       },
       {
@@ -75,6 +99,42 @@ export const changelog: ChangelogEntry[] = [
         description:
           "When a recording of three seconds or more had sound but the speech model found no words in it, Glyvox kept it for you to retry or discard. After three of them you couldn’t dictate until you dealt with one. Now Glyvox discards such a recording and tells you that no speech was recognized, so you can dictate again at once. If you did speak, say it again. When speech recognition itself fails, the recording is still kept.",
         kind: "improved",
+      },
+      {
+        title: "Whisper subtitles no longer start late",
+        description:
+          "With timestamps and a Whisper model on your Mac, a subtitle could now and then appear up to half a minute after the words were spoken. Glyvox now finds these wrong times and corrects them. Finished transcripts don’t change: to correct one, transcribe the recording again.",
+        kind: "fixed",
+      },
+      {
+        title: "Online speech services get the right language settings",
+        description:
+          "Some language settings that Glyvox sent didn’t match the services’ documentation, which could make a dictation fail: with xAI when the language is detected automatically, with Soniox in Filipino or Norwegian, and with OpenAI in Filipino. They are now corrected. Soniox doesn’t support Cantonese, and Glyvox tells you so before you record. AssemblyAI retires the real-time model of Universal-3.5 Pro on February 1, 2027, so its live text now comes from AssemblyAI-STT-3.7-Realtime. The finished text still comes from the model you chose.",
+        kind: "fixed",
+      },
+      {
+        title: "Fast mode no longer switches to another Claude model",
+        description:
+          "In Claude Code, only some models have a fast mode. If you hadn’t chosen a model, or had chosen opus where that means Opus 5.6, Claude Code could answer with Opus 5.5 at its higher fast mode price. Glyvox now offers Fast mode there only when the model you chose has it. With an Anthropic API key, a request that fast mode has no room for is sent again at standard speed.",
+        kind: "fixed",
+      },
+      {
+        title: "First setup says less, and Home leads back to it",
+        description:
+          "The Permissions step now says only what each permission is for, and the steps appear beside System Settings. Try It asks you to read its sentence only once you can dictate, and the last step says whether to hold or press your shortcut. Press Return to save an API key you typed. If you chose Set Up Later and the speech model, its key or a permission is still missing, Finish Setup on Home takes you back to guided setup.",
+        kind: "improved",
+      },
+      {
+        title: "A paused glyvox command no longer stops Glyvox",
+        description:
+          "If you paused glyvox transcribe, or an AI agent stopped reading its progress, Glyvox could stop responding for several seconds at a time. Now it carries on. Remove Audio Files also removes copies of recordings that an interrupted glyvox command left behind. Before, they stayed until you next opened Glyvox.",
+        kind: "fixed",
+      },
+      {
+        title: "Locking the screen lets go of your shortcut",
+        description:
+          "If your shortcut is a single modifier key, such as right Option, and you locked the screen while holding it, the first press after unlocking could do nothing. Glyvox now ends that hold when the screen locks.",
+        kind: "fixed",
       },
     ],
     source: {

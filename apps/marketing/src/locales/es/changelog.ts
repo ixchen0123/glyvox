@@ -4,12 +4,22 @@ import type { ChangelogText } from "../../data/changelog";
 // changes in the same order.
 export const changelog: ChangelogText = {
   "0-38-16": {
-    title: "Un día cambiado detiene el envío, y los resúmenes van al grano",
+    title: "El refinamiento respeta más lo que dices",
     changes: [
       {
         title: "Si «mañana» se convierte en «ayer», Glyvox se detiene",
         description:
-          "El refinamiento puede escribir un día distinto del que dijiste, como «ayer» en lugar de «mañana» o «esta semana» en lugar de «la próxima semana». Glyvox no lo notaba. Ahora, con «Enviar después de pegar» o «Revisar antes de pegar», se detiene cuando un día, una semana, un mes o un año como estos se cambió por otro. Al revisar, puedes recuperar la palabra que dijiste. Busca estas palabras en español, inglés, chino, japonés y coreano. Aún se le escapan algunos cambios, como la mañana por la noche si no dijiste la hora, así que revisa las fechas importantes antes de enviar.",
+          "El refinamiento puede escribir un día o un momento del día distinto del que dijiste, como «ayer» en lugar de «mañana» o «esta noche» en lugar de «esta mañana». Glyvox no lo notaba. Ahora, con «Enviar después de pegar» o «Revisar antes de pegar», se detiene cuando un día, una semana, un mes, un año o un momento del día como estos se cambió por otro. Al revisar, puedes recuperar la palabra que dijiste. Busca estas palabras en español, inglés, chino, japonés y coreano. Si eliges japonés, también lee a la japonesa los números sin kana: 二百五 es 205. Aún se le escapan algunos cambios, como dos días que intercambian su lugar, así que revisa las fechas importantes antes de enviar.",
+      },
+      {
+        title: "El refinamiento añade menos cosas que no dijiste",
+        description:
+          "A veces, en lugar de limpiar tus palabras, el modelo de refinamiento escribía una respuesta, como «No se puede procesar esta solicitud». O escribía un texto largo y luego lo repetía en forma de lista. Glyvox pegaba ambas cosas. Con el perfil Limpio y sus instrucciones originales, ahora reconoce muchas de esas respuestas y normalmente pega lo que dijiste. También descarta los ejemplos de las notas de idioma de Glyvox, que podían aparecer al dictar solo unas palabras. Los dictados muy cortos y las respuestas que repiten muchas de tus palabras aún pueden pasar.",
+      },
+      {
+        title: "Los textos largos se refinan hasta el final",
+        description:
+          "Con Apple Intelligence, a una transcripción «Solo texto» con más de unos cuatro minutos de voz a menudo se le acababa el tiempo y se quedaba sin refinar. Ahora Glyvox la refina por partes y le da más tiempo. Si una parte no se puede refinar, solo esa queda como se reconoció, y Glyvox te avisa. Lo mismo ocurre al volver a transcribir una grabación desde Historial y con el comando glyvox refine. Las respuestas de Claude a textos largos ya no se cortan antes de tiempo. Apple Intelligence también rechaza menos frases corrientes, como un recordatorio para tomar un medicamento. Al dictar, el límite de tiempo sigue siendo el que elegiste.",
       },
       {
         title: "Apple Intelligence resume en lugar de copiar",
@@ -17,14 +27,54 @@ export const changelog: ChangelogText = {
           "Los resúmenes de Apple Intelligence repetían a menudo la transcripción, y un solo pasaje que no aceptara podía dejarte sin resumen. Ahora escribe lo principal en pocas palabras. Si rechaza un pasaje, solo se omite ese, y el resumen lo indica. Aún puede atribuir una tarea a otra persona o mantener una fecha que se corrigió después, así que revisa los nombres, las fechas y las decisiones antes de compartir un resumen.",
       },
       {
-        title: "Los subtítulos de Whisper ya no empiezan tarde",
+        title: "Una dirección a medio escribir ya no recibe tu clave de API",
         description:
-          "Al transcribir «Con marcas de tiempo» con un modelo Whisper en tu Mac, a veces un subtítulo aparecía hasta medio minuto después de las palabras. Ahora Glyvox detecta esos tiempos erróneos y los corrige. Las transcripciones terminadas no cambian: para corregir una, vuelve a transcribir la grabación.",
+          "Mientras escribías la dirección de tu propio servidor, Glyvox intentaba conectarse después de cada letra. Una dirección incompleta podía recibir tu clave de API o un archivo que esperaba su transcripción. Ahora Glyvox solo usa la dirección cuando terminas de escribirla, por ejemplo al pulsar Return. Al cambiar a tu propio servidor de voz con el comando glyvox, tampoco se lleva la clave del proveedor anterior. Si un servidor que configuraste antes todavía usa la clave de un proveedor, Modelos lo indica, y «Usar una clave propia» le da la suya.",
+      },
+      {
+        title: "Una app bloqueada ya no detiene tu dictado",
+        description:
+          "Antes de pegar, Glyvox lee el portapapeles para poder restaurarlo después. Si la app de la que copiaste por última vez no respondía, Glyvox también se detenía, y ni siquiera Esc funcionaba. Ahora espera cinco segundos como máximo y pega tus palabras. Mientras espera, puedes pulsar Esc para cancelar, y el texto se queda en Historial. Si Glyvox no puede restaurar lo que habías copiado, la ventana de grabación te lo dice.",
+      },
+      {
+        title: "Pegar es compatible con teclados Dvorak y turco F",
+        description:
+          "Con la distribución de teclado Dvorak, Dvorak para la mano derecha o turco F, Glyvox pulsaba la tecla equivocada y tus palabras no se pegaban. En una terminal, eso podía incluso borrar la pantalla. Ahora Glyvox encuentra la tecla V de la distribución que usas.",
       },
       {
         title: "Las grabaciones sin palabras ya no se acumulan",
         description:
           "Si una grabación de tres segundos o más tenía sonido pero el modelo de voz no encontraba palabras, Glyvox la guardaba para que la reintentaras o la descartaras. Con tres guardadas, no podías dictar hasta resolver una. Ahora la descarta y te avisa de que no reconoció ninguna palabra, así que puedes volver a dictar enseguida. Si dijiste algo, repítelo. Si falla el propio reconocimiento de voz, la grabación se sigue guardando.",
+      },
+      {
+        title: "Los subtítulos de Whisper ya no empiezan tarde",
+        description:
+          "Al transcribir «Con marcas de tiempo» con un modelo Whisper en tu Mac, a veces un subtítulo aparecía hasta medio minuto después de las palabras. Ahora Glyvox detecta esos tiempos erróneos y los corrige. Las transcripciones terminadas no cambian: para corregir una, vuelve a transcribir la grabación.",
+      },
+      {
+        title: "Los servicios de voz en línea reciben el idioma correcto",
+        description:
+          "Algunos ajustes de idioma que enviaba Glyvox no coincidían con la documentación de los servicios, y el dictado podía fallar: con xAI, al detectar el idioma automáticamente; con Soniox, en filipino o noruego, y con OpenAI, en filipino. Ya están corregidos. Soniox no es compatible con el cantonés, y Glyvox te lo dice antes de grabar. AssemblyAI retira el modelo en tiempo real de Universal-3.5 Pro el 1 de febrero de 2027, así que su texto en directo viene ahora de AssemblyAI-STT-3.7-Realtime. El texto final sigue siendo del modelo que elegiste.",
+      },
+      {
+        title: "El modo rápido ya no cambia a otro modelo de Claude",
+        description:
+          "En Claude Code, solo algunos modelos tienen modo rápido. Si no habías elegido un modelo, o habías elegido opus donde eso significa Opus 5.6, Claude Code podía responder con Opus 5.5 al precio más alto de su modo rápido. Ahora Glyvox solo ofrece ahí el modo rápido cuando el modelo que elegiste lo tiene. Con una clave de API de Anthropic, si el modo rápido no tiene capacidad, Glyvox vuelve a enviar la solicitud a velocidad normal.",
+      },
+      {
+        title: "La primera configuración es más breve y se retoma desde Inicio",
+        description:
+          "El paso Permisos ahora solo explica para qué sirve cada permiso, y las instrucciones aparecen junto a Ajustes del Sistema. Pruébalo te pide leer la frase solo cuando ya puedes dictar, y el último paso indica si debes mantener pulsado el atajo o pulsarlo una vez. Pulsa Return para guardar la clave de API que escribiste. Si elegiste «Configurar luego» y aún falta el modelo de voz, su clave o un permiso, Configurar, en Inicio, te devuelve a la configuración guiada.",
+      },
+      {
+        title: "Un comando glyvox en pausa ya no detiene Glyvox",
+        description:
+          "Si ponías en pausa glyvox transcribe, o un agente de IA dejaba de leer su progreso, Glyvox podía dejar de responder durante varios segundos cada vez. Ahora sigue funcionando. «Eliminar archivos de audio» también elimina las copias de grabaciones que dejó un comando glyvox interrumpido. Antes se quedaban hasta que volvías a abrir Glyvox.",
+      },
+      {
+        title: "Bloquear la pantalla suelta el atajo",
+        description:
+          "Si tu atajo es una sola tecla modificadora, como la tecla Opción derecha, y bloqueabas la pantalla mientras la mantenías pulsada, la primera pulsación después de desbloquear podía no hacer nada. Ahora Glyvox da por soltado el atajo cuando se bloquea la pantalla.",
       },
     ],
   },
