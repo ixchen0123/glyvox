@@ -54,7 +54,7 @@ public struct SpeechModelRetirement: ModelRetirement, Equatable {
                   successor: .init(model: "voxtral-mini-transcribe-3-0", title: "Voxtral Mini Transcribe 3 (Preview)"), mistral),
             entry(.soniox, "stt-async-v5", "Soniox v5", day(2027, 2, 1),
                   replacedBy: .init(model: "stt-async-v6", title: "Soniox v6"), soniox),
-            // Tentative. Its real-time model, used only for live text, is due a month earlier.
+            // Tentative. Live text already uses AssemblyAI-STT-3.7's real-time model.
             entry(.assemblyAI, "universal-3-5-pro", "Universal-3.5 Pro", day(2027, 3, 1),
                   replacedBy: .init(model: "assemblyai-stt-3-7", title: "AssemblyAI-STT-3.7"), assemblyAI),
         ]
