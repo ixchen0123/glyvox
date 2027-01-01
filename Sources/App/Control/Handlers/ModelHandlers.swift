@@ -384,10 +384,7 @@ enum ModelHandlers {
                 throw ControlError.invalid("--base-url is for your own server.", next: "glyvox models use custom/<model> --base-url \(address)")
             }
             guard RecordingPrerequisites.isValidEndpoint(address) else { throw ControlError.invalid("“\(address)” is not an http or https address.") }
-            // A server in use keeps its key, wherever an earlier version saved it; another one does not.
-            let isInUse = config.baseURL == address
             config.changeServer(to: address)
-            if !isInUse { config.leaveProviderKey() }
         }
         if config.kind == .openAICompatible, config.apiKeyRef == ASRConfig.customKeyRef, container.settings.asr.apiKeyRef != config.apiKeyRef {
             context.notice("If your server needs a key, save it with: \(KeyHandlers.setCommand(config.apiKeyRef))")

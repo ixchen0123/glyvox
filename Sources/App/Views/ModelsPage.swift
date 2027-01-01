@@ -426,29 +426,45 @@ struct ModelsPage: View {
     private var customSpeechSettings: some View {
         @Bindable var settings = container.settings
         let isInUse = settings.asr.kind == .openAICompatible
-        // A profile can have a server of its own.
+        // A profile can have a server of its own, and its key has no other field.
         let sharedKeys = SharedServerKey.all(profiles: container.profiles, settings: settings)
-        if isInUse || !sharedKeys.isEmpty {
+        let keys = SpeechServerKey.all(profiles: container.profiles, settings: settings)
+        // The app default's comes first, unless that server gets a provider's key.
+        let own = isInUse && settings.asr.providerOfSharedKey == nil ? keys.first : nil
+        let others = keys.dropFirst(own == nil ? 0 : 1)
+        if !sharedKeys.isEmpty || !keys.isEmpty {
             PageSection("Custom speech endpoint") {
                 SettingsCard {
                     ForEach(sharedKeys) { key in
                         NoticeRow("\(key.server) uses the API key saved for \(key.provider.name).") {
                             Button("Use a Separate Key") { key.separate(profiles: container.profiles, settings: settings) }
                         }
-                        if isInUse || key != sharedKeys.last { RowDivider() }
+                        if isInUse || !others.isEmpty || key != sharedKeys.last { RowDivider() }
                     }
                     if isInUse {
                         // Above its key, as for refinement: a new key saved first would go to the server before.
                         ServerAddressRow(field: .speechAddress)
                         RowDivider()
-                        SettingRow(title: "API key", subtitle: "Audio is sent to your configured endpoint") {
-                            APIKeyField(account: settings.asr.apiKeyRef).id(settings.asr.apiKeyRef)
+                        if let own {
+                            speechServerKeyRow(own, isOnly: keys.count == 1 && own.servers.count == 1)
+                            RowDivider()
                         }
-                        RowDivider()
                         ModelField(title: "Model", model: $settings.asr.model, baseURL: settings.asr.baseURL, apiKeyRef: settings.asr.apiKeyRef, speechOnly: true)
+                    }
+                    ForEach(others) { key in
+                        if isInUse || key != others.first { RowDivider() }
+                        speechServerKeyRow(key)
                     }
                 }
             }
+        }
+    }
+
+    /// Names the servers unless Base URL right above already does.
+    private func speechServerKeyRow(_ key: SpeechServerKey, isOnly: Bool = false) -> some View {
+        SettingRow(title: "API key", detail: isOnly ? String(localized: "Audio is sent to your configured endpoint")
+                   : key.servers.formatted(.list(type: .and, width: .narrow))) {
+            APIKeyField(account: key.account).id(key.account)
         }
     }
 }

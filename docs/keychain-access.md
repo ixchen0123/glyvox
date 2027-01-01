@@ -23,8 +23,13 @@ may need the user's approval once for the stable release identity.
 - A speech provider's key goes to that provider's own address alone. Your own speech server uses
   the account `asr.custom`, whose key is optional; `ASRConfig.select` and `changeServer` see to it.
   A server set up in an earlier version may still use the key saved for a provider. `SharedServerKey`
-  names it in Models and `glyvox doctor`, and only the person's press changes it (AD-455).
-  `GLYVOX_RENDER_ASR=openAICompatible GLYVOX_RENDER_ASR_SERVER_KEY=groq` renders that state.
+  names it in Models and `glyvox doctor`, and only the person's press changes it (AD-455). Another
+  scheme, host or port is another server and never gets that key, in Models and by command alike.
+  Models has a key field for every place in use (`SpeechServerKey`), also when only a profile has a
+  server of its own, but none while a server gets a provider's key, which a key typed there would
+  replace. Base URL and Model belong to the app default's server.
+  `GLYVOX_RENDER_ASR=openAICompatible GLYVOX_RENDER_ASR_SERVER_KEY=groq` renders that state; with
+  another `GLYVOX_RENDER_ASR` the server belongs to a profile, and `own` gives it its own key.
 - The address of a server and a model ID are used when typing ends: with Return, by leaving the field or
   its page, with Reload or by quitting. Until then they stay in `Navigation.drafts`, nothing is asked of
   the server, the model field offers no list and the address says that it waits for Return (AD-467).

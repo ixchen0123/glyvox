@@ -532,20 +532,23 @@ public struct ASRConfig: Codable, Sendable, Equatable {
     /// The provider whose key goes to the person's own server. Nil at that provider's own address.
     public var providerOfSharedKey: EndpointPreset.Speech? {
         guard kind == .openAICompatible else { return nil }
-        func origin(_ address: String) -> [String?] {
-            let url = URL(string: address)
-            return [url?.scheme?.lowercased(), url?.host?.lowercased()]
-        }
-        return EndpointPreset.asr.first { $0.keyRef == apiKeyRef && origin($0.baseURL) != origin(baseURL) }
+        return EndpointPreset.asr.first { $0.keyRef == apiKeyRef && Self.server(at: $0.baseURL) != Self.server(at: baseURL) }
     }
 
-    /// Changes the address of the person's own server. A provider's key stays behind when the
-    /// address leaves that provider. A server that already got one keeps it: an earlier version may
-    /// have saved the server's own key there, which only the person knows (`SharedServerKey`).
+    /// Scheme, host and port. Another path is still the same server.
+    private static func server(at address: String) -> [String?] {
+        let url = URL(string: address), scheme = url?.scheme?.lowercased()
+        let port = url?.port ?? ["http": 80, "https": 443][scheme ?? ""]
+        return [scheme, url?.host?.lowercased(), port.map(String.init)]
+    }
+
+    /// Changes the address of the person's own server, in Models and by command alike. A provider's
+    /// key never goes along to another server. The same server keeps one it already got: an earlier
+    /// version may have saved the server's own key there, which only the person knows (`SharedServerKey`).
     public mutating func changeServer(to address: String) {
-        let hadSharedKey = providerOfSharedKey != nil
+        let isSameServer = Self.server(at: address) == Self.server(at: baseURL)
         baseURL = address
-        if !hadSharedKey { leaveProviderKey() }
+        if !isSameServer { leaveProviderKey() }
     }
 
     /// Gives the person's own server its own key in place of a provider's.

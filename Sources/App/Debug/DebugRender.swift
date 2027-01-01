@@ -163,9 +163,12 @@ enum DebugRender {
             if let name = env["GLYVOX_RENDER_LLM"], let kind = LLMProviderKind(rawValue: name) { settings.llm.select(kind) }
             if let name = env["GLYVOX_RENDER_ASR"], let kind = ASRProviderKind(rawValue: name) { settings.asr.select(kind) }
             if let model = env["GLYVOX_RENDER_ASR_MODEL"] { settings.asr.selectModel(model) }
-            // With `GLYVOX_RENDER_ASR=openAICompatible`: a server set up earlier that gets this provider's key (AD-455).
-            if let name = env["GLYVOX_RENDER_ASR_SERVER_KEY"], settings.asr.kind == .openAICompatible, let preset = ASRProviderKind(rawValue: name)?.preset {
-                (settings.asr.baseURL, settings.asr.model, settings.asr.apiKeyRef) = ("http://studio.example:9000/v1", "studio-speech", preset.keyRef)
+            // A server set up earlier that gets this provider's key (AD-455), or `own` for its own: the app
+            // default's with `GLYVOX_RENDER_ASR=openAICompatible`, otherwise that of a new profile.
+            let serverKey = env["GLYVOX_RENDER_ASR_SERVER_KEY"].flatMap { $0 == "own" ? ASRConfig.customKeyRef : ASRProviderKind(rawValue: $0)?.preset?.keyRef }
+            let server = serverKey.map { ASRConfig(kind: .openAICompatible, baseURL: "http://studio.example:9000/v1", model: "studio-speech", apiKeyRef: $0) }
+            if let server, settings.asr.kind == .openAICompatible {
+                (settings.asr.baseURL, settings.asr.model, settings.asr.apiKeyRef) = (server.baseURL, server.model, server.apiKeyRef)
             }
             if let language = env["GLYVOX_RENDER_LANGUAGE"] { settings.asr.language = language }
             if let model = env["GLYVOX_RENDER_MODEL"] { settings.llm.model = model }
@@ -183,6 +186,11 @@ enum DebugRender {
             // could open no History.
             container = AppContainer(settings: settings, dataDirectory: LocalE2E.directory.appendingPathComponent("render"),
                                      permissions: access.map { access in SystemPermissions(checkAccessibility: { access }) })
+            if let server, settings.asr.kind != .openAICompatible {
+                var profile = container.profiles.addNew()
+                profile.speechModel = ProfileSpeechModel(config: server)
+                container.profiles.update(profile)
+            }
             // Renders create no event tap; this only fills in the shortcut's status.
             if access != nil { container.hotkeys.apply(settings.hotkey) }
         } else {

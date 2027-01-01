@@ -112,6 +112,18 @@ final class SpeechModelSetupTests: ControlTestCase {
         container.settings.asr = ASRConfig(kind: .openAICompatible, baseURL: "http://localhost:9000/v1", model: "one", apiKeyRef: "asr.openai")
         _ = try await data("models use", server)
         XCTAssertEqual(container.settings.asr.keyRef, "asr.openai")
+        // Another server never gets it, and typing an address in Models follows the same rule.
+        for (address, key) in [("http://localhost:9000/openai/v1", "asr.openai"), ("http://localhost:9100/v1", "asr.custom"),
+                               ("http://studio.example:9000/v1", "asr.custom")] {
+            let saved = ASRConfig(kind: .openAICompatible, baseURL: "http://localhost:9000/v1", model: "one", apiKeyRef: "asr.openai")
+            container.settings.asr = saved
+            _ = try await data("models use", ["model": "custom/studio-speech", "base-url": .string(address)])
+            XCTAssertEqual(container.settings.asr.keyRef, key, address)
+            container.settings.asr = saved
+            container.navigation.drafts.type(address, for: .speechAddress, in: container.settings)
+            container.navigation.drafts.finish(.speechAddress, in: container.settings)
+            XCTAssertEqual(container.settings.asr.keyRef, key, address)
+        }
         container.settings.asr = ASRConfig()
         container.settings.asr.select(.groq)
         _ = try await data("models use", ["model": "custom/whisper-new", "base-url": "https://api.groq.com/openai/v1/"])
