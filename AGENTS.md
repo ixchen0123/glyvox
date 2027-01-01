@@ -278,7 +278,9 @@ and Local releases below.
   guide's marks (`src/data/comparison-marks.ts`) repeat cells of its sourced tables and change
   with them; bars stay beside their full table and method. The guide hub's groups are in
   `src/data/guide-groups.ts`, Support's opening picture in `src/data/support-map.ts`, and the
-  pictures of feature releases in `figures/ReleasePicture.astro`.
+  pictures of feature releases in `figures/ReleasePicture.astro`. `Places` draws /voice beside
+  Glyvox, `Strength` what other apps do better and `Clips` the mixed-language test clips; /voice
+  has no Chinese, so its window shows an English prompt on the Chinese pages.
   Support quotes the app's catalog labels; add answers rather than squeezing it to
   one screen. Feedback (`/feedback/`,
   AD-154, `apps/marketing/FEEDBACK.md`) is the private intake beside GitHub Issues: a form that

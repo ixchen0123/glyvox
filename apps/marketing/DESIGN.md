@@ -262,6 +262,10 @@ language; key caps, the wordmark and the app's window stay left to right.
   A control carries the app's or macOS's own label in the page's language; gray
   lines stand for the rest. It is never a screenshot and shows no setting the
   words don't ask for.
+- A choice between two tools draws where each one's words land (`Places`), then
+  lists up to five cases for each; the full table waits in a disclosure. What
+  other apps do better is drawn too (`Strength`). A limit's title says the limit
+  itself, so the closed list can be read alone.
 - `Bars` are horizontal, start at zero, use one ink and carry their values; the
   full table and its method stay on the page. `Products` restates cells of the
   sourced tables below it, so `src/data/comparison-marks.ts` and those tables
