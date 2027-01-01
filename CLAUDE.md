@@ -1544,7 +1544,11 @@ and Local releases below.
   never keep a second list of them. A new example is written `"A" -> B`, and
   `testEveryExampleOfTheDefaultNotesIsRead` must find it. Names, numbers, units and weekdays count
   as said in any way of writing them, when they sound alike, or when Vocabulary, earlier dictations
-  or nearby text hold them; in doubt let the answer through.
+  or nearby text hold them; in doubt let the answer through. A number, whole hour or
+  weekday of an example that stands where the speech has another one, now gone, is judged by that place
+  alone (`holdsSwap`): a "for" or 네 elsewhere, earlier dictations and nearby text do not explain it, only
+  what sounds like it in the same place. Keep real corrections, sums and other ways of writing the same
+  time; compare numbers with numbers and weekdays with weekdays.
   Every answer but a transcript summary, which is meant to be short, is judged through `check(output:for:)`, never with conditions of its own.
   Numbers written as digits, spoken signs and dropped fillers are neither another language nor a loss
   (`withoutSpokenForms`, AD-387): both checks read the transcript without them, only while the output
