@@ -318,7 +318,8 @@ situation ends differently:
 - `microphones use --channel` chooses the input channel.
 - `profiles reset --all --yes` is the app's Reset All, with custom profiles and
   rules in its preview. `prompts show --profile <name>` prints the whole prompt
-  that profile sends.
+  that profile sends. Where Vocabulary has more words than the provider gets, one line
+  in angle brackets stands for those that each dictation chooses.
 - `transcripts delete` removes a transcript and its recording, `--version` only
   one version and `--audio-only` only the audio; the preview names what stays. A
   version this app cannot read is counted in `unreadableVersions` and fails with

@@ -43,7 +43,8 @@ enum PromptHandlers {
             guard profile.usesLLM else {
                 throw ControlError.invalid("“\(profile.displayName)” keeps exact words and sends no prompt.")
             }
-            let text = PromptBuilder.systemPrompt(for: RefinementRun.request("", profile: profile, context.container))
+            let text = PromptBuilder.systemPrompt(for: PromptVocabulary.preview(RefinementRun.request("", profile: profile, context.container),
+                                                                                     by: context.container.settings.llm.kind))
             return ControlResult(["profile": .string(profile.displayName), "text": .string(text)], text: text)
         }
         let query = context.arguments.string("prompt") ?? "all"

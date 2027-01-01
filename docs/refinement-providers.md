@@ -140,6 +140,22 @@ Documentation checked December 24, 2026:
 - [OpenAI reasoning](https://developers.openai.com/api/docs/guides/reasoning) and [pricing](https://developers.openai.com/api/docs/pricing)
 - [Gemini thinking](https://aistudio.google.com/docs/thinking?generate-content=true), [priority inference](https://aistudio.google.com/docs/priority-inference?generate-content=true) and [deprecations](https://aistudio.google.com/docs/deprecations)
 
+## Words of Vocabulary in a request (AD-466)
+
+Up to its limit a request names every preferred spelling, in the order of the list. Beyond it,
+`PromptVocabulary` names the words that sound closest to the speech, or to the selected text an edit
+changes. Replacements, the fidelity check, flags and review always use the whole list.
+
+| Provider | Most words | Which ones |
+| --- | --- | --- |
+| Apple Intelligence | 50 | Only those that sound like something in the speech, often fewer than 50 |
+
+More words made its answers worse: with 100 others in the list it corrected half as many Chinese names,
+and with 1,000 it declined a third of the dictations. The words are compared by sound in Latin letters,
+each long recording's passage on its own. 2,000 words take about 0.06 seconds for a sentence and 0.4
+for ten minutes of speech. It names fewer than 50 only where the answer would not fit in the context;
+the system counts that exactly from macOS 26.4, before it Glyvox estimates.
+
 ## Retiring models (AD-342)
 
 Checked January 1, 2027. `RefinementModelRetirement.all` is the only copy of these

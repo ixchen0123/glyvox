@@ -11,20 +11,24 @@ public struct AppleIntelligenceRefiner: Refiner {
     private let generate: @Sendable (String, String) async throws -> String
     /// The same with the guardrail for an app that only transforms what someone else wrote.
     private let transform: (@Sendable (String, String) async throws -> String)?
+    private let room: @Sendable () -> Room?
 
     public init(timeout: TimeInterval = 20) {
         self.init(timeout: timeout, availability: { Self.unavailableReason },
                   generate: { try await Self.generate(instructions: $0, prompt: $1) },
-                  transform: { try await Self.generate(instructions: $0, prompt: $1, asTransformation: true) })
+                  transform: { try await Self.generate(instructions: $0, prompt: $1, asTransformation: true) },
+                  room: { Self.room })
     }
 
     init(timeout: TimeInterval, availability: @escaping @Sendable () -> String?,
          generate: @escaping @Sendable (String, String) async throws -> String,
-         transform: (@Sendable (String, String) async throws -> String)? = nil) {
+         transform: (@Sendable (String, String) async throws -> String)? = nil,
+         room: @escaping @Sendable () -> Room? = { nil }) {
         self.timeout = timeout
         self.availability = availability
         self.generate = generate
         self.transform = transform
+        self.room = room
     }
 
     /// The system's own availability, as a value that setup can explain in plain words.
@@ -60,6 +64,44 @@ public struct AppleIntelligenceRefiner: Refiner {
     static var contextSize: Int? {
         guard #available(macOS 26, *) else { return nil }
         return SystemLanguageModel.default.contextSize
+    }
+
+    /// What one request may hold, and how much of it a text takes.
+    struct Room: Sendable {
+        let size: Int
+        let tokens: @Sendable (String) async -> Int
+
+        /// A twentieth stays free, since the model counts a little more than it reports. Counting takes the
+        /// system up to half a second, so it is asked only where the estimate, a fifth low for names, is close.
+        func holds(_ text: String) async -> Bool {
+            let most = size * 19 / 20
+            if MeetingSummaryPrompt.tokenThirds(text) * 5 / 12 <= most { return true }
+            return await tokens(text) <= most
+        }
+    }
+
+    static var room: Room? {
+        contextSize.map { size in
+            Room(size: size) { text in
+                let estimate = MeetingSummaryPrompt.tokenThirds(text) / 3
+                guard #available(macOS 26.4, iOS 26.4, *) else { return estimate }
+                return (try? await SystemLanguageModel.default.tokenCount(for: Prompt(text))) ?? estimate
+            }
+        }
+    }
+
+    /// The instructions and the prompt. They name the words of Vocabulary that help most (AD-466), and
+    /// fewer only where the answer, about as long as the speech or the text it edits, would not fit too.
+    func messages(for request: RefineRequest) async throws -> (instructions: String, prompt: String) {
+        var request = try await PromptVocabulary.chosen(for: request, by: .appleIntelligence)
+        let answer = request.transcript + (request.context.selectedText ?? "")
+        while true {
+            let instructions = Self.languageDirective(for: request) + PromptBuilder.systemPrompt(for: request)
+            let prompt = PromptBuilder.userMessage(for: request)
+            guard !request.dictionary.isEmpty, let room = room(),
+                  await !room.holds(instructions + prompt + answer) else { return (instructions, prompt) }
+            request = try await PromptVocabulary.closest(request.dictionary.count / 2, in: request)
+        }
     }
 
     /// Whether the system model refused a request because it, or its answer, did not fit.
@@ -128,9 +170,8 @@ public struct AppleIntelligenceRefiner: Refiner {
     public func refine(_ request: RefineRequest) async throws -> RefineResult {
         if let message = availability() { throw RecordingPrerequisiteError(message) }
         let started = Date()
-        let instructions = Self.languageDirective(for: request) + PromptBuilder.systemPrompt(for: request)
-        let prompt = PromptBuilder.userMessage(for: request)
         let text = try await OperationDeadline.run(seconds: timeout) {
+            let (instructions, prompt) = try await messages(for: request)
             do { return try await generate(instructions, prompt) } catch {
                 guard Self.isDeclined(error), let transform else { throw error }
                 let text = try await transform(instructions, prompt)

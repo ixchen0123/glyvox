@@ -182,13 +182,13 @@ struct ProfilePromptPreview: View {
     }
 
     private var prompt: String {
-        PromptBuilder.systemPrompt(for: RefineRequest(
+        PromptBuilder.systemPrompt(for: PromptVocabulary.preview(RefineRequest(
             transcript: "<transcription>", profile: profile,
             baseRules: container.profiles.baseRules, context: .empty, family: .general,
             dictionary: container.dictionary.entries,
             chineseScript: container.settings.asr.effectiveChineseScript,
             speechLanguages: container.settings.asr.refinementLanguages(),
             languageNoteOverrides: container.profiles.languageNotes
-        ))
+        ), by: container.settings.llm.kind))
     }
 }
