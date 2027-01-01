@@ -171,6 +171,9 @@ final class EditingDrafts {
     /// A list to import that is not added yet (AD-458).
     private(set) var wordList = WordList()
     private(set) var wordListProblem: String?
+    /// Another one once the list was added or cancelled or its window closed. A file still being read
+    /// belongs to the one before, and would come back where nobody sees it.
+    private(set) var wordListID = UUID()
 
     /// An emptied editor has nothing left of the file.
     func typeList(_ text: String) {
@@ -179,44 +182,44 @@ final class EditingDrafts {
         wordListProblem = nil
     }
 
-    /// Takes the place of what the editor held, unless the file cannot be read.
-    func openList(_ file: URL) async {
-        do {
-            wordList = try await Task.detached { try WordList(contentsOf: file) }.value
-            wordListProblem = nil
-        } catch { wordListProblem = FailureText.reason(error) }
+    /// Takes the place of what the editor held, unless the file cannot be read or its window is closed.
+    func openList(_ file: URL, for id: UUID) async {
+        let result = await Task.detached { Result { try WordList(contentsOf: file) } }.value
+        guard id == wordListID else { return }
+        switch result {
+        case .success(let list): (wordList, wordListProblem) = (list, nil)
+        case .failure(let error): wordListProblem = FailureText.reason(error)
+        }
     }
 
     func discardList() {
         wordList = WordList()
         wordListProblem = nil
+        closeList()
     }
+
+    /// The text stays for the next time.
+    func closeList() { wordListID = UUID() }
 
     struct AddedList: Equatable {
         let addition: DictionaryStore.Addition
         let added: Int, skipped: Int
     }
 
-    /// Adds the list as it is now. Nil when nothing was added: the text stays, with the reason.
-    func addList(to store: DictionaryStore) async -> AddedList? {
+    /// Adds what was shown for the list. Nil when nothing was added: the text stays, with the reason
+    /// unless the list or Vocabulary changed since, which shows something else first.
+    func addList(_ checked: WordList.Checked, to store: DictionaryStore) -> AddedList? {
         wordListProblem = nil
-        while !wordList.isEmpty {
-            let list = wordList
-            let plan = await list.plan(into: store.entries)
-            // The list may be edited or cancelled while it is worked out.
-            guard list == wordList else { continue }
-            guard let plan, !plan.added.isEmpty else { return nil }
-            switch store.add(plan) {
-            case .added(let addition):
-                discardList()
-                return AddedList(addition: addition, added: plan.added.count, skipped: plan.skipped.count)
-            case .outdated: continue
-            case .notSaved(let reason):
-                wordListProblem = FailureText.sentences(String(localized: "Nothing was added."), reason)
-                return nil
-            }
+        guard checked.list == wordList, !checked.plan.added.isEmpty else { return nil }
+        switch store.add(checked.plan) {
+        case .added(let addition):
+            discardList()
+            return AddedList(addition: addition, added: checked.plan.added.count, skipped: checked.plan.skipped.count)
+        case .outdated: return nil
+        case .notSaved(let reason):
+            wordListProblem = FailureText.sentences(String(localized: "Nothing was added."), reason)
+            return nil
         }
-        return nil
     }
 
     // MARK: - Transcripts
@@ -398,10 +401,26 @@ struct WordList: Equatable, Sendable {
     var isEmpty: Bool { !text.contains { !$0.isWhitespace } }
     var isJSON: Bool { VocabularyList.isJSON(text) }
 
-    /// Nil for JSON, which is no list of words.
-    func plan(into entries: [DictionaryEntry], existing: VocabularyImport.Existing = .merge) async -> VocabularyImport? {
+    /// What would become of each line. Nil for JSON, which is no list of words, and when the task is cancelled.
+    func checked(against entries: [DictionaryEntry], existing: VocabularyImport.Existing = .merge) async -> Checked? {
         guard !isJSON else { return nil }
-        return await Task.detached { VocabularyImport(VocabularyList.lines(in: text, isCSV: isCSV), into: entries, existing: existing) }.value
+        return try? await Checker.shared.check(self, against: entries, existing: existing)
+    }
+
+    struct Checked: Equatable, Sendable {
+        let list: WordList
+        let plan: VocabularyImport
+    }
+
+    /// Works on one list at a time, apart from the main thread: a long one can take seconds.
+    private actor Checker {
+        static let shared = Checker()
+
+        func check(_ list: WordList, against entries: [DictionaryEntry], existing: VocabularyImport.Existing) throws -> Checked {
+            try Task.checkCancellation()
+            let lines = VocabularyList.lines(in: list.text, isCSV: list.isCSV)
+            return Checked(list: list, plan: try VocabularyImport(lines, into: entries, existing: existing))
+        }
     }
 }
 

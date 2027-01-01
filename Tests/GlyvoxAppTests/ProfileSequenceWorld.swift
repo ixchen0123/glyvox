@@ -916,7 +916,7 @@ final class ProfileSequenceWorld {
     private func addTypedList() async throws {
         let list = expectList(typed.list)
         let canSave = diskWorks && blockedWords == nil
-        guard let added = await drafts.addList(to: words) else {
+        guard let checked = await drafts.wordList.checked(against: words.entries), let added = drafts.addList(checked, to: words) else {
             if canSave, list.added > 0 { throw broken(.typedSurvives, "The list was not added: \(drafts.wordListProblem ?? "")") }
             if list.added > 0, drafts.wordListProblem == nil { throw broken(.failuresTold, "The list was not added, but nothing says so") }
             return

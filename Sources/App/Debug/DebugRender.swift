@@ -418,7 +418,7 @@ enum DebugRender {
                     } else if pageName == "base-prompt" {
                         BaseSystemPromptEditor().ignoresSafeArea()
                     } else if pageName.hasPrefix("vocabulary-import") {
-                        VocabularyImportSheet(onAdd: { _ in }, preview: importPreview).ignoresSafeArea()
+                        VocabularyImportSheet(onAdd: { _ in }, checked: importPreview).ignoresSafeArea()
                     } else if pageName == "prompt-preview" {
                         ProfilePromptPreview(profile: container.profiles.activeProfile).ignoresSafeArea()
                     } else if pageName.hasPrefix("review") {

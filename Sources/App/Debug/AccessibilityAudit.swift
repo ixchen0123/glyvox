@@ -134,8 +134,8 @@ enum AccessibilityAudit {
             }
             // Words from another app, some to add and some left out (AD-458).
             let words = PreviewData.importList(on: "vocabulary-import", in: container)
-            audit("vocabulary-import", VocabularyImportSheet(onAdd: { _ in }, preview: words), expect: { nodes in
-                [String(localized: "Words to import"), String(localized: "Add \(words?.added.count ?? 0) Words"), String(localized: "\(words?.skipped.count ?? 0) skipped")]
+            audit("vocabulary-import", VocabularyImportSheet(onAdd: { _ in }, checked: words), expect: { nodes in
+                [String(localized: "Words to import"), String(localized: "Add \(words?.plan.added.count ?? 0) Words"), String(localized: "\(words?.plan.skipped.count ?? 0) skipped")]
                     .filter { label in !nodes.contains { $0.line.contains(label) } }
                     .map { "missing \($0)" }
             })

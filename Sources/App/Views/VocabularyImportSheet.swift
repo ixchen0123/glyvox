@@ -8,13 +8,17 @@ struct VocabularyImportSheet: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.dismiss) private var dismiss
     let onAdd: (EditingDrafts.AddedList) -> Void
-    /// Renders begin with one, since a picture does not wait for it.
-    @State var preview: VocabularyImport?
+    /// The last list that was checked. Renders begin with one, since a picture does not wait for it.
+    @State var checked: WordList.Checked?
     @State private var showsSkipped = false
-    @State private var isAdding = false
+    /// Only once it takes long enough to wonder why nothing happens.
+    @State private var showsChecking = false
 
     private var drafts: EditingDrafts { container.navigation.drafts }
     private var list: WordList { drafts.wordList }
+    private var preview: VocabularyImport? { checked?.plan }
+    /// Only what is shown is added.
+    private var canAdd: Bool { checked.map { $0.list == list && $0.plan.fits(container.dictionary.entries) && !$0.plan.added.isEmpty } ?? false }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.sectionSpacing) {
@@ -34,7 +38,11 @@ struct VocabularyImportSheet: View {
                 if let notice { Text(notice).supportingText().textSelection(.enabled) }
             }
             if let preview, !preview.added.isEmpty || !preview.skipped.isEmpty { results(preview) }
-            HStack {
+            HStack(spacing: Theme.controlSpacing) {
+                if showsChecking {
+                    ProgressView().controlSize(.small).accessibilityHidden(true)
+                    Text("Checking the list…").supportingText()
+                }
                 Spacer()
                 Button("Cancel") {
                     drafts.discardList()
@@ -46,7 +54,7 @@ struct VocabularyImportSheet: View {
                 }
                 .keyboardShortcut(.defaultAction)
                 .primaryButtonStyle()
-                .disabled(isAdding || preview?.added.isEmpty != false)
+                .disabled(!canAdd)
                 .accessibilityIdentifier("vocabulary.import.add")
             }
         }
@@ -55,6 +63,7 @@ struct VocabularyImportSheet: View {
         .frame(width: 620)
         .background { PageSurface() }
         .allowsQuitting()
+        .onDisappear { drafts.closeList() }
         .task(id: Request(list: list, entries: container.dictionary.entries)) { await update() }
     }
 
@@ -66,15 +75,26 @@ struct VocabularyImportSheet: View {
     }
 
     /// Follows the list and the vocabulary, once for a pause in typing instead of for every letter.
+    /// Another change cancels this one.
     private func update() async {
-        guard !list.isEmpty, !list.isJSON else { preview = nil; return }
-        if preview != nil {
+        showsChecking = false
+        guard !list.isEmpty, !list.isJSON else { checked = nil; return }
+        if checked != nil {
             try? await Task.sleep(for: .milliseconds(250))
             guard !Task.isCancelled else { return }
         }
-        let plan = await list.plan(into: container.dictionary.entries)
+        let long = Task {
+            try await Task.sleep(for: .seconds(1))
+            // The list may be done just now.
+            try Task.checkCancellation()
+            showsChecking = true
+        }
+        // Also at once when this one is cancelled, or it would speak for a list that is gone.
+        let result = await withTaskCancellationHandler { await list.checked(against: container.dictionary.entries) } onCancel: { long.cancel() }
+        long.cancel()
         guard !Task.isCancelled else { return }
-        preview = plan
+        showsChecking = false
+        checked = result
     }
 
     private var notice: String? {
@@ -119,13 +139,9 @@ struct VocabularyImportSheet: View {
     // MARK: - Actions
 
     private func add() {
-        isAdding = true
-        Task {
-            defer { isAdding = false }
-            guard let added = await drafts.addList(to: container.dictionary) else { return }
-            onAdd(added)
-            dismiss()
-        }
+        guard let checked, let added = drafts.addList(checked, to: container.dictionary) else { return }
+        onAdd(added)
+        dismiss()
     }
 
     private func chooseFile() {
@@ -133,10 +149,13 @@ struct VocabularyImportSheet: View {
         panel.allowedContentTypes = [.plainText, .commaSeparatedText, .tabSeparatedText]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        panel.begin { response in
+        let id = drafts.wordListID
+        let completion: (NSApplication.ModalResponse) -> Void = { response in
             guard response == .OK, let file = panel.url else { return }
-            Task { await drafts.openList(file) }
+            Task { await drafts.openList(file, for: id) }
         }
+        if let window = NSApp.keyWindow { panel.beginSheetModal(for: window, completionHandler: completion) }
+        else { panel.begin(completionHandler: completion) }
     }
 }
 
@@ -181,7 +200,7 @@ private struct VocabularyImportRow: View {
         case .tooShort: String(localized: "One character is never replaced")
         case .known(let word): String(localized: "“\(word)” is already in Vocabulary.").withoutLoneStop
         case .repeated: String(localized: "Already in this list")
-        case .preferred(let word): String(localized: "“\(word)” is a correct spelling in Vocabulary")
+        case .preferred(let word): String(localized: "“\(word)” is a correct spelling and is never replaced")
         case .replaced(let word): String(localized: "Already replaced with “\(word)”")
         }
     }

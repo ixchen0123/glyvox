@@ -9402,6 +9402,34 @@
         }
       }
     },
+    "Checking the list…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobando la lista…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リストを確認中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查列表…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在檢查清單⋯"
+          }
+        }
+      }
+    },
     "Checking…" : {
       "localizations" : {
         "es" : {
@@ -44768,30 +44796,30 @@
         }
       }
     },
-    "“%@” is a correct spelling in Vocabulary" : {
+    "“%@” is a correct spelling and is never replaced" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” es una grafía correcta en Vocabulario"
+            "value" : "“%@” es una grafía correcta y nunca se reemplaza"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」は語彙にある正しい表記です"
+            "value" : "「%@」は正しい表記なので置き換えられません"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@”是词汇中正确的写法"
+            "value" : "“%@”本身就是正确的写法，不会被替换"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」是詞彙裡正確的寫法"
+            "value" : "「%@」本身就是正確的寫法，不會被取代"
           }
         }
       }

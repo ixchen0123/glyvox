@@ -254,6 +254,42 @@ final class ProfileSequenceTests: XCTestCase {
         await assertHolds([.step(.openList), .step(.typeList, .shown, .año), .step(.addList), .step(.commandRemoveWord, .first), .step(.undoList)])
     }
 
+    func testAFileThatArrivesAfterItsWindowClosedIsLeftOut() async throws {
+        let drafts = EditingDrafts(), file = TestScratch.directory.appendingPathComponent("words-\(UUID().uuidString).txt")
+        try "Glyvox".write(to: file, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let cancelled = drafts.wordListID
+        await drafts.openList(file, for: cancelled)
+        XCTAssertEqual(drafts.wordList.text, "Glyvox")
+        drafts.discardList()
+        await drafts.openList(file, for: cancelled)
+        await drafts.openList(file.appendingPathExtension("missing"), for: cancelled)
+        XCTAssertTrue(drafts.wordList.isEmpty)
+        XCTAssertNil(drafts.wordListProblem)
+
+        drafts.typeList("Kestrel")
+        let closed = drafts.wordListID
+        drafts.closeList()
+        await drafts.openList(file, for: closed)
+        XCTAssertEqual(drafts.wordList.text, "Kestrel", "What was typed is there when the window opens again")
+    }
+
+    func testOnlyTheListThatWasShownIsAdded() async throws {
+        let folder = TestScratch.directory.appendingPathComponent("words-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let drafts = EditingDrafts(), store = DictionaryStore(directory: folder)
+        drafts.typeList("Glyvox")
+        let found = await drafts.wordList.checked(against: store.entries), shown = try XCTUnwrap(found)
+        drafts.typeList("Glyvox\nChen")
+        XCTAssertNil(drafts.addList(shown, to: store))
+        drafts.typeList("Glyvox")
+        store.add(spelling: "Kestrel")
+        XCTAssertNil(drafts.addList(shown, to: store), "Vocabulary changed meanwhile")
+        XCTAssertEqual(store.entries.map(\.term), ["Kestrel"])
+        XCTAssertEqual(drafts.wordList.text, "Glyvox")
+        XCTAssertNil(drafts.wordListProblem)
+    }
+
     func testAListThatCannotBeSavedAddsNothing() async {
         await assertHolds([.step(.openList), .step(.typeList), .step(.diskFails), .step(.addList), .step(.commandImportList), .step(.diskWorks), .step(.addList), .step(.crash)])
         await assertHolds([.step(.blockVocabulary), .step(.commandImportList), .step(.openList), .step(.typeList), .step(.addList), .step(.cancelList), .step(.unblock), .step(.reload)])

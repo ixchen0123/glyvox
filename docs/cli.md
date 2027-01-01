@@ -369,11 +369,16 @@ situation ends differently:
   width as one entry. An accent makes another word.
 - `dictionary import` also reads a list of words from another app (AD-458), exactly as
   Import on the Vocabulary page does: one word, or `misheard → correct` (also `->` and
-  `=>`), on each line, columns copied from a spreadsheet, or CSV. Only the first two
-  columns count, and a first row that names them is no word. Text that begins with `{` or
-  `[` is always read as JSON and never as a list. Files are UTF-8, or UTF-16 with its byte
-  order mark, up to 1 MB. Each line is one row of `imported`, in the order of the list. A
-  line that is left out has the action `skipped` and a `reason`: `known`, `repeated`,
+  `=>`), on each line, columns copied from a spreadsheet, or CSV. When the first row names a
+  column that Glyvox knows, such as `word`, `misheard` or `replacement`, only those columns
+  count. Without names, exactly two columns of words are `misheard → correct`; otherwise only
+  the first column that is not all numbers counts. In other text, commas separate columns
+  only when several lines have exactly two each and no comma is followed by a space, and a
+  CSV file without names whose every line is like `Chen, Felix` is read as text. A CSV file
+  with one row of more than two cells holds a word in each. Bullets on every line, or
+  numbers that count up from 1, are left out. Text that begins with `{` or `[` is always
+  read as JSON and never as a list. Files are UTF-8, or UTF-16 with its byte order mark, up
+  to 1 MB. Each line is one row of `imported`, in the order of the list. A line that is left out has the action `skipped` and a `reason`: `known`, `repeated`,
   `too_long` (over 100 characters), `too_short` (one Chinese, Japanese or Korean
   character is never replaced), `incomplete`, `column_name`, `preferred_spelling` (what is
   misheard is itself a term) or `already_replaced` (it already becomes another term). An

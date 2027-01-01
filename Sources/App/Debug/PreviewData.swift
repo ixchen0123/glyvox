@@ -42,7 +42,7 @@ enum PreviewData {
     }
 
     /// Words from another app, pasted but not added, and what would become of them.
-    static func importList(on page: String, in container: AppContainer) -> VocabularyImport? {
+    static func importList(on page: String, in container: AppContainer) -> WordList.Checked? {
         let store = container.dictionary, drafts = container.navigation.drafts
         if store.entries.isEmpty { _ = store.replaceAll(with: [DictionaryEntry(term: "PostgreSQL"), DictionaryEntry(term: "Glyvox", aliases: ["gly vox"])]) }
         let skipped = "postgresql\ngly vox → Clipbox\n誠 → 林育誠"
@@ -53,7 +53,7 @@ enum PreviewData {
         default: drafts.typeList("super base → Supabase\nglee vox → Glyvox\n克勞德 → Claude\nTypeScript\n陳逸軒\ncube control → kubectl\nGrafana\n" + skipped)
         }
         guard !drafts.wordList.isJSON else { return nil }
-        return VocabularyImport(VocabularyList.lines(in: drafts.wordList.text), into: store.entries)
+        return (try? VocabularyImport(VocabularyList.lines(in: drafts.wordList.text), into: store.entries)).map { WordList.Checked(list: drafts.wordList, plan: $0) }
     }
 
     /// The Home overview for sample history, computed by the real query.

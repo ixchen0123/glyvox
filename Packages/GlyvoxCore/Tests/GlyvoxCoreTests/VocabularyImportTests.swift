@@ -9,8 +9,8 @@ final class VocabularyImportTests: XCTestCase {
         VocabularyList.lines(in: text, isCSV: isCSV).map { ($0.isHeader ? "#" : "") + ($0.heard.isEmpty ? $0.word : "\($0.heard) > \($0.word)") }
     }
 
-    private func plan(_ text: String, into entries: [DictionaryEntry] = [], existing: VocabularyImport.Existing = .merge) -> VocabularyImport {
-        VocabularyImport(VocabularyList.lines(in: text), into: entries, existing: existing)
+    private func plan(_ text: String, into entries: [DictionaryEntry] = [], existing: VocabularyImport.Existing = .merge) throws -> VocabularyImport {
+        try VocabularyImport(VocabularyList.lines(in: text), into: entries, existing: existing)
     }
 
     private func store(_ entries: [DictionaryEntry] = []) throws -> DictionaryStore {
@@ -50,6 +50,35 @@ final class VocabularyImportTests: XCTestCase {
         XCTAssertEqual(read("a, b → C\nd, e → F"), ["a, b > C", "d, e > F"], "An arrow already says which column is which")
     }
 
+    /// A replacement made by mistake changes what the person says from then on.
+    func testNamesAndPlacesWithACommaAreNotMisheard() {
+        for text in ["Glyvox, Claude", "Glyvox,Claude", "Chen, Felix", "Chen, Felix\nWang, Amy", "San Francisco, CA\nPortland, OR", "Smith,\u{A0}John\nDoe,\u{A0}Jane"] {
+            XCTAssertEqual(read(text), text.components(separatedBy: "\n"))
+        }
+    }
+
+    func testAFileOfNamesWithACommaIsNoTable() {
+        XCTAssertEqual(read("Chen, Felix\r\nWang, Amy\r\n", isCSV: true), ["Chen, Felix", "Wang, Amy"])
+        XCTAssertEqual(read("misheard, correct\nglee vox, Glyvox", isCSV: true), ["#misheard > correct", "glee vox > Glyvox"], "Named columns count with a space, too")
+        XCTAssertEqual(read("super base,Supabase\n\"Chen, Felix\",Felix", isCSV: true), ["super base > Supabase", "Chen, Felix > Felix"])
+    }
+
+    func testTheMarksOfAListInNotesAreNoPartOfTheWords() {
+        XCTAssertEqual(read("- Glyvox\n- Kestrel"), ["Glyvox", "Kestrel"])
+        XCTAssertEqual(read("- Glyvox"), ["Glyvox"])
+        XCTAssertEqual(read("• Kestrel\n\n  ◦ glee vox → Glyvox\n•"), ["Kestrel", "glee vox > Glyvox"])
+        XCTAssertEqual(read("\t•\tGlyvox\n\t•\tsuper base\tSupabase"), ["Glyvox", "super base > Supabase"], "Other apps copy a tab after the bullet")
+        XCTAssertEqual(read("- [ ] Glyvox\n- [x] Kestrel"), ["Glyvox", "Kestrel"])
+        XCTAssertEqual(read("1. Glyvox\n2. Kestrel\n3. 陳逸軒"), ["Glyvox", "Kestrel", "陳逸軒"])
+        XCTAssertEqual(read("1)\tGlyvox\n2)\tKestrel"), ["Glyvox", "Kestrel"])
+        XCTAssertEqual(read("1、微軟\n2、蘋果"), ["微軟", "蘋果"])
+        // Only part of the lines has a mark, or it is no mark.
+        for text in ["1. FC Köln\nGlyvox", "1. FC Köln", "1. FC Köln\n1. FSV Mainz 05", "2. Glyvox\n3. Kestrel", "- Glyvox\nKestrel", "-webkit\n-moz", "1.5 GHz\n2.5 GHz", "*args\n*rest"] {
+            XCTAssertEqual(read(text), text.components(separatedBy: "\n"))
+        }
+        XCTAssertEqual(read("→ Glyvox\n-> Kestrel"), ["Glyvox", "Kestrel"])
+    }
+
     func testReadsCSVFiles() {
         let file = "\u{FEFF}Word,Replacement,Notes\r\nsuper base,Supabase,\"a, b\"\r\n\"Smith, John\",\"Smyth, \"\"Jon\"\"\",\r\nTypeScript,,\r\n"
         XCTAssertEqual(read(file, isCSV: true), ["#Word > Replacement", "super base > Supabase", "Smith, John > Smyth, \"Jon\"", "TypeScript"])
@@ -66,7 +95,31 @@ final class VocabularyImportTests: XCTestCase {
         XCTAssertEqual(read("聽錯的說法,正確的寫法\n克勞德,Claude"), ["#聽錯的說法 > 正確的寫法", "克勞德 > Claude"])
         XCTAssertEqual(read("Words\nGlyvox", isCSV: true), ["#Words", "Glyvox"])
         XCTAssertEqual(read("Word\nExcel"), ["Word", "Excel"], "A pasted list has no column names, and Word is an app")
-        XCTAssertEqual(read("Glyvox,Replacement\na,b"), ["Glyvox > Replacement", "a > b"])
+        // One known name is enough: a column with another name says something else about the word, and
+        // taking it for what to write would replace every word of the list.
+        XCTAssertEqual(read("Glyvox,Replacement\na,b"), ["#Replacement", "b"])
+    }
+
+    func testOtherColumnsOfATableAreNoWords() {
+        XCTAssertEqual(read("word,category\nClaude,product\nGlyvox,product", isCSV: true), ["#word", "Claude", "Glyvox"])
+        XCTAssertEqual(read("term,count\nClaude,5", isCSV: true), ["#term", "Claude"])
+        XCTAssertEqual(read("id,term,created\n1,Glyvox,2026-12-01\n2,Claude,2026-12-02", isCSV: true), ["#term", "Glyvox", "Claude"])
+        XCTAssertEqual(read("word\tcategory\nClaude\tproduct"), ["#word", "Claude"])
+        XCTAssertEqual(read("First Name,Last Name,Phone\nFelix,Chen,555-0100", isCSV: true), ["#First Name", "Felix"])
+        XCTAssertEqual(read("id,misheard,language,correct\n7,glee vox,en,Glyvox\n8,clod,en,", isCSV: true), ["#misheard > correct", "glee vox > Glyvox", "clod > "],
+                       "What is misheard is no word when nothing says what to write")
+        XCTAssertEqual(read("misheard,language\nglee vox,en", isCSV: true), ["#misheard > ", "glee vox > "])
+    }
+
+    func testWithoutNamesOnlyTwoColumnsOfWordsAreAReplacement() {
+        XCTAssertEqual(read("Claude,5\nGlyvox,1", isCSV: true), ["Claude", "Glyvox"])
+        XCTAssertEqual(read("1\tGlyvox\n2\tClaude"), ["Glyvox", "Claude"])
+        XCTAssertEqual(read("1,Glyvox,product\n2,Claude,product", isCSV: true), ["Glyvox", "Claude"])
+        XCTAssertEqual(read("Glyvox,Claude,Kestrel\nSwift,Rust,Go", isCSV: true), ["Glyvox", "Swift"])
+        XCTAssertEqual(read("Glyvox,Claude,Kestrel", isCSV: true), ["Glyvox", "Claude", "Kestrel"], "One row of words")
+        XCTAssertEqual(read("super base,Supabase\nglee vox,Glyvox,x\n克勞德,Claude", isCSV: true), ["super base > Supabase", "glee vox > Glyvox", "克勞德 > Claude"],
+                       "A stray comma makes no column")
+        XCTAssertEqual(read("three sixty five,365\nglee vox,Glyvox", isCSV: true), ["three sixty five > 365", "glee vox > Glyvox"])
     }
 
     func testJSONIsNoList() {
@@ -78,9 +131,9 @@ final class VocabularyImportTests: XCTestCase {
 
     // MARK: - What would be added
 
-    func testSaysWhatIsAddedAndWhyTheRestIsNot() {
+    func testSaysWhatIsAddedAndWhyTheRestIsNot() throws {
         let entries = [DictionaryEntry(term: "PostgreSQL"), DictionaryEntry(term: "Glyvox", aliases: ["給我 box"]), DictionaryEntry(term: "Apple")]
-        let list = plan("""
+        let list = try plan("""
             克勞德 → Claude
             postgresql
             給我 box → Clipbox
@@ -104,30 +157,63 @@ final class VocabularyImportTests: XCTestCase {
     }
 
     /// Whatever is added really is replaced, also when a later line names the same words.
-    func testEverythingAddedIsReplaced() {
-        let list = plan("apple → Banana\nglee vox → Glyvox\nApple\nglee vox → Kestrel\nx ray → X-ray\nGlee Vox → Glyvox", into: [])
+    func testEverythingAddedIsReplaced() throws {
+        let list = try plan("apple → Banana\nglee vox → Glyvox\nApple\nglee vox → Kestrel\nx ray → X-ray\nGlee Vox → Glyvox", into: [])
         XCTAssertEqual(list.skipped.map(\.reason), [.preferred("Apple"), .replaced("Glyvox")])
         for row in list.added where !row.heard.isEmpty {
             XCTAssertEqual(DictionaryPostProcessor.apply(row.heard, entries: list.after), row.word)
         }
         XCTAssertFalse(list.after.contains { $0.term == "Banana" || $0.term == "Kestrel" }, "A line that is left out leaves nothing behind")
         // An entry that minds its case leaves other cases to be replaced.
-        let exact = plan("apple → Banana", into: [DictionaryEntry(term: "Apple", caseSensitive: true)])
+        let exact = try plan("apple → Banana", into: [DictionaryEntry(term: "Apple", caseSensitive: true)])
         XCTAssertEqual(exact.added.map(\.word), ["Banana"])
     }
 
-    func testAccentsAndOneCharacterWordsStay() {
-        let list = plan("año\n陳\nAñO", into: [DictionaryEntry(term: "ano")])
+    /// Each is the other's correct spelling, so neither can be replaced.
+    func testTwoWordsThatWouldReplaceEachOtherAreLeftOut() throws {
+        let list = try plan("aa → bb\nbb → aa")
+        XCTAssertEqual(list.added, [])
+        XCTAssertEqual(list.skipped.map(\.reason), [.preferred("aa"), .preferred("bb")])
+    }
+
+    /// The index only leaves out entries that change nothing.
+    func testTheEntriesFoundForATextReplaceWhatAllOfThemWould() throws {
+        var random = SystemRandomNumberGenerator()
+        let parts = ["a", "b", "A", "B", "ab", " ", " ", "ς", "Σ", "é", "陳", "가", "-", "+"]
+        func text(_ length: ClosedRange<Int>) -> String { (0..<Int.random(in: length, using: &random)).map { _ in parts.randomElement(using: &random)! }.joined() }
+        for _ in 0..<400 {
+            let entries = (0..<Int.random(in: 1...12, using: &random)).map { _ in
+                DictionaryEntry(term: DictionaryStore.line(text(1...4)), aliases: (0..<Int.random(in: 0...4, using: &random)).map { _ in text(1...4) }, caseSensitive: Bool.random(using: &random))
+            }
+            let index = try SpellingIndex(entries), spoken = text(1...12)
+            XCTAssertEqual(DictionaryPostProcessor.apply(spoken, entries: index.entries(in: spoken)), DictionaryPostProcessor.apply(spoken, entries: entries), "“\(spoken)” with \(entries)")
+        }
+    }
+
+    func testStopsWhenTheListIsChanged() async {
+        let work = Task.detached {
+            while !Task.isCancelled { await Task.yield() }
+            return try VocabularyImport(VocabularyList.lines(in: "glee vox → Glyvox"), into: [])
+        }
+        work.cancel()
+        do {
+            _ = try await work.value
+            XCTFail("It was worked out for nothing")
+        } catch { XCTAssertTrue(error is CancellationError) }
+    }
+
+    func testAccentsAndOneCharacterWordsStay() throws {
+        let list = try plan("año\n陳\nAñO", into: [DictionaryEntry(term: "ano")])
         XCTAssertEqual(list.added.map(\.word), ["año", "陳"])
         XCTAssertEqual(list.skipped.map(\.reason), [.repeated])
     }
 
-    func testOtherWaysToTreatWhatIsKnown() {
+    func testOtherWaysToTreatWhatIsKnown() throws {
         let entries = [DictionaryEntry(term: "Glyvox", aliases: ["old"], caseSensitive: true)]
-        let skipped = plan("glee vox → Glyvox\nKestrel", into: entries, existing: .skip)
+        let skipped = try plan("glee vox → Glyvox\nKestrel", into: entries, existing: .skip)
         XCTAssertEqual(skipped.skipped.map(\.reason), [.known("Glyvox")])
         XCTAssertEqual(skipped.added.map(\.word), ["Kestrel"])
-        let replaced = plan("glee vox → GlyVox\ngly box → glyvox\nGlyVox", into: entries, existing: .replace)
+        let replaced = try plan("glee vox → GlyVox\ngly box → glyvox\nGlyVox", into: entries, existing: .replace)
         XCTAssertEqual(replaced.added.map(\.change), [.replaced, .merged])
         XCTAssertEqual(replaced.skipped.map(\.reason), [.repeated])
         XCTAssertEqual(replaced.after, [DictionaryEntry(id: entries[0].id, term: "GlyVox", aliases: ["glee vox", "gly box"], caseSensitive: true)])
@@ -138,7 +224,7 @@ final class VocabularyImportTests: XCTestCase {
     func testAddsAtOnceAndTakesBackOnlyThat() throws {
         let store = try store([DictionaryEntry(term: "Glyvox", aliases: ["給我 box"])])
         let before = store.entries
-        guard case .added(let addition) = store.add(plan("glee vox → Glyvox\n克勞德 → Claude\nKestrel", into: before)) else { return XCTFail("Not added") }
+        guard case .added(let addition) = store.add(try plan("glee vox → Glyvox\n克勞德 → Claude\nKestrel", into: before)) else { return XCTFail("Not added") }
         XCTAssertEqual(try saved(store), store.entries)
         XCTAssertEqual(store.entries.map(\.term), ["Glyvox", "Claude", "Kestrel"])
         store.undo(addition)
@@ -150,7 +236,7 @@ final class VocabularyImportTests: XCTestCase {
 
     func testTakingBackKeepsWhatWasChangedSince() throws {
         let store = try store([DictionaryEntry(term: "Glyvox")])
-        guard case .added(let addition) = store.add(plan("glee vox → Glyvox\na b → Claude\nc d → Kestrel\nSwift\nRust", into: store.entries)) else { return XCTFail("Not added") }
+        guard case .added(let addition) = store.add(try plan("glee vox → Glyvox\na b → Claude\nc d → Kestrel\nSwift\nRust", into: store.entries)) else { return XCTFail("Not added") }
         func id(_ term: String) -> UUID { store.entries.first { $0.term == term }!.id }
         store.add(spelling: "Glyvox", misheardAs: ["by hand"])
         store.add(spelling: "Claude", misheardAs: ["clod"])
@@ -163,7 +249,7 @@ final class VocabularyImportTests: XCTestCase {
 
     func testAddsNothingThatCannotBeSaved() throws {
         let store = try store([DictionaryEntry(term: "Glyvox")])
-        let before = store.entries, list = plan("Kestrel\nglee vox → Glyvox", into: before)
+        let before = store.entries, list = try plan("Kestrel\nglee vox → Glyvox", into: before)
         let folder = store.fileURL.deletingLastPathComponent().path
         try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder)
         guard case .notSaved(let reason) = store.add(list) else { return XCTFail("It cannot be saved") }
@@ -178,21 +264,22 @@ final class VocabularyImportTests: XCTestCase {
 
     func testAListWorkedOutForAnotherVocabularyIsNotAdded() throws {
         let store = try store([DictionaryEntry(term: "Glyvox")])
-        let list = plan("Kestrel", into: store.entries)
+        let list = try plan("Kestrel", into: store.entries)
         store.add(spelling: "kestrel")
         XCTAssertEqual(store.add(list), .outdated)
         XCTAssertEqual(store.entries.map(\.term), ["Glyvox", "kestrel"])
     }
 
+    /// Words that begin alike took minutes when each was compared with every other.
     func testThousandsOfWordsTakeLittleTime() throws {
-        func word(_ number: Int) -> String { String((0..<4).map { Character(UnicodeScalar(97 + number / [1, 26, 676, 17_576][$0] % 26)!) }) + " word" }
-        let text = (0..<5_000).map { "\(word($0 * 7)) → Term\($0)" }.joined(separator: "\n")
-        let entries = (0..<2_000).map { DictionaryEntry(term: "Known\($0)", aliases: ["\(word($0 * 11 + 3)) heard"]) }
-        let start = ContinuousClock.now
-        let list = plan(text, into: entries)
-        let time = ContinuousClock.now - start
-        XCTAssertEqual(list.added.count, 5_000)
-        print("VocabularyImport: 5,000 lines took \(time)")
-        XCTAssertLessThan(time, .seconds(20))
+        let entries = (0..<2_000).map { DictionaryEntry(term: "Known\($0)", aliases: ["term heard \($0)"]) }
+        for (name, text) in [("alike", (0..<10_000).map { "term number \($0) → Term\($0)" }), ("of one word", (0..<10_000).map { "term number \($0) → Glyvox" })] {
+            let start = ContinuousClock.now
+            let list = try plan(text.joined(separator: "\n"), into: entries)
+            let time = ContinuousClock.now - start
+            XCTAssertEqual(list.added.count, 10_000)
+            print("VocabularyImport: 10,000 lines \(name) took \(time)")
+            XCTAssertLessThan(time, .seconds(20))
+        }
     }
 }

@@ -115,7 +115,7 @@ enum DictionaryHandlers {
         case "replace": .replace
         default: .merge
         }
-        while let plan = await list.plan(into: store.entries, existing: existing) {
+        while let plan = await list.checked(against: store.entries, existing: existing)?.plan {
             try Task.checkCancellation()
             guard !plan.rows.isEmpty else { throw ControlError.invalid("The file holds no words.") }
             if policy == "error" {
@@ -131,7 +131,7 @@ enum DictionaryHandlers {
                 })])
             }
         }
-        throw ControlError.invalid("The file holds no words.")
+        throw CancellationError()
     }
 
     private static func describe(id: UUID?, term: String?, action: String, misheard: String? = nil, reason: String? = nil) -> JSONValue {
