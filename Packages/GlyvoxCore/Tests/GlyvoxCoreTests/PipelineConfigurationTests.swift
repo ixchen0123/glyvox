@@ -54,7 +54,10 @@ final class PipelineConfigurationTests: XCTestCase {
             fixture.settings.llm = fixture.nextLLM
             try await waitUntil { !fixture.pipeline.isBusy && !fixture.pipeline.isFinishingDelivery }
             XCTAssertNotNil(fixture.pipeline.reviewOutcome)
-            XCTAssertEqual(fixture.probe.built, [original])
+            // Nobody waits for it at the cursor, so it may take as long as a section in Transcribe (AD-440).
+            var unhurried = original
+            unhurried.timeoutSeconds = RefinementParts.longest
+            XCTAssertEqual(fixture.probe.built, [unhurried])
             XCTAssertTrue(fixture.deliveries.isEmpty)
             XCTAssertEqual(try fixture.history.count(), 1)
         }
