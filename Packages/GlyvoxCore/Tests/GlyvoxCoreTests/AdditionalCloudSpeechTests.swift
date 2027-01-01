@@ -67,6 +67,15 @@ final class AdditionalCloudSpeechTests: XCTestCase {
             let payload = try engine.payload(audioURL: "https://fixture.invalid/audio", hints: hints)
             XCTAssertEqual(payload["speech_models"] as? [String], ["universal-3-5-pro"])
             XCTAssertEqual(payload["keyterms_prompt"] as? [String], ["Glyvox", "C++"])
+            // Phrases of more than six words are left out before the first 100 are taken (AD-471).
+            let phrase = "one two three four five six seven", words = (1...120).map { "Word \($0)" }
+            func sent(_ vocabulary: [String]) throws -> [String]? {
+                try engine.payload(audioURL: "", hints: .init(language: "en", vocabulary: vocabulary))["keyterms_prompt"] as? [String]
+            }
+            XCTAssertEqual(try sent([phrase, "one two three four five six"] + words), ["one two three four five six"] + words.prefix(99))
+            XCTAssertEqual(try sent(Array(words.prefix(60)) + [phrase] + words[60..<99]), Array(words.prefix(99)))
+            XCTAssertEqual(try sent(Array(words.prefix(100))), Array(words.prefix(100)))
+            XCTAssertNil(try sent([phrase]))
             let options = try XCTUnwrap(payload["language_detection_options"] as? [String: Any])
             XCTAssertEqual(options["expected_languages"] as? [String], ["en", "zh"])
             XCTAssertEqual(options["code_switching"] as? Bool, true)

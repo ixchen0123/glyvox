@@ -36,6 +36,19 @@ final class SpeechVocabularyTests: XCTestCase {
         }
     }
 
+    /// A term that no longer fits leaves room for shorter ones after it (AD-471). A list within the
+    /// limits is used exactly as written, up to the last character.
+    func testATermThatDoesNotFitLeavesRoomForLaterOnes() {
+        let long = (10..<30).map { "\($0)" + String(repeating: "x", count: 31) }
+        let terms = SpeechVocabulary.terms(long + ["Go", "Rust", "C", "R"], language: "en")
+        XCTAssertEqual(terms, long.prefix(17) + ["Go", "C"])
+        XCTAssertEqual(terms.joined(separator: ", ").count, SpeechVocabulary.maximumTotalCharacters)
+
+        for within in [long.prefix(17) + ["Go", "C"], (0..<50).map { "Term\($0)" }, ["Glyvox", "Visual Studio Code"]] {
+            XCTAssertEqual(SpeechVocabulary.terms(within, language: "en"), within)
+        }
+    }
+
     /// Scripts follow the selected language; each script is kept only for the languages that write it.
     func testScriptsAreKeptOnlyForTheLanguagesThatWriteThem() {
         do {

@@ -60,7 +60,8 @@ public struct AssemblyAITranscriber: Transcriber {
     /// any, so "Vocabulary in speech recognition" turns it off there (AD-344).
     static func terms(_ hints: TranscriptionHints, model: String) -> [String] {
         guard model != stt37 || hints.biasOnDeviceSpeech else { return [] }
-        return hints.vocabularyTerms.prefix(100).filter { $0.split(whereSeparator: \.isWhitespace).count <= 6 }
+        // A phrase that AssemblyAI does not take leaves its place to a later word (AD-471).
+        return Array(hints.vocabularyTerms.filter { $0.split(whereSeparator: \.isWhitespace).count <= 6 }.prefix(100))
     }
 
     public func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {

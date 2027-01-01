@@ -31,7 +31,8 @@ public enum SpeechVocabulary {
             guard scripts(of: term).isSubset(of: allowed) else { continue }
             guard seen.insert(term.folding(options: [.caseInsensitive, .widthInsensitive], locale: nil)).inserted else { continue }
             let cost = term.count + (result.isEmpty ? 0 : 2)
-            guard total + cost <= maximumTotalCharacters else { break }
+            // A shorter one further on may still fit (AD-471).
+            guard total + cost <= maximumTotalCharacters else { continue }
             total += cost
             result.append(term)
         }
