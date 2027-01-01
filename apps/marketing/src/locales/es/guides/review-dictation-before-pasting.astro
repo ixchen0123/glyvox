@@ -1,6 +1,9 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Review from "../../../components/figures/Review.astro";
+import Cases from "../../../components/figures/Cases.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import { guidesFor } from "../../../data/guides";
 import { siteLinks } from "../../../data/site";
 import { href } from "../../../i18n";
@@ -12,16 +15,46 @@ const guide = guidesFor(locale).find(
 
 <GuideLayout guide={guide}>
   <GuideSection id="setup" title="¿Cómo activo la revisión?">
-    <p>
-      La revisión está desactivada de forma predeterminada y se configura por
-      perfil. En Glyvox para Mac, abre Perfiles, elige un perfil que pegue en el
-      cursor y activa Revisar antes de pegar. Úsala donde un error cuesta más,
-      como el correo o los mensajes a clientes. La mayoría de los dictados se
-      siguen pegando directamente: la revisión solo se detiene cuando Glyvox
-      encuentra algo que conviene comprobar.
-    </p>
+    <div class="beside">
+      <Figure name="review" />
+      <div>
+        <p>
+          La revisión está desactivada de forma predeterminada y se configura
+          por perfil, en los perfiles que pegan en el cursor. Úsala donde un
+          error cuesta más, como el correo o los mensajes a clientes.
+        </p>
+        <p>
+          La mayoría de los dictados se siguen pegando directamente: la revisión
+          solo se detiene cuando Glyvox encuentra algo que conviene comprobar.
+        </p>
+      </div>
+    </div>
   </GuideSection>
   <GuideSection id="examples" title="¿Cuándo se detiene la revisión?">
+    <Cases
+      labels={{ said: "Transcripción", cleaned: "Texto limpio" }}
+      cases={[
+        {
+          said: "No lo publiques todavía.",
+          cleaned: "*Publícalo ya.*",
+          stops: true,
+          result: "Se detiene",
+        },
+        {
+          said: "La señal es de 200 € y quedan 800 €.",
+          cleaned: "La señal es de *800 €* y quedan *200 €*.",
+          stops: true,
+          result: "Se detiene",
+        },
+        {
+          said: "Creo que probablemente deberíamos pasarlo a la semana que viene.",
+          cleaned: "Deberíamos pasarlo a la semana que viene.",
+          stops: false,
+          result: "Se pega directamente",
+        },
+      ]}
+    />
+    <p class="fine">Son ejemplos, no mediciones.</p>
     <p>
       Antes de pegar un dictado de ese perfil, Glyvox compara la transcripción
       con el texto limpio. Se detiene y marca el punto en la frase cuando
@@ -44,59 +77,27 @@ const guide = guidesFor(locale).find(
       los espacios, las muletillas eliminadas como «eh» y la ortografía de
       Vocabulario nunca detienen un dictado.
     </p>
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="Ejemplos"
-    >
-      <table class="guide-table">
-        <caption>Ejemplos</caption>
-        <thead>
-          <tr>
-            <th scope="col">Transcripción</th>
-            <th scope="col">Texto limpio</th>
-            <th scope="col">Revisión</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>No lo publiques todavía.</td>
-            <td>Publícalo ya.</td>
-            <td>Se detiene</td>
-          </tr>
-          <tr>
-            <td>La señal es de 200 € y quedan 800 €.</td>
-            <td>La señal es de 800 € y quedan 200 €.</td>
-            <td>Se detiene</td>
-          </tr>
-          <tr>
-            <td>
-              Creo que probablemente deberíamos pasarlo a la semana que viene.
-            </td>
-            <td>Deberíamos pasarlo a la semana que viene.</td>
-            <td>Se pega directamente</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p>Son ejemplos, no mediciones.</p>
   </GuideSection>
   <GuideSection id="correct" title="¿Cómo elijo las palabras correctas?">
-    <p>
-      Cada marca aparece en la frase con dos opciones: la versión limpia y tus
-      palabras originales. Haz clic en la que quieras; el resto del texto queda
-      como lo dejó la limpieza. Si la limpieza cambió una unidad, la cifra y su
-      unidad comparten una marca, así que tus palabras originales recuperan las
-      dos. Si hay grabación, escucha el audio cerca de una marca; algunas
-      posiciones son aproximadas.
-    </p>
-    <p>
-      Pulsa Return para pegar. Al pegar un borrador revisado, Glyvox nunca pulsa
-      Return en el destino, así que un prompt revisado no se envía. Si ya no se
-      puede confirmar el campo original, revisa el aviso de copia. Pulsa Esc
-      para guardar el borrador en Historial sin pegarlo.
-    </p>
+    <div class="beside">
+      <Review />
+      <div>
+        <p>
+          Cada marca ofrece la versión limpia y tus palabras originales. Haz
+          clic en la que quieras; el resto del texto queda como lo dejó la
+          limpieza. Si la limpieza cambió una unidad, la cifra y su unidad
+          comparten una marca, así que tus palabras originales recuperan las
+          dos. Si hay grabación, escucha el audio cerca de una marca; algunas
+          posiciones son aproximadas.
+        </p>
+        <p>
+          Al pegar un borrador revisado, Glyvox nunca pulsa Return en el
+          destino, así que un prompt revisado no se envía. Si ya no se puede
+          confirmar el campo original, revisa el aviso de copia. Esc guarda el
+          borrador en Historial sin pegarlo.
+        </p>
+      </div>
+    </div>
   </GuideSection>
   <GuideSection
     id="limits"

@@ -1,0 +1,20 @@
+---
+import Wave from "../pictures/Wave.astro";
+import { say, sentence } from "../../data/figures";
+import { localeOf } from "../../i18n";
+
+/** Hold the keys, speak, let go: the words stand at the caret. */
+const locale = localeOf(Astro.url.pathname);
+---
+
+<div class="hold-picture" aria-hidden="true">
+  <span class="keys">
+    <kbd>⌃</kbd>
+    <kbd>⌥</kbd>
+  </span>
+  <Wave count={24} seed={4} height={60} step={8} width={4} from />
+  <p class="big-words">
+    {say(sentence, locale)}
+    <span class="caret"></span>
+  </p>
+</div>

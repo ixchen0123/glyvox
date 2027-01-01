@@ -2,6 +2,7 @@
 import { downloadPath } from "../../../lib/growth";
 import Commands from "../../../components/Commands.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { siteLinks } from "../../../data/site";
@@ -33,6 +34,7 @@ const guide = guidesFor(locale).find(
     </blockquote>
     <ol class="guide-steps">
       <li>
+        <Figure name="agent-ready" />
         <h3>Glyvox が使えるか確かめる</h3>
         <p>
           エージェントは最初に状態を確認し、コマンドの一覧を読みます。推測で操作することはありません。
@@ -43,25 +45,26 @@ const guide = guidesFor(locale).find(
         />
       </li>
       <li>
+        <Figure name="agent-profile" />
         <h3>モードを書く</h3>
         <p>
-          エージェントが依頼をもとに整形の指示を書き、
-          <code>glyvox profiles create</code>{" "}
-          でモードを作ります。できたモードは「モード」で開いて、ほかのモードと同じように編集できます。
+          依頼をもとに整形の指示を書き、<code>glyvox profiles create</code>{" "}
+          を実行します。できたモードは、ほかのモードと同じように「モード」で編集できます。
         </p>
         <p>
-          この指示を実行するのは整形のプロバイダです。「モデル」でまだ選んでいない場合、コマンドは整形していないテキストを返さず、停止してそのことを知らせます。
+          「モデル」で整形のプロバイダをまだ選んでいない場合、コマンドは整形していないテキストを返さず、停止してそのことを知らせます。
         </p>
       </li>
       <li>
+        <Figure name="agent-queue" />
         <h3>フォルダを文字起こしする</h3>
         <p>
-          ファイルはひとつのキューに入り、1
-          件ずつ処理されます。途中で失敗したファイルがあっても、残りは最後まで進みます。新しいモードはこの
+          ファイルは 1
+          件ずつ処理され、失敗したものがあっても、残りは最後まで進みます。新しいモードはこの
           2 つの作業だけに使われ、ふだんの音声入力のモードは変わりません。
         </p>
         <p>
-          テキストはモードに沿って「えーと」などを取り除きます。字幕は時間と合うように、話したとおりの言葉を残します。
+          テキストからは「えーと」などが取り除かれます。字幕は時間と合うように、話したとおりの言葉を残します。
         </p>
         <Commands
           label="フォルダを文字起こしするコマンド"
@@ -74,9 +77,10 @@ const guide = guidesFor(locale).find(
         />
       </li>
       <li>
+        <Figure name="files" />
         <h3>ファイルを受け取る</h3>
         <p>
-          録音ごとに、テキストと字幕がそれぞれのフォルダに入ります。文字起こしは「文字起こし」ページにも表示され、そこで直してから書き出し直せます。
+          「文字起こし」ページにも表示され、そこで直してから書き出し直せます。
         </p>
       </li>
     </ol>
@@ -88,17 +92,15 @@ const guide = guidesFor(locale).find(
   <GuideSection id="setup" title="オンにする方法">
     <ol class="guide-steps">
       <li>
+        <Figure name="agent-allow" />
         <h3>コマンドラインからの操作を許可する</h3>
-        <p>
-          「設定」▸「コマンドラインと AI
-          エージェント」で「コマンドラインからの操作を許可」をオンにします。初期設定はオフで、Glyvox
-          0.33.0 以降が必要です。
-        </p>
+        <p>初期設定はオフで、Glyvox 0.33.0 以降が必要です。</p>
       </li>
       <li>
+        <Figure name="agent-command" />
         <h3>コマンドをインストールする</h3>
         <p>
-          「コマンドをインストール」を選びます。/usr/local/bin、/opt/homebrew/bin、~/.local/bin
+          /usr/local/bin、/opt/homebrew/bin、~/.local/bin
           のうち、最初に書き込めるフォルダに <code>glyvox</code>{" "}
           が追加されます。パスワードを求めることも、Glyvox
           が作ったものではないファイルを置き換えることもありません。ターミナルで見つからない場合は、このフォルダを
@@ -106,6 +108,7 @@ const guide = guidesFor(locale).find(
         </p>
       </li>
       <li>
+        <Figure name="agent-skill" />
         <h3>エージェントに教える</h3>
         <p>
           Claude Code または Codex

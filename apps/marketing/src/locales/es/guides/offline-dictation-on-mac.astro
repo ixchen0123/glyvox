@@ -1,6 +1,9 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
+import Bars from "../../../components/figures/Bars.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { localizedPath, type Locale } from "../../../i18n";
@@ -80,85 +83,83 @@ const mixedGuide = localizedPath(
 <GuideLayout guide={guide}>
   <GuideSection id="requirements" title="Qué necesitas">
     <p>
-      Con un modelo de voz local, Glyvox convierte tu voz en texto en tu Mac sin
-      conexión a internet. Para configurarlo necesitas:
+      Una vez configurado, el dictado funciona sin conexión a internet.
+      Necesitas:
     </p>
     <ul>
-      <li>Un Mac con Apple silicon y macOS 15 o posterior.</li>
       <li>
-        Glyvox instalado, con permiso para usar el micrófono e insertar texto.
+        Un Mac con Apple silicon y macOS 15 o posterior. Apple SpeechAnalyzer y
+        Apple Intelligence necesitan macOS 26.
       </li>
-      <li>Conexión a internet para las primeras descargas de modelos.</li>
+      <li>
+        <a href={`${localizedPath("/", locale)}#get-glyvox`}>Glyvox</a>, o{" "}
+        <a href={siteLinks.build}>tu propia compilación</a>.
+      </li>
+      <li>Conexión a internet para descargar los modelos una vez.</li>
     </ul>
-    <p>
-      Apple SpeechAnalyzer y Apple Intelligence necesitan macOS 26 o posterior.
-      Apple Intelligence también tiene que estar disponible en tu Mac. Los demás
-      modelos de voz locales no necesitan Apple Intelligence.
-    </p>
-    <p>
-      Empieza con la{" "}
-      <a href={`${localizedPath("/", locale)}#get-glyvox`}>descarga gratuita</a>{" "}
-      o con las{" "}
-      <a href={siteLinks.build}>instrucciones para compilar desde el código</a>.
-    </p>
   </GuideSection>
 
   <GuideSection id="setup" title="Configura tu primer dictado local">
     <ol class="guide-steps">
       <li>
+        <Figure name="access" />
         <h3>Permite grabar e insertar texto</h3>
         <p>
-          Concede el acceso al micrófono cuando se te pida. Activa Glyvox en
-          Ajustes del Sistema → Privacidad y seguridad → Accesibilidad para que
-          pueda insertar texto. Esa página se llama «Control de dispositivos y
-          acceso a datos» en macOS 27.0 a 27.2 y «Anulación de las protecciones
-          del sistema y las apps» desde la 27.3. Cuando aparezca la advertencia,
-          haz clic en «Anular protecciones del sistema», no en «Seleccionar
-          apps»: con solo algunas apps, el atajo predeterminado no responde y
+          Permite el micrófono cuando se te pida y activa Glyvox en
+          Accesibilidad. Esa página se llama «Control de dispositivos y acceso a
+          datos» en macOS 27.0 a 27.2 y «Anulación de las protecciones del
+          sistema y las apps» desde la 27.3.
+        </p>
+        <p>
+          Cuando aparezca la advertencia, haz clic en «Anular protecciones del
+          sistema». Con solo algunas apps, el atajo predeterminado no responde y
           solo se puede pegar en ellas. Después haz clic en «Aceptar» en los
           cinco puntos y en «Permitir anular las protecciones del sistema y las
           apps», y escribe la contraseña de inicio de sesión del Mac.
         </p>
       </li>
       <li>
+        <Figure name="speech-model" />
         <h3>Descarga y elige un modelo de voz local</h3>
         <p>
-          Abre Modelos y elige un modelo local que admita tu idioma. Glyvox solo
-          descarga modelos cuando se lo pides. Si eliges Apple Speech, macOS
-          descarga los archivos de idioma que falten. Un modelo instalado se
-          carga solo cuando empiezas a dictar. Si tu red no puede acceder a la
-          descarga, es posible que Modelos te ofrezca SenseVoice desde otra
-          fuente, para chino, cantonés, inglés, japonés y coreano.
+          Glyvox solo descarga un modelo cuando se lo pides y lo carga cuando
+          empiezas a dictar. Con Apple Speech, macOS descarga los archivos de
+          idioma que falten.
+        </p>
+        <p>
+          Si tu red no puede acceder a la descarga, es posible que Modelos te
+          ofrezca SenseVoice desde otra fuente, para chino, cantonés, inglés,
+          japonés y coreano.
         </p>
       </li>
       <li>
+        <Figure name="refine-here" />
         <h3>Elige una limpieza local, u omítela</h3>
         <p>
-          En una instalación nueva, el refinamiento está desactivado. Para
-          limpiar el texto en este Mac, abre Modelos → Refinamiento. Elige Apple
-          Intelligence en un sistema compatible. O bien inicia LM Studio u
-          Ollama en este Mac, elige «Local / autoalojado», selecciónalo en
-          «Servidor» y elige uno de sus modelos. Glyvox no los ha comparado, así
-          que no recomienda ninguno. Para pasar de voz a texto sin limpieza con
-          IA, deja el refinamiento desactivado o desactiva «Refinar
-          transcripción» en tu perfil activo, en Perfiles.
+          En una instalación nueva, el refinamiento está desactivado. Déjalo así
+          para conservar tus palabras tal cual, o elige Apple Intelligence en un
+          sistema compatible.
+        </p>
+        <p>
+          Para usar LM Studio u Ollama, inícialo en este Mac, elige «Local /
+          autoalojado», selecciónalo en «Servidor» y elige uno de sus modelos.
+          Glyvox no los ha comparado, así que no recomienda ninguno.
         </p>
       </li>
       <li>
+        <Figure name="profile-speech" />
         <h3>Revisa el perfil activo</h3>
         <p>
-          Un perfil puede tener su propio modelo de voz. En Perfiles → «Modelo
-          de voz», elige un modelo local o «Predeterminado de la app» para
-          seguir lo que indique Modelos. Un modelo de voz en la nube asignado al
-          perfil seguiría enviando el audio a ese proveedor.
+          Un perfil puede tener su propio modelo de voz. Si ese modelo está en
+          la nube, el audio se sigue enviando a su proveedor.
         </p>
       </li>
       <li>
+        <Figure name="hold" />
         <h3>Mantén pulsado, habla y suelta</h3>
         <p>
-          Pon el cursor en un campo de texto. Mantén pulsado Control + Option,
-          habla y suelta. Glyvox transcribe y refina cuando termina la grabación
-          y luego inserta el resultado. Puedes cambiar el atajo en Ajustes.
+          Haz clic antes donde quieras el texto. Puedes cambiar el atajo en
+          Ajustes.
         </p>
       </li>
     </ol>
@@ -171,116 +172,131 @@ const mixedGuide = localizedPath(
       ocupa unos 528 MB. Modelos también propone alternativas según el idioma y
       la memoria del Mac.
     </p>
-    <dl class="guide-decisions">
-      <div>
-        <dt>Inglés: Parakeet TDT v2</dt>
-        <dd>
-          Solo reconoce inglés. En la medición de Glyvox sus errores quedaron
-          dentro del margen de los de Qwen3-ASR 1.7B, y fue mucho más rápido. La
-          configuración ofrece Qwen3-ASR 1.7B como alternativa si también hablas
-          otros idiomas; usa unos 3 GB de memoria.
-        </dd>
-      </div>
-      <div>
-        <dt>Japonés y coreano: Qwen3-ASR 1.7B</dt>
-        <dd>
-          Whisper Large v3 Turbo es la alternativa que usa menos memoria y
-          aparece primero en un Mac con 8 GB de memoria o menos. Su primer
-          arranque puede tardar un minuto.
-        </dd>
-      </div>
-      <div>
-        <dt>Chino: Qwen3-ASR 1.7B</dt>
-        <dd>
-          SenseVoice es la alternativa más pequeña y rápida, y aparece primero
-          en un Mac con 8 GB de memoria o menos. Las{" "}
-          <a href={mixedGuide}>mediciones de Glyvox con idiomas mezclados</a>{" "}
-          muestran las ventajas y desventajas. Elige la escritura de salida en
-          Modelos → Opciones de voz → Escritura china.
-        </dd>
-      </div>
-      <div>
-        <dt>
-          Español, francés, portugués, ruso, árabe, hindi e indonesio: Qwen3-ASR
-          1.7B
-        </dt>
-        <dd>
-          En un Mac con 8 GB de memoria o menos aparece primero un modelo más
-          pequeño, salvo en hindi: Parakeet TDT v3 para español, francés y
-          portugués, GigaAM v3 para ruso y Whisper Large v3 Turbo para árabe e
-          indonesio.
-        </dd>
-      </div>
-      <div>
-        <dt>Otros idiomas: Whisper Large v3 Turbo</dt>
-        <dd>
-          Parakeet TDT v3 admite inglés y otros 24 idiomas europeos, pero no
-          mandarín ni cantonés.
-        </dd>
-      </div>
-    </dl>
-    <p>
-      La 0.11.0 y anteriores recomendaban SenseVoice para inglés, japonés y
-      coreano, y la 0.10.2 también lo sugería en un Mac en chino. Esas versiones
-      instalaban como SenseVoice un ajuste fino para cantonés. Si lo tienes,
-      sigue funcionando y Modelos lo muestra como SenseVoice Cantonese; una
-      descarga nueva de SenseVoice es el modelo multilingüe original, que la
-      página Modelos describe como «Pequeño y rápido. Más débil con términos en
-      inglés dentro del chino».
-    </p>
+    <div
+      class="guide-table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="Modelo de voz local recomendado"
+    >
+      <table class="guide-table guide-table-thirds">
+        <caption class="visually-hidden">
+          Modelo de voz local recomendado
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Hablas</th>
+            <th scope="col">Recomendado</th>
+            <th scope="col">Mac con 8 GB o menos</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Inglés</th>
+            <td>Parakeet TDT v2</td>
+            <td>Parakeet TDT v2</td>
+          </tr>
+          <tr>
+            <th scope="row">Japonés, coreano</th>
+            <td>Qwen3-ASR 1.7B</td>
+            <td>Whisper Large v3 Turbo</td>
+          </tr>
+          <tr>
+            <th scope="row">Chino</th>
+            <td>Qwen3-ASR 1.7B</td>
+            <td>SenseVoice</td>
+          </tr>
+          <tr>
+            <th scope="row">Español, francés, portugués</th>
+            <td>Qwen3-ASR 1.7B</td>
+            <td>Parakeet TDT v3</td>
+          </tr>
+          <tr>
+            <th scope="row">Ruso</th>
+            <td>Qwen3-ASR 1.7B</td>
+            <td>GigaAM v3</td>
+          </tr>
+          <tr>
+            <th scope="row">Árabe, indonesio</th>
+            <td>Qwen3-ASR 1.7B</td>
+            <td>Whisper Large v3 Turbo</td>
+          </tr>
+          <tr>
+            <th scope="row">Hindi</th>
+            <td>Qwen3-ASR 1.7B</td>
+            <td>Qwen3-ASR 1.7B</td>
+          </tr>
+          <tr>
+            <th scope="row">Otros idiomas</th>
+            <td>Whisper Large v3 Turbo</td>
+            <td>Whisper Large v3 Turbo</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>
+        Parakeet TDT v2 solo reconoce inglés. En la medición de Glyvox sus
+        errores quedaron dentro del margen de los de Qwen3-ASR 1.7B, y fue mucho
+        más rápido. Si también hablas otros idiomas, elige Qwen3-ASR 1.7B, que
+        usa unos 3 GB de memoria.
+      </li>
+      <li>
+        Parakeet TDT v3 admite inglés y otros 24 idiomas europeos, pero no
+        mandarín ni cantonés.
+      </li>
+      <li>
+        El primer arranque de Whisper Large v3 Turbo puede tardar un minuto.
+      </li>
+      <li>
+        Para el chino, elige la escritura de salida en Modelos → Opciones de voz
+        → Escritura china. Las{" "}
+        <a href={mixedGuide}>mediciones con idiomas mezclados</a> comparan
+        Qwen3-ASR y SenseVoice.
+      </li>
+    </ul>
     <p>
       Los tiempos de carga y de transcripción dependen del modelo y de tu Mac;
       el ejemplo de la página de inicio es una ilustración, no una prueba de
       velocidad.
     </p>
+    <div class="question-list">
+      <Disclosure summary="Instalaste SenseVoice con la 0.11.0 o una anterior">
+        <p>
+          La 0.11.0 y anteriores recomendaban SenseVoice para inglés, japonés y
+          coreano, y la 0.10.2 también lo sugería en un Mac en chino. Esas
+          versiones instalaban como SenseVoice un ajuste fino para cantonés. Si
+          lo tienes, sigue funcionando y Modelos lo muestra como SenseVoice
+          Cantonese; una descarga nueva de SenseVoice es el modelo multilingüe
+          original, que la página Modelos describe como «Pequeño y rápido. Más
+          débil con términos en inglés dentro del chino».
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="measured" title="Medido en inglés, japonés y coreano">
-    {languages.map((language) => (
-      <div
-        class="guide-table-scroll"
-        tabindex="0"
-        role="region"
-        aria-label={`Resultados de los modelos locales en ${language.label}`}
-      >
-        <table class="guide-table guide-table-wide" role="table">
-          <caption>
-            {language.name}, {language.unit}. Medición propia de Glyvox,{" "}
-            {study.date}, en un Apple M4 Pro, sin refinamiento. Cuanto más bajo,
-            mejor; intervalos del 95 % entre paréntesis.
-          </caption>
-          <thead role="rowgroup">
-            <tr role="row">
-              {columns.map((column) => (
-                <th scope="col" role="columnheader">
-                  {column}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            {ejaAsrResults[language.code].map((row) => (
-              <tr role="row">
-                <th scope="row" role="rowheader">
-                  {row.model}
-                  {row.note && (
-                    <span class="row-note">{notes[row.note] ?? row.note}</span>
-                  )}
-                </th>
-                {cells(row).map((cell, index) => (
-                  <td role="cell">
-                    <span class="cell-label" aria-hidden="true">
-                      {columns[index + 1]}
-                    </span>
-                    {cell}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    ))}
+    <div class="bar-groups">
+      {languages.map((language) => (
+        <Bars
+          title={language.name}
+          max={20}
+          bars={ejaAsrResults[language.code]
+            .filter((row) => row.model !== "SenseVoice Cantonese")
+            .map((row) => ({
+              name: row.model,
+              value: row.auto.value,
+              ci: row.auto.ci,
+              text: autoRate(row),
+            }))}
+        />
+      ))}
+    </div>
+    <p class="fine">
+      Errores con «Detectar automáticamente». Cuanto más bajo, mejor; la línea
+      fina es el intervalo del 95 %. Medición propia de Glyvox en un Apple M4
+      Pro, {study.date}, sin refinamiento, con {study.utterancesPerLanguage}{" "}
+      frases leídas por idioma.
+    </p>
     <p>
       En inglés se cuentan errores de palabra; en japonés y coreano, errores de
       carácter, sin contar los espacios. En inglés, Parakeet TDT v2 y Qwen3-ASR
@@ -290,70 +306,128 @@ const mixedGuide = localizedPath(
       con «Idioma» en «Detectar automáticamente». Fijar «Idioma» en japonés o
       coreano redujo los errores de Qwen3-ASR 1.7B en 1,7 y 1,8 puntos.
     </p>
-    <p>
-      SenseVoice Cantonese, que la 0.11.0 y anteriores instalaban como
-      SenseVoice, perdió todos los kana en los 60 clips en japonés y la mayor
-      parte del texto en 50 de los 60 clips en coreano. El SenseVoice original
-      que la app instala ahora tuvo {autoRate(senseVoice[0])} de errores de
-      palabra en inglés, {autoRate(senseVoice[1])} de errores de carácter en
-      japonés y {autoRate(senseVoice[2])} en coreano, frente a{" "}
-      {autoRate(cantonese[0])}, {autoRate(cantonese[1])} y{" "}
-      {autoRate(cantonese[2])} del ajuste fino, con «Idioma» en «Detectar
-      automáticamente». En japonés y coreano quedó dentro del margen de
-      Qwen3-ASR 1.7B; aun así, Modelos sigue recomendando Qwen3-ASR 1.7B y
-      Whisper Large v3 Turbo para esos idiomas. La{" "}
-      <a href={mixedGuide}>guía de chino e inglés mezclados</a> compara los dos
-      modelos SenseVoice con habla mezclada.
-    </p>
-    <p>
-      El tiempo mediano es el de transcripción una vez cargado el modelo, medido
-      mientras el Mac también compilaba, así que compara los modelos solo entre
-      sí. El pico de memoria medido de Qwen3-ASR 1.7B fue de unos 3 GB, y el de
-      SenseVoice de unos 0,9 GB. Parakeet TDT v2 y Whisper se ejecutan con Core
-      ML y mantienen parte de su memoria fuera del proceso de la app, así que su
-      memoria no es comparable. Los tamaños de descarga son los totales que
-      indica la página Modelos, no transferencias medidas.
-    </p>
-    <h3>Límites de esta medición</h3>
-    <ul>
-      <li>
-        Los clips son {study.utterancesPerLanguage} frases de Wikipedia leídas
-        por idioma, de Google FLEURS, no dictados: frases más largas, muchos
-        nombres y números, pocas vacilaciones. FLEURS no publica identificadores
-        de hablante.
-      </li>
-      <li>
-        {study.utterancesPerLanguage} clips por idioma dan intervalos amplios.
-        No se normalizan los números ni la escritura en kana o kanji, y algunas
-        referencias en coreano contienen glosas entre corchetes que nadie
-        pronuncia.
-      </li>
-      <li>
-        Se ejecutó en un solo M4 Pro con 48 GB. No se midieron Macs con 8 GB de
-        memoria o menos.
-      </li>
-      <li>
-        Los resultados son la salida de voz sin refinamiento, antes de la
-        conversión de escritura china. En la 0.11.0 y anteriores, la escritura
-        tradicional predeterminada también convertía los kanji del texto
-        japonés, como 国 en 國, lo que añadía unos 2 puntos de errores; ahora el
-        texto que contiene kana no se modifica.
-      </li>
-      <li>
-        Compara los modelos de Glyvox entre sí, no Glyvox con otras apps de
-        dictado.
-      </li>
-    </ul>
-    <p>
-      Método, selección del corpus y scripts:{" "}
-      <a href={study.methodURL}>eval/eja-asr en el repositorio del código</a>,
-      medido en el commit <a href={study.sourceURL}>{study.sourceCommit}</a> (ID
-      original {study.originalCommit}). El SenseVoice original se midió con los
-      mismos clips el {study.followup.date}, con una compilación basada en{" "}
-      <a href={study.followup.sourceURL}>{study.followup.sourceCommit}</a> (ID
-      original {study.followup.originalCommit}), después de que la descarga de
-      la propia app comprobara su tamaño y su SHA-256.
-    </p>
+    <div class="question-list">
+      <Disclosure summary="Todos los modelos y cifras">
+        {languages.map((language) => (
+          <div
+            class="guide-table-scroll"
+            tabindex="0"
+            role="region"
+            aria-label={`Resultados de los modelos locales en ${language.label}`}
+          >
+            <table class="guide-table guide-table-wide" role="table">
+              <caption>
+                {language.name}, {language.unit}. Medición propia de Glyvox,{" "}
+                {study.date}, en un Apple M4 Pro, sin refinamiento. Cuanto más
+                bajo, mejor; intervalos del 95 % entre paréntesis.
+              </caption>
+              <thead role="rowgroup">
+                <tr role="row">
+                  {columns.map((column) => (
+                    <th scope="col" role="columnheader">
+                      {column}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {ejaAsrResults[language.code].map((row) => (
+                  <tr role="row">
+                    <th scope="row" role="rowheader">
+                      {row.model}
+                      {row.note && (
+                        <span class="row-note">
+                          {notes[row.note] ?? row.note}
+                        </span>
+                      )}
+                    </th>
+                    {cells(row).map((cell, index) => (
+                      <td role="cell">
+                        <span class="cell-label" aria-hidden="true">
+                          {columns[index + 1]}
+                        </span>
+                        {cell}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+        <p>
+          El tiempo mediano es el de transcripción una vez cargado el modelo,
+          medido mientras el Mac también compilaba, así que compara los modelos
+          solo entre sí. El pico de memoria medido de Qwen3-ASR 1.7B fue de unos
+          3 GB, y el de SenseVoice de unos 0,9 GB. Parakeet TDT v2 y Whisper se
+          ejecutan con Core ML y mantienen parte de su memoria fuera del proceso
+          de la app, así que su memoria no es comparable. Los tamaños de
+          descarga son los totales que indica la página Modelos, no
+          transferencias medidas.
+        </p>
+      </Disclosure>
+      <Disclosure summary="SenseVoice, el antiguo y el nuevo">
+        <p>
+          SenseVoice Cantonese, que la 0.11.0 y anteriores instalaban como
+          SenseVoice, perdió todos los kana en los 60 clips en japonés y la
+          mayor parte del texto en 50 de los 60 clips en coreano. El SenseVoice
+          original que la app instala ahora tuvo {autoRate(senseVoice[0])} de
+          errores de palabra en inglés, {autoRate(senseVoice[1])} de errores de
+          carácter en japonés y {autoRate(senseVoice[2])} en coreano, frente a{" "}
+          {autoRate(cantonese[0])}, {autoRate(cantonese[1])} y{" "}
+          {autoRate(cantonese[2])} del ajuste fino, con «Idioma» en «Detectar
+          automáticamente». En japonés y coreano quedó dentro del margen de
+          Qwen3-ASR 1.7B; aun así, Modelos sigue recomendando Qwen3-ASR 1.7B y
+          Whisper Large v3 Turbo para esos idiomas. La{" "}
+          <a href={mixedGuide}>guía de chino e inglés mezclados</a> compara los
+          dos modelos SenseVoice con habla mezclada.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Límites de esta medición">
+        <ul>
+          <li>
+            Los clips son {study.utterancesPerLanguage} frases de Wikipedia
+            leídas por idioma, de Google FLEURS, no dictados: frases más largas,
+            muchos nombres y números, pocas vacilaciones. FLEURS no publica
+            identificadores de hablante.
+          </li>
+          <li>
+            {study.utterancesPerLanguage} clips por idioma dan intervalos
+            amplios. No se normalizan los números ni la escritura en kana o
+            kanji, y algunas referencias en coreano contienen glosas entre
+            corchetes que nadie pronuncia.
+          </li>
+          <li>
+            Se ejecutó en un solo M4 Pro con 48 GB. No se midieron Macs con 8 GB
+            de memoria o menos.
+          </li>
+          <li>
+            Los resultados son la salida de voz sin refinamiento, antes de la
+            conversión de escritura china. En la 0.11.0 y anteriores, la
+            escritura tradicional predeterminada también convertía los kanji del
+            texto japonés, como 国 en 國, lo que añadía unos 2 puntos de
+            errores; ahora el texto que contiene kana no se modifica.
+          </li>
+          <li>
+            Compara los modelos de Glyvox entre sí, no Glyvox con otras apps de
+            dictado.
+          </li>
+        </ul>
+        <p>
+          Método, selección del corpus y scripts:{" "}
+          <a href={study.methodURL}>
+            eval/eja-asr en el repositorio del código
+          </a>
+          , medido en el commit{" "}
+          <a href={study.sourceURL}>{study.sourceCommit}</a> (ID original{" "}
+          {study.originalCommit}). El SenseVoice original se midió con los
+          mismos clips el {study.followup.date}, con una compilación basada en{" "}
+          <a href={study.followup.sourceURL}>{study.followup.sourceCommit}</a>{" "}
+          (ID original {study.followup.originalCommit}), después de que la
+          descarga de la propia app comprobara su tamaño y su SHA-256.
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="offline-scope" title="¿Qué abarca «sin conexión»?">

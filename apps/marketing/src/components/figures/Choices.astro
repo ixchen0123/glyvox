@@ -1,0 +1,21 @@
+---
+import "../../styles/pictures.css";
+import "../../styles/figures.css";
+import Leaves, { type Sent } from "./Leaves.astro";
+
+/** What each setup sends, side by side: a picture, its name and what leaves. */
+interface Props {
+  choices: { sent: Sent; title: string; text: string }[];
+}
+const { choices } = Astro.props;
+---
+
+<ul class="choices">
+  {choices.map(({ sent, title, text }) => (
+    <li>
+      <Leaves sent={sent} />
+      <h3>{title}</h3>
+      <p>{text}</p>
+    </li>
+  ))}
+</ul>

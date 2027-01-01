@@ -1,0 +1,34 @@
+---
+import Matrix, { type Mark } from "./Matrix.astro";
+import {
+  comparisonColumns,
+  comparisonRows,
+  comparisonWords,
+} from "../../data/comparison-marks";
+import { say } from "../../data/figures";
+import { localeOf } from "../../i18n";
+
+/** The dictation apps of the comparison guide against yes-or-no facts. */
+const locale = localeOf(Astro.url.pathname);
+const words = Object.fromEntries(
+  Object.entries(comparisonWords).map(([mark, word]) => [
+    mark,
+    say(word, locale),
+  ]),
+) as Record<Mark, string>;
+const names = {
+  en: ["Product", "Ten dictation apps compared"],
+  "zh-tw": ["產品", "十款聽寫 App 一覽"],
+  "zh-cn": ["产品", "十款听写 App 一览"],
+  es: ["Producto", "Diez apps de dictado comparadas"],
+  ja: ["製品", "音声入力アプリ 10 製品の比較"],
+}[locale];
+---
+
+<Matrix
+  label={names[1]!}
+  first={names[0]!}
+  columns={comparisonColumns.map((column) => say(column, locale))}
+  rows={comparisonRows}
+  words={words}
+/>

@@ -2,17 +2,20 @@
 import { sourceOf, sources, type Group } from "../../../data/comparison";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
+import Products from "../../../components/figures/Products.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
 
 /**
- * A dated comparison with nine other dictation apps, in three tables a phone
- * can read. Competitor facts come from each product's own pages; each cell
- * links to its sources, numbered as in the list at the end (vault:
- * Research/Competitors). Recheck every row and date before changing them.
- * Unknown cells say so; never fill them with assumptions, rankings or
- * benchmark claims.
+ * A dated comparison with nine other dictation apps: the yes-or-no facts as
+ * marks (src/data/comparison-marks.ts), then the same and more in three
+ * sourced tables a phone can read. Change both together. Competitor facts come
+ * from each product's own pages; each cell links to its sources, numbered as
+ * in the list at the end (vault: Research/Competitors). Recheck every row and
+ * date before changing them. Unknown cells say so; never fill them with
+ * assumptions, rankings or benchmark claims.
  */
 const locale: Locale = "zh-tw";
 const guide = guidesFor(locale).find(
@@ -188,63 +191,66 @@ const groups: Group[] = [
 
 <GuideLayout guide={guide}>
   <GuideSection id="glance" title="一覽表">
+    <Products />
     <p>
       2026-12-22
-      逐一查核各產品自己的頁面，每格的編號可點開來源。「未查證」表示在這些頁面找不到明確答案。自行連接的雲端模型可能另外收費。
+      逐一查核各產品自己的頁面，下方表格裡的編號可點開來源。「未查證」表示在這些頁面找不到明確答案。自行連接的雲端模型可能另外收費。
     </p>
-    {groups.map((group) => (
-      <div
-        class="guide-table-scroll"
-        tabindex="0"
-        role="region"
-        aria-label={group.title}
-      >
-        <table class="guide-table guide-table-wide" role="table">
-          <caption>
-            <strong>{group.title}</strong>
-          </caption>
-          <thead role="rowgroup">
-            <tr role="row">
-              {columns.map((column) => (
-                <th scope="col" role="columnheader">
-                  {column}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            {group.rows.map(({ name, cells }) => (
-              <tr role="row">
-                <th scope="row" role="rowheader">
-                  {name}
-                </th>
-                {cells.map(([text, ...from], index) => (
-                  <td role="cell">
-                    <span class="cell-label" aria-hidden="true">
-                      {columns[index + 1]}
-                    </span>
-                    <p>
-                      {text}
-                      {from.map(sourceOf).map((source) => (
-                        <Fragment>
-                          {" "}
-                          <a
-                            href={source.url}
-                            aria-label={`來源 ${source.number}：${source.label}，查核於 ${source.checked}`}
-                          >
-                            [{source.number}]
-                          </a>
-                        </Fragment>
-                      ))}
-                    </p>
-                  </td>
+    <div class="question-list">
+      {groups.map((group) => (
+        <Disclosure summary={group.title}>
+          <div
+            class="guide-table-scroll"
+            tabindex="0"
+            role="region"
+            aria-label={group.title}
+          >
+            <table class="guide-table guide-table-wide" role="table">
+              <caption class="visually-hidden">{group.title}</caption>
+              <thead role="rowgroup">
+                <tr role="row">
+                  {columns.map((column) => (
+                    <th scope="col" role="columnheader">
+                      {column}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {group.rows.map(({ name, cells }) => (
+                  <tr role="row">
+                    <th scope="row" role="rowheader">
+                      {name}
+                    </th>
+                    {cells.map(([text, ...from], index) => (
+                      <td role="cell">
+                        <span class="cell-label" aria-hidden="true">
+                          {columns[index + 1]}
+                        </span>
+                        <p>
+                          {text}
+                          {from.map(sourceOf).map((source) => (
+                            <Fragment>
+                              {" "}
+                              <a
+                                href={source.url}
+                                aria-label={`來源 ${source.number}：${source.label}，查核於 ${source.checked}`}
+                              >
+                                [{source.number}]
+                              </a>
+                            </Fragment>
+                          ))}
+                        </p>
+                      </td>
+                    ))}
+                  </tr>
                 ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    ))}
+              </tbody>
+            </table>
+          </div>
+        </Disclosure>
+      ))}
+    </div>
   </GuideSection>
 
   <GuideSection id="better" title="別人比較好的地方">

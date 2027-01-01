@@ -1,6 +1,9 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
+import Bars from "../../../components/figures/Bars.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import {
@@ -68,11 +71,40 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
   row.download,
   row.memory ?? "無法比較",
 ];
+/* The row of the Cantonese fine-tune is history; it stays in the table. */
+const measured = mixedAsrResults.filter(
+  (row) => row.model !== "SenseVoice Cantonese",
+);
 ---
 
 <GuideLayout guide={guide}>
   <GuideSection id="choose" title="該選哪個模型？">
     <p>一句話裡中英混著說，不必切換語言。英文詞能不能留對，要看語音模型：</p>
+    <div class="bar-groups">
+      <Bars
+        title="真實中英混說的錯誤率"
+        max={25}
+        bars={measured.map((row) => ({
+          name: row.model,
+          value: row.mer,
+          text: cells(row)[0]!,
+        }))}
+      />
+      <Bars
+        title="保留的英文詞"
+        max={100}
+        bars={measured.map((row) => ({
+          name: row.model,
+          value: row.englishKept,
+          text: cells(row)[1]!,
+        }))}
+      />
+    </div>
+    <p class="fine">
+      左邊越低越好，右邊越高越好。Glyvox 自行測量，Apple M4 Pro，{study.date}
+      （SenseVoice 為 {study.followup.date}
+      ）；「語言」設為「自動偵測」，關閉潤稿。
+    </p>
     <dl class="guide-decisions">
       <div>
         <dt>Qwen3-ASR 1.7B：多數 16 GB 以上的 Mac</dt>
@@ -90,18 +122,19 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
           {qwenRow.englishKept}%。
         </dd>
       </div>
-      <div>
-        <dt>不建議用於中英混說</dt>
-        <dd>
+    </dl>
+    <div class="question-list">
+      <Disclosure summary="不建議用於中英混說">
+        <p>
           Whisper Large v3 Turbo：「語言」設為「自動偵測」時，100
           句真實中英混說有 5 句被翻成英文；全部測試的 360 次首次嘗試中，有 6
           次沒有輸出文字。Qwen3-ASR
           0.6B：在一段音質很差的音檔上不斷重複同一句直到上限，記憶體峰值約 18.5
           GB。FireRedASR2：中文表現接近 Qwen3-ASR
           1.7B，但屬最慢的一群，記憶體用量也最大。Parakeet 不支援中文。
-        </dd>
-      </div>
-    </dl>
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="app-recommendation" title="App 會推薦哪一個？">
@@ -111,17 +144,21 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
       Qwen3-ASR 1.7B。記憶體 8 GB 以下的中文系統會在「模型」優先列出
       SenseVoice，下載較小、速度較快，但辨識英文詞彙較弱。
     </p>
-    <p>
-      0.11.0 及更早版本為英文、日文與韓文推薦 SenseVoice；0.10.2
-      在中文系統上也建議 SenseVoice。這些版本以 SenseVoice
-      名稱安裝的其實是粵語微調版：已安裝的會繼續運作，「模型」頁顯示為
-      SenseVoice Cantonese；新下載的 SenseVoice
-      則是原始多語言模型。英文、日文與韓文的測量結果請看
-      <a href={href("/guides/offline-dictation-on-mac/#measured", locale)}>
-        離線聽寫指南
-      </a>
-      。
-    </p>
+    <div class="question-list">
+      <Disclosure summary="用 0.11.0 或更早版本裝過 SenseVoice">
+        <p>
+          0.11.0 及更早版本為英文、日文與韓文推薦 SenseVoice；0.10.2
+          在中文系統上也建議 SenseVoice。這些版本以 SenseVoice
+          名稱安裝的其實是粵語微調版：已安裝的會繼續運作，「模型」頁顯示為
+          SenseVoice Cantonese；新下載的 SenseVoice
+          則是原始多語言模型。英文、日文與韓文的測量結果請看
+          <a href={href("/guides/offline-dictation-on-mac/#measured", locale)}>
+            離線聽寫指南
+          </a>
+          。
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="results" title="測量結果">
@@ -171,23 +208,30 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
       {qwenGapText}台灣用語句子的結果方向一致。Qwen3-ASR 1.7B
       的「語言」設為「自動偵測」或「中文（華語）」，在真實語音上沒有可分辨的差異。
     </p>
-    <p>
-      本指南 {study.date} 的 SenseVoice 數字，測的是 0.11.0 及更早版本以
-      SenseVoice 名稱安裝的粵語微調版，也就是表中的 SenseVoice Cantonese。
-      {study.followup.date}{" "}
-      重新測量後，原始模型與粵語微調版在中英混說上沒有可分辨的差異：
-      {tieText}
-      {caseText}
-    </p>
-    <p>
-      轉錄時間是模型載入後，把每段 2.5 到 15 秒語音轉成文字的時間；測量時這台
-      Mac 同時在編譯其他程式，數字只適合模型之間互相比較。Whisper 在 Neural
-      Engine 上執行，部分記憶體不在 App 的行程內，因此記憶體無法比較。
-    </p>
-    <p>
-      下載大小取自「模型」頁，是各模型固定版本檔案的總和（十進位單位），不是實測傳輸量。記憶體是轉錄時
-      App 行程峰值的中位數；SenseVoice 的數字來自同一天的朗讀語音測量。
-    </p>
+    <div class="question-list">
+      <Disclosure summary="SenseVoice / SenseVoice Cantonese">
+        <p>
+          本指南 {study.date} 的 SenseVoice 數字，測的是 0.11.0 及更早版本以
+          SenseVoice 名稱安裝的粵語微調版，也就是表中的 SenseVoice Cantonese。
+          {study.followup.date}{" "}
+          重新測量後，原始模型與粵語微調版在中英混說上沒有可分辨的差異：
+          {tieText}
+          {caseText}
+        </p>
+      </Disclosure>
+      <Disclosure summary="時間、記憶體與下載大小怎麼算">
+        <p>
+          轉錄時間是模型載入後，把每段 2.5 到 15
+          秒語音轉成文字的時間；測量時這台 Mac
+          同時在編譯其他程式，數字只適合模型之間互相比較。Whisper 在 Neural
+          Engine 上執行，部分記憶體不在 App 的行程內，因此記憶體無法比較。
+        </p>
+        <p>
+          下載大小取自「模型」頁，是各模型固定版本檔案的總和（十進位單位），不是實測傳輸量。記憶體是轉錄時
+          App 行程峰值的中位數；SenseVoice 的數字來自同一天的朗讀語音測量。
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="method" title="怎麼測的">
@@ -246,23 +290,23 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
   <GuideSection id="setup" title="設定方式">
     <ol class="guide-steps">
       <li>
+        <Figure name="mixed-model" />
         <h3>下載模型</h3>
-        <p>
-          在「模型」的「語音模型」（「在這台 Mac 上」）下載並選用 Qwen3-ASR 1.7B
-          或 SenseVoice。模型只在你要求時下載，之後在本機執行。
-        </p>
+        <p>模型只在你要求時下載，之後在本機執行。</p>
       </li>
       <li>
+        <Figure name="mixed-language" />
         <h3>選擇語言與繁簡體</h3>
         <p>
-          在「語音選項」把「語言」設為「自動偵測」或「中文（華語）」。「中文繁簡體」預設跟隨
+          「中文繁簡體」預設跟隨 Mac
+          的第一個中文偏好語言（簡體中文系統為「简体中文」，其他為「繁體中文」），也可以自己選。如果
           Mac
-          的第一個中文偏好語言（簡體中文系統為「简体中文」，其他為「繁體中文」），也可改選「繁體中文」、「简体中文」或「自動」。如果
-          Mac
-          的偏好語言裡沒有中文，它預設是「自動」，而且要先把「語言」設為「中文（華語）」或「粵語」才會出現。它只轉換字形、不改用詞，例如不會把「软件」改成「軟體」。
+          的偏好語言裡沒有中文，它預設是「自動」，而且要先把「語言」設為「中文（華語）」或「粵語」才會出現。
         </p>
+        <p>它只轉換字形、不改用詞，例如不會把「软件」改成「軟體」。</p>
       </li>
       <li>
+        <Figure name="mixed-refine" />
         <h3>需要時開啟潤稿</h3>
         <p>
           潤稿保留中英混說、不會翻譯；輸出繁體時也會改用台灣用語。潤稿失敗或逾時，會直接貼上原始文字。常用的人名與術語可加到「詞彙」。

@@ -1,6 +1,8 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Choices from "../../../components/figures/Choices.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import type { Locale } from "../../../i18n";
@@ -15,59 +17,37 @@ const guide = guidesFor(locale).find(
 <GuideLayout guide={guide}>
   <GuideSection id="data-flow" title="What leaves your Mac?">
     <p>
-      When speech recognition and refinement both run on your Mac, neither your
-      audio nor your text goes to a model provider. A cloud step sends what it
+      A step that runs on your Mac sends nothing. A cloud step sends what it
       needs to the provider you choose:
     </p>
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="Compare local and cloud data flow"
-    >
-      <table class="guide-table">
-        <caption>Dictation processing with each combination</caption>
-        <thead>
-          <tr>
-            <th scope="col">Speech</th>
-            <th scope="col">Refinement</th>
-            <th scope="col">Sent to model providers</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Local</th>
-            <td>Local or off</td>
-            <td>No audio or transcript is sent to a cloud model.</td>
-          </tr>
-          <tr>
-            <th scope="row">Local</th>
-            <td>Cloud</td>
-            <td>The transcript and refinement prompt. Audio stays local.</td>
-          </tr>
-          <tr>
-            <th scope="row">Cloud</th>
-            <td>Local or off</td>
-            <td>Audio goes to your speech provider for transcription.</td>
-          </tr>
-          <tr>
-            <th scope="row">Cloud</th>
-            <td>Cloud</td>
-            <td>
-              Audio goes to the speech provider; text and its prompt go to the
-              refinement provider.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <Choices
+      choices={[
+        {
+          sent: "nothing",
+          title: "Both on this Mac",
+          text: "Nothing goes to a model provider.",
+        },
+        {
+          sent: "text",
+          title: "Speech here, refinement in the cloud",
+          text: "The transcript and its prompt go to your refinement provider. Audio stays here.",
+        },
+        {
+          sent: "audio",
+          title: "Speech in the cloud, refinement here or off",
+          text: "Your recording goes to your speech provider.",
+        },
+        {
+          sent: "both",
+          title: "Both in the cloud",
+          text: "Your recording goes to the speech provider, the text and its prompt to the refinement provider.",
+        },
+      ]}
+    />
     <p>
       Some speech providers also receive your language selection and vocabulary
-      terms to guide transcription.
-    </p>
-    <p>
-      Here, local means the model runs on this Mac. The table covers model
-      processing, not downloads or software updates.
+      terms to guide transcription. Local means the model runs on this Mac;
+      downloads and software updates are separate.
     </p>
   </GuideSection>
 
@@ -94,39 +74,39 @@ const guide = guidesFor(locale).find(
       <div>
         <dt>Keep dictation processing on this Mac</dt>
         <dd>
-          Choose a local speech model and local refinement, or turn refinement
-          off. Install the required models first. Follow the{" "}
+          Both on this Mac, or refinement off. Install the models first: see the{" "}
           <a href="/guides/offline-dictation-on-mac/">offline setup guide</a>.
         </dd>
       </div>
       <div>
         <dt>Keep audio local and use a cloud text model</dt>
-        <dd>
-          Combine local speech with cloud refinement. This shares the transcript
-          and its prompt while keeping the recording out of the cloud speech
-          service.
-        </dd>
+        <dd>Speech here, refinement in the cloud.</dd>
       </div>
       <div>
         <dt>Avoid local model downloads</dt>
         <dd>
-          Choose cloud speech and cloud refinement. You need connectivity and
-          the providers' required credentials, and each provider bills its own
-          usage.
+          Both in the cloud. You need a connection and the credentials each
+          provider asks for, and each bills its own usage.
         </dd>
       </div>
     </dl>
-    <p>
-      Glyvox doesn’t pick or recommend a cloud model for you. For speech, open
-      Models, switch the menu beside Speech models from On this Mac to Cloud,
-      choose a model and add that provider’s API key. You can dictate once both
-      are set. In guided setup, a provider with only one speech model needs no
-      choice. Glyvox keeps your model until you change it, even after an update.
-    </p>
-    <p>
-      Check your active profile too: a profile's own speech model overrides the
-      app default in Models, and changing the default does not replace it.
-    </p>
+    <h3>Setting up cloud speech</h3>
+    <div class="beside">
+      <Figure name="cloud-speech" />
+      <div>
+        <p>
+          Choose a model and add that provider’s API key. You can dictate once
+          both are set. Glyvox doesn’t pick or recommend a cloud model for you,
+          and keeps yours until you change it, even after an update. In guided
+          setup, a provider with only one speech model needs no choice.
+        </p>
+        <p>
+          Check your active profile too: a profile's own speech model overrides
+          the app default in Models, and changing the default does not replace
+          it.
+        </p>
+      </div>
+    </div>
   </GuideSection>
 
   <GuideSection id="storage" title="Where are keys and history stored?">

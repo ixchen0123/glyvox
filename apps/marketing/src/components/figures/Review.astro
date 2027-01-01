@@ -1,0 +1,34 @@
+---
+import "../../styles/pictures.css";
+import "../../styles/figures.css";
+import Window from "../pictures/Window.astro";
+import { review, say } from "../../data/figures";
+import { localeOf } from "../../i18n";
+
+/** The review panel at one marked place: 1 is the cleaned wording, 2 the original. */
+const locale = localeOf(Astro.url.pathname);
+---
+
+<Window title="Glyvox" class="review-window">
+  <p class="review-text">
+    <span class="ghost" aria-hidden="true"></span>
+    <mark>{say(review.cleaned, locale)}</mark>
+    <span class="ghost" aria-hidden="true"></span>
+  </p>
+  <ol>
+    <li>
+      <kbd>1</kbd> {say(review.cleaned, locale)}
+    </li>
+    <li>
+      <kbd>2</kbd>
+      {say(review.said, locale)}
+      <small>{say(review.original, locale)}</small>
+    </li>
+  </ol>
+  <p class="review-keys">
+    <span>
+      <kbd>esc</kbd> {say(review.keep, locale)}
+    </span>
+    <span class="setting-button">{say(review.paste, locale)} ↩</span>
+  </p>
+</Window>

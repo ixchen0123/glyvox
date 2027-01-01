@@ -183,8 +183,10 @@ holds the rules and the parts.
 ## Search and product guides
 
 Each homepage section links to the guides that answer its next question, eight in
-all, and the footer lists all ten on every page; the hub gives each a title and one
-line. The guides: offline setup
+all, and the footer lists all ten on every page; the hub groups them by what the reader
+wants to do and gives each a picture, a title and one line. In a guide, a step shows the
+place it happens in and a choice shows where audio and text go; the text keeps every fact,
+source, date and limit the picture leaves out (AD-436). The guides: offline setup
 (choosing a model for your language), mixed Chinese and English dictation
 (with the measurement above), dictating prompts into Claude Code, Codex and
 terminals, letting an AI agent run Glyvox through the glyvox command, checking
@@ -194,8 +196,9 @@ when the Mac's own Dictation stops working, and a dated
 comparison with VoiceInk, Handy, Typeless and Apple Dictation on macOS 27. The comparison cites each product's own pages
 or source with check dates, says where competitors are better, marks unknown
 cells "Not checked", includes whether each can be downloaded and tried today,
-and lists Glyvox's current gaps. Where its table does not fit, each product
-becomes a block of labelled rows instead of scrolling sideways. Recheck every row before changing
+and lists Glyvox's current gaps. It opens with the yes-or-no facts as marks,
+which repeat cells of the sourced tables below and change with them. Where a table does not
+fit, each product becomes a block of labelled rows instead of scrolling sideways. Recheck every row before changing
 its date; never add rankings, reviews or benchmark numbers. Keep their
 answers in static HTML, with descriptive internal links, visible breadcrumbs and
 semantic comparison tables.

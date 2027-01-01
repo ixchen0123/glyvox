@@ -2,6 +2,7 @@
 import { downloadPath } from "../../../lib/growth";
 import Commands from "../../../components/Commands.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { siteLinks } from "../../../data/site";
@@ -37,6 +38,7 @@ const guide = guidesFor(locale).find(
     </blockquote>
     <ol class="guide-steps">
       <li>
+        <Figure name="agent-ready" />
         <h3>Comprueba que Glyvox está listo</h3>
         <p>
           El agente consulta primero el estado y lee la lista de comandos, así
@@ -48,28 +50,29 @@ const guide = guidesFor(locale).find(
         />
       </li>
       <li>
+        <Figure name="agent-profile" />
         <h3>Escribe el perfil</h3>
         <p>
-          El agente redacta las instrucciones a partir de lo que pediste y crea
-          el perfil con <code>glyvox profiles create</code>. Puedes abrirlo en
-          Perfiles y cambiarlo como cualquier otro.
+          Redacta las instrucciones a partir de lo que pediste y ejecuta{" "}
+          <code>glyvox profiles create</code>. Puedes cambiar el perfil en
+          Perfiles como cualquier otro.
         </p>
         <p>
-          Un proveedor de refinamiento aplica esas instrucciones. Si no has
-          elegido ninguno en Modelos, el comando se detiene y te lo dice, en
-          lugar de darte el texto sin refinar.
+          Si no has elegido un proveedor de refinamiento en Modelos, el comando
+          se detiene y te lo dice, en lugar de darte el texto sin refinar.
         </p>
       </li>
       <li>
+        <Figure name="agent-queue" />
         <h3>Transcribe la carpeta</h3>
         <p>
-          Los archivos entran en una cola y se procesan de uno en uno. Si uno
-          falla, los demás terminan igualmente. El perfil nuevo solo se aplica a
-          estas dos tareas; el que usas para dictar no cambia.
+          Los archivos se procesan de uno en uno y, si uno falla, los demás
+          terminan igualmente. El perfil nuevo solo se aplica a estas dos
+          tareas; el que usas para dictar no cambia.
         </p>
         <p>
-          Los textos siguen el perfil y quedan sin muletillas. Los subtítulos
-          conservan lo que se dijo, para que coincidan con el tiempo.
+          Los textos quedan sin muletillas. Los subtítulos conservan lo que se
+          dijo, para que coincidan con el tiempo.
         </p>
         <Commands
           label="Comandos que transcriben una carpeta"
@@ -82,11 +85,11 @@ const guide = guidesFor(locale).find(
         />
       </li>
       <li>
+        <Figure name="files" />
         <h3>Recibes los archivos</h3>
         <p>
-          El texto de cada grabación queda en una carpeta y sus subtítulos en
-          otra. Las transcripciones también aparecen en la página Transcribir,
-          donde puedes corregirlas y volver a exportarlas.
+          Las transcripciones también aparecen en la página Transcribir, donde
+          puedes corregirlas y volver a exportarlas.
         </p>
       </li>
     </ol>
@@ -99,24 +102,25 @@ const guide = guidesFor(locale).find(
   <GuideSection id="setup" title="¿Cómo se activa?">
     <ol class="guide-steps">
       <li>
+        <Figure name="agent-allow" />
         <h3>Permite el control</h3>
         <p>
-          En Ajustes ▸ Línea de comandos y agentes de IA, activa «Permitir
-          control desde la línea de comandos». Está desactivado hasta que lo
-          hagas y necesita Glyvox 0.33.0 o posterior.
+          Está desactivado hasta que lo actives y necesita Glyvox 0.33.0 o
+          posterior.
         </p>
       </li>
       <li>
+        <Figure name="agent-command" />
         <h3>Instala el comando</h3>
         <p>
-          Elige «Instalar comando». Glyvox añade <code>glyvox</code> a la
-          primera de estas carpetas en la que puede escribir: /usr/local/bin,
-          /opt/homebrew/bin o ~/.local/bin. Nunca pide tu contraseña ni
-          reemplaza un archivo que no haya creado. Si la terminal no lo
-          encuentra, añade esa carpeta a tu PATH.
+          Glyvox añade <code>glyvox</code> a la primera de estas carpetas en la
+          que puede escribir: /usr/local/bin, /opt/homebrew/bin o ~/.local/bin.
+          Nunca pide tu contraseña ni reemplaza un archivo que no haya creado.
+          Si la terminal no lo encuentra, añade esa carpeta a tu PATH.
         </p>
       </li>
       <li>
+        <Figure name="agent-skill" />
         <h3>Enseña a tu agente</h3>
         <p>
           Elige «Instalar skill» para Claude Code o Codex. La skill le indica

@@ -1,0 +1,30 @@
+---
+import Wave from "../pictures/Wave.astro";
+import { say, timing } from "../../data/figures";
+import { localeOf } from "../../i18n";
+
+/**
+ * Claude Code starts while you speak, Codex after you let go. The light part
+ * of a bar is starting up, the solid part is refining. No lengths are measured.
+ */
+const locale = localeOf(Astro.url.pathname);
+---
+
+<div class="timing" aria-hidden="true">
+  <p>{say(timing.speak, locale)}</p>
+  <div class="timing-voice">
+    <Wave count={26} seed={2} height={36} step={7} width={3.5} />
+  </div>
+  <p>Claude Code</p>
+  <div>
+    <span class="is-starting" style="inset-inline: 10% 46%"></span>
+    <span style="inset-inline: 54% 26%"></span>
+  </div>
+  <p>Codex</p>
+  <div>
+    <span class="is-starting" style="inset-inline: 54% 21%"></span>
+    <span style="inset-inline: 79% 1%"></span>
+  </div>
+  <p></p>
+  <p class="timing-release">{say(timing.release, locale)}</p>
+</div>

@@ -1,6 +1,9 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Review from "../../../components/figures/Review.astro";
+import Cases from "../../../components/figures/Cases.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import { guidesFor } from "../../../data/guides";
 import { siteLinks } from "../../../data/site";
 import { href } from "../../../i18n";
@@ -12,12 +15,43 @@ const guide = guidesFor(locale).find(
 
 <GuideLayout guide={guide}>
   <GuideSection id="setup" title="どこで有効にできますか？">
-    <p>
-      この機能は初期設定でオフで、モードごとに設定します。Mac で Glyvox
-      を開き、「モード」でカーソル位置にペーストするモードを選んで、「ペースト前に確認」をオンにします。メールや取引先へのメッセージなど、間違いの影響が大きい場面に向いています。ほとんどの音声入力はこれまでどおりそのままペーストされ、確認したほうがよい箇所が見つかったときだけ止まります。
-    </p>
+    <div class="beside">
+      <Figure name="review" />
+      <div>
+        <p>
+          初期設定はオフで、カーソル位置にペーストするモードごとに設定します。メールや取引先へのメッセージなど、間違いの影響が大きい場面に向いています。
+        </p>
+        <p>
+          ほとんどの音声入力はこれまでどおりそのままペーストされ、確認したほうがよい箇所が見つかったときだけ止まります。
+        </p>
+      </div>
+    </div>
   </GuideSection>
   <GuideSection id="examples" title="どんなときに止まりますか？">
+    <Cases
+      labels={{ said: "認識結果", cleaned: "整形後" }}
+      cases={[
+        {
+          said: "まだ公開しないで。",
+          cleaned: "*公開して。*",
+          stops: true,
+          result: "止まる",
+        },
+        {
+          said: "前金は2千円、残りは8千円。",
+          cleaned: "前金は*8千円*、残りは*2千円*。",
+          stops: true,
+          result: "止まる",
+        },
+        {
+          said: "たぶん来週に変えたほうがいいと思うんだけど。",
+          cleaned: "来週に変更したほうがよいと思います。",
+          stops: false,
+          result: "そのままペースト",
+        },
+      ]}
+    />
+    <p class="fine">これは例であり、測定結果ではありません。</p>
     <p>
       そのモードの音声入力をペーストする前に、Glyvox
       は認識結果と整形後の文章を比べます。次のような箇所が見つかると止まり、文中にマークします。
@@ -35,49 +69,23 @@ const guide = guidesFor(locale).find(
     <p>
       日本語と中国語も確認します。句読点、大文字と小文字、空白、削除されたフィラー（「えー」「あの」など）、「語彙」の表記では止まりません。
     </p>
-    <div class="guide-table-scroll" tabindex="0" role="region" aria-label="例">
-      <table class="guide-table">
-        <caption>例</caption>
-        <thead>
-          <tr>
-            <th scope="col">認識結果</th>
-            <th scope="col">整形後</th>
-            <th scope="col">確認</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>まだ公開しないで。</td>
-            <td>公開して。</td>
-            <td>止まる</td>
-          </tr>
-          <tr>
-            <td>前金は2千円、残りは8千円。</td>
-            <td>前金は8千円、残りは2千円。</td>
-            <td>止まる</td>
-          </tr>
-          <tr>
-            <td>たぶん来週に変えたほうがいいと思うんだけど。</td>
-            <td>来週に変更したほうがよいと思います。</td>
-            <td>そのままペースト</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p>これは例であり、測定結果ではありません。</p>
   </GuideSection>
   <GuideSection id="correct" title="正しい語を選ぶには？">
-    <p>
-      各マークは文中に表示され、整形後の表現と元の語の 2
-      つの選択肢があります。使いたいほうをクリックします。ほかの部分は整形後のままです。単位が変わった場合は、数字と単位が
-      1
-      つのマークになり、元の語を選ぶと一緒に戻ります。録音がある場合は、マーク付近を聞き直せます。再生位置が推定の場合もあります。
-    </p>
-    <p>
-      Return キーでペーストします。確認した下書きをペーストしても送信先で Return
-      キーは押されないため、確認したプロンプトが送信されることはありません。元の入力欄を確認できなくなった場合は、コピーの通知を確認してください。Esc
-      キーを押すと、ペーストせずに下書きを「履歴」に残します。
-    </p>
+    <div class="beside">
+      <Review />
+      <div>
+        <p>
+          各マークには、整形後の表現と元の語が並びます。使いたいほうをクリックします。ほかの部分は整形後のままです。単位が変わった場合は、数字と単位が
+          1
+          つのマークになり、元の語を選ぶと一緒に戻ります。録音がある場合は、マーク付近を聞き直せます。再生位置が推定の場合もあります。
+        </p>
+        <p>
+          確認した下書きをペーストしても送信先で Return
+          キーは押されないため、確認したプロンプトが送信されることはありません。元の入力欄を確認できなくなった場合は、コピーの通知を確認してください。Esc
+          キーを押すと、ペーストせずに下書きを「履歴」に残します。
+        </p>
+      </div>
+    </div>
   </GuideSection>
   <GuideSection id="limits" title="見落とす誤りと、確認を省略する場合は？">
     <p>

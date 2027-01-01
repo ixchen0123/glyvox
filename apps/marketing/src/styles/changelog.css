@@ -110,21 +110,27 @@
     text-decoration: underline;
     text-decoration-thickness: 2px;
   }
-  .release-changes {
-    display: grid;
-    gap: 24px;
+  .release-picture {
+    width: min(100%, 25rem);
+    margin-block-end: 32px;
+  }
+  /* Each change is a row: what changed, and the details on a press. */
+  .release-changes > li + li {
+    border-block-start: 1px solid var(--line);
+  }
+  .release-changes details {
+    border: 0;
   }
   .release-changes h3 {
     font-size: var(--step-1);
     line-height: 1.5;
     letter-spacing: 0;
   }
-  .release-changes h3:is(:lang(zh), :lang(ja)) {
-    letter-spacing: 0;
-  }
   .release-changes p {
-    margin-block-start: 2px;
     color: var(--muted);
+  }
+  .release-thanks {
+    padding-block: 16px 20px;
   }
   .release-thanks a {
     color: var(--ink);

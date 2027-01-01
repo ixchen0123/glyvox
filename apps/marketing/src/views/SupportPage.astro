@@ -1,5 +1,6 @@
 ---
 import TextPage from "./TextPage.astro";
+import SupportMap from "../components/figures/SupportMap.astro";
 import { pages } from "../locales";
 import { localizedPath, type Locale } from "../i18n";
 import En from "../locales/en/Support.astro";
@@ -26,5 +27,6 @@ const Body = { en: En, "zh-tw": ZhTw, "zh-cn": ZhCn, es: Es, ja: Ja }[locale];
   heading={copy.heading}
   breadcrumbs={breadcrumbs}
 >
+  <SupportMap />
   <Body />
 </TextPage>

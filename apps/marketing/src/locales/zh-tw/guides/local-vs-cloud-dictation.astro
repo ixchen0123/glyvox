@@ -1,6 +1,8 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Choices from "../../../components/figures/Choices.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
@@ -15,52 +17,36 @@ const guide = guidesFor(locale).find(
 <GuideLayout guide={guide}>
   <GuideSection id="data-flow" title="哪些資料會離開 Mac？">
     <p>
-      語音辨識和潤稿都在 Mac
-      上執行時，聲音和文字都不會送給模型供應商。改用雲端的步驟，會把需要的內容送到你選的供應商：
+      在 Mac
+      上執行的步驟，什麼都不會送出去；改用雲端的步驟，會把需要的內容送到你選的供應商：
     </p>
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="本機與雲端資料去向比較"
-    >
-      <table class="guide-table">
-        <caption>各種組合的聽寫處理方式</caption>
-        <thead>
-          <tr>
-            <th scope="col">語音辨識</th>
-            <th scope="col">潤稿</th>
-            <th scope="col">送到模型供應商的資料</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">本機</th>
-            <td>本機或關閉</td>
-            <td>音訊與逐字稿都不會送到雲端模型。</td>
-          </tr>
-          <tr>
-            <th scope="row">本機</th>
-            <td>雲端</td>
-            <td>逐字稿與潤稿提示詞；音訊留在本機。</td>
-          </tr>
-          <tr>
-            <th scope="row">雲端</th>
-            <td>本機或關閉</td>
-            <td>音訊送到語音供應商轉錄。</td>
-          </tr>
-          <tr>
-            <th scope="row">雲端</th>
-            <td>雲端</td>
-            <td>音訊送到語音供應商；文字與提示詞送到潤稿供應商。</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p>部分語音供應商也會收到你選的語言與詞彙，用來輔助轉錄。</p>
+    <Choices
+      choices={[
+        {
+          sent: "nothing",
+          title: "兩者都在這台 Mac",
+          text: "不會把任何內容送給模型供應商。",
+        },
+        {
+          sent: "text",
+          title: "語音在本機，潤稿用雲端",
+          text: "逐字稿與提示詞送到潤稿供應商，音訊留在本機。",
+        },
+        {
+          sent: "audio",
+          title: "語音用雲端，潤稿在本機或關閉",
+          text: "錄音送到語音供應商。",
+        },
+        {
+          sent: "both",
+          title: "兩者都用雲端",
+          text: "錄音送到語音供應商，文字與提示詞送到潤稿供應商。",
+        },
+      ]}
+    />
     <p>
-      這裡的「本機」是指模型在這台 Mac
-      上執行。表格只涵蓋模型處理，不包括下載或軟體更新。
+      部分語音供應商也會收到你選的語言與詞彙，用來輔助轉錄。「本機」是指模型在這台
+      Mac 上執行，不包括下載或軟體更新。
     </p>
   </GuideSection>
 
@@ -84,7 +70,7 @@ const guide = guidesFor(locale).find(
       <div>
         <dt>聽寫處理全部留在這台 Mac</dt>
         <dd>
-          選擇本機語音模型與本機潤稿，或關閉潤稿。請先安裝所需的模型，步驟請看
+          兩者都在這台 Mac，或關閉潤稿。請先安裝模型，步驟請看
           <a href={href("/guides/offline-dictation-on-mac/", locale)}>
             離線設定指南
           </a>
@@ -93,28 +79,29 @@ const guide = guidesFor(locale).find(
       </div>
       <div>
         <dt>音訊留在本機，文字交給雲端模型</dt>
-        <dd>
-          搭配本機語音辨識與雲端潤稿。這樣會分享逐字稿與提示詞，但錄音不會送到雲端語音服務。
-        </dd>
+        <dd>語音在本機，潤稿用雲端。</dd>
       </div>
       <div>
         <dt>不想下載本機模型</dt>
         <dd>
-          選擇雲端語音辨識與雲端潤稿。你需要網路連線與供應商要求的憑證，用量費用由各供應商自己收取。
+          兩者都用雲端。你需要網路連線與供應商要求的憑證，用量費用由各供應商自己收取。
         </dd>
       </div>
     </dl>
-    <p>
-      Glyvox
-      不會替你選雲端模型，也不推薦哪一個。要用雲端語音辨識時，請到「模型」，把「語音模型」旁的選單從「在這台
-      Mac 上」改成「雲端」，選一個模型，再加入那個供應商的 API
-      金鑰，兩樣都設好才能聽寫。在設定導覽中，如果供應商只有一個語音模型，就會直接使用，不必再選。更新
-      Glyvox 後，也會繼續用原本的模型，直到你自己更改。
-    </p>
-    <p>
-      也請檢查目前的模式：模式自己的語音模型會優先於「模型」中的 App
-      預設值，更改預設值不會取代它。
-    </p>
+    <h3>設定雲端語音辨識</h3>
+    <div class="beside">
+      <Figure name="cloud-speech" />
+      <div>
+        <p>
+          選一個模型，再加入那個供應商的 API 金鑰，兩樣都設好才能聽寫。Glyvox
+          不會替你選雲端模型，也不推薦哪一個；更新後也會繼續用原本的模型，直到你自己更改。在設定導覽中，如果供應商只有一個語音模型，就會直接使用，不必再選。
+        </p>
+        <p>
+          也請檢查目前的模式：模式自己的語音模型會優先於「模型」中的 App
+          預設值，更改預設值不會取代它。
+        </p>
+      </div>
+    </div>
   </GuideSection>
 
   <GuideSection id="storage" title="金鑰與記錄存在哪裡？">

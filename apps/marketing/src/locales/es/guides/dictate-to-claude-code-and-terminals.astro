@@ -2,6 +2,11 @@
 import { siteLinks } from "../../../data/site";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
+import Review from "../../../components/figures/Review.astro";
+import Choices from "../../../components/figures/Choices.astro";
+import Arrival from "../../../components/figures/Arrival.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { claudeVoice } from "../../../data/comparison";
@@ -156,73 +161,82 @@ const voiceRows = [
   </GuideSection>
 
   <GuideSection id="delivery" title="¿Cómo llega el texto a una terminal?">
-    <ul>
-      <li>
-        De forma predeterminada, Glyvox pega una vez y tú pulsas Return. Puedes
-        activar el envío con Shift. Desde la 0.38.2, el envío automático solo
-        funciona en las apps de IA que Glyvox conoce, los editores de código,
-        las terminales y las apps para las que añadas una regla propia, y exige
-        confirmar el pegado. En terminales sin esa confirmación, enviar con
-        Shift requiere otro permiso en los ajustes. Glyvox nunca envía un
-        dictado que puede estar incompleto, como uno que se detuvo al llegar al
-        límite de grabación, al bloquearse el Mac o al entrar en reposo, o uno
-        al que le falta parte del audio.
-      </li>
-      <li>
-        Terminal e iTerm2 exponen su cursor y su texto, así que Glyvox lee el
-        pegado para confirmarlo. Desde la 0.38.4, si el programa muestra el
-        texto de otra forma, como Claude Code cuando resume un pegado largo, el
-        Historial lo marca como «Pegado, sin confirmar» sin mostrar un error.
-      </li>
-      <li>
-        La terminal integrada de VS Code y Cursor no conserva el texto pegado,
-        así que Glyvox no puede leerlo. Desde la 0.38.4, Glyvox reconoce esa
-        terminal por su campo de entrada, pega una vez y el Historial lo marca
-        como «Pegado, sin confirmar» sin mostrar un error. En los editores de
-        esas apps se sigue leyendo el pegado. En la terminal de un IDE de
-        JetBrains todavía puede aparecer «Dictado copiado» aunque el texto haya
-        llegado; míralo antes de volver a pegar.
-      </li>
-      <li>
-        Warp, Ghostty, kitty, Alacritty, WezTerm y el editor Zed dibujan su
-        propio texto y no exponen nada que se pueda leer. Glyvox comprueba que
-        la misma app y la misma ventana siguen delante, pega una vez y nunca lo
-        repite.
-      </li>
-      <li>
-        Desde la 0.11.0, el Historial marca estos dictados como «Pegado, sin
-        confirmar» sin mostrar un error, y tu portapapeles se restaura un poco
-        más tarde de lo habitual. En la 0.10.2, Glyvox decía «No se pudo
-        confirmar el pegado» y dejaba el texto en el portapapeles aunque hubiera
-        llegado.
-      </li>
-      <li>
-        Si la ventana o el campo cambiaron después de grabar, Glyvox copia el
-        texto en lugar de pegarlo en otro sitio. Al reintentar a mano una
-        grabación guardada, también copia en lugar de pegar en estas apps,
-        porque nada podría confirmar dónde acabaría el texto.
-      </li>
-    </ul>
+    <p>
+      Glyvox pega una vez y nunca lo repite. Lo que indica después depende de
+      adónde fue el texto:
+    </p>
+    <Arrival
+      notes={[
+        "Glyvox lee el texto pegado para confirmarlo. Si el programa lo muestra de otra forma, como Claude Code cuando resume un pegado largo, el Historial indica «Pegado, sin confirmar».",
+        "Aquí no hay texto que Glyvox pueda leer. Comprueba que la misma app y la misma ventana siguen delante y pega. En los editores de VS Code y Cursor sí se lee, como siempre.",
+        "Puede que el texto haya llegado igualmente. Mira la terminal antes de volver a pegar.",
+      ]}
+    />
+    <div class="question-list">
+      <Disclosure summary="¿Quién pulsa Return?">
+        <p>
+          Return lo pulsas tú. Enviar con Shift es opcional; en las terminales
+          que no pueden confirmar el pegado requiere otro permiso en los
+          ajustes.
+        </p>
+        <p>
+          Desde la 0.38.2, el envío automático solo funciona en las apps de IA
+          que Glyvox conoce, los editores de código, las terminales y las apps
+          para las que añadas una regla propia, y exige confirmar el pegado.
+        </p>
+        <p>
+          Glyvox nunca envía un dictado que puede estar incompleto, como uno que
+          se detuvo al llegar al límite de grabación, al bloquearse el Mac o al
+          entrar en reposo, o uno al que le falta parte del audio.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Cambió la ventana o el campo">
+        <p>
+          Si la ventana o el campo cambiaron después de grabar, Glyvox copia el
+          texto en lugar de pegarlo en otro sitio. Al reintentar una grabación
+          guardada, también copia en Warp, Ghostty y las demás apps que dibujan
+          su propio texto.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Si usas una versión anterior">
+        <p>
+          Antes de la 0.38.4, un pegado que sí llegó a Terminal, iTerm2, VS Code
+          o Cursor podía mostrar un error.
+        </p>
+        <p>
+          Desde la 0.11.0, las apps que dibujan su propio texto muestran
+          «Pegado, sin confirmar» sin un error, y tu portapapeles se restaura un
+          poco más tarde de lo habitual. En la 0.10.2, Glyvox decía «No se pudo
+          confirmar el pegado» y dejaba el texto en el portapapeles aunque
+          hubiera llegado.
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
   <GuideSection id="review" title="Cómo revisar el texto antes de pegar">
     <p>
-      En Perfiles, activa Revisar antes de pegar en el perfil que usas con tu
-      agente. Cuando Glyvox encuentra algo que conviene comprobar en un prompt,
-      como una cifra, negación, nombre o palabra de código que cambió la
-      limpieza, se detiene antes de pegar y lo marca en la frase con la versión
-      limpia y la original. Elige una con un clic, escucha el fragmento si hay
-      grabación (algunos tiempos son aproximados) y pulsa Return para pegar sin
-      enviar. Los prompts sin nada que comprobar se pegan directamente, y Esc
-      guarda un borrador en Historial. Una palabra mal reconocida con seguridad
-      que la limpieza no tocó no se marca, así que un prompt que se pega sin
-      detenerse puede seguir teniendo errores.
+      En Perfiles, activa «Revisar antes de pegar» en el perfil que usas con tu
+      agente. Cuando Glyvox encuentra algo que conviene comprobar, como una
+      cifra, negación, nombre o palabra de código que cambió la limpieza, se
+      detiene y lo marca en la frase.
     </p>
-    <p>
-      En Perfiles → «Perfil según la app», activa «Elegir perfil según la app».
-      Usa «Añadir regla» para añadir Terminal y Mail, y elige «Literal» junto a
-      Terminal y «Limpio» junto a Mail. Cuenta la app activa al iniciar la
-      grabación.
-    </p>
+    <div class="beside">
+      <Review />
+      <p>
+        Elige una versión con un clic, escucha el fragmento si hay grabación
+        (algunos tiempos son aproximados) y pulsa Return para pegar sin enviar.
+        Los prompts sin nada que comprobar se pegan directamente. Una palabra
+        mal reconocida con seguridad que la limpieza no tocó no se marca, así
+        que un prompt que se pega sin detenerse puede seguir teniendo errores.
+      </p>
+    </div>
+    <div class="beside">
+      <Figure name="app-rules" />
+      <p>
+        Para usar otro perfil en cada app, añade una regla. Cuenta la app activa
+        al iniciar la grabación.
+      </p>
+    </div>
     <p>
       <a href={siteLinks.delivery}>Reglas de revisión y envío en GitHub</a>
     </p>
@@ -231,6 +245,7 @@ const voiceRows = [
   <GuideSection id="cli-refinement" title="Refina con el plan que ya pagas">
     <ol class="guide-steps">
       <li>
+        <Figure name="sign-in" />
         <h3>Instala la CLI e inicia sesión</h3>
         <p>
           Glyvox busca el comando claude o codex en ~/.local/bin,
@@ -240,18 +255,21 @@ const voiceRows = [
         </p>
       </li>
       <li>
+        <Figure name="cli-choose" />
         <h3>Elígela en Modelos</h3>
         <p>
-          En Modelos → Refinamiento, elige Claude Code o Codex. Después elige un
-          modelo de la lista que ofrece tu CLI instalada, o deja el
-          predeterminado de la propia CLI. Debajo está «Esfuerzo de
-          razonamiento»; cuanto más bajo, más rápido y menos consume de tu plan.
+          Elige un modelo de la lista que ofrece tu CLI instalada, o deja el
+          predeterminado de la propia CLI. Cuanto más bajo es el «Esfuerzo de
+          razonamiento», más rápido va y menos consume de tu plan.
+        </p>
+        <p>
           Si tienes una de las dos instalada, también puedes activarla en el
           último paso de la configuración guiada, que antes la prueba con un
           ejemplo.
         </p>
       </li>
       <li>
+        <Figure name="timing" />
         <h3>Habla y suelta</h3>
         <p>
           Claude Code se inicia mientras aún hablas, lo que oculta su tiempo de
@@ -288,61 +306,47 @@ const voiceRows = [
   </GuideSection>
 
   <GuideSection id="privacy" title="¿Qué sale de tu Mac?">
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="Adónde van los datos al dictar prompts"
-    >
-      <table class="guide-table">
-        <caption>Lo que envía cada paso</caption>
-        <thead>
-          <tr>
-            <th scope="col">Paso</th>
-            <th scope="col">Lo que se envía</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Modelo de voz local</th>
-            <td>Nada. La grabación se queda en este Mac.</td>
-          </tr>
-          <tr>
-            <th scope="row">Voz en la nube</th>
-            <td>El audio va al proveedor que elegiste.</td>
-          </tr>
-          <tr>
-            <th scope="row">Refinamiento con Claude Code o Codex</th>
-            <td>
-              La transcripción, las instrucciones del perfil y el vocabulario
-              van a Anthropic u OpenAI a través de tu cuenta de la CLI. Con
-              «Leer el contexto de la app» activado, también el nombre de la
-              app, el título de la ventana, el texto seleccionado, el texto
-              cercano al cursor y términos de dictados recientes en la misma
-              app. El atajo «Editar» siempre envía el texto que seleccionaste.
-              La configuración guiada y «Probar», en Modelos, envían una frase
-              de ejemplo en lugar de tus palabras, con las instrucciones de
-              Glyvox y del perfil, pero sin contexto de la app ni vocabulario.
-              La CLI se ejecuta en tu Mac; su modelo no.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Refinamiento local</th>
-            <td>
-              Apple Intelligence, o LM Studio u Ollama ejecutándose en este Mac:
-              nada.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Pulsar Return en el prompt</th>
-            <td>
-              Igual que al escribir, Claude Code o Codex envía tu prompt a su
-              proveedor. Glyvox no interviene.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <Choices
+      choices={[
+        {
+          sent: "nothing",
+          title: "Modelo de voz local",
+          text: "Nada. La grabación se queda en este Mac.",
+        },
+        {
+          sent: "audio",
+          title: "Voz en la nube",
+          text: "El audio va al proveedor que elegiste.",
+        },
+        {
+          sent: "text",
+          title: "Refinamiento con Claude Code o Codex",
+          text: "La transcripción, las instrucciones del perfil y el vocabulario van a Anthropic u OpenAI a través de tu cuenta de la CLI. La CLI se ejecuta en tu Mac; su modelo no.",
+        },
+        {
+          sent: "nothing",
+          title: "Refinamiento local",
+          text: "Apple Intelligence, o LM Studio u Ollama ejecutándose en este Mac: nada.",
+        },
+      ]}
+    />
+    <ul>
+      <li>
+        Con «Leer el contexto de la app» activado, también se envían el nombre
+        de la app, el título de la ventana, el texto seleccionado, el texto
+        cercano al cursor y términos de dictados recientes en la misma app. El
+        atajo «Editar» siempre envía el texto que seleccionaste.
+      </li>
+      <li>
+        La configuración guiada y «Probar», en Modelos, envían una frase de
+        ejemplo en lugar de tus palabras, con las instrucciones de Glyvox y del
+        perfil, pero sin contexto de la app ni vocabulario.
+      </li>
+      <li>
+        Pulsar Return en el prompt: Igual que al escribir, Claude Code o Codex
+        envía tu prompt a su proveedor. Glyvox no interviene.
+      </li>
+    </ul>
     <p>
       Desde la versión 0.33.4, tu AGENTS.md global y tus ajustes, skills y
       memorias de Codex quedan fuera de la solicitud de refinamiento. La

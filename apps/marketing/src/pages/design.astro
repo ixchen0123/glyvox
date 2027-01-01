@@ -1,6 +1,7 @@
 ---
 // Component reference for the site's design system. Not linked, not indexed.
 import Layout from "../layouts/Layout.astro";
+import "../styles/pictures.css";
 import "../styles/home.css";
 import Said from "../components/Said.astro";
 import FileIcon from "../components/pictures/FileIcon.astro";
@@ -14,6 +15,11 @@ import Disclosure from "../components/ui/Disclosure.astro";
 import Section from "../components/ui/Section.astro";
 import Surface from "../components/ui/Surface.astro";
 import { guideSlugs } from "../data/guide-slugs";
+import Figure from "../components/figures/Figure.astro";
+import Leaves from "../components/figures/Leaves.astro";
+import Products from "../components/figures/Products.astro";
+import Reader from "../components/figures/Reader.astro";
+import Review from "../components/figures/Review.astro";
 import "../styles/guides.css";
 
 // global.css :root. Each swatch follows the current appearance.
@@ -106,6 +112,27 @@ const swatches = [
               <GuidePicture slug={slug} />
             ))}
           </div>
+        </div>
+        <div>
+          <h2 class="label">Steps and places</h2>
+          <div class="pictures">
+            <Figure name="access" />
+            <Figure name="mac-start" />
+            <Figure name="hold" />
+          </div>
+        </div>
+        <div>
+          <h2 class="label">Where words go</h2>
+          <div class="pictures">
+            <Leaves sent="nothing" />
+            <Review />
+            <Reader who="developer" />
+            <Reader who="everyone" />
+          </div>
+        </div>
+        <div>
+          <h2 class="label">Comparison</h2>
+          <Products />
         </div>
         <div>
           <h2 class="label">Keys</h2>

@@ -2,6 +2,7 @@
 import { downloadPath } from "../../../lib/growth";
 import Commands from "../../../components/Commands.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { siteLinks } from "../../../data/site";
@@ -34,6 +35,7 @@ const guide = guidesFor(locale).find(
     </blockquote>
     <ol class="guide-steps">
       <li>
+        <Figure name="agent-ready" />
         <h3>先確認 Glyvox 可以使用</h3>
         <p>agent 會先查詢狀態、讀取指令清單，不必用猜的。</p>
         <Commands
@@ -42,21 +44,23 @@ const guide = guidesFor(locale).find(
         />
       </li>
       <li>
+        <Figure name="agent-profile" />
         <h3>寫好模式</h3>
         <p>
-          agent 依你的要求寫出潤稿指示，用 <code>glyvox profiles create</code>{" "}
-          建立模式。你可以在「模式」頁打開它，像其他模式一樣修改。
+          agent 依你的要求寫出潤稿指示，執行 <code>glyvox profiles create</code>
+          。你可以在「模式」頁修改它，和其他模式一樣。
         </p>
         <p>
-          這些指示由潤稿供應商執行。如果你還沒在「模型」頁選擇供應商，指令會停下來告訴你，不會直接給你沒潤過的文字。
+          如果你還沒在「模型」頁選擇潤稿供應商，指令會停下來告訴你，不會直接給你沒潤過的文字。
         </p>
       </li>
       <li>
+        <Figure name="agent-queue" />
         <h3>轉錄整個資料夾</h3>
         <p>
-          檔案會排進同一個佇列，一次處理一個。某個檔案失敗，其他檔案照樣完成。新模式只用在這兩個工作，你平常聽寫的模式不變。
+          檔案一次處理一個；某個檔案失敗，其他檔案照樣完成。新模式只用在這兩個工作，你平常聽寫的模式不變。
         </p>
-        <p>文字稿會照模式去掉贅字；字幕保留原本說的話，才對得上時間。</p>
+        <p>文字稿會去掉贅字；字幕保留原本說的話，才對得上時間。</p>
         <Commands
           label="轉錄整個資料夾的指令"
           lines={[
@@ -68,10 +72,9 @@ const guide = guidesFor(locale).find(
         />
       </li>
       <li>
+        <Figure name="files" />
         <h3>拿到檔案</h3>
-        <p>
-          每段錄音的文字稿與字幕會分別放進兩個資料夾，也會出現在「轉錄」頁，可以在那裡修正，再重新匯出。
-        </p>
+        <p>逐字稿也會出現在「轉錄」頁，可以在那裡修正，再重新匯出。</p>
       </li>
     </ol>
     <p>
@@ -82,24 +85,22 @@ const guide = guidesFor(locale).find(
   <GuideSection id="setup" title="怎麼開啟？">
     <ol class="guide-steps">
       <li>
+        <Figure name="agent-allow" />
         <h3>允許命令列控制</h3>
-        <p>
-          在「設定」▸「命令列與 AI
-          代理程式」開啟「允許命令列控制」。這個開關預設關閉，需要 Glyvox 0.33.0
-          以上版本。
-        </p>
+        <p>這個開關預設關閉，需要 Glyvox 0.33.0 以上版本。</p>
       </li>
       <li>
+        <Figure name="agent-command" />
         <h3>安裝指令</h3>
         <p>
-          按「安裝指令」。Glyvox 會把 <code>glyvox</code>{" "}
-          加到第一個可以寫入的資料夾，依序是 /usr/local/bin、/opt/homebrew/bin
-          與
+          Glyvox 會把 <code>glyvox</code> 加到第一個可以寫入的資料夾，依序是
+          /usr/local/bin、/opt/homebrew/bin 與
           ~/.local/bin。過程不會要求密碼，也不會取代不是它建立的檔案。如果終端機找不到它，請把該資料夾加入
           PATH。
         </p>
       </li>
       <li>
+        <Figure name="agent-skill" />
         <h3>教 agent 使用</h3>
         <p>
           為 Claude Code 或 Codex 按「安裝技能」。技能會告訴 agent

@@ -1,6 +1,9 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
+import Choices from "../../../components/figures/Choices.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
@@ -49,35 +52,32 @@ const guide = guidesFor(locale).find(
     </p>
     <ol class="guide-steps">
       <li>
+        <Figure name="record-open" />
         <h3>Abre «Grabar audio»</h3>
-        <p>
-          Elige «Grabar audio» en la página «Transcribir». La barra de menús
-          abre el mismo flujo.
-        </p>
+        <p>La barra de menús abre el mismo flujo.</p>
       </li>
       <li>
+        <Figure name="record-sources" />
         <h3>Elige qué capturar</h3>
         <p>
-          En «Audio de apps», elige «Todas las apps» o una app abierta; un
-          navegador incluye todo su audio. «Incluir micrófono» usa el micrófono
-          seleccionado en la barra lateral. Solo se captura audio, nunca vídeo
-          de la pantalla.
+          Un navegador incluye todo su audio. «Incluir micrófono» usa el
+          micrófono seleccionado en la barra lateral. Solo se captura audio,
+          nunca vídeo de la pantalla.
         </p>
       </li>
       <li>
+        <Figure name="recording" />
         <h3>Empieza y avisa a todos</h3>
         <p>
-          Elige «Iniciar grabación» y avisa a los participantes de que estás
-          grabando. La grabación continúa si sales de «Transcribir»; detenla con
-          «Detener y guardar» en «Transcribir» o en la barra de menús.
+          Avisa a los participantes de que estás grabando. La grabación continúa
+          si sales de «Transcribir»; también puedes detenerla desde la barra de
+          menús.
         </p>
       </li>
       <li>
+        <Figure name="record-saved" />
         <h3>Se guarda antes de cualquier otra cosa</h3>
-        <p>
-          La grabación aparece con su fecha y su duración. Todavía no se ha
-          transcrito ni subido nada.
-        </p>
+        <p>Todavía no se ha transcrito ni subido nada.</p>
       </li>
     </ol>
   </GuideSection>
@@ -104,48 +104,69 @@ const guide = guidesFor(locale).find(
       ni refinamiento. Al terminar, elige «Abrir transcripción» para leerla y
       corregirla, o «Copiar» para pegar el texto en otro sitio.
     </p>
-    <ul>
-      <li>
-        Las opciones se abren antes si el audio fuera a salir de tu Mac, si el
-        modelo no está descargado o no se puede usar, o si la última vez usaste
-        «Con marcas de tiempo».
-      </li>
-      <li>
-        Para refinar el texto o añadir marcas de tiempo, elige «Opciones de
-        transcripción…» en el menú ⋯ de la grabación. Si ya tiene una
-        transcripción, el menú dice «Nueva transcripción…».
-      </li>
-      <li>
-        Un modelo local muestra su progreso y, cuando Glyvox ha medido su
-        velocidad, cuánto falta aproximadamente. Si después queda refinar o
-        identificar hablantes, solo ves el progreso. Con un modelo en la nube,
-        el progreso avanza cada vez que termina una parte.
-      </li>
-      <li>
-        Si pausas una transcripción o se interrumpe, «Reanudar» sigue desde la
-        última parte guardada. Sin marcas de tiempo, el texto se guarda en
-        partes de hasta 10 minutos, así que una grabación más corta empieza de
-        nuevo.
-      </li>
-      <li>
-        Si un modelo local no puede terminar una parte, Glyvox marca su tiempo y
-        transcribe el resto.
-      </li>
-      <li>
-        Parakeet no admite chino. Para chino, o chino e inglés mezclados, elige
-        un modelo que lo admita, como Qwen3-ASR.
-      </li>
-    </ul>
+    <div class="question-list">
+      <Disclosure summary="Antes se abren las opciones">
+        <p>
+          Las opciones se abren antes si el audio fuera a salir de tu Mac, si el
+          modelo no está descargado o no se puede usar, o si la última vez
+          usaste «Con marcas de tiempo».
+        </p>
+      </Disclosure>
+      <Disclosure summary="Refinar o añadir marcas de tiempo">
+        <p>
+          Para refinar el texto o añadir marcas de tiempo, elige «Opciones de
+          transcripción…» en el menú ⋯ de la grabación. Si ya tiene una
+          transcripción, el menú dice «Nueva transcripción…».
+        </p>
+      </Disclosure>
+      <Disclosure summary="Progreso y tiempo restante">
+        <p>
+          Un modelo local muestra su progreso y, cuando Glyvox ha medido su
+          velocidad, cuánto falta aproximadamente. Si después queda refinar o
+          identificar hablantes, solo ves el progreso. Con un modelo en la nube,
+          el progreso avanza cada vez que termina una parte.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Pausar y reanudar">
+        <p>
+          Si pausas una transcripción o se interrumpe, «Reanudar» sigue desde la
+          última parte guardada. Sin marcas de tiempo, el texto se guarda en
+          partes de hasta 10 minutos, así que una grabación más corta empieza de
+          nuevo.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Una parte no se puede transcribir">
+        <p>
+          Si un modelo local no puede terminar una parte, Glyvox marca su tiempo
+          y transcribe el resto.
+        </p>
+        <p>
+          Si una parte no se pudo transcribir, la transcripción y el TXT
+          muestran su tiempo, y el JSON la incluye en <code>gaps</code>. El SRT
+          deja esa parte vacía y el VTT solo la anota en un comentario que los
+          reproductores no muestran.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Reuniones en chino, o en chino e inglés">
+        <p>
+          Parakeet no admite chino. Para chino, o chino e inglés mezclados,
+          elige un modelo que lo admita, como Qwen3-ASR.
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="speakers" title="Añade marcas de tiempo y hablantes">
-    <p>
-      En Ajustes → Funciones experimentales, activa «Identificar hablantes». En
-      el menú ⋯ de la grabación, elige «Opciones de transcripción…», «Con marcas
-      de tiempo» y «En este Mac». Elige un modelo y un idioma y activa
-      «Identificar hablantes» para esa grabación. La primera vez, descarga el
-      modelo de identificación en la misma ventana.
-    </p>
+    <div class="beside">
+      <Figure name="speakers" />
+      <p>
+        En Ajustes → Funciones experimentales, activa «Identificar hablantes».
+        En el menú ⋯ de la grabación, elige «Opciones de transcripción…», «Con
+        marcas de tiempo» y «En este Mac». Elige un modelo y un idioma y activa
+        «Identificar hablantes» para esa grabación. La primera vez, descarga el
+        modelo de identificación en la misma ventana.
+      </p>
+    </div>
     <ul>
       <li>
         Las etiquetas de hablante son estimaciones y aparecen como Hablante 1,
@@ -160,50 +181,30 @@ const guide = guidesFor(locale).find(
   </GuideSection>
 
   <GuideSection id="privacy" title="¿Qué sale de mi Mac?">
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="Compara adónde van las grabaciones y las transcripciones"
-    >
-      <table class="guide-table">
-        <caption>Datos enviados en cada paso</caption>
-        <thead>
-          <tr>
-            <th scope="col">Paso</th>
-            <th scope="col">Lo que se envía</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Grabación</th>
-            <td>Nada. El audio se guarda en este Mac.</td>
-          </tr>
-          <tr>
-            <th scope="row">Transcripción local</th>
-            <td>
-              Nada. La identificación de hablantes también se ejecuta en local.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Transcripción en la nube</th>
-            <td>
-              Cuando eliges «Subir y transcribir», el audio va al proveedor de
-              voz con tu clave de API y puede tener costo. Se conserva un WAV
-              local.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Refinar o resumir</th>
-            <td>
-              Si activas el refinamiento o confirmas un resumen, la
-              transcripción va al proveedor de refinamiento que elegiste; con el
-              refinamiento local se queda en tu Mac.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <Choices
+      choices={[
+        {
+          sent: "nothing",
+          title: "Grabación",
+          text: "Nada. El audio se guarda en este Mac.",
+        },
+        {
+          sent: "nothing",
+          title: "Transcripción local",
+          text: "Nada. La identificación de hablantes también se ejecuta en local.",
+        },
+        {
+          sent: "audio",
+          title: "Transcripción en la nube",
+          text: "Cuando eliges «Subir y transcribir», el audio va al proveedor de voz con tu clave de API y puede tener costo. Se conserva un WAV local.",
+        },
+        {
+          sent: "text",
+          title: "Refinar o resumir",
+          text: "Si activas el refinamiento o confirmas un resumen, la transcripción va al proveedor de refinamiento que elegiste; con el refinamiento local se queda en tu Mac.",
+        },
+      ]}
+    />
   </GuideSection>
 
   <GuideSection id="export" title="Edita y exporta">
@@ -214,12 +215,6 @@ const guide = guidesFor(locale).find(
       SRT y VTT, que conservan el tiempo y el hablante de cada intervención, y
       puedes seleccionar una marca de tiempo para reproducir la grabación desde
       ahí.
-    </p>
-    <p>
-      Si una parte no se pudo transcribir, la transcripción y el TXT muestran su
-      tiempo, y el JSON la incluye en <code>gaps</code>. El SRT deja esa parte
-      vacía y el VTT solo la anota en un comentario que los reproductores no
-      muestran.
     </p>
     <p>
       Las grabaciones y los archivos importados en «Transcribir» no siguen la

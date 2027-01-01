@@ -1,6 +1,9 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
+import Bars from "../../../components/figures/Bars.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
@@ -70,76 +73,73 @@ const cells = (row: EjaAsrResult) => [
 
 <GuideLayout guide={guide}>
   <GuideSection id="requirements" title="需要准备什么">
-    <p>
-      装好本地语音模型后，Glyvox 不联网也能在 Mac
-      上把语音转成文字。设置前请准备：
-    </p>
+    <p>设置完成后，不联网也能听写。需要：</p>
     <ul>
-      <li>搭载 Apple 芯片、运行 macOS 15 或更高版本的 Mac。</li>
-      <li>已安装 Glyvox，并允许它使用麦克风和插入文字。</li>
-      <li>首次下载模型时需要联网。</li>
+      <li>
+        搭载 Apple 芯片、运行 macOS 15 或更高版本的 Mac。Apple SpeechAnalyzer 和
+        Apple Intelligence 需要 macOS 26 或更高版本。
+      </li>
+      <li>
+        <a href={href("/#get-glyvox", locale)}>Glyvox</a>，也可以
+        <a href={siteLinks.build}>自己从源代码编译</a>。
+      </li>
+      <li>首次下载模型时的网络连接。</li>
     </ul>
-    <p>
-      Apple SpeechAnalyzer 和 Apple Intelligence 需要 macOS 26 或更高版本，Apple
-      Intelligence 还需要在你的 Mac 上可用。其他本地语音模型不需要 Apple
-      Intelligence。
-    </p>
-    <p>
-      可以<a href={href("/#get-glyvox", locale)}>免费下载 App</a>，或按照
-      <a href={siteLinks.build}>源代码编译说明</a>自己编译。
-    </p>
   </GuideSection>
 
   <GuideSection id="setup" title="完成第一次本地听写">
     <ol class="guide-steps">
       <li>
+        <Figure name="access" />
         <h3>允许录音和插入文字</h3>
         <p>
-          系统询问时允许使用麦克风。在“系统设置” → “隐私与安全性” →
-          “辅助功能”中开启 Glyvox，它才能插入文字。在 macOS 27.0 到 27.2
-          中，这一页叫“设备控制和数据访问”。从 macOS 27.3 起，请在“隐私与安全” →
-          “系统与 App
-          保护覆盖”中开启。出现警告时，点按“覆盖系统保护”，不要点按“选取
-          App”：只授权部分 App 时，默认快捷键没有反应，也只能粘贴到那些
+          系统询问时允许使用麦克风，再到“辅助功能”中开启 Glyvox。在 macOS 27.0
+          到 27.2 中，这一页叫“设备控制和数据访问”；从 27.3 起，叫“系统与 App
+          保护覆盖”。
+        </p>
+        <p>
+          出现警告时，点按“覆盖系统保护”。只授权部分 App
+          的话，默认快捷键没有反应，也只能粘贴到那些
           App。接着五个项目都点按“好”，再点按“允许系统与 App 保护覆盖”，最后输入
           Mac 的登录密码。
         </p>
       </li>
       <li>
+        <Figure name="speech-model" />
         <h3>下载并选用本地语音模型</h3>
         <p>
-          打开“模型”，选择支持你所用语言的本地模型。Glyvox
-          只在你要求时下载模型。选用 Apple Speech 时，缺少的语言文件由 macOS
-          下载。已安装的模型会在你开始听写时自动加载。如果你的网络连不上下载来源，“模型”可能会提供
+          Glyvox 只在你要求时下载模型，开始听写时会自动加载。选用 Apple Speech
+          时，缺少的语言文件由 macOS 下载。
+        </p>
+        <p>
+          如果你的网络连不上下载来源，“模型”可能会提供
           SenseVoice，从另一个来源下载，适合中文、粤语、英语、日语和韩语。
         </p>
       </li>
       <li>
+        <Figure name="refine-here" />
         <h3>选择本地润色，或者跳过</h3>
         <p>
-          全新安装时，润色是关闭的。要在这台 Mac
-          上润色，请打开“模型”的“润色”：系统支持时选择 Apple
-          Intelligence；或者先在这台 Mac 上启动 LM Studio 或
-          Ollama，再选择“本地／自托管”，在“服务器”中选中它，然后选一个模型。Glyvox
-          没有比较过这些模型，所以不推荐哪一个。只想把语音转成文字、不用 AI
-          整理时，让润色保持关闭，或在“模式”中为当前模式关闭“润色转录文本”。
+          全新安装时，润色是关闭的。想保留原话就保持关闭；系统支持时也可以选择
+          Apple Intelligence。
+        </p>
+        <p>
+          要用 LM Studio 或 Ollama，先在这台 Mac
+          上启动它，再选择“本地／自托管”，在“服务器”中选中它，然后选一个模型。Glyvox
+          没有比较过这些模型，所以不推荐哪一个。
         </p>
       </li>
       <li>
+        <Figure name="profile-speech" />
         <h3>检查当前模式</h3>
         <p>
-          模式可以有自己的语音模型。在“模式”的“语音模型”中选择本地模型，或选“使用
-          App
-          默认设置”以跟随“模型”。如果绑定的是云端语音模型，音频仍会发送给该服务商。
+          模式可以有自己的语音模型。如果那是云端模型，音频仍会发送给该服务商。
         </p>
       </li>
       <li>
+        <Figure name="hold" />
         <h3>按住、说话、松开</h3>
-        <p>
-          把光标放在文本框里。按住 Control + Option
-          说话，然后松开。录音结束后，Glyvox
-          转录并润色，再插入结果。快捷键可以在“设置”中更改。
-        </p>
+        <p>先点按要输入文字的地方。快捷键可以在“设置”中更改。</p>
       </li>
     </ol>
   </GuideSection>
@@ -150,108 +150,120 @@ const cells = (row: EjaAsrResult) => [
       Transcribe 2 Nano，下载大小约 528 MB。“模型”也会根据 Mac
       的系统语言和内存列出其他选择。
     </p>
-    <dl class="guide-decisions">
-      <div>
-        <dt>英语：Parakeet TDT v2</dt>
-        <dd>
-          只识别英语。在 Glyvox 的测量中，它的错误率与 Qwen3-ASR 1.7B
-          处于误差范围内，速度却快得多。如果你还说其他语言，设置时会提供
-          Qwen3-ASR 1.7B 作为备选；它占用约 3 GB 内存。
-        </dd>
-      </div>
-      <div>
-        <dt>日语和韩语：Qwen3-ASR 1.7B</dt>
-        <dd>
-          Whisper Large v3 Turbo 是更省内存的备选，在内存 8 GB 及以下的 Mac
-          上优先推荐。它第一次启动可能需要一分钟。
-        </dd>
-      </div>
-      <div>
-        <dt>中文：Qwen3-ASR 1.7B</dt>
-        <dd>
-          SenseVoice 是更小、更快的备选，在内存 8 GB 及以下的 Mac
-          上优先推荐。Glyvox 的
-          <a href={href("/guides/mixed-chinese-english-dictation/", locale)}>
-            中英混说测量
-          </a>
-          列出了两者的取舍。输出简体还是繁体，在“模型” → “语音选项” →
-          “中文简繁体”中选择。
-        </dd>
-      </div>
-      <div>
-        <dt>
-          西班牙语、法语、葡萄牙语、俄语、阿拉伯语、印地语和印尼语：Qwen3-ASR
-          1.7B
-        </dt>
-        <dd>
-          在内存 8 GB 及以下的 Mac
-          上，除了印地语，都会优先推荐较小的模型：西班牙语、法语和葡萄牙语是
-          Parakeet TDT v3，俄语是 GigaAM v3，阿拉伯语和印尼语是 Whisper Large v3
-          Turbo。
-        </dd>
-      </div>
-      <div>
-        <dt>其他语言：Whisper Large v3 Turbo</dt>
-        <dd>
-          Parakeet TDT v3 支持英语和另外 24 种欧洲语言，但不支持普通话或粤语。
-        </dd>
-      </div>
-    </dl>
-    <p>
-      0.11.0 及更早版本为英语、日语和韩语推荐 SenseVoice；0.10.2
-      在中文系统上也建议使用它。这些版本以 SenseVoice
-      名义安装的其实是粤语微调版：已安装的会继续工作，“模型”页面显示为
-      SenseVoice Cantonese；新下载的 SenseVoice
-      是原始多语言模型，“模型”页面的说明是“小巧快速。中文夹杂英文词时较弱。”
-    </p>
+    <div
+      class="guide-table-scroll"
+      tabindex="0"
+      role="region"
+      aria-label="推荐的本地语音模型"
+    >
+      <table class="guide-table guide-table-thirds">
+        <caption class="visually-hidden">推荐的本地语音模型</caption>
+        <thead>
+          <tr>
+            <th scope="col">你说的语言</th>
+            <th scope="col">推荐</th>
+            <th scope="col">内存 8 GB 及以下的 Mac</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">英语</th>
+            <td>Parakeet TDT v2</td>
+            <td>Parakeet TDT v2</td>
+          </tr>
+          <tr>
+            <th scope="row">日语、韩语</th>
+            <td>Qwen3-ASR 1.7B</td>
+            <td>Whisper Large v3 Turbo</td>
+          </tr>
+          <tr>
+            <th scope="row">中文</th>
+            <td>Qwen3-ASR 1.7B</td>
+            <td>SenseVoice</td>
+          </tr>
+          <tr>
+            <th scope="row">西班牙语、法语、葡萄牙语</th>
+            <td>Qwen3-ASR 1.7B</td>
+            <td>Parakeet TDT v3</td>
+          </tr>
+          <tr>
+            <th scope="row">俄语</th>
+            <td>Qwen3-ASR 1.7B</td>
+            <td>GigaAM v3</td>
+          </tr>
+          <tr>
+            <th scope="row">阿拉伯语、印尼语</th>
+            <td>Qwen3-ASR 1.7B</td>
+            <td>Whisper Large v3 Turbo</td>
+          </tr>
+          <tr>
+            <th scope="row">印地语</th>
+            <td>Qwen3-ASR 1.7B</td>
+            <td>Qwen3-ASR 1.7B</td>
+          </tr>
+          <tr>
+            <th scope="row">其他语言</th>
+            <td>Whisper Large v3 Turbo</td>
+            <td>Whisper Large v3 Turbo</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ul>
+      <li>
+        Parakeet TDT v2 只识别英语。在 Glyvox 的测量中，它的错误率与 Qwen3-ASR
+        1.7B 处于误差范围内，速度却快得多。如果你还说其他语言，请选 Qwen3-ASR
+        1.7B，它占用约 3 GB 内存。
+      </li>
+      <li>
+        Parakeet TDT v3 支持英语和另外 24 种欧洲语言，但不支持普通话或粤语。
+      </li>
+      <li>Whisper Large v3 Turbo 第一次启动可能需要一分钟。</li>
+      <li>
+        输出简体还是繁体，在“模型” → “语音选项” → “中文简繁体”中选择。Qwen3-ASR
+        和 SenseVoice 的取舍，请看
+        <a href={href("/guides/mixed-chinese-english-dictation/", locale)}>
+          中英混说测量
+        </a>
+        。
+      </li>
+    </ul>
     <p>加载和转录时间因模型和 Mac 而异；首页的示例只是演示，不是速度测试。</p>
+    <div class="question-list">
+      <Disclosure summary="用 0.11.0 或更早版本装过 SenseVoice">
+        <p>
+          0.11.0 及更早版本为英语、日语和韩语推荐 SenseVoice；0.10.2
+          在中文系统上也建议使用它。这些版本以 SenseVoice
+          名义安装的其实是粤语微调版：已安装的会继续工作，“模型”页面显示为
+          SenseVoice Cantonese；新下载的 SenseVoice
+          是原始多语言模型，“模型”页面的说明是“小巧快速。中文夹杂英文词时较弱。”
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="measured" title="英语、日语和韩语的实测结果">
-    {languages.map((language) => (
-      <div
-        class="guide-table-scroll"
-        tabindex="0"
-        role="region"
-        aria-label={`本地模型的${language.name}测量结果`}
-      >
-        <table class="guide-table guide-table-wide" role="table">
-          <caption>
-            {language.name}，{language.unit}。Glyvox 自行测量，{study.date}
-            ，Apple M4 Pro，关闭润色。越低越好；括号内为 95% 区间。
-          </caption>
-          <thead role="rowgroup">
-            <tr role="row">
-              {columns.map((column) => (
-                <th scope="col" role="columnheader">
-                  {column}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            {ejaAsrResults[language.code].map((row) => (
-              <tr role="row">
-                <th scope="row" role="rowheader">
-                  {row.model}
-                  {row.note && (
-                    <span class="row-note">{notes[row.note] ?? row.note}</span>
-                  )}
-                </th>
-                {cells(row).map((cell, index) => (
-                  <td role="cell">
-                    <span class="cell-label" aria-hidden="true">
-                      {columns[index + 1]}
-                    </span>
-                    {cell}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    ))}
+    <div class="bar-groups">
+      {languages.map((language) => (
+        <Bars
+          title={language.name}
+          max={20}
+          bars={ejaAsrResults[language.code]
+            .filter((row) => row.model !== "SenseVoice Cantonese")
+            .map((row) => ({
+              name: row.model,
+              value: row.auto.value,
+              ci: row.auto.ci,
+              text: autoRate(row),
+            }))}
+        />
+      ))}
+    </div>
+    <p class="fine">
+      “自动检测”时的错误率，越低越好；细线是 95% 区间。Glyvox 自行测量，
+      {study.date}，Apple M4 Pro，关闭润色，每种语言{" "}
+      {study.utterancesPerLanguage} 句朗读。
+    </p>
     <p>
       英语计算词错误，日语和韩语计算字符错误（忽略空格）。英语上，Parakeet TDT
       v2 与 Qwen3-ASR 1.7B 在统计上持平，而 Parakeet 每段约{" "}
@@ -260,57 +272,113 @@ const cells = (row: EjaAsrResult) => [
       Turbo 的区间重叠。把“语言”设为日语或韩语后，Qwen3-ASR 1.7B
       的错误率分别降低 1.7 和 1.8 个百分点。
     </p>
-    <p>
-      0.11.0 及更早版本以 SenseVoice 名义安装的 SenseVoice Cantonese，在全部 60
-      段日语中丢失了所有假名，60 段韩语中有 50 段丢失了大部分文字。App
-      现在安装的原始 SenseVoice，在“语言”设为“自动检测”时，英语词错误率为{" "}
-      {autoRate(senseVoice[0])}，日语字符错误率为 {autoRate(senseVoice[1])}
-      ，韩语为 {autoRate(senseVoice[2])}；粤语微调版分别为{" "}
-      {autoRate(cantonese[0])}、{autoRate(cantonese[1])} 和{" "}
-      {autoRate(cantonese[2])}。它在日语和韩语上与 Qwen3-ASR 1.7B
-      处于误差范围内；“模型”对这两种语言仍推荐 Qwen3-ASR 1.7B 和 Whisper Large
-      v3 Turbo。
-      <a href={href("/guides/mixed-chinese-english-dictation/", locale)}>
-        中英混说指南
-      </a>
-      比较了两个 SenseVoice 模型在中英混说上的表现。
-    </p>
-    <p>
-      转录时间是模型加载后的转录时间，测量时这台 Mac
-      同时在编译其他程序，数据只适合模型之间互相比较。Qwen3-ASR 1.7B
-      实测内存峰值约 3 GB，SenseVoice 约 0.9 GB。Parakeet TDT v2 和 Whisper 通过
-      Core ML 运行，部分内存不在 App
-      的进程内，因此内存无法比较。下载大小是“模型”页面列出的总和，不是实测传输量。
-    </p>
-    <h3>这次测量的局限</h3>
-    <ul>
-      <li>
-        语音是每种语言 {study.utterancesPerLanguage} 段来自 Google FLEURS
-        的维基百科朗读句子，不是听写：句子更长，人名和数字多，几乎没有停顿犹豫。FLEURS
-        不公布说话人 ID。
-      </li>
-      <li>
-        每种语言只有 {study.utterancesPerLanguage}{" "}
-        段，区间较宽。数字以及假名与汉字的写法没有统一，部分韩语参考文本含有没人会念出的括号注释。
-      </li>
-      <li>只在一台 M4 Pro（48 GB）上测量，没有测试内存 8 GB 及以下的 Mac。</li>
-      <li>
-        结果是未经润色、尚未做中文简繁转换的识别输出。在 0.11.0
-        及更早版本中，默认的繁体设置也会转换日语文本里的汉字，例如把“国”改成“國”，使错误率增加约
-        2 个百分点；现在含有假名的文本会保持不变。
-      </li>
-      <li>这是 Glyvox 内各模型之间的比较，不是与其他听写 App 的比较。</li>
-    </ul>
-    <p>
-      方法、语料选择和脚本见
-      <a href={study.methodURL}>源代码仓库中的 eval/eja-asr</a>，测量版本为{" "}
-      <a href={study.sourceURL}>{study.sourceCommit}</a> (原始编号{" "}
-      {study.originalCommit})。原始 SenseVoice 于 {study.followup.date}{" "}
-      用同样的语音测量，使用基于{" "}
-      <a href={study.followup.sourceURL}>{study.followup.sourceCommit}</a>{" "}
-      (原始编号 {study.followup.originalCommit}) 的版本，并先由 App
-      自带的下载功能核对了大小和 SHA-256。
-    </p>
+    <div class="question-list">
+      <Disclosure summary="所有模型和数字">
+        {languages.map((language) => (
+          <div
+            class="guide-table-scroll"
+            tabindex="0"
+            role="region"
+            aria-label={`本地模型的${language.name}测量结果`}
+          >
+            <table class="guide-table guide-table-wide" role="table">
+              <caption>
+                {language.name}，{language.unit}。Glyvox 自行测量，{study.date}
+                ，Apple M4 Pro，关闭润色。越低越好；括号内为 95% 区间。
+              </caption>
+              <thead role="rowgroup">
+                <tr role="row">
+                  {columns.map((column) => (
+                    <th scope="col" role="columnheader">
+                      {column}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {ejaAsrResults[language.code].map((row) => (
+                  <tr role="row">
+                    <th scope="row" role="rowheader">
+                      {row.model}
+                      {row.note && (
+                        <span class="row-note">
+                          {notes[row.note] ?? row.note}
+                        </span>
+                      )}
+                    </th>
+                    {cells(row).map((cell, index) => (
+                      <td role="cell">
+                        <span class="cell-label" aria-hidden="true">
+                          {columns[index + 1]}
+                        </span>
+                        {cell}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+        <p>
+          转录时间是模型加载后的转录时间，测量时这台 Mac
+          同时在编译其他程序，数据只适合模型之间互相比较。Qwen3-ASR 1.7B
+          实测内存峰值约 3 GB，SenseVoice 约 0.9 GB。Parakeet TDT v2 和 Whisper
+          通过 Core ML 运行，部分内存不在 App
+          的进程内，因此内存无法比较。下载大小是“模型”页面列出的总和，不是实测传输量。
+        </p>
+      </Disclosure>
+      <Disclosure summary="新旧 SenseVoice 的区别">
+        <p>
+          0.11.0 及更早版本以 SenseVoice 名义安装的 SenseVoice Cantonese，在全部
+          60 段日语中丢失了所有假名，60 段韩语中有 50 段丢失了大部分文字。App
+          现在安装的原始 SenseVoice，在“语言”设为“自动检测”时，英语词错误率为{" "}
+          {autoRate(senseVoice[0])}，日语字符错误率为 {autoRate(senseVoice[1])}
+          ，韩语为 {autoRate(senseVoice[2])}；粤语微调版分别为{" "}
+          {autoRate(cantonese[0])}、{autoRate(cantonese[1])} 和{" "}
+          {autoRate(cantonese[2])}。它在日语和韩语上与 Qwen3-ASR 1.7B
+          处于误差范围内；“模型”对这两种语言仍推荐 Qwen3-ASR 1.7B 和 Whisper
+          Large v3 Turbo。
+          <a href={href("/guides/mixed-chinese-english-dictation/", locale)}>
+            中英混说指南
+          </a>
+          比较了两个 SenseVoice 模型在中英混说上的表现。
+        </p>
+      </Disclosure>
+      <Disclosure summary="这次测量的局限">
+        <ul>
+          <li>
+            语音是每种语言 {study.utterancesPerLanguage} 段来自 Google FLEURS
+            的维基百科朗读句子，不是听写：句子更长，人名和数字多，几乎没有停顿犹豫。FLEURS
+            不公布说话人 ID。
+          </li>
+          <li>
+            每种语言只有 {study.utterancesPerLanguage}{" "}
+            段，区间较宽。数字以及假名与汉字的写法没有统一，部分韩语参考文本含有没人会念出的括号注释。
+          </li>
+          <li>
+            只在一台 M4 Pro（48 GB）上测量，没有测试内存 8 GB 及以下的 Mac。
+          </li>
+          <li>
+            结果是未经润色、尚未做中文简繁转换的识别输出。在 0.11.0
+            及更早版本中，默认的繁体设置也会转换日语文本里的汉字，例如把“国”改成“國”，使错误率增加约
+            2 个百分点；现在含有假名的文本会保持不变。
+          </li>
+          <li>这是 Glyvox 内各模型之间的比较，不是与其他听写 App 的比较。</li>
+        </ul>
+        <p>
+          方法、语料选择和脚本见
+          <a href={study.methodURL}>
+            源代码仓库中的 eval/eja-asr
+          </a>，测量版本为 <a href={study.sourceURL}>{study.sourceCommit}</a>{" "}
+          (原始编号 {study.originalCommit})。原始 SenseVoice 于{" "}
+          {study.followup.date} 用同样的语音测量，使用基于{" "}
+          <a href={study.followup.sourceURL}>{study.followup.sourceCommit}</a>{" "}
+          (原始编号 {study.followup.originalCommit}) 的版本，并先由 App
+          自带的下载功能核对了大小和 SHA-256。
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="offline-scope" title="“离线”包括哪些？">

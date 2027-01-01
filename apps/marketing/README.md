@@ -195,6 +195,11 @@ and immutable caching for Astro's hashed assets.
   entries newest first and keep unpublished changes explicitly marked as unreleased.
 - `src/components/ui/` holds the shared parts: `Brand`, `Button`, `Section`,
   `Surface` and `Disclosure`. Use them for new pages.
+- `src/components/pictures/` and `src/components/figures/` hold the drawings
+  (`DESIGN.md`, Pictures). `src/data/figures.ts` names each drawn setting with the
+  labels of the app's string catalogs and of macOS: when one of those labels
+  changes, change it there too. `src/data/comparison-marks.ts` and the tables of
+  the comparison guide change together.
 - `src/data/site.ts` owns the GitHub, build-instruction, issue and release
   destinations, the download (`download`: `Glyvox.dmg` from the latest GitHub
   release) and the GPL-3.0 license link. Glyvox is free, so the site has no

@@ -1,6 +1,8 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Choices from "../../../components/figures/Choices.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { localizedPath, type Locale } from "../../../i18n";
@@ -15,52 +17,36 @@ const guide = guidesFor(locale).find(
 <GuideLayout guide={guide}>
   <GuideSection id="data-flow" title="哪些数据会离开你的 Mac？">
     <p>
-      语音识别和润色都在 Mac
-      上运行时，声音和文字都不会发送给模型服务商。改用云端的步骤，会把需要的内容发送给你选择的服务商：
+      在 Mac
+      上运行的步骤，什么都不会发送出去；改用云端的步骤，会把需要的内容发送给你选择的服务商：
     </p>
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="比较本地与云端的数据去向"
-    >
-      <table class="guide-table">
-        <caption>各种组合下的听写处理方式</caption>
-        <thead>
-          <tr>
-            <th scope="col">语音识别</th>
-            <th scope="col">润色</th>
-            <th scope="col">发送给模型服务商的内容</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">本地</th>
-            <td>本地或关闭</td>
-            <td>音频和转录文本都不会发送给云端模型。</td>
-          </tr>
-          <tr>
-            <th scope="row">本地</th>
-            <td>云端</td>
-            <td>发送转录文本和润色提示词，音频留在本机。</td>
-          </tr>
-          <tr>
-            <th scope="row">云端</th>
-            <td>本地或关闭</td>
-            <td>音频发送给语音服务商进行转录。</td>
-          </tr>
-          <tr>
-            <th scope="row">云端</th>
-            <td>云端</td>
-            <td>音频发送给语音服务商；文字和提示词发送给润色服务商。</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p>部分语音服务商还会收到你选择的语言和词汇，用来辅助转录。</p>
+    <Choices
+      choices={[
+        {
+          sent: "nothing",
+          title: "两者都在这台 Mac 上",
+          text: "不会把任何内容发送给模型服务商。",
+        },
+        {
+          sent: "text",
+          title: "语音在本机，润色用云端",
+          text: "转录文本和提示词发送给润色服务商，音频留在本机。",
+        },
+        {
+          sent: "audio",
+          title: "语音用云端，润色在本机或关闭",
+          text: "录音发送给语音服务商。",
+        },
+        {
+          sent: "both",
+          title: "两者都用云端",
+          text: "录音发送给语音服务商，文字和提示词发送给润色服务商。",
+        },
+      ]}
+    />
     <p>
-      这里的“本地”指模型在这台 Mac
-      上运行。表格只涉及模型处理，不包括下载或软件更新。
+      部分语音服务商还会收到你选择的语言和词汇，用来辅助转录。“本地”指模型在这台
+      Mac 上运行，不包括下载或软件更新。
     </p>
   </GuideSection>
 
@@ -84,37 +70,38 @@ const guide = guidesFor(locale).find(
       <div>
         <dt>听写处理全部留在这台 Mac 上</dt>
         <dd>
-          选择本地语音模型和本地润色，或者关闭润色。请先安装所需的模型，再按
+          两者都在这台 Mac 上，或者关闭润色。请先安装模型，步骤见
           <a href={localizedPath("/guides/offline-dictation-on-mac/", locale)}>
             离线设置指南
           </a>
-          操作。
+          。
         </dd>
       </div>
       <div>
         <dt>音频留在本机，文字交给云端模型</dt>
-        <dd>
-          本地语音识别搭配云端润色。这样会分享转录文本和提示词，但录音不会交给云端语音服务。
-        </dd>
+        <dd>语音在本机，润色用云端。</dd>
       </div>
       <div>
         <dt>不想下载本地模型</dt>
         <dd>
-          选择云端语音识别和云端润色。你需要联网，并提供服务商要求的凭据，用量费用由各服务商自己收取。
+          两者都用云端。你需要联网，并提供服务商要求的凭据，用量费用由各服务商自己收取。
         </dd>
       </div>
     </dl>
-    <p>
-      Glyvox
-      不会替你选择云端模型，也不推荐哪一个。要用云端语音识别时，请打开“模型”，把“语音模型”旁的菜单从“在这台
-      Mac 上”改为“云端”，选择一个模型，再添加该服务商的 API
-      密钥，两项都设好才能听写。在设置向导中，如果服务商只有一个语音模型，就会直接使用，不必再选。更新
-      Glyvox 后，也会继续使用原来的模型，直到你自己更改。
-    </p>
-    <p>
-      也请检查当前使用的模式：模式自己的语音模型会覆盖“模型”中的 App
-      默认设置，修改默认设置并不会替换它。
-    </p>
+    <h3>设置云端语音识别</h3>
+    <div class="beside">
+      <Figure name="cloud-speech" />
+      <div>
+        <p>
+          选择一个模型，再添加该服务商的 API 密钥，两项都设好才能听写。Glyvox
+          不会替你选择云端模型，也不推荐哪一个；更新后也会继续使用原来的模型，直到你自己更改。在设置向导中，如果服务商只有一个语音模型，就会直接使用，不必再选。
+        </p>
+        <p>
+          也请检查当前使用的模式：模式自己的语音模型会覆盖“模型”中的 App
+          默认设置，修改默认设置并不会替换它。
+        </p>
+      </div>
+    </div>
   </GuideSection>
 
   <GuideSection id="storage" title="密钥和历史记录存在哪里？">

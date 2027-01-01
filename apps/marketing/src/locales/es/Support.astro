@@ -68,7 +68,7 @@ const help = callRecordingHelp(locale);
 
 <GuideSection id="permissions" title="Permisos y atajos">
   <div class="question-list">
-    <Disclosure summary="No aparece nada al soltar">
+    <Disclosure id="no-text" summary="No aparece nada al soltar">
       <p>
         Glyvox necesita Accesibilidad para insertar texto. Actívala en Ajustes
         del Sistema ▸ Privacidad y seguridad ▸ Accesibilidad. Esa página se
@@ -84,7 +84,10 @@ const help = callRecordingHelp(locale);
         concederlo.
       </p>
     </Disclosure>
-    <Disclosure summary="Dice que tiene permiso, pero el atajo o el pegado no funcionan">
+    <Disclosure
+      id="no-response"
+      summary="Dice que tiene permiso, pero el atajo o el pegado no funcionan"
+    >
       <div class="guide-body">
         <p>
           Desde macOS 27.3, puedes dejar que Glyvox controle todas las apps o
@@ -148,7 +151,7 @@ const help = callRecordingHelp(locale);
         es y, al elegirla, te lleva a resolverlo.
       </p>
     </Disclosure>
-    <Disclosure summary="No se graba nada">
+    <Disclosure id="no-sound" summary="No se graba nada">
       <p>
         Permite el micrófono cuando macOS lo pida. Si antes no lo permitiste,
         activa Glyvox en Ajustes del Sistema ▸ Privacidad y seguridad ▸
@@ -162,14 +165,14 @@ const help = callRecordingHelp(locale);
         repetirlo.
       </p>
     </Disclosure>
-    <Disclosure summary="La tecla fn no funciona como atajo">
+    <Disclosure id="fn-key" summary="La tecla fn no funciona como atajo">
       <p>
         En Ajustes del Sistema ▸ Teclado, ajusta «Acción al pulsar la tecla 🌐»
         en «No hacer nada». Los atajos de una sola tecla modificadora también
         necesitan el permiso que deja a Glyvox insertar texto.
       </p>
     </Disclosure>
-    <Disclosure summary="Se inicia antes otro atajo">
+    <Disclosure id="other-shortcut" summary="Se inicia antes otro atajo">
       <p>
         Cuando «Retardo de activación» es 0, ⌃⌥ inicia el dictado en cuanto
         pulsas las dos teclas. Un atajo que las incluye, como ⌃⌥E, no llega a
@@ -182,7 +185,10 @@ const help = callRecordingHelp(locale);
 
 <GuideSection id="dictation" title="Dictado">
   <div class="question-list">
-    <Disclosure summary="Dice «Dictado copiado» en lugar de escribir">
+    <Disclosure
+      id="copied"
+      summary="Dice «Dictado copiado» en lugar de escribir"
+    >
       <p>
         Glyvox solo pega en el campo donde empezaste y comprueba que el texto
         llegó. Si no puede, el texto queda en el portapapeles. Si el campo
@@ -201,7 +207,7 @@ const help = callRecordingHelp(locale);
       </p>
       <p>El Historial muestra por qué no se insertó.</p>
     </Disclosure>
-    <Disclosure summary="Un dictado falló">
+    <Disclosure id="failed" summary="Un dictado falló">
       <p>
         Glyvox guarda la grabación cuando falla el reconocimiento de voz.
         También guarda una grabación de tres segundos o más si hay sonido pero
@@ -218,7 +224,7 @@ const help = callRecordingHelp(locale);
         Historial y no se pegan. Si cancelas antes, el dictado se descarta.
       </p>
     </Disclosure>
-    <Disclosure summary="La grabación se detuvo sola">
+    <Disclosure id="stopped" summary="La grabación se detuvo sola">
       <p>
         Un dictado puede durar hasta 10 minutos. Se detiene antes si acortas
         «Grabación máxima» en Ajustes ▸ Comportamiento o si en Inicio quedan
@@ -268,7 +274,10 @@ const help = callRecordingHelp(locale);
         <time datetime={callRecordingChecked}>{callRecordingChecked}</time>.
       </p>
     </Disclosure>
-    <Disclosure summary="El primer dictado tarda un minuto">
+    <Disclosure
+      id="first-dictation"
+      summary="El primer dictado tarda un minuto"
+    >
       <p>
         Los modelos que usan el Neural Engine, como Whisper Large v3 Turbo, se
         compilan la primera vez que los usas. La ventana de grabación muestra
@@ -303,7 +312,7 @@ const help = callRecordingHelp(locale);
 
 <GuideSection id="models" title="Modelos e idiomas">
   <div class="question-list">
-    <Disclosure summary="Las muletillas siguen en mi texto">
+    <Disclosure id="fillers" summary="Las muletillas siguen en mi texto">
       <p>
         Las quita el refinamiento, que está desactivado hasta que eliges un
         proveedor. En Modelos ▸ Refinamiento, elige Apple Intelligence, u otro
@@ -319,7 +328,7 @@ const help = callRecordingHelp(locale);
         en Modelos ▸ Refinamiento.
       </p>
     </Disclosure>
-    <Disclosure summary="La voz sale en otro idioma">
+    <Disclosure id="wrong-language" summary="La voz sale en otro idioma">
       <p>
         «Detectar automáticamente» deduce el idioma de lo que dices. Si se
         equivoca, elige tu idioma en Modelos ▸ Opciones de voz ▸ Idioma.

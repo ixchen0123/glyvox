@@ -2,6 +2,9 @@
 import { downloadPath } from "../../../lib/growth";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Window from "../../../components/pictures/Window.astro";
+import Install from "../../../components/pictures/Install.astro";
+import Commands from "../../../components/Commands.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
@@ -15,6 +18,26 @@ const guide = guidesFor(locale).find(
 
 <GuideLayout guide={guide}>
   <GuideSection id="options" title="¿Cuáles son las dos formas de conseguirla?">
+    <div class="two-ways">
+      <figure>
+        <Install folder="Aplicaciones" />
+        <figcaption>Descarga la app</figcaption>
+      </figure>
+      <figure>
+        <Window title="Terminal" class="source-build">
+          <Commands
+            label="Comandos para compilar Glyvox"
+            lines={[
+              "git clone https://github.com/ixchen0123/glyvox.git && cd glyvox",
+              "bash scripts/make-sherpa-xcframeworks.sh",
+              "python3 scripts/generate-project.py --install-xcodegen",
+              "open glyvox.xcodeproj",
+            ]}
+          />
+        </Window>
+        <figcaption>Compílala tú</figcaption>
+      </figure>
+    </div>
     <p>
       Las dos son gratis y te dan la misma app con todas las funciones,
       compilada desde el mismo código. No hay edición de pago, cuenta ni clave
@@ -33,46 +56,100 @@ const guide = guidesFor(locale).find(
       role="region"
       aria-label="Compara la descarga y la compilación desde el código"
     >
-      <table class="guide-table">
+      <table class="guide-table guide-table-wide" role="table">
         <caption>La descarga y la compilación desde el código</caption>
-        <thead>
-          <tr>
-            <th scope="col">Opción</th>
-            <th scope="col">Descarga</th>
-            <th scope="col">Compilar desde el código</th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">
+              Opción
+            </th>
+            <th scope="col" role="columnheader">
+              Descarga
+            </th>
+            <th scope="col" role="columnheader">
+              Compilar desde el código
+            </th>
           </tr>
         </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Instalación</th>
-            <td>Abre el DMG y arrastra Glyvox a Aplicaciones.</td>
-            <td>
-              Compílala con Xcode siguiendo las instrucciones del repositorio.
+        <tbody role="rowgroup">
+          <tr role="row">
+            <th scope="row" role="rowheader">
+              Instalación
+            </th>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                Descarga
+              </span>
+              <span>Abre el DMG y arrastra Glyvox a Aplicaciones.</span>
+            </td>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                Compilar
+              </span>
+              <span>
+                Compílala con Xcode siguiendo las instrucciones del repositorio.
+              </span>
             </td>
           </tr>
-          <tr>
-            <th scope="row">Primera apertura</th>
-            <td>
-              Notarizada por Apple. macOS solo pide confirmar que quieres abrir
-              una descarga.
+          <tr role="row">
+            <th scope="row" role="rowheader">
+              Primera apertura
+            </th>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                Descarga
+              </span>
+              <span>
+                Notarizada por Apple. macOS solo pide confirmar que quieres
+                abrir una descarga.
+              </span>
             </td>
-            <td>Se compila en tu Mac, así que macOS no pregunta.</td>
-          </tr>
-          <tr>
-            <th scope="row">Actualizaciones</th>
-            <td>
-              Busca una vez al día y pregunta antes de instalar. Para instalar
-              al salir, activa «Descargar actualizaciones automáticamente» en
-              Ajustes ▸ Actualizaciones.
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                Compilar
+              </span>
+              <span>Se compila en tu Mac, así que macOS no pregunta.</span>
             </td>
-            <td>Descarga el código más reciente y vuelve a compilar.</td>
           </tr>
-          <tr>
-            <th scope="row">Cambios</th>
-            <td>Ejecuta el código publicado.</td>
-            <td>
-              Cambia lo que quieras, prueba correcciones antes y envía tus
-              cambios.
+          <tr role="row">
+            <th scope="row" role="rowheader">
+              Actualizaciones
+            </th>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                Descarga
+              </span>
+              <span>
+                Busca una vez al día y pregunta antes de instalar. Para instalar
+                al salir, activa «Descargar actualizaciones automáticamente» en
+                Ajustes ▸ Actualizaciones.
+              </span>
+            </td>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                Compilar
+              </span>
+              <span>Descarga el código más reciente y vuelve a compilar.</span>
+            </td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">
+              Cambios
+            </th>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                Descarga
+              </span>
+              <span>Ejecuta el código publicado.</span>
+            </td>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                Compilar
+              </span>
+              <span>
+                Cambia lo que quieras, prueba correcciones antes y envía tus
+                cambios.
+              </span>
             </td>
           </tr>
         </tbody>
@@ -85,17 +162,14 @@ const guide = guidesFor(locale).find(
       <div>
         <dt>Descarga la app</dt>
         <dd>
-          Elígela para empezar a dictar hoy y recibir un aviso con cada
-          actualización. Está notarizada por Apple y no necesitas Xcode ni
-          compilar.
+          Para empezar a dictar hoy y recibir un aviso con cada actualización.
         </dd>
       </div>
       <div>
         <dt>Compílala tú</dt>
         <dd>
-          Elige esta opción para leer o cambiar el código, probar una corrección
-          antes de que salga o contribuir. La copia que compilas no se actualiza
-          sola.
+          Para leer o cambiar el código, probar una corrección antes de que
+          salga o contribuir. La copia que compilas no se actualiza sola.
         </dd>
       </div>
     </dl>

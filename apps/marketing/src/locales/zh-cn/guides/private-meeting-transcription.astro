@@ -1,6 +1,9 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
+import Choices from "../../../components/figures/Choices.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
@@ -43,27 +46,28 @@ const guide = guidesFor(locale).find(
     </p>
     <ol class="guide-steps">
       <li>
+        <Figure name="record-open" />
         <h3>打开“录制音频”</h3>
-        <p>在“转录”页面点按“录制音频”，也可以从菜单栏打开同样的流程。</p>
+        <p>也可以从菜单栏打开同样的流程。</p>
       </li>
       <li>
+        <Figure name="record-sources" />
         <h3>选择录什么</h3>
         <p>
-          “App 音频”可选“所有 App”或某个正在运行的
-          App；选择浏览器会录下它的全部声音。“包含麦克风”使用边栏中选定的麦克风。只录声音，从不录画面。
+          选择浏览器会录下它的全部声音。“包含麦克风”使用边栏中选定的麦克风。只录声音，从不录画面。
         </p>
       </li>
       <li>
+        <Figure name="recording" />
         <h3>开始录音，并告知所有人</h3>
         <p>
-          点按“开始录音”，并让与会者知道你在录音。离开“转录”页面也会继续录；要结束时，在“转录”页面或菜单栏点按“停止并保存”。
+          让与会者知道你在录音。离开“转录”页面也会继续录，在菜单栏也能停止。
         </p>
       </li>
       <li>
+        <Figure name="record-saved" />
         <h3>先保存，再做别的</h3>
-        <p>
-          录音会带着日期和时长出现在列表中。此时还没有转录，也没有上传任何内容。
-        </p>
+        <p>此时还没有转录，也没有上传任何内容。</p>
       </li>
     </ol>
   </GuideSection>
@@ -85,38 +89,59 @@ const guide = guidesFor(locale).find(
       在录音上点按“转录”就会直接开始。Glyvox
       会用你听写时的语音模型转成纯文字，不带时间戳和发言人，也不润色。完成后，点按“打开转录文本”阅读和修改，或点按“复制”粘贴到别的地方。
     </p>
-    <ul>
-      <li>
-        遇到这几种情况，会先打开选项：声音会离开这台
-        Mac、模型还没下载或不能使用，或者你上次用的是“带时间戳”。
-      </li>
-      <li>
-        想要润色或带上时间戳，请在录音的“⋯”菜单中选择“转录选项…”。已经有转录稿的录音，菜单会显示“新建转录…”。
-      </li>
-      <li>
-        本地模型会显示进度；Glyvox
-        测出速度后，还会显示大约还要多久。后面还要润色或识别发言人时，只显示进度。云端模型则是每完成一段，进度才会前进。
-      </li>
-      <li>
-        暂停或中断后点按“继续”，会从上次保存的分段接着处理。纯文字每段最长 10
-        分钟，所以比这短的录音会从头开始。
-      </li>
-      <li>
-        本地模型无法完成某一段时，Glyvox 会标出那一段的时间，并完成其他部分。
-      </li>
-      <li>
-        Parakeet 不支持中文。中文或中英混说，请选择支持的模型，例如 Qwen3-ASR。
-      </li>
-    </ul>
+    <div class="question-list">
+      <Disclosure summary="有时会先打开选项">
+        <p>
+          遇到这几种情况，会先打开选项：声音会离开这台
+          Mac、模型还没下载或不能使用，或者你上次用的是“带时间戳”。
+        </p>
+      </Disclosure>
+      <Disclosure summary="要润色或带上时间戳">
+        <p>
+          想要润色或带上时间戳，请在录音的“⋯”菜单中选择“转录选项…”。已经有转录稿的录音，菜单会显示“新建转录…”。
+        </p>
+      </Disclosure>
+      <Disclosure summary="进度和剩余时间">
+        <p>
+          本地模型会显示进度；Glyvox
+          测出速度后，还会显示大约还要多久。后面还要润色或识别发言人时，只显示进度。云端模型则是每完成一段，进度才会前进。
+        </p>
+      </Disclosure>
+      <Disclosure summary="暂停后继续">
+        <p>
+          暂停或中断后点按“继续”，会从上次保存的分段接着处理。纯文字每段最长 10
+          分钟，所以比这短的录音会从头开始。
+        </p>
+      </Disclosure>
+      <Disclosure summary="有一段无法转录">
+        <p>
+          本地模型无法完成某一段时，Glyvox 会标出那一段的时间，并完成其他部分。
+        </p>
+        <p>
+          如果有一段无法转录，转录稿和 TXT 会标出时间，JSON 会在{" "}
+          <code>gaps</code> 中列出。SRT 会留空，VTT
+          只写在播放器不会显示的注释里。
+        </p>
+      </Disclosure>
+      <Disclosure summary="会议讲中文，或中英混说">
+        <p>
+          Parakeet 不支持中文。中文或中英混说，请选择支持的模型，例如
+          Qwen3-ASR。
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="speakers" title="带上时间戳并标出发言人">
-    <p>
-      先在“设置” →
-      “实验性功能”中开启“识别发言人”。在录音的“⋯”菜单中选择“转录选项…”，再选“带时间戳”和“在这台
-      Mac
-      上”。选好模型和语言后，为这条录音开启“识别发言人”。首次使用时，在同一窗口点按“下载”获取发言人模型。
-    </p>
+    <div class="beside">
+      <Figure name="speakers" />
+      <p>
+        先在“设置” →
+        “实验性功能”中开启“识别发言人”。在录音的“⋯”菜单中选择“转录选项…”，再选“带时间戳”和“在这台
+        Mac
+        上”。选好模型和语言后，为这条录音开启“识别发言人”。首次使用时，在同一窗口点按“下载”获取发言人模型。
+      </p>
+    </div>
     <ul>
       <li>
         发言人标签是估计结果，显示为“发言人 1”“发言人
@@ -127,46 +152,30 @@ const guide = guidesFor(locale).find(
   </GuideSection>
 
   <GuideSection id="privacy" title="哪些数据会离开 Mac？">
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="比较录音和转录稿的去向"
-    >
-      <table class="guide-table">
-        <caption>每个步骤发送的数据</caption>
-        <thead>
-          <tr>
-            <th scope="col">步骤</th>
-            <th scope="col">发送的内容</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">录音</th>
-            <td>不发送，音频保存在这台 Mac 上。</td>
-          </tr>
-          <tr>
-            <th scope="row">本地转录</th>
-            <td>不发送，发言人识别也在本机运行。</td>
-          </tr>
-          <tr>
-            <th scope="row">云端转录</th>
-            <td>
-              点按“上传并转录”后，音频会使用你的 API
-              密钥上传到语音服务商，可能产生费用；本机仍保留一份 WAV。
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">润色或生成摘要</th>
-            <td>
-              开启润色，或确认生成摘要后，转录文本会发送给你选择的润色服务商；使用本地润色则留在你的
-              Mac 上。
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <Choices
+      choices={[
+        {
+          sent: "nothing",
+          title: "录音",
+          text: "不发送，音频保存在这台 Mac 上。",
+        },
+        {
+          sent: "nothing",
+          title: "本地转录",
+          text: "不发送，发言人识别也在本机运行。",
+        },
+        {
+          sent: "audio",
+          title: "云端转录",
+          text: "点按“上传并转录”后，音频会使用你的 API 密钥上传到语音服务商，可能产生费用；本机仍保留一份 WAV。",
+        },
+        {
+          sent: "text",
+          title: "润色或生成摘要",
+          text: "开启润色，或确认生成摘要后，转录文本会发送给你选择的润色服务商；使用本地润色则留在你的 Mac 上。",
+        },
+      ]}
+    />
   </GuideSection>
 
   <GuideSection id="export" title="编辑和导出">
@@ -174,10 +183,6 @@ const guide = guidesFor(locale).find(
       你的修改与原文并存，可以在“已编辑”和“原始”之间切换；“复制”和“导出”使用当前显示的版本。“仅文字”可导出
       TXT 或 JSON；“带时间戳”还能导出 SRT 和 VTT
       字幕，保留每段发言的时间和发言人，点按时间戳也能从那里播放录音。
-    </p>
-    <p>
-      如果有一段无法转录，转录稿和 TXT 会标出时间，JSON 会在 <code>gaps</code>{" "}
-      中列出。SRT 会留空，VTT 只写在播放器不会显示的注释里。
     </p>
     <p>
       “转录”页面的录音和导入文件不受听写音频保留设置的影响，会一直保留到你删除音频为止；删除转录稿不会删除录音。

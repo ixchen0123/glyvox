@@ -2,6 +2,9 @@
 import { downloadPath } from "../../../lib/growth";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Window from "../../../components/pictures/Window.astro";
+import Install from "../../../components/pictures/Install.astro";
+import Commands from "../../../components/Commands.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
@@ -15,6 +18,26 @@ const guide = guidesFor(locale).find(
 
 <GuideLayout guide={guide}>
   <GuideSection id="options" title="どんな入手方法がありますか？">
+    <div class="two-ways">
+      <figure>
+        <Install folder="アプリケーション" />
+        <figcaption>アプリをダウンロード</figcaption>
+      </figure>
+      <figure>
+        <Window title="ターミナル" class="source-build">
+          <Commands
+            label="Glyvox をビルドするコマンド"
+            lines={[
+              "git clone https://github.com/ixchen0123/glyvox.git && cd glyvox",
+              "bash scripts/make-sherpa-xcframeworks.sh",
+              "python3 scripts/generate-project.py --install-xcodegen",
+              "open glyvox.xcodeproj",
+            ]}
+          />
+        </Window>
+        <figcaption>ソースからビルド</figcaption>
+      </figure>
+    </div>
     <p>
       どちらも無料で、同じソースからビルドした、すべての機能をそなえた同じアプリです。有料版、アカウント、ライセンスキーはありません。
     </p>
@@ -31,42 +54,100 @@ const guide = guidesFor(locale).find(
       role="region"
       aria-label="ダウンロード版とソースからのビルドを比較"
     >
-      <table class="guide-table">
+      <table class="guide-table guide-table-wide" role="table">
         <caption>ダウンロード版とソースからのビルド</caption>
-        <thead>
-          <tr>
-            <th scope="col">選択肢</th>
-            <th scope="col">ダウンロード</th>
-            <th scope="col">ソースからビルド</th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">
+              選択肢
+            </th>
+            <th scope="col" role="columnheader">
+              ダウンロード
+            </th>
+            <th scope="col" role="columnheader">
+              ソースからビルド
+            </th>
           </tr>
         </thead>
-        <tbody>
-          <tr>
-            <th scope="row">インストール</th>
-            <td>DMG を開き、Glyvox を「アプリケーション」にドラッグします。</td>
-            <td>リポジトリの手順に沿って Xcode でビルドします。</td>
-          </tr>
-          <tr>
-            <th scope="row">初回の起動</th>
-            <td>
-              Apple の公証済みです。ダウンロードしたアプリを開くか macOS
-              が確認するだけです。
+        <tbody role="rowgroup">
+          <tr role="row">
+            <th scope="row" role="rowheader">
+              インストール
+            </th>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                ダウンロード
+              </span>
+              <span>
+                DMG を開き、Glyvox を「アプリケーション」にドラッグします。
+              </span>
             </td>
-            <td>自分の Mac でビルドするので、macOS は確認を求めません。</td>
-          </tr>
-          <tr>
-            <th scope="row">アップデート</th>
-            <td>
-              1 日 1
-              回確認し、インストールする前に尋ねます。終了時に自動でインストールするには、「設定」▸「アップデート」で「アップデートを自動的にダウンロード」をオンにします。
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                ソースからビルド
+              </span>
+              <span>リポジトリの手順に沿って Xcode でビルドします。</span>
             </td>
-            <td>最新のソースを取得して、もう一度ビルドします。</td>
           </tr>
-          <tr>
-            <th scope="row">変更</th>
-            <td>リリースされたコードを実行します。</td>
-            <td>
-              自由に変更でき、修正をいち早く試し、変更を送ることもできます。
+          <tr role="row">
+            <th scope="row" role="rowheader">
+              初回の起動
+            </th>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                ダウンロード
+              </span>
+              <span>
+                Apple の公証済みです。ダウンロードしたアプリを開くか macOS
+                が確認するだけです。
+              </span>
+            </td>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                ソースからビルド
+              </span>
+              <span>
+                自分の Mac でビルドするので、macOS は確認を求めません。
+              </span>
+            </td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">
+              アップデート
+            </th>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                ダウンロード
+              </span>
+              <span>
+                1 日 1
+                回確認し、インストールする前に尋ねます。終了時に自動でインストールするには、「設定」▸「アップデート」で「アップデートを自動的にダウンロード」をオンにします。
+              </span>
+            </td>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                ソースからビルド
+              </span>
+              <span>最新のソースを取得して、もう一度ビルドします。</span>
+            </td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">
+              変更
+            </th>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                ダウンロード
+              </span>
+              <span>リリースされたコードを実行します。</span>
+            </td>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                ソースからビルド
+              </span>
+              <span>
+                自由に変更でき、修正をいち早く試し、変更を送ることもできます。
+              </span>
             </td>
           </tr>
         </tbody>
@@ -79,14 +160,13 @@ const guide = guidesFor(locale).find(
       <div>
         <dt>アプリをダウンロード</dt>
         <dd>
-          今日から音声入力を始め、アップデートがあれば知らせてほしいならこちらです。Apple
-          の公証済みで、Xcode もビルドも要りません。
+          今日から音声入力を始め、アップデートがあれば知らせてほしい場合。
         </dd>
       </div>
       <div>
         <dt>ソースからビルド</dt>
         <dd>
-          コードを読んだり変更したり、リリース前の修正を試したり、開発に貢献したりするならこちらです。自分でビルドしたものは自動ではアップデートされません。
+          コードを読んだり変更したり、リリース前の修正を試したり、開発に貢献したりする場合。自分でビルドしたものは自動ではアップデートされません。
         </dd>
       </div>
     </dl>

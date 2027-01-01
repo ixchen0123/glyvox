@@ -1,6 +1,9 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
+import Choices from "../../../components/figures/Choices.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
@@ -45,27 +48,28 @@ const guide = guidesFor(locale).find(
     </p>
     <ol class="guide-steps">
       <li>
+        <Figure name="record-open" />
         <h3>開啟「錄製音訊」</h3>
-        <p>在「轉錄」頁按「錄製音訊」，也可以從選單列開啟。</p>
+        <p>也可以從選單列開啟。</p>
       </li>
       <li>
+        <Figure name="record-sources" />
         <h3>選擇錄音來源</h3>
         <p>
-          「App 音訊」可選「所有 App」或某個正在執行的
-          App；選瀏覽器會錄下它所有分頁的聲音。「包含麥克風」使用側邊欄目前選定的麥克風。只錄聲音，不錄畫面。
+          選瀏覽器會錄下它所有分頁的聲音。「包含麥克風」使用側邊欄目前選定的麥克風。只錄聲音，不錄畫面。
         </p>
       </li>
       <li>
+        <Figure name="recording" />
         <h3>開始錄音，並告知與會者</h3>
         <p>
-          按「開始錄音」，並讓與會者知道你正在錄音。離開「轉錄」頁也會繼續錄；要結束時，在「轉錄」頁或選單列按「停止並儲存」。
+          讓與會者知道你正在錄音。離開「轉錄」頁也會繼續錄，在選單列也能停止。
         </p>
       </li>
       <li>
+        <Figure name="record-saved" />
         <h3>先存檔，之後再轉錄</h3>
-        <p>
-          錄音會連同日期與長度出現在列表中，此時尚未轉錄，也沒有上傳任何資料。
-        </p>
+        <p>此時尚未轉錄，也沒有上傳任何資料。</p>
       </li>
     </ol>
   </GuideSection>
@@ -87,37 +91,56 @@ const guide = guidesFor(locale).find(
       在錄音上按「轉錄」就會直接開始。Glyvox
       會用你聽寫時的語音模型轉成純文字，不加時間戳記和講者，也不潤稿。完成後，按「打開逐字稿」閱讀和修改，或按「拷貝」貼到別的地方。
     </p>
-    <ul>
-      <li>
-        遇到這幾種情況，會先打開選項：聲音會離開這台
-        Mac、模型還沒下載或不能使用，或你上次用的是「加上時間戳記」。
-      </li>
-      <li>
-        想要潤稿或加上時間戳記，請在錄音的「⋯」選單選「轉錄選項⋯」。已經有逐字稿的錄音，選單會顯示「新增轉錄⋯」。
-      </li>
-      <li>
-        本機模型會顯示進度；Glyvox
-        量到速度後，也會顯示大約還要多久。後面還要潤稿或辨識講者時，只顯示進度。雲端模型則是每完成一段，進度才會前進。
-      </li>
-      <li>
-        暫停或中斷後按「繼續」，會從上次存好的段落接著做。純文字每段最長 10
-        分鐘，所以比這短的錄音會從頭開始。
-      </li>
-      <li>
-        本機模型無法完成某一段時，Glyvox 會標出那一段的時間，並做完其他部分。
-      </li>
-      <li>
-        Parakeet 不支援中文；中文或中英混說請選支援的模型，例如 Qwen3-ASR。
-      </li>
-    </ul>
+    <div class="question-list">
+      <Disclosure summary="有時會先打開選項">
+        <p>
+          遇到這幾種情況，會先打開選項：聲音會離開這台
+          Mac、模型還沒下載或不能使用，或你上次用的是「加上時間戳記」。
+        </p>
+      </Disclosure>
+      <Disclosure summary="要潤稿或加上時間戳記">
+        <p>
+          想要潤稿或加上時間戳記，請在錄音的「⋯」選單選「轉錄選項⋯」。已經有逐字稿的錄音，選單會顯示「新增轉錄⋯」。
+        </p>
+      </Disclosure>
+      <Disclosure summary="進度和剩餘時間">
+        <p>
+          本機模型會顯示進度；Glyvox
+          量到速度後，也會顯示大約還要多久。後面還要潤稿或辨識講者時，只顯示進度。雲端模型則是每完成一段，進度才會前進。
+        </p>
+      </Disclosure>
+      <Disclosure summary="暫停後繼續">
+        <p>
+          暫停或中斷後按「繼續」，會從上次存好的段落接著做。純文字每段最長 10
+          分鐘，所以比這短的錄音會從頭開始。
+        </p>
+      </Disclosure>
+      <Disclosure summary="有一段無法轉錄">
+        <p>
+          本機模型無法完成某一段時，Glyvox 會標出那一段的時間，並做完其他部分。
+        </p>
+        <p>
+          如果有一段無法轉錄，逐字稿和 TXT 會標出時間，JSON 會在{" "}
+          <code>gaps</code> 列出。SRT 會留空，VTT 只寫在播放器不會顯示的註解裡。
+        </p>
+      </Disclosure>
+      <Disclosure summary="會議講中文，或中英混說">
+        <p>
+          Parakeet 不支援中文；中文或中英混說請選支援的模型，例如 Qwen3-ASR。
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="speakers" title="加上時間戳記並標出講者">
-    <p>
-      先在「設定」→「實驗性功能」開啟「辨識講者」。在錄音的「⋯」選單選「轉錄選項⋯」，再選「加上時間戳記」和「在這台
-      Mac
-      上」。選好模型與語言後，為這筆錄音開啟「辨識講者」。第一次使用時，在同一個視窗按「下載」取得講者模型。
-    </p>
+    <div class="beside">
+      <Figure name="speakers" />
+      <p>
+        先在「設定」→「實驗性功能」開啟「辨識講者」。在錄音的「⋯」選單選「轉錄選項⋯」，再選「加上時間戳記」和「在這台
+        Mac
+        上」。選好模型與語言後，為這筆錄音開啟「辨識講者」。第一次使用時，在同一個視窗按「下載」取得講者模型。
+      </p>
+    </div>
     <ul>
       <li>
         講者標籤是估計值，顯示為「講者 1」、「講者
@@ -128,46 +151,26 @@ const guide = guidesFor(locale).find(
   </GuideSection>
 
   <GuideSection id="privacy" title="哪些資料會離開 Mac？">
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="錄音與逐字稿去向比較"
-    >
-      <table class="guide-table">
-        <caption>每個步驟送出的資料</caption>
-        <thead>
-          <tr>
-            <th scope="col">步驟</th>
-            <th scope="col">送出的資料</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">錄音</th>
-            <td>不送出，音訊存在這台 Mac。</td>
-          </tr>
-          <tr>
-            <th scope="row">本機模型轉錄</th>
-            <td>不送出，講者辨識也在本機。</td>
-          </tr>
-          <tr>
-            <th scope="row">雲端模型轉錄</th>
-            <td>
-              按下「上傳並轉錄」後，音訊以你的 API
-              金鑰上傳到語音供應商，可能產生費用；本機仍保留一份 WAV。
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">潤稿或製作摘要</th>
-            <td>
-              開啟潤稿，或確認製作摘要後，逐字稿會送到你選的潤稿供應商；選用本機潤稿則留在
-              Mac。
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <Choices
+      choices={[
+        { sent: "nothing", title: "錄音", text: "不送出，音訊存在這台 Mac。" },
+        {
+          sent: "nothing",
+          title: "本機模型轉錄",
+          text: "不送出，講者辨識也在本機。",
+        },
+        {
+          sent: "audio",
+          title: "雲端模型轉錄",
+          text: "按下「上傳並轉錄」後，音訊以你的 API 金鑰上傳到語音供應商，可能產生費用；本機仍保留一份 WAV。",
+        },
+        {
+          sent: "text",
+          title: "潤稿或製作摘要",
+          text: "開啟潤稿，或確認製作摘要後，逐字稿會送到你選的潤稿供應商；選用本機潤稿則留在 Mac。",
+        },
+      ]}
+    />
   </GuideSection>
 
   <GuideSection id="export" title="編輯與匯出">
@@ -175,10 +178,6 @@ const guide = guidesFor(locale).find(
       修改內容與原文並存，可在「已編輯」與「原始」之間切換；「拷貝」與「匯出」使用目前顯示的版本。「只轉文字」可匯出
       TXT 或 JSON；「加上時間戳記」還能匯出 SRT 和 VTT
       字幕檔，保留每段的時間與講者，點選時間戳記也能從該處播放錄音。
-    </p>
-    <p>
-      如果有一段無法轉錄，逐字稿和 TXT 會標出時間，JSON 會在 <code>gaps</code>{" "}
-      列出。SRT 會留空，VTT 只寫在播放器不會顯示的註解裡。
     </p>
     <p>
       「轉錄」頁的錄音與匯入檔案不受聽寫的錄音保留設定影響，會保留到你自行刪除音訊為止；刪除逐字稿不會刪除錄音。

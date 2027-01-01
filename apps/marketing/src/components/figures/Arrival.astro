@@ -1,0 +1,37 @@
+---
+import "../../styles/pictures.css";
+import "../../styles/figures.css";
+import Window from "../pictures/Window.astro";
+import { arrivals, say, sentence } from "../../data/figures";
+import { localeOf } from "../../i18n";
+
+/**
+ * How a paste ends in each kind of terminal: its window with the words at the
+ * caret, then what Glyvox says about it. The note under each comes from the page.
+ */
+interface Props {
+  notes: [read: string, sent: string, copied: string];
+}
+const { notes } = Astro.props;
+const locale = localeOf(Astro.url.pathname);
+---
+
+<ul class="arrivals">
+  {arrivals.map(({ apps, state, status }, index) => (
+    <li>
+      <Window title={say(apps[0], locale)} class={`prompt is-${state}`}>
+        <p>
+          <span>{say(sentence, locale)}</span>
+          <span class="caret" aria-hidden="true" />
+        </p>
+      </Window>
+      <h3>{say(status, locale)}</h3>
+      <p class="arrival-apps">
+        {apps
+          .map((app) => say(app, locale))
+          .join(locale === "ja" || locale.startsWith("zh") ? "、" : ", ")}
+      </p>
+      <p>{notes[index]}</p>
+    </li>
+  ))}
+</ul>

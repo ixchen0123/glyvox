@@ -2,6 +2,9 @@
 import { downloadPath } from "../../../lib/growth";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Window from "../../../components/pictures/Window.astro";
+import Install from "../../../components/pictures/Install.astro";
+import Commands from "../../../components/Commands.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
@@ -15,6 +18,26 @@ const guide = guidesFor(locale).find(
 
 <GuideLayout guide={guide}>
   <GuideSection id="options" title="What are the two ways to get it?">
+    <div class="two-ways">
+      <figure>
+        <Install folder="Applications" />
+        <figcaption>Download the app</figcaption>
+      </figure>
+      <figure>
+        <Window title="Terminal" class="source-build">
+          <Commands
+            label="Commands that build Glyvox"
+            lines={[
+              "git clone https://github.com/ixchen0123/glyvox.git && cd glyvox",
+              "bash scripts/make-sherpa-xcframeworks.sh",
+              "python3 scripts/generate-project.py --install-xcodegen",
+              "open glyvox.xcodeproj",
+            ]}
+          />
+        </Window>
+        <figcaption>Build from source</figcaption>
+      </figure>
+    </div>
     <p>
       Both are free and give you the same app with every feature, built from the
       same source. There is no paid edition, account or license key.
@@ -32,42 +55,98 @@ const guide = guidesFor(locale).find(
       role="region"
       aria-label="Compare the download and a build from source"
     >
-      <table class="guide-table">
+      <table class="guide-table guide-table-wide" role="table">
         <caption>The download and a build from source</caption>
-        <thead>
-          <tr>
-            <th scope="col">Choice</th>
-            <th scope="col">Download</th>
-            <th scope="col">Build from source</th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">
+              Choice
+            </th>
+            <th scope="col" role="columnheader">
+              Download
+            </th>
+            <th scope="col" role="columnheader">
+              Build from source
+            </th>
           </tr>
         </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Setup</th>
-            <td>Open the DMG and drag Glyvox to Applications.</td>
-            <td>Build with Xcode using the repository instructions.</td>
-          </tr>
-          <tr>
-            <th scope="row">First launch</th>
-            <td>
-              Notarized by Apple. macOS only asks you to confirm opening a
-              download.
+        <tbody role="rowgroup">
+          <tr role="row">
+            <th scope="row" role="rowheader">
+              Setup
+            </th>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                Download
+              </span>
+              <span>Open the DMG and drag Glyvox to Applications.</span>
             </td>
-            <td>Built on your Mac, so macOS doesn’t ask.</td>
-          </tr>
-          <tr>
-            <th scope="row">Updates</th>
-            <td>
-              Checks once a day and asks before installing. To install when you
-              quit, turn on Download updates automatically in Settings ▸
-              Updates.
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                Build from source
+              </span>
+              <span>Build with Xcode using the repository instructions.</span>
             </td>
-            <td>Pull the latest source and build again.</td>
           </tr>
-          <tr>
-            <th scope="row">Changes</th>
-            <td>Runs the released code.</td>
-            <td>Change anything, test fixes early and send changes back.</td>
+          <tr role="row">
+            <th scope="row" role="rowheader">
+              First launch
+            </th>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                Download
+              </span>
+              <span>
+                Notarized by Apple. macOS only asks you to confirm opening a
+                download.
+              </span>
+            </td>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                Build from source
+              </span>
+              <span>Built on your Mac, so macOS doesn’t ask.</span>
+            </td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">
+              Updates
+            </th>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                Download
+              </span>
+              <span>
+                Checks once a day and asks before installing. To install when
+                you quit, turn on Download updates automatically in Settings ▸
+                Updates.
+              </span>
+            </td>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                Build from source
+              </span>
+              <span>Pull the latest source and build again.</span>
+            </td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">
+              Changes
+            </th>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                Download
+              </span>
+              <span>Runs the released code.</span>
+            </td>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                Build from source
+              </span>
+              <span>
+                Change anything, test fixes early and send changes back.
+              </span>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -78,16 +157,13 @@ const guide = guidesFor(locale).find(
     <dl class="guide-decisions">
       <div>
         <dt>Download the app</dt>
-        <dd>
-          Choose this to start dictating today and hear about each update. It is
-          notarized by Apple, and there is no Xcode or build step.
-        </dd>
+        <dd>To start dictating today and hear about each update.</dd>
       </div>
       <div>
         <dt>Build from source</dt>
         <dd>
-          Choose this to read or change the code, try a fix before it ships or
-          contribute. A copy you build doesn’t update itself.
+          To read or change the code, try a fix before it ships or contribute. A
+          copy you build doesn’t update itself.
         </dd>
       </div>
     </dl>

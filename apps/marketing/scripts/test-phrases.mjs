@@ -37,3 +37,13 @@ test("Other text and marked-up headings stay as they are", () => {
     "<h3>選擇<wbr>錄音<wbr>來源</h3><h3>A &amp; B</h3><p>選擇錄音</p>",
   );
 });
+
+test("A question breaks between words in a box of its own", () => {
+  const question = (text) =>
+    `<summary>${text}<span class="disclosure-icon"></span></summary>`;
+  assert.equal(
+    phraseHeadings(question("沒有錄到聲音")),
+    question('<span class="phrases">沒有<wbr>錄到<wbr>聲音</span>'),
+  );
+  assert.equal(phraseHeadings(question("Ask it")), question("Ask it"));
+});

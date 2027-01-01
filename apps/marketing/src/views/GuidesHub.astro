@@ -1,14 +1,18 @@
 ---
 import TextPage from "./TextPage.astro";
-import GuideLinks from "../components/GuideLinks.astro";
+import Phrases from "../components/Phrases.astro";
+import GuidePicture from "../components/pictures/GuidePicture.astro";
 import Button from "../components/ui/Button.astro";
 import { href, localizedPath, type Locale } from "../i18n";
 import { pages } from "../locales";
 import { messages } from "../i18n/messages";
+import { guidesFor } from "../data/guides";
+import { guideGroups } from "../data/guide-groups";
+import { say } from "../data/figures";
 
 /**
- * The guide hub, in each language: every guide with its one-line summary,
- * then the way to Support, the homepage's Get Glyvox section and the
+ * The guide hub, in each language: the guides by what the reader wants to do,
+ * each a picture, its title and one line, then the way to Support, the homepage's Get Glyvox section and the
  * changelog.
  */
 interface Props {
@@ -16,6 +20,7 @@ interface Props {
 }
 const { locale } = Astro.props;
 const { hub: copy, chrome } = pages[locale];
+const guides = guidesFor(locale);
 ---
 
 <TextPage
@@ -27,7 +32,32 @@ const { hub: copy, chrome } = pages[locale];
     { name: chrome.guides, path: localizedPath("/guides/", locale) },
   ]}
 >
-  <GuideLinks headingLevel={2} locale={locale} />
+  {guideGroups.map(({ id, title, slugs }) => (
+    <section class="guide-group" aria-labelledby={id}>
+      <h2 id={id}>
+        <Phrases text={say(title, locale)} />
+      </h2>
+      <ul class="guide-tiles">
+        {slugs
+          .map((slug) => guides.find((guide) => guide.slug === slug)!)
+          .map((guide) => (
+            <li>
+              <a
+                href={guide.href}
+                aria-labelledby={`guide-${guide.slug}`}
+                aria-describedby={`guide-${guide.slug}-summary`}
+              >
+                <GuidePicture slug={guide.slug} />
+                <h3 id={`guide-${guide.slug}`}>
+                  <Phrases text={guide.title} />
+                </h3>
+                <p id={`guide-${guide.slug}-summary`}>{guide.summary}</p>
+              </a>
+            </li>
+          ))}
+      </ul>
+    </section>
+  ))}
   <div class="guide-hub-foot">
     <p>
       {[

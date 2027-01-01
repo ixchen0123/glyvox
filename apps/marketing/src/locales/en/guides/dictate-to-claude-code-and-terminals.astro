@@ -2,6 +2,11 @@
 import { siteLinks } from "../../../data/site";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
+import Review from "../../../components/figures/Review.astro";
+import Choices from "../../../components/figures/Choices.astro";
+import Arrival from "../../../components/figures/Arrival.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { claudeVoice } from "../../../data/comparison";
@@ -153,70 +158,79 @@ const voiceRows = [
   </GuideSection>
 
   <GuideSection id="delivery" title="How does text reach a terminal?">
-    <ul>
-      <li>
-        By default Glyvox pastes once and leaves Return to you. Shift to send is
-        optional. From 0.38.2, automatic sending works only in AI apps Glyvox
-        knows, code editors, terminals and apps you add your own rule for, and
-        only after a confirmed paste. In terminals that cannot confirm
-        insertion, Shift to send requires a separate opt-in. Glyvox never sends
-        a dictation that may be incomplete, such as one that stopped at the
-        recording limit, ended when your Mac was locked or went to sleep, or has
-        a gap in its audio.
-      </li>
-      <li>
-        Terminal and iTerm2 expose their cursor and text, so Glyvox reads the
-        paste back to confirm it. From 0.38.4, when the program inside shows the
-        text differently, as Claude Code does when it folds a long paste,
-        History marks it “Pasted, unconfirmed” without an error.
-      </li>
-      <li>
-        The terminal inside VS Code and Cursor keeps no pasted text that Glyvox
-        could read back. From 0.38.4, Glyvox recognizes that terminal by its
-        input field, pastes once, and History marks the dictation “Pasted,
-        unconfirmed” without an error. The editors in those apps are still read
-        back. In the terminal of a JetBrains IDE, you may still see “Dictation
-        copied” even though the text arrived, so look there before you paste
-        again.
-      </li>
-      <li>
-        Warp, Ghostty, kitty, Alacritty, WezTerm and the Zed editor draw their
-        own text and expose none to read back. Glyvox checks that the same app
-        and window are still in front, pastes once and never repeats it.
-      </li>
-      <li>
-        From 0.11.0, History marks these dictations “Pasted, unconfirmed”
-        without an error, and your clipboard is restored a little later than
-        usual. In 0.10.2, Glyvox says “Paste couldn’t be confirmed” and keeps
-        the text on the clipboard even when it arrived.
-      </li>
-      <li>
-        If the window or field changed after recording, Glyvox copies the text
-        instead of pasting it somewhere else. An explicit retry of a kept
-        recording also copies instead of pasting into these apps, because
-        nothing could confirm where the text would land.
-      </li>
-    </ul>
+    <p>
+      Glyvox pastes once and never repeats it. What it says afterwards depends
+      on where the text went:
+    </p>
+    <Arrival
+      notes={[
+        "Glyvox reads the text back to confirm it. If the program inside shows it differently, as Claude Code does when it folds a long paste, History says “Pasted, unconfirmed” instead.",
+        "These give Glyvox no text to read back. It checks that the same app and window are still in front, then pastes. The editors in VS Code and Cursor are read back as usual.",
+        "The text may have arrived anyway. Look in the terminal before you paste again.",
+      ]}
+    />
+    <div class="question-list">
+      <Disclosure summary="Who presses Return?">
+        <p>
+          Return stays yours. Shift to send is optional; terminals that cannot
+          confirm a paste need a separate opt-in for it.
+        </p>
+        <p>
+          From 0.38.2, automatic sending works only in AI apps Glyvox knows,
+          code editors, terminals and apps you add your own rule for, and only
+          after a confirmed paste.
+        </p>
+        <p>
+          Glyvox never sends a dictation that may be incomplete, such as one
+          that stopped at the recording limit, ended when your Mac was locked or
+          went to sleep, or has a gap in its audio.
+        </p>
+      </Disclosure>
+      <Disclosure summary="The window or field changed">
+        <p>
+          If the window or field changed after recording, Glyvox copies the text
+          instead of pasting it somewhere else. Retrying a kept recording also
+          copies in Warp, Ghostty and the other apps that draw their own text.
+        </p>
+      </Disclosure>
+      <Disclosure summary="If you use an older version">
+        <p>
+          Before 0.38.4, a paste that arrived in Terminal, iTerm2, VS Code or
+          Cursor could still show an error.
+        </p>
+        <p>
+          From 0.11.0, apps that draw their own text show “Pasted, unconfirmed”
+          without an error, and your clipboard is restored a little later than
+          usual. 0.10.2 says “Paste couldn’t be confirmed” and keeps the text on
+          the clipboard even when it arrived.
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
   <GuideSection id="review" title="Check a prompt before pasting">
     <p>
       In Profiles, turn on Review before pasting for the profile you use with
-      your agent. When Glyvox finds something worth checking in a prompt, such
-      as a number, negation, name or code word that cleanup changed, it stops
-      before pasting and marks the spot in the sentence with the cleaned and the
-      original wording. Pick one with a click, replay the clip when available
-      (some positions are estimates), then press Return to paste without
-      sending. Prompts with nothing to check paste straight away, and Esc keeps
-      a draft in History. A word misheard with confidence that cleanup left
-      alone is not marked, so a prompt that pastes without stopping can still be
-      wrong.
+      your agent. When Glyvox finds something worth checking, such as a number,
+      negation, name or code word that cleanup changed, it stops and marks the
+      spot in the sentence.
     </p>
-    <p>
-      In Profiles → Profile by app, turn on Choose profile by app. Use Add Rule
-      to add Terminal and Mail, then choose Verbatim beside Terminal and Clean
-      beside Mail. Select the destination app before recording. The app at the
-      start determines the profile.
-    </p>
+    <div class="beside">
+      <Review />
+      <p>
+        Pick a wording with a click, replay the clip when available (some
+        positions are estimates), then press Return to paste without sending.
+        Prompts with nothing to check paste straight away. A word misheard with
+        confidence that cleanup left alone is not marked, so a prompt that
+        pastes without stopping can still be wrong.
+      </p>
+    </div>
+    <div class="beside">
+      <Figure name="app-rules" />
+      <p>
+        To use another profile in each app, add a rule for it. The app in front
+        when you start recording decides.
+      </p>
+    </div>
     <p>
       <a href={siteLinks.delivery}>Review and delivery rules on GitHub</a>
     </p>
@@ -228,6 +242,7 @@ const voiceRows = [
   >
     <ol class="guide-steps">
       <li>
+        <Figure name="sign-in" />
         <h3>Install and sign in to the CLI</h3>
         <p>
           Glyvox looks for the claude or codex command in ~/.local/bin,
@@ -236,16 +251,20 @@ const voiceRows = [
         </p>
       </li>
       <li>
+        <Figure name="cli-choose" />
         <h3>Choose it in Models</h3>
         <p>
-          In Models → Refinement, choose Claude Code or Codex. Then pick a model
-          from the list your installed CLI offers, or keep the CLI’s own
-          default. Thinking effort is below it; lower is faster and uses less of
-          your plan. If one of them is installed, the last step of guided setup
-          can turn it on too, after trying it with a sample.
+          Pick a model from the list your installed CLI offers, or keep the
+          CLI’s own default. Lower thinking effort is faster and uses less of
+          your plan.
+        </p>
+        <p>
+          If one of them is installed, the last step of guided setup can turn it
+          on too, after trying it with a sample.
         </p>
       </li>
       <li>
+        <Figure name="timing" />
         <h3>Speak and release</h3>
         <p>
           Claude Code starts while you are still speaking, which hides its
@@ -280,59 +299,47 @@ const voiceRows = [
   </GuideSection>
 
   <GuideSection id="privacy" title="What leaves your Mac?">
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="Where prompt dictation data goes"
-    >
-      <table class="guide-table">
-        <caption>What each step sends</caption>
-        <thead>
-          <tr>
-            <th scope="col">Step</th>
-            <th scope="col">What is sent</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Local speech model</th>
-            <td>Nothing. The recording stays on this Mac.</td>
-          </tr>
-          <tr>
-            <th scope="row">Cloud speech</th>
-            <td>Audio goes to the provider you chose.</td>
-          </tr>
-          <tr>
-            <th scope="row">Claude Code or Codex refinement</th>
-            <td>
-              The transcript, profile instructions and vocabulary go to
-              Anthropic or OpenAI through your CLI account. With Read app
-              context on, so do the app name, window title, selected text, text
-              near the cursor and terms from recent dictations in the same app.
-              The Edit shortcut always sends the text you selected. Guided setup
-              and Test in Models send a sample sentence instead of your words,
-              with Glyvox’s and your profile’s instructions but no app context
-              or vocabulary. The CLI runs on your Mac; its model does not.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Local refinement</th>
-            <td>
-              Apple Intelligence, or LM Studio or Ollama running on this Mac:
-              nothing.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Pressing Return at the prompt</th>
-            <td>
-              As with typing, Claude Code or Codex sends your prompt to its
-              provider. Glyvox is not involved.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <Choices
+      choices={[
+        {
+          sent: "nothing",
+          title: "Local speech model",
+          text: "Nothing. The recording stays on this Mac.",
+        },
+        {
+          sent: "audio",
+          title: "Cloud speech",
+          text: "Audio goes to the provider you chose.",
+        },
+        {
+          sent: "text",
+          title: "Claude Code or Codex refinement",
+          text: "The transcript, profile instructions and vocabulary go to Anthropic or OpenAI through your CLI account. The CLI runs on your Mac; its model does not.",
+        },
+        {
+          sent: "nothing",
+          title: "Local refinement",
+          text: "Apple Intelligence, or LM Studio or Ollama running on this Mac: nothing.",
+        },
+      ]}
+    />
+    <ul>
+      <li>
+        With Read app context on, the request also has the app name, window
+        title, selected text, text near the cursor and terms from recent
+        dictations in the same app. The Edit shortcut always sends the text you
+        selected.
+      </li>
+      <li>
+        Guided setup and Test in Models send a sample sentence instead of your
+        words, with Glyvox’s and your profile’s instructions but no app context
+        or vocabulary.
+      </li>
+      <li>
+        Pressing Return at the prompt: As with typing, Claude Code or Codex
+        sends your prompt to its provider. Glyvox is not involved.
+      </li>
+    </ul>
     <p>
       From 0.33.4, your global AGENTS.md and your Codex settings, skills and
       memories stay out of the refinement request. The exception is a Codex

@@ -1,0 +1,64 @@
+---
+import "../../styles/figures.css";
+import { say } from "../../data/figures";
+import { mapTitle, stops, type Stop } from "../../data/support-map";
+import { localeOf } from "../../i18n";
+
+/**
+ * Support, seen first: the way a dictation goes (keys, voice, speech model,
+ * text at the cursor) with the questions that begin at each place under it.
+ */
+const locale = localeOf(Astro.url.pathname);
+const bars = (x: number, y: number, ...heights: number[]) =>
+  heights
+    .map((height, i) => `M${x + i * 7} ${y - height / 2}v${height}`)
+    .join("");
+const key = (x: number) =>
+  `M${x + 7} 29h26a7 7 0 0 1 7 7v28a7 7 0 0 1-7 7H${x + 7}a7 7 0 0 1-7-7V36a7 7 0 0 1 7-7Z`;
+const drawings: Record<
+  Stop["id"],
+  { line?: string; voice?: string; quiet?: string; caret?: string }
+> = {
+  keys: {
+    line: `${key(20)}${key(72)}M33 54l7-8 7 8M83 44h5l8 12h5M96 44h5`,
+    quiet: "M126 50h28",
+  },
+  voice: {
+    voice: bars(21, 50, 10, 24, 42, 18, 34, 54, 46, 28, 38, 14, 22, 8),
+    quiet: "M114 50h44",
+  },
+  model: {
+    line: "M32 72V31a7 7 0 0 1 7-7h62a7 7 0 0 1 7 7v41M20 72h100v2a5 5 0 0 1-5 5H25a5 5 0 0 1-5-5Z",
+    voice: bars(49, 48, 10, 22, 32, 16, 26, 18, 10),
+    quiet: "M132 50h28",
+  },
+  text: {
+    quiet: "M20 34h120M20 66h52",
+    line: "M20 50h74",
+    caret: "M104 40v20",
+  },
+};
+---
+
+<nav class="support-map" aria-labelledby="support-map">
+  <p id="support-map">{say(mapTitle, locale)}</p>
+  <ul>
+    {stops.map(({ id, title, questions }) => {
+      const { line, voice, quiet, caret } = drawings[id];
+      return (
+        <li>
+          <svg viewBox="19 14 148 72" aria-hidden="true">
+            {quiet && <path class="quiet" d={quiet} />}
+            {line && <path d={line} />}
+            {voice && <path class="voice" d={voice} />}
+            {caret && <path class="here" d={caret} />}
+          </svg>
+          <strong>{say(title, locale)}</strong>
+          {questions.map(({ to, label }) => (
+            <a href={`#${to}`}>{say(label, locale)}</a>
+          ))}
+        </li>
+      );
+    })}
+  </ul>
+</nav>

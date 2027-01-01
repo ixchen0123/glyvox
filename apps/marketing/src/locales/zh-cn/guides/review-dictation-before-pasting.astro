@@ -1,6 +1,9 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Review from "../../../components/figures/Review.astro";
+import Cases from "../../../components/figures/Cases.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import { guidesFor } from "../../../data/guides";
 import { siteLinks } from "../../../data/site";
 import { href } from "../../../i18n";
@@ -12,13 +15,44 @@ const guide = guidesFor(locale).find(
 
 <GuideLayout guide={guide}>
   <GuideSection id="setup" title="怎样开启粘贴前确认？">
-    <p>
-      此功能默认关闭，按模式设置。在 Mac 上打开
-      Glyvox，进入“模式”，选择一个在光标处粘贴的模式，开启“粘贴前确认”。适合用在出错代价较高的场合，例如邮件或发给客户的消息。大部分听写仍会直接粘贴：只有
-      Glyvox 发现值得再看一眼的地方时，才会停下来。
-    </p>
+    <div class="beside">
+      <Figure name="review" />
+      <div>
+        <p>
+          此功能默认关闭，按模式设置，适用于在光标处粘贴的模式。适合用在出错代价较高的场合，例如邮件或发给客户的消息。
+        </p>
+        <p>
+          大部分听写仍会直接粘贴：只有 Glyvox
+          发现值得再看一眼的地方时，才会停下来。
+        </p>
+      </div>
+    </div>
   </GuideSection>
   <GuideSection id="examples" title="什么时候会停下来？">
+    <Cases
+      labels={{ said: "识别原文", cleaned: "润色结果" }}
+      cases={[
+        {
+          said: "先不要部署。",
+          cleaned: "*先部署*。",
+          stops: true,
+          result: "停下来",
+        },
+        {
+          said: "定金两千元，尾款八千元。",
+          cleaned: "定金*八千元*，尾款*两千元*。",
+          stops: true,
+          result: "停下来",
+        },
+        {
+          said: "我觉得我们应该可能要改到下周吧。",
+          cleaned: "我们应该改到下周。",
+          stops: false,
+          result: "直接粘贴",
+        },
+      ]}
+    />
+    <p class="fine">这些是示例，不是测量结果。</p>
     <p>
       这个模式的听写粘贴前，Glyvox
       会比较识别原文和润色结果。遇到下列情况，就会停下来，直接在句子里标出：
@@ -36,51 +70,21 @@ const guide = guidesFor(locale).find(
     <p>
       中文和日文也会检查。标点、大小写、空格、删掉的语气词（例如“嗯”“那个”），以及“词汇”中的拼写，都不会让听写停下来。
     </p>
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="示例"
-    >
-      <table class="guide-table">
-        <caption>示例</caption>
-        <thead>
-          <tr>
-            <th scope="col">识别原文</th>
-            <th scope="col">润色结果</th>
-            <th scope="col">确认</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>先不要部署。</td>
-            <td>先部署。</td>
-            <td>停下来</td>
-          </tr>
-          <tr>
-            <td>定金两千元，尾款八千元。</td>
-            <td>定金八千元，尾款两千元。</td>
-            <td>停下来</td>
-          </tr>
-          <tr>
-            <td>我觉得我们应该可能要改到下周吧。</td>
-            <td>我们应该改到下周。</td>
-            <td>直接粘贴</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p>这些是示例，不是测量结果。</p>
   </GuideSection>
   <GuideSection id="correct" title="怎样选对字？">
-    <p>
-      每个标记都在句子里，附两个选项：润色的写法和你原本说的话。点一下选定，其余文字保持润色结果。单位被改动时，数字和单位是同一个标记，选原本的话会一起换回。有录音时可以回听标记附近的片段，部分播放起点是估算的。
-    </p>
-    <p>
-      按 Return 粘贴。确认后粘贴不会在目标 App 中按
-      Return，因此确认过的提示词不会被发送。如果无法确认原来的输入框，请留意复制提示。想稍后处理时，按
-      Esc 会把草稿保存在“历史记录”中，不粘贴。
-    </p>
+    <div class="beside">
+      <Review />
+      <div>
+        <p>
+          每个标记都附上润色的写法和你原本说的话。点一下选定，其余文字保持润色结果。单位被改动时，数字和单位是同一个标记，选原本的话会一起换回。有录音时可以回听标记附近的片段，部分播放起点是估算的。
+        </p>
+        <p>
+          确认后粘贴不会在目标 App 中按
+          Return，因此确认过的提示词不会被发送。如果无法确认原来的输入框，请留意复制提示。按
+          Esc 会把草稿保存在“历史记录”中，不粘贴。
+        </p>
+      </div>
+    </div>
   </GuideSection>
   <GuideSection id="limits" title="哪些错误会漏掉？哪些情况不会确认？">
     <p>

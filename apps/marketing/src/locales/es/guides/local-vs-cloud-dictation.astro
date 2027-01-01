@@ -1,6 +1,8 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Choices from "../../../components/figures/Choices.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { localizedPath, type Locale } from "../../../i18n";
@@ -15,65 +17,38 @@ const guide = guidesFor(locale).find(
 <GuideLayout guide={guide}>
   <GuideSection id="data-flow" title="¿Qué sale de tu Mac?">
     <p>
-      Si el reconocimiento de voz y el refinamiento se ejecutan en tu Mac, ni el
-      audio ni el texto llegan a un proveedor de modelos. Un paso en la nube
-      envía lo que necesita al proveedor que elijas:
+      Un paso que se ejecuta en tu Mac no envía nada. Un paso en la nube envía
+      lo que necesita al proveedor que elijas:
     </p>
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="Compara el flujo de datos local y en la nube"
-    >
-      <table class="guide-table">
-        <caption>Procesamiento del dictado con cada combinación</caption>
-        <thead>
-          <tr>
-            <th scope="col">Voz</th>
-            <th scope="col">Refinamiento</th>
-            <th scope="col">Lo que reciben los proveedores de modelos</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Local</th>
-            <td>Local o desactivado</td>
-            <td>
-              No se envía audio ni transcripción a ningún modelo en la nube.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Local</th>
-            <td>Nube</td>
-            <td>
-              La transcripción y el prompt de refinamiento. El audio se queda en
-              local.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Nube</th>
-            <td>Local o desactivado</td>
-            <td>El audio va a tu proveedor de voz para transcribirlo.</td>
-          </tr>
-          <tr>
-            <th scope="row">Nube</th>
-            <td>Nube</td>
-            <td>
-              El audio va al proveedor de voz; el texto y su prompt van al
-              proveedor de refinamiento.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <Choices
+      choices={[
+        {
+          sent: "nothing",
+          title: "Todo en este Mac",
+          text: "No se envía nada a ningún proveedor de modelos.",
+        },
+        {
+          sent: "text",
+          title: "Voz aquí, refinamiento en la nube",
+          text: "La transcripción y su prompt van a tu proveedor de refinamiento. El audio se queda aquí.",
+        },
+        {
+          sent: "audio",
+          title: "Voz en la nube, refinamiento aquí o desactivado",
+          text: "Tu grabación va a tu proveedor de voz.",
+        },
+        {
+          sent: "both",
+          title: "Todo en la nube",
+          text: "Tu grabación va al proveedor de voz; el texto y su prompt, al de refinamiento.",
+        },
+      ]}
+    />
     <p>
       Algunos proveedores de voz también reciben el idioma que elegiste y los
-      términos de tu vocabulario para orientar la transcripción.
-    </p>
-    <p>
-      Aquí, local significa que el modelo se ejecuta en este Mac. La tabla trata
-      del procesamiento de los modelos, no de descargas ni actualizaciones de
-      software.
+      términos de tu vocabulario para orientar la transcripción. Local significa
+      que el modelo se ejecuta en este Mac; las descargas y las actualizaciones
+      van aparte.
     </p>
   </GuideSection>
 
@@ -103,8 +78,8 @@ const guide = guidesFor(locale).find(
       <div>
         <dt>Procesar el dictado solo en este Mac</dt>
         <dd>
-          Elige un modelo de voz local y un refinamiento local, o desactiva el
-          refinamiento. Instala antes los modelos necesarios. Sigue la{" "}
+          Todo en este Mac, o sin refinamiento. Instala antes los modelos: sigue
+          la{" "}
           <a href={localizedPath("/guides/offline-dictation-on-mac/", locale)}>
             guía de configuración sin conexión
           </a>
@@ -113,34 +88,34 @@ const guide = guidesFor(locale).find(
       </div>
       <div>
         <dt>Audio en local y un modelo de texto en la nube</dt>
-        <dd>
-          Combina la voz local con el refinamiento en la nube. Así compartes la
-          transcripción y su prompt, pero la grabación no llega a ningún
-          servicio de voz en la nube.
-        </dd>
+        <dd>Voz aquí, refinamiento en la nube.</dd>
       </div>
       <div>
         <dt>Evitar descargas de modelos locales</dt>
         <dd>
-          Elige voz y refinamiento en la nube. Necesitas conexión y las
-          credenciales que pidan los proveedores, y cada uno te cobra su propio
-          uso.
+          Todo en la nube. Necesitas conexión y las credenciales que pida cada
+          proveedor, y cada uno te cobra su propio uso.
         </dd>
       </div>
     </dl>
-    <p>
-      Glyvox no elige ni recomienda ningún modelo en la nube. Para la voz, abre
-      Modelos, cambia el menú junto a «Modelos de voz» de «En este Mac» a
-      «Nube», elige un modelo y añade la clave de API de ese proveedor. Podrás
-      dictar cuando tengas ambas cosas. En la configuración guiada, si un
-      proveedor solo tiene un modelo de voz, no hace falta elegir. Glyvox
-      mantiene tu modelo hasta que lo cambies, también después de actualizar.
-    </p>
-    <p>
-      Revisa también tu perfil activo: el modelo de voz propio de un perfil
-      prevalece sobre el predeterminado de la app en Modelos, y cambiar el
-      predeterminado no lo sustituye.
-    </p>
+    <h3>Configurar la voz en la nube</h3>
+    <div class="beside">
+      <Figure name="cloud-speech" />
+      <div>
+        <p>
+          Elige un modelo y añade la clave de API de ese proveedor. Podrás
+          dictar cuando tengas ambas cosas. Glyvox no elige ni recomienda ningún
+          modelo en la nube, y mantiene el tuyo hasta que lo cambies, también
+          después de actualizar. En la configuración guiada, si un proveedor
+          solo tiene un modelo de voz, no hace falta elegir.
+        </p>
+        <p>
+          Revisa también tu perfil activo: el modelo de voz propio de un perfil
+          prevalece sobre el predeterminado de la app en Modelos, y cambiar el
+          predeterminado no lo sustituye.
+        </p>
+      </div>
+    </div>
   </GuideSection>
 
   <GuideSection

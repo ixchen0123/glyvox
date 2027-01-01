@@ -16,6 +16,8 @@ import {
 import { pages } from "../locales";
 import { phraseHeadings } from "../lib/phrases";
 import "../styles/guides.css";
+import "../styles/pictures.css";
+import "../styles/figures.css";
 
 /**
  * A guide page in any language: the way back to the guides, the title alone
@@ -64,7 +66,7 @@ const body = phraseHeadings(await Astro.slots.render("default"));
       </div>
     </Section>
     <Section id="related" title={copy.related} class="guide-related">
-      <GuideLinks exclude={guide.slug} headingLevel={3} locale={locale} />
+      <GuideLinks exclude={guide.slug} locale={locale} />
     </Section>
   </main>
   <SiteFooter />

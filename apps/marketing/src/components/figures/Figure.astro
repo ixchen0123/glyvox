@@ -1,0 +1,84 @@
+---
+import FileIcon from "../pictures/FileIcon.astro";
+import Window from "../pictures/Window.astro";
+import {
+  menuPictures,
+  say,
+  settingPictures,
+  terminal,
+  warning,
+  type MenuName,
+  type SettingName,
+  type SettingPicture,
+} from "../../data/figures";
+import { localeOf } from "../../i18n";
+import "../../styles/pictures.css";
+import "../../styles/figures.css";
+import Hold from "./Hold.astro";
+import Leaves from "./Leaves.astro";
+import MenuPicture from "./MenuPicture.astro";
+import Recording from "./Recording.astro";
+import Setting from "./Setting.astro";
+import Timing from "./Timing.astro";
+
+/**
+ * The picture of one step in a guide, by name, in the page's language. Inside
+ * `guide-steps` it stands before the step's title (figures.css).
+ */
+interface Props {
+  name:
+    | SettingName
+    | MenuName
+    | "hold"
+    | "timing"
+    | "recording"
+    | "sign-in"
+    | "files"
+    | "network";
+}
+const { name } = Astro.props;
+const locale = localeOf(Astro.url.pathname);
+const setting: SettingPicture | undefined =
+  settingPictures[name as SettingName];
+---
+
+<div class:list={["figure", `is-${name}`]}>
+  {setting && <Setting picture={setting} />}
+  {name === "access" && (
+    <Window title={say(warning.title, locale)} class="warning">
+      <span class="ghost" aria-hidden="true" />
+      <span class="setting-button is-avoided" aria-hidden="true">
+        {say(warning.avoid, locale)}
+      </span>
+      <span class="setting-button">{say(warning.press, locale)}</span>
+    </Window>
+  )}
+  {name in menuPictures && <MenuPicture name={name as MenuName} />}
+  {name === "hold" && <Hold />}
+  {name === "timing" && <Timing />}
+  {name === "recording" && <Recording />}
+  {name === "network" && <Leaves sent="audio" />}
+  {name === "sign-in" && (
+    <Window title={say(terminal, locale)} class="prompt">
+      <p lang="en" dir="ltr" translate="no">
+        <span>claude</span>
+      </p>
+      <p lang="en" dir="ltr" translate="no">
+        <span>codex</span>
+        <span class="caret" />
+      </p>
+    </Window>
+  )}
+  {name === "files" && (
+    <div class="two-folders">
+      <Window title="Transcripts">
+        <FileIcon kind="text" name="interview-01.txt" />
+        <FileIcon kind="text" name="interview-02.txt" />
+      </Window>
+      <Window title="Subtitles">
+        <FileIcon kind="subtitles" name="interview-01.srt" />
+        <FileIcon kind="subtitles" name="interview-02.srt" />
+      </Window>
+    </div>
+  )}
+</div>

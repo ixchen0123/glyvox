@@ -165,7 +165,11 @@
         "guide-free-source-or-official-app",
         "guide-private-meeting-transcription",
         "guide-compare-mac-dictation-apps",
-        "guide-mac-dictation-not-working"
+        "guide-mac-dictation-not-working",
+        "start",
+        "dictate",
+        "recordings",
+        "privacy-and-problems"
       ],
       "counted": {
         "visit": 1,
@@ -326,6 +330,7 @@
     },
     "/support/": {
       "anchors": [
+        "support-map",
         "install",
         "permissions",
         "dictation",

@@ -2,6 +2,11 @@
 import { siteLinks } from "../../../data/site";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
+import Review from "../../../components/figures/Review.astro";
+import Choices from "../../../components/figures/Choices.astro";
+import Arrival from "../../../components/figures/Arrival.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { claudeVoice } from "../../../data/comparison";
@@ -152,59 +157,70 @@ const voiceRows = [
   </GuideSection>
 
   <GuideSection id="delivery" title="文字怎麼進到終端機？">
-    <ul>
-      <li>
-        預設只貼上一次，是否按 Return 由你決定。你可以另行開啟按 Shift 送出。從
-        0.38.2 起，只有 Glyvox 認得的 AI
-        App、程式碼編輯器、終端機，以及你加了專屬規則的 App
-        會自動送出，而且必須先確認貼上成功。無法確認貼上的終端機，需額外允許才能用
-        Shift 送出。可能不完整的聽寫一律不會替你送出，例如到了錄音上限、Mac
-        鎖定或進入睡眠而停止，或中間缺了一段聲音。
-      </li>
-      <li>
-        Terminal 與 iTerm2 會提供游標與文字，Glyvox
-        會讀回剛貼上的內容確認送達。從 0.38.4
-        起，如果裡面的程式用別的方式顯示文字，例如 Claude Code
-        把長內容收合成一行，「記錄」會標為「已貼上，未確認」，不顯示錯誤。
-      </li>
-      <li>
-        VS Code 與 Cursor 的內建終端機不會留下貼上的文字，Glyvox
-        沒有內容可讀回。從 0.38.4 起，Glyvox
-        會從輸入欄位認出這種終端機，只貼上一次，「記錄」標為「已貼上，未確認」，不顯示錯誤。同一個
-        App 的編輯器仍會讀回確認。在 JetBrains IDE
-        的內建終端機，文字已經送達時仍可能顯示「聽寫內容已拷貝」，再貼一次之前請先看看終端機。
-      </li>
-      <li>
-        Warp、Ghostty、kitty、Alacritty、WezTerm 與 Zed
-        編輯器自行繪製文字，沒有內容可讀回。Glyvox 會確認仍是同一個 App
-        與視窗，只貼上一次，絕不重貼。
-      </li>
-      <li>
-        從 0.11.0
-        起，這類聽寫在「記錄」中標為「已貼上，未確認」，不顯示錯誤，剪貼簿會比平常稍晚還原。0.10.2
-        即使文字已經送達，仍會顯示「Paste couldn't be
-        confirmed」並把文字留在剪貼簿。
-      </li>
-      <li>
-        錄音後若切換了視窗或輸入欄位，Glyvox
-        會改為拷貝到剪貼簿，不會貼到別處。重試保留的錄音時，這些 App
-        也一律改為拷貝，因為無法確認文字會落在哪裡。
-      </li>
-    </ul>
+    <p>Glyvox 只貼上一次，絕不重貼。貼上後怎麼標示，要看文字送到哪裡：</p>
+    <Arrival
+      notes={[
+        "Glyvox 會讀回剛貼上的文字來確認。如果裡面的程式用別的方式顯示，例如 Claude Code 把長內容收合成一行，「記錄」就會改標為「已貼上，未確認」。",
+        "這些地方沒有內容可讀回。Glyvox 會確認最前面仍是同一個 App 與視窗，再貼上。VS Code 與 Cursor 的編輯器仍會照常讀回。",
+        "文字可能其實已經送達。再貼一次之前，請先看看終端機。",
+      ]}
+    />
+    <div class="question-list">
+      <Disclosure summary="Return 由誰按？">
+        <p>
+          是否按 Return 由你決定。可以另外開啟按 Shift
+          送出；無法確認貼上的終端機，需額外允許才能使用。
+        </p>
+        <p>
+          從 0.38.2 起，只有 Glyvox 認得的 AI
+          App、程式碼編輯器、終端機，以及你加了專屬規則的 App
+          會自動送出，而且必須先確認貼上成功。
+        </p>
+        <p>
+          可能不完整的聽寫一律不會替你送出，例如到了錄音上限、Mac
+          鎖定或進入睡眠而停止，或中間缺了一段聲音。
+        </p>
+      </Disclosure>
+      <Disclosure summary="錄音後換了視窗或輸入欄位">
+        <p>
+          錄音後若切換了視窗或輸入欄位，Glyvox 會改為拷貝，不會貼到別處。在
+          Warp、Ghostty 等自行繪製文字的 App 重試保留的錄音時，也一律改為拷貝。
+        </p>
+      </Disclosure>
+      <Disclosure summary="如果你用的是較舊的版本">
+        <p>
+          0.38.4 之前，文字已經送達 Terminal、iTerm2、VS Code 或 Cursor
+          時，仍可能顯示錯誤。
+        </p>
+        <p>
+          從 0.11.0 起，自行繪製文字的 App
+          會標為「已貼上，未確認」，不顯示錯誤，剪貼簿會比平常稍晚還原。0.10.2
+          即使文字已經送達，仍會顯示「Paste couldn't be
+          confirmed」並把文字留在剪貼簿。
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
   <GuideSection id="review" title="如何在貼上前確認提示詞？">
     <p>
       在「模式」為搭配 agent
       使用的模式開啟「貼上前確認」。提示詞裡有值得再看一眼的地方，例如潤稿改動的數字、否定詞、名字或程式碼詞，Glyvox
-      會在貼上前停下來，直接在句子裡標出，並附上潤稿與原稿兩個選項。點一下選定，有錄音時可以回聽，部分起點為估算；按
-      Return 只貼上，不會送出。沒有疑點的提示詞會直接貼上，按 Esc
-      則把草稿留在「記錄」。語音模型很有把握地聽錯、潤稿又沒改到的字不會被標出，所以沒有停下來的提示詞仍可能有錯。
+      會停下來，直接在句子裡標出。
     </p>
-    <p>
-      在「模式」→「依 App 套用模式」開啟「依 App
-      選擇模式」。用「加入規則」加入終端機與 Mail，再為終端機選「逐字」、為 Mail
-      選「整理」。開始錄音時所在的 App 決定本次模式。
-    </p>
+    <div class="beside">
+      <Review />
+      <p>
+        點一下選定，有錄音時可以回聽，部分起點為估算；按 Return
+        只貼上，不會送出。沒有疑點的提示詞會直接貼上。語音模型很有把握地聽錯、潤稿又沒改到的字不會被標出，所以沒有停下來的提示詞仍可能有錯。
+      </p>
+    </div>
+    <div class="beside">
+      <Figure name="app-rules" />
+      <p>
+        想讓每個 App 用不同的模式，就為它加入規則。開始錄音時所在的 App
+        決定本次模式。
+      </p>
+    </div>
     <p>
       <a href={siteLinks.delivery}>在 GitHub 查看確認與送出規則</a>
     </p>
@@ -213,6 +229,7 @@ const voiceRows = [
   <GuideSection id="cli-refinement" title="用你的訂閱潤稿">
     <ol class="guide-steps">
       <li>
+        <Figure name="sign-in" />
         <h3>安裝並登入 CLI</h3>
         <p>
           Glyvox 會在
@@ -222,15 +239,19 @@ const voiceRows = [
         </p>
       </li>
       <li>
+        <Figure name="cli-choose" />
         <h3>在「模型」選用</h3>
         <p>
-          在「模型」的「潤稿」選 Claude Code 或 Codex，再從你安裝的 CLI
-          提供的清單選一個模型，或沿用 CLI
-          自己的預設模型。下方可調「思考強度」；越低越快，也越省用量。如果已經安裝其中一個，也可以在設定導覽的最後一步選用，Glyvox
+          從你安裝的 CLI 提供的清單選一個模型，或沿用 CLI
+          自己的預設模型。「思考強度」越低越快，也越省用量。
+        </p>
+        <p>
+          如果已經安裝其中一個，也可以在設定導覽的最後一步選用，Glyvox
           會先用一句範例確認能用。
         </p>
       </li>
       <li>
+        <Figure name="timing" />
         <h3>說完就放開</h3>
         <p>
           Claude Code 會在你說話時先行啟動，省下啟動時間；Codex
@@ -261,57 +282,45 @@ const voiceRows = [
   </GuideSection>
 
   <GuideSection id="privacy" title="哪些資料會離開 Mac？">
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="提示詞聽寫的資料去向"
-    >
-      <table class="guide-table">
-        <caption>每個步驟送出的資料</caption>
-        <thead>
-          <tr>
-            <th scope="col">步驟</th>
-            <th scope="col">送出的資料</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">本機語音模型</th>
-            <td>不送出，錄音留在這台 Mac。</td>
-          </tr>
-          <tr>
-            <th scope="row">雲端語音辨識</th>
-            <td>音訊送到你選的供應商。</td>
-          </tr>
-          <tr>
-            <th scope="row">Claude Code 或 Codex 潤稿</th>
-            <td>
-              逐字稿、模式指示與詞彙，透過你的 CLI 帳號送到 Anthropic 或
-              OpenAI；開啟「讀取 App 情境」時，還包括 App
-              名稱、視窗標題、選取的文字、游標附近的文字，以及同一個 App
-              最近聽寫的詞。使用編輯快速鍵時，一定會送出你選取的文字。設定導覽和「模型」的「測試」送出的是一句範例，不是你說的話；一起送出的有
-              Glyvox 與模式的指示，不含 App 情境和詞彙。CLI 在你的 Mac
-              上執行，模型卻不在本機。
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">本機潤稿</th>
-            <td>
-              Apple Intelligence，或在這台 Mac 上執行的 LM
-              Studio、Ollama：不送出。
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">在提示列按 Return</th>
-            <td>
-              和打字一樣，由 Claude Code 或 Codex 把提示詞送到它的供應商，與
-              Glyvox 無關。
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <Choices
+      choices={[
+        {
+          sent: "nothing",
+          title: "本機語音模型",
+          text: "不送出，錄音留在這台 Mac。",
+        },
+        {
+          sent: "audio",
+          title: "雲端語音辨識",
+          text: "音訊送到你選的供應商。",
+        },
+        {
+          sent: "text",
+          title: "Claude Code 或 Codex 潤稿",
+          text: "逐字稿、模式指示與詞彙，透過你的 CLI 帳號送到 Anthropic 或 OpenAI。CLI 在你的 Mac 上執行，模型卻不在本機。",
+        },
+        {
+          sent: "nothing",
+          title: "本機潤稿",
+          text: "Apple Intelligence，或在這台 Mac 上執行的 LM Studio、Ollama：不送出。",
+        },
+      ]}
+    />
+    <ul>
+      <li>
+        開啟「讀取 App 情境」時，還會送出 App
+        名稱、視窗標題、選取的文字、游標附近的文字，以及同一個 App
+        最近聽寫的詞。使用編輯快速鍵時，一定會送出你選取的文字。
+      </li>
+      <li>
+        設定導覽和「模型」的「測試」送出的是一句範例，不是你說的話；一起送出的有
+        Glyvox 與模式的指示，不含 App 情境和詞彙。
+      </li>
+      <li>
+        在提示列按 Return：和打字一樣，由 Claude Code 或 Codex
+        把提示詞送到它的供應商，與 Glyvox 無關。
+      </li>
+    </ul>
     <p>
       從 0.33.4 起，Codex 潤稿請求不再帶入你的全域 AGENTS.md、設定、skills
       與記憶。例外是 Codex 登入資料不在 auth.json（例如存在鑰匙圈）時，Codex

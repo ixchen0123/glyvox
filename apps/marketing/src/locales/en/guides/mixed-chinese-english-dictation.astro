@@ -1,6 +1,9 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
+import Bars from "../../../components/figures/Bars.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import {
@@ -70,6 +73,10 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
   row.download,
   row.memory ?? "Not comparable",
 ];
+/* The row of the Cantonese fine-tune is history; it stays in the table. */
+const measured = mixedAsrResults.filter(
+  (row) => row.model !== "SenseVoice Cantonese",
+);
 ---
 
 <GuideLayout guide={guide}>
@@ -77,6 +84,31 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
     <p>
       You can mix Mandarin and English in one sentence without switching
       languages. How many English terms survive depends on the speech model:
+    </p>
+    <div class="bar-groups">
+      <Bars
+        title="Errors on real mixed speech"
+        max={25}
+        bars={measured.map((row) => ({
+          name: row.model,
+          value: row.mer,
+          text: cells(row)[0]!,
+        }))}
+      />
+      <Bars
+        title="English words kept"
+        max={100}
+        bars={measured.map((row) => ({
+          name: row.model,
+          value: row.englishKept,
+          text: cells(row)[1]!,
+        }))}
+      />
+    </div>
+    <p class="fine">
+      Lower is better on the left, higher on the right. Glyvox’s own measurement
+      on an Apple M4 Pro, {study.date} (SenseVoice {study.followup.date}), with
+      Language set to Detect Automatically and refinement off.
     </p>
     <dl class="guide-decisions">
       <div>
@@ -99,9 +131,10 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
           {qwenRow.englishKept}% for Qwen3-ASR 1.7B.
         </dd>
       </div>
-      <div>
-        <dt>Not recommended for mixed speech</dt>
-        <dd>
+    </dl>
+    <div class="question-list">
+      <Disclosure summary="Not recommended for mixed speech">
+        <p>
           With Language set to Detect Automatically, Whisper Large v3 Turbo
           translated 5 of 100 real mixed sentences into English, and across all
           runs it returned no text on 6 of 360 first attempts. Qwen3-ASR 0.6B
@@ -109,9 +142,9 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
           about 18.5 GB of memory. FireRedASR2 is close to Qwen3-ASR 1.7B on
           Chinese but is among the slowest and used the most memory. Parakeet
           does not support Chinese.
-        </dd>
-      </div>
-    </dl>
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="app-recommendation" title="What does the app recommend?">
@@ -122,17 +155,21 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
       8 GB of memory or less, Models lists SenseVoice first. It’s smaller and
       faster but less accurate with English terms.
     </p>
-    <p>
-      0.11.0 and earlier recommended SenseVoice for English, Japanese and
-      Korean, and 0.10.2 also suggested it on a Mac set to Chinese. Those
-      versions installed a Cantonese fine-tune as SenseVoice. If you have it, it
-      keeps working and Models lists it as SenseVoice Cantonese; a new
-      SenseVoice download is the original multilingual model. Glyvox’s{" "}
-      <a href="/guides/offline-dictation-on-mac/#measured">
-        English, Japanese and Korean measurement
-      </a>{" "}
-      is in the offline setup guide.
-    </p>
+    <div class="question-list">
+      <Disclosure summary="You installed SenseVoice with 0.11.0 or earlier">
+        <p>
+          0.11.0 and earlier recommended SenseVoice for English, Japanese and
+          Korean, and 0.10.2 also suggested it on a Mac set to Chinese. Those
+          versions installed a Cantonese fine-tune as SenseVoice. If you have
+          it, it keeps working and Models lists it as SenseVoice Cantonese; a
+          new SenseVoice download is the original multilingual model. Glyvox’s{" "}
+          <a href="/guides/offline-dictation-on-mac/#measured">
+            English, Japanese and Korean measurement
+          </a>{" "}
+          is in the offline setup guide.
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="results" title="Measured results">
@@ -180,25 +217,32 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
       For Qwen3-ASR 1.7B, Language set to Detect Automatically or Mandarin
       Chinese made no measurable difference on real speech.
     </p>
-    <p>
-      0.11.0 and earlier installed a Cantonese fine-tune of SenseVoice under
-      that name, and this guide’s {study.date} SenseVoice figures came from it:
-      the SenseVoice Cantonese row. Measured again on {study.followup.date}, the
-      original model and the fine-tune were statistically tied on mixed speech:{" "}
-      {tieText} {caseText}
-    </p>
-    <p>
-      Median time is transcription after loading for clips of 2.5 to 15 seconds,
-      measured while the Mac was also running builds, so compare the models with
-      each other only. Whisper runs on the Neural Engine and keeps part of its
-      memory outside the app’s process, so its memory is not comparable.
-    </p>
-    <p>
-      Download sizes are the totals the Models page lists for each model’s
-      pinned files, in decimal units, not measured transfers. Memory is the
-      measured median peak of the app’s process while transcribing; SenseVoice’s
-      comes from the same day’s read-speech runs.
-    </p>
+    <div class="question-list">
+      <Disclosure summary="SenseVoice / SenseVoice Cantonese">
+        <p>
+          0.11.0 and earlier installed a Cantonese fine-tune of SenseVoice under
+          that name, and this guide’s {study.date} SenseVoice figures came from
+          it: the SenseVoice Cantonese row. Measured again on{" "}
+          {study.followup.date}, the original model and the fine-tune were
+          statistically tied on mixed speech: {tieText} {caseText}
+        </p>
+      </Disclosure>
+      <Disclosure summary="How time, memory and download size were counted">
+        <p>
+          Median time is transcription after loading for clips of 2.5 to 15
+          seconds, measured while the Mac was also running builds, so compare
+          the models with each other only. Whisper runs on the Neural Engine and
+          keeps part of its memory outside the app’s process, so its memory is
+          not comparable.
+        </p>
+        <p>
+          Download sizes are the totals the Models page lists for each model’s
+          pinned files, in decimal units, not measured transfers. Memory is the
+          measured median peak of the app’s process while transcribing;
+          SenseVoice’s comes from the same day’s read-speech runs.
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="method" title="How we measured">
@@ -273,26 +317,26 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
   <GuideSection id="setup" title="Set it up">
     <ol class="guide-steps">
       <li>
+        <Figure name="mixed-model" />
         <h3>Download a model</h3>
-        <p>
-          In Models → Speech models (On this Mac), download and select Qwen3-ASR
-          1.7B or SenseVoice. Models download only when you ask, then run on
-          your Mac.
-        </p>
+        <p>Models download only when you ask, then run on your Mac.</p>
       </li>
       <li>
+        <Figure name="mixed-language" />
         <h3>Choose the language and script</h3>
         <p>
-          In Speech options, set Language to Detect Automatically or Mandarin
-          Chinese. Chinese script follows your Mac’s first Chinese language
-          (简体中文 for Simplified Chinese, otherwise 繁體中文) until you choose
-          繁體中文, 简体中文 or Auto. If your Mac lists no Chinese language, it
-          starts at Auto and appears only after you set Language to Mandarin
-          Chinese or Cantonese. It converts characters only, so it does not
-          change word choices such as 软件 to 軟體.
+          Chinese script follows your Mac’s first Chinese language (简体中文 for
+          Simplified Chinese, otherwise 繁體中文) until you choose one. If your
+          Mac lists no Chinese language, it starts at Auto and appears only
+          after you set Language to Mandarin Chinese or Cantonese.
+        </p>
+        <p>
+          It converts characters only, so it does not change word choices such
+          as 软件 to 軟體.
         </p>
       </li>
       <li>
+        <Figure name="mixed-refine" />
         <h3>Turn on refinement if you want it</h3>
         <p>
           Refinement keeps mixed Chinese and English mixed and never translates;

@@ -1,0 +1,54 @@
+---
+import type { ComponentProps } from "astro/types";
+import { say } from "../../data/figures";
+import { localeOf } from "../../i18n";
+import Install from "../pictures/Install.astro";
+import Figure from "./Figure.astro";
+import Leaves from "./Leaves.astro";
+import Review from "./Review.astro";
+
+/**
+ * The main point of a feature release, drawn with the guides' own pictures.
+ * A release without one that says it better than its title has none.
+ */
+interface Props {
+  version?: string;
+}
+const { version = "" } = Astro.props;
+const locale = localeOf(Astro.url.pathname);
+const figures: Record<string, ComponentProps<typeof Figure>["name"]> = {
+  "0.38.0": "cloud-speech",
+  "0.37.0": "open-at-login",
+  "0.36.0": "cli-choose",
+  "0.35.0": "access",
+  "0.33.0": "agent-allow",
+  "0.32.0": "speakers",
+  "0.31.0": "review",
+  "0.29.0": "hold",
+  "0.18.0": "record-open",
+};
+const figure = figures[version];
+const drawn = figure || ["0.34.0", "0.27.0", "0.26.0"].includes(version);
+---
+
+{drawn && (
+  <div class="release-picture">
+    {figure && <Figure name={figure} />}
+    {version === "0.34.0" && <Review />}
+    {version === "0.27.0" && <Leaves sent="nothing" />}
+    {version === "0.26.0" && (
+      <Install
+        folder={say(
+          [
+            "Applications",
+            "應用程式",
+            "应用程序",
+            "Aplicaciones",
+            "アプリケーション",
+          ],
+          locale,
+        )}
+      />
+    )}
+  </div>
+)}

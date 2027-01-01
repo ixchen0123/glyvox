@@ -2,6 +2,7 @@
 import { downloadPath } from "../../../lib/growth";
 import Commands from "../../../components/Commands.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { siteLinks } from "../../../data/site";
@@ -34,6 +35,7 @@ const guide = guidesFor(locale).find(
     </blockquote>
     <ol class="guide-steps">
       <li>
+        <Figure name="agent-ready" />
         <h3>It checks that Glyvox is ready</h3>
         <p>
           The agent asks for the status first and reads the list of commands, so
@@ -45,28 +47,29 @@ const guide = guidesFor(locale).find(
         />
       </li>
       <li>
+        <Figure name="agent-profile" />
         <h3>It writes the profile</h3>
         <p>
-          The agent writes the instructions from your request and creates the
-          profile with <code>glyvox profiles create</code>. You can open it in
-          Profiles and change it like any other.
+          It writes the instructions from your request and runs{" "}
+          <code>glyvox profiles create</code>. You can change the profile in
+          Profiles like any other.
         </p>
         <p>
-          A refinement provider carries out those instructions. If you haven’t
-          chosen one in Models, the command stops and says so instead of giving
-          you unrefined text.
+          If you haven’t chosen a refinement provider in Models, the command
+          stops and says so instead of giving you unrefined text.
         </p>
       </li>
       <li>
+        <Figure name="agent-queue" />
         <h3>It transcribes the folder</h3>
         <p>
-          The files go into one queue and run one at a time. If one fails, the
-          others still finish. The new profile applies only to these two jobs;
-          the one you dictate with stays as it is.
+          Files run one at a time, and if one fails, the others still finish.
+          The new profile applies only to these two jobs; the one you dictate
+          with stays as it is.
         </p>
         <p>
-          The transcripts follow the profile and drop the filler words. The
-          subtitles keep what was said, so they match the timing.
+          The transcripts drop the filler words. The subtitles keep what was
+          said, so they match the timing.
         </p>
         <Commands
           label="Commands that transcribe a folder"
@@ -79,11 +82,11 @@ const guide = guidesFor(locale).find(
         />
       </li>
       <li>
+        <Figure name="files" />
         <h3>You get the files</h3>
         <p>
-          Each recording has a transcript in one folder and subtitles in the
-          other. They are also on the Transcribe page, where you can correct
-          them and export again.
+          They are also on the Transcribe page, where you can correct them and
+          export again.
         </p>
       </li>
     </ol>
@@ -96,23 +99,24 @@ const guide = guidesFor(locale).find(
   <GuideSection id="setup" title="Turn it on">
     <ol class="guide-steps">
       <li>
+        <Figure name="agent-allow" />
         <h3>Allow command-line control</h3>
         <p>
-          In Settings ▸ Command line and AI agents, turn on Allow command-line
-          control. It is off until you do, and it needs Glyvox 0.33.0 or later.
+          It stays off until you turn it on, and needs Glyvox 0.33.0 or later.
         </p>
       </li>
       <li>
+        <Figure name="agent-command" />
         <h3>Install the command</h3>
         <p>
-          Choose Install Command. Glyvox adds <code>glyvox</code> to the first
-          of these folders it can write to: /usr/local/bin, /opt/homebrew/bin or
-          ~/.local/bin. It never asks for your password or replaces a file it
-          didn’t create. If your terminal can’t find it, add that folder to your
-          PATH.
+          Glyvox adds <code>glyvox</code> to the first of these folders it can
+          write to: /usr/local/bin, /opt/homebrew/bin or ~/.local/bin. It never
+          asks for your password or replaces a file it didn’t create. If your
+          terminal can’t find it, add that folder to your PATH.
         </p>
       </li>
       <li>
+        <Figure name="agent-skill" />
         <h3>Teach your agent</h3>
         <p>
           Choose Install Skill for Claude Code or Codex. The skill tells the

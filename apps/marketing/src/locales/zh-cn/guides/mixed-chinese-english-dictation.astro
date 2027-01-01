@@ -1,6 +1,9 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
+import Bars from "../../../components/figures/Bars.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import {
@@ -68,11 +71,39 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
   row.download,
   row.memory ?? "无法比较",
 ];
+/* The row of the Cantonese fine-tune is history; it stays in the table. */
+const measured = mixedAsrResults.filter(
+  (row) => row.model !== "SenseVoice Cantonese",
+);
 ---
 
 <GuideLayout guide={guide}>
   <GuideSection id="choose" title="该选哪个模型？">
     <p>一句话里中英文混着说，不用切换语言。英文词能不能留对，要看语音模型：</p>
+    <div class="bar-groups">
+      <Bars
+        title="真实中英混说的错误率"
+        max={25}
+        bars={measured.map((row) => ({
+          name: row.model,
+          value: row.mer,
+          text: cells(row)[0]!,
+        }))}
+      />
+      <Bars
+        title="保留的英文词"
+        max={100}
+        bars={measured.map((row) => ({
+          name: row.model,
+          value: row.englishKept,
+          text: cells(row)[1]!,
+        }))}
+      />
+    </div>
+    <p class="fine">
+      左边越低越好，右边越高越好。Glyvox 自行测量，Apple M4 Pro，{study.date}
+      （SenseVoice 为 {study.followup.date}）；“语言”设为“自动检测”，关闭润色。
+    </p>
     <dl class="guide-decisions">
       <div>
         <dt>Qwen3-ASR 1.7B：大多数 16 GB 及以上的 Mac</dt>
@@ -90,18 +121,19 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
           {qwenRow.englishKept}%。
         </dd>
       </div>
-      <div>
-        <dt>不推荐用于中英混说</dt>
-        <dd>
+    </dl>
+    <div class="question-list">
+      <Disclosure summary="不推荐用于中英混说">
+        <p>
           Whisper Large v3 Turbo：“语言”设为“自动检测”时，100 句真实中英混说中有
           5 句被翻译成英文；所有测试的 360 次首次尝试中，有 6
           次没有输出文字。Qwen3-ASR
           0.6B：在一段音质很差的音频上不断重复同一句话直到上限，内存峰值约 18.5
           GB。FireRedASR2：中文表现接近 Qwen3-ASR
           1.7B，但属于最慢的一批，内存占用也最大。Parakeet 不支持中文。
-        </dd>
-      </div>
-    </dl>
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="app-recommendation" title="App 会推荐哪一个？">
@@ -111,17 +143,21 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
       Qwen3-ASR 1.7B。中文系统的 Mac 如果内存不超过 8 GB，“模型”会优先列出
       SenseVoice，下载更小、速度更快，但识别英语词汇的能力较弱。
     </p>
-    <p>
-      0.11.0 及更早版本为英语、日语和韩语推荐 SenseVoice；0.10.2
-      在中文系统上也建议使用 SenseVoice。这些版本以 SenseVoice
-      名义安装的其实是粤语微调版：已安装的会继续工作，“模型”页面显示为
-      SenseVoice Cantonese；新下载的 SenseVoice
-      则是原始多语言模型。英语、日语和韩语的测量结果见
-      <a href={href("/guides/offline-dictation-on-mac/#measured", locale)}>
-        离线听写指南
-      </a>
-      。
-    </p>
+    <div class="question-list">
+      <Disclosure summary="用 0.11.0 或更早版本装过 SenseVoice">
+        <p>
+          0.11.0 及更早版本为英语、日语和韩语推荐 SenseVoice；0.10.2
+          在中文系统上也建议使用 SenseVoice。这些版本以 SenseVoice
+          名义安装的其实是粤语微调版：已安装的会继续工作，“模型”页面显示为
+          SenseVoice Cantonese；新下载的 SenseVoice
+          则是原始多语言模型。英语、日语和韩语的测量结果见
+          <a href={href("/guides/offline-dictation-on-mac/#measured", locale)}>
+            离线听写指南
+          </a>
+          。
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="results" title="测量结果">
@@ -171,24 +207,30 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
       {qwenGapText}台湾用语句子的结果方向一致。Qwen3-ASR 1.7B
       的“语言”设为“自动检测”或“中文（普通话）”，在真实语音上没有可分辨的差异。
     </p>
-    <p>
-      本指南 {study.date} 的 SenseVoice 数据，测的是 0.11.0 及更早版本以
-      SenseVoice 名义安装的粤语微调版，也就是表中的 SenseVoice Cantonese。
-      {study.followup.date}{" "}
-      重新测量后，原始模型与粤语微调版在中英混说上没有可分辨的差异：
-      {tieText}
-      {caseText}
-    </p>
-    <p>
-      转录时间是模型加载后，把每段 2.5 到 15
-      秒的语音转成文字所用的时间；测量时这台 Mac
-      同时在编译其他程序，数据只适合模型之间互相比较。Whisper 在 Neural Engine
-      上运行，部分内存不在 App 的进程内，因此内存无法比较。
-    </p>
-    <p>
-      下载大小取自“模型”页面，是各模型固定版本文件的总和（十进制单位），不是实测传输量。内存是转录时
-      App 进程峰值的中位数；SenseVoice 的数据来自同一天的朗读语音测量。
-    </p>
+    <div class="question-list">
+      <Disclosure summary="SenseVoice / SenseVoice Cantonese">
+        <p>
+          本指南 {study.date} 的 SenseVoice 数据，测的是 0.11.0 及更早版本以
+          SenseVoice 名义安装的粤语微调版，也就是表中的 SenseVoice Cantonese。
+          {study.followup.date}{" "}
+          重新测量后，原始模型与粤语微调版在中英混说上没有可分辨的差异：
+          {tieText}
+          {caseText}
+        </p>
+      </Disclosure>
+      <Disclosure summary="时间、内存和下载大小怎么算">
+        <p>
+          转录时间是模型加载后，把每段 2.5 到 15
+          秒的语音转成文字所用的时间；测量时这台 Mac
+          同时在编译其他程序，数据只适合模型之间互相比较。Whisper 在 Neural
+          Engine 上运行，部分内存不在 App 的进程内，因此内存无法比较。
+        </p>
+        <p>
+          下载大小取自“模型”页面，是各模型固定版本文件的总和（十进制单位），不是实测传输量。内存是转录时
+          App 进程峰值的中位数；SenseVoice 的数据来自同一天的朗读语音测量。
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="method" title="怎么测的">
@@ -249,21 +291,22 @@ const cells = (row: (typeof mixedAsrResults)[number]) => [
   <GuideSection id="setup" title="怎么设置">
     <ol class="guide-steps">
       <li>
+        <Figure name="mixed-model" />
         <h3>下载模型</h3>
-        <p>
-          在“模型”的“语音模型”（“在这台 Mac 上”）中下载并选用 Qwen3-ASR 1.7B 或
-          SenseVoice。模型只在你要求时下载，之后在本机运行。
-        </p>
+        <p>模型只在你要求时下载，之后在本机运行。</p>
       </li>
       <li>
+        <Figure name="mixed-language" />
         <h3>选择语言和简繁体</h3>
         <p>
-          在“语音选项”中把“语言”设为“自动检测”或“中文（普通话）”。“中文简繁体”默认跟随系统首选的中文（简体中文系统为“简体中文”），也可以选“繁體中文”或“自动”。如果
+          “中文简繁体”默认跟随系统首选的中文（简体中文系统为“简体中文”，其他为“繁體中文”），也可以自己选。如果
           Mac
-          的首选语言里没有中文，它默认是“自动”，而且要先把“语言”设为“中文（普通话）”或“粤语”才会出现。它只转换字形，不改用词，例如不会把“软件”改成“軟體”。
+          的首选语言里没有中文，它默认是“自动”，而且要先把“语言”设为“中文（普通话）”或“粤语”才会出现。
         </p>
+        <p>它只转换字形，不改用词，例如不会把“软件”改成“軟體”。</p>
       </li>
       <li>
+        <Figure name="mixed-refine" />
         <h3>需要时开启润色</h3>
         <p>
           润色会保留中英混说，不会翻译；输出繁体时还会改用台湾用语。润色失败或超时，会直接粘贴原始文本。常用的人名和术语可以加到“词汇”。

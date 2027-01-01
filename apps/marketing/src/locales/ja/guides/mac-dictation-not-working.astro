@@ -1,6 +1,7 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import {
@@ -29,41 +30,45 @@ const help = dictationHelp(locale);
     </p>
     <ol class="guide-steps">
       <li>
+        <Figure name="mac-on" />
         <h3>音声入力をオンにする</h3>
         <p>
-          アップルメニュー
-          →「システム設定」→「キーボード」と選択し、「音声入力」をオンにします。
+          アップルメニューから「システム設定」を開きます。
           <a href={help.keyboard}>Apple の「キーボード」設定の説明</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-start" />
         <h3>メニューから始めてみる</h3>
         <p>
-          文字を入力する場所をクリックし、メニューバーで「編集」→「音声入力を開始」と選択します。これで使えるなら、直すのはショートカットだけです。
+          先に、文字を入力する場所をクリックします。これで使えるなら、直すのはショートカットだけです。
           <a href={help.dictate}>Apple の音声入力の説明</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-shortcut" />
         <h3>ショートカットを確認する</h3>
         <p>
-          「キーボード」設定の「音声入力」にある「ショートカット」で、どのキーで始まるかを確認します。別のキーや「カスタマイズ」も選べます。マイクキーは押してすぐ放します。押したままにすると
+          別のキーや「カスタマイズ」も選べます。マイクキーは押してすぐ放します。押したままにすると
           Siri が起動します。fn
-          キーや地球儀キーを使う場合は「fnキーを押して」の設定も確認してください。同じキーが入力ソースの変更や絵文字の表示に使われることがあります。
+          キーや地球儀キーは入力ソースの変更や絵文字の表示に使われることもあるため、「fnキーを押して」の設定も確認してください。
           <a href={help.dictate}>Apple のショートカットの設定手順</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-voice-control" />
         <h3>音声コントロールをオフにする</h3>
         <p>
-          「システム設定」→「アクセシビリティ」→「音声コントロール」を開きます。音声コントロールがオンの間は、標準の音声入力を使えません。
+          音声コントロールがオンの間は、標準の音声入力を使えません。
           <a href={help.voiceControl}>Apple の音声コントロールの説明</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-screen-time" />
         <h3>スクリーンタイムを確認する</h3>
         <p>
-          この Mac
-          にスクリーンタイムの制限がある場合は、「システム設定」→「スクリーンタイム」→「コンテンツとプライバシー」→「アプリと機能の制限」で、「Siriと音声入力」が許可されているか確認します。ファミリー共有グループでは、親または保護者が変更します。
+          スクリーンタイムの制限がある Mac
+          だけの確認です。ファミリー共有グループでは、親または保護者が変更します。
           <a href={help.screenTime}>Apple のスクリーンタイムの説明</a>
         </p>
       </li>
@@ -73,28 +78,32 @@ const help = dictationHelp(locale);
   <GuideSection id="no-text" title="始まるのに文字が出ないとき">
     <ol class="guide-steps">
       <li>
+        <Figure name="mac-microphone" />
         <h3>使うマイクを選ぶ</h3>
         <p>
-          「キーボード」設定の「音声入力」で「マイクの入力元」を確認し、話しかけているマイクか「自動」を選びます。内蔵マイクのない
-          Mac には外付けマイクが必要です。
+          話しかけているマイクか「自動」を選びます。内蔵マイクのない Mac
+          には外付けマイクが必要です。
           <a href={help.troubleshoot}>Apple の音声入力の確認項目</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-input" />
         <h3>入力音量を上げる</h3>
         <p>
-          「システム設定」→「サウンド」→「入力」でそのマイクを選び、入力音量を上げます。マイクがふさがれていないことも確認してください。
+          同じマイクを選び、ふさがれていないことも確認します。
           <a href={help.soundInput}>Apple のサウンド入力の説明</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-languages" />
         <h3>話す言語に合わせる</h3>
         <p>
-          「音声入力」の「言語」の横にある「編集」をクリックし、話す言語と地域を選びます。複数選んだ場合は、カーソルの横に表示される言語をクリックして切り替えます。対応していない言語もあります。
+          話す言語と地域を選びます。複数選んだ場合は、カーソルの横に表示される言語をクリックして切り替えます。対応していない言語もあります。
           <a href={help.languages}>Apple の音声入力の対応言語一覧</a>
         </p>
       </li>
       <li>
+        <Figure name="network" />
         <h3>インターネット接続を確認する</h3>
         <p>
           「キーボード」設定の「音声入力」の下に、音声をこの Mac
@@ -163,16 +172,19 @@ const help = dictationHelp(locale);
     </p>
     <ol class="guide-steps">
       <li>
+        <Figure name="docs-browser" />
         <h3>対応ブラウザを使う</h3>
         <p>最新の Chrome、Edge、Safari のどれかでドキュメントを開きます。</p>
       </li>
       <li>
+        <Figure name="docs-voice" />
         <h3>音声入力を始める</h3>
         <p>
           「ツール」→「音声入力」と選び、マイクをクリックして話します。終わったらもう一度クリックします。
         </p>
       </li>
       <li>
+        <Figure name="mac-input" />
         <h3>声を認識しないとき</h3>
         <p>
           静かな部屋に移るか、外付けマイクを接続するか、入力音量を調整します。マイクがまったく反応しない場合は{" "}
@@ -199,6 +211,7 @@ const help = dictationHelp(locale);
     </p>
     <ol class="guide-steps">
       <li>
+        <Figure name="mac-chrome" />
         <h3>macOS で Chrome を許可する</h3>
         <p>
           「システム設定」→「プライバシーとセキュリティ」→「マイク」を開き、Google
@@ -207,6 +220,7 @@ const help = dictationHelp(locale);
         </p>
       </li>
       <li>
+        <Figure name="chrome-site" />
         <h3>Chrome でサイトを許可する</h3>
         <p>
           Chrome

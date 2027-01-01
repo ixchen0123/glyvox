@@ -1,0 +1,17 @@
+---
+import Wave from "../pictures/Wave.astro";
+import Window from "../pictures/Window.astro";
+import { running, say } from "../../data/figures";
+import { localeOf } from "../../i18n";
+
+/** A recording in progress: the apps, the microphone and the way to stop. */
+const locale = localeOf(Astro.url.pathname);
+---
+
+<Window title={say(running.title, locale)} note="42:18" class="recording">
+  <p>{say(running.app, locale)}</p>
+  <Wave count={40} seed={6} height={40} step={8} width={3.5} />
+  <p>{say(running.microphone, locale)}</p>
+  <Wave count={40} seed={11} height={40} step={8} width={3.5} />
+  <span class="setting-button">{say(running.stop, locale)}</span>
+</Window>

@@ -79,9 +79,23 @@ export function phrases(text: string): string[] {
   return pieces;
 }
 
-/** The same for the plain <h3> headings of a rendered article. */
+/**
+ * The same for the plain <h3> headings of a rendered article and for its
+ * questions (ui/Disclosure.astro), whose text gets a box of its own.
+ */
 export const phraseHeadings = (html: string) =>
-  html.replace(
-    /(<h3[^>]*>)([^<&]+)(?=<\/h3>)/g,
-    (_, tag: string, text: string) => tag + phrases(text.trim()).join("<wbr>"),
-  );
+  html
+    .replace(
+      /(<h3[^>]*>)([^<&]+)(?=<\/h3>)/g,
+      (_, tag: string, text: string) =>
+        tag + phrases(text.trim()).join("<wbr>"),
+    )
+    .replace(
+      /(<summary[^>]*>)([^<&]+)(?=<span class="disclosure-icon")/g,
+      (whole, tag: string, text: string) => {
+        const pieces = phrases(text.trim());
+        return pieces.length > 1
+          ? `${tag}<span class="phrases">${pieces.join("<wbr>")}</span>`
+          : whole;
+      },
+    );

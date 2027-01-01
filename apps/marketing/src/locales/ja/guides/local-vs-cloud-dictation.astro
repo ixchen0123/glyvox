@@ -1,6 +1,8 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Choices from "../../../components/figures/Choices.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { localizedPath, type Locale } from "../../../i18n";
@@ -15,58 +17,36 @@ const guide = guidesFor(locale).find(
 <GuideLayout guide={guide}>
   <GuideSection id="data-flow" title="Mac の外に出るものは？">
     <p>
-      音声認識も整形も Mac
-      で動かせば、音声もテキストもモデルのプロバイダには送られません。クラウドを使うステップは、必要な内容を選んだプロバイダに送ります。
+      Mac
+      上で動くステップは何も送りません。クラウドを使うステップは、必要な内容を選んだプロバイダに送ります。
     </p>
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="ローカルとクラウドのデータの流れの比較"
-    >
-      <table class="guide-table">
-        <caption>組み合わせごとの音声入力の処理</caption>
-        <thead>
-          <tr>
-            <th scope="col">音声認識</th>
-            <th scope="col">整形</th>
-            <th scope="col">モデルのプロバイダに送られるもの</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">ローカル</th>
-            <td>ローカルまたはオフ</td>
-            <td>音声も文字起こしもクラウドのモデルには送られません。</td>
-          </tr>
-          <tr>
-            <th scope="row">ローカル</th>
-            <td>クラウド</td>
-            <td>文字起こしと整形のプロンプト。音声はローカルに残ります。</td>
-          </tr>
-          <tr>
-            <th scope="row">クラウド</th>
-            <td>ローカルまたはオフ</td>
-            <td>
-              文字起こしのために、音声が音声認識のプロバイダに送られます。
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">クラウド</th>
-            <td>クラウド</td>
-            <td>
-              音声は音声認識のプロバイダに、テキストとそのプロンプトは整形のプロバイダに送られます。
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <Choices
+      choices={[
+        {
+          sent: "nothing",
+          title: "どちらもこの Mac",
+          text: "モデルのプロバイダには何も送られません。",
+        },
+        {
+          sent: "text",
+          title: "音声認識は Mac、整形はクラウド",
+          text: "文字起こしとそのプロンプトが整形のプロバイダに送られます。音声は Mac に残ります。",
+        },
+        {
+          sent: "audio",
+          title: "音声認識はクラウド、整形は Mac かオフ",
+          text: "録音が音声認識のプロバイダに送られます。",
+        },
+        {
+          sent: "both",
+          title: "どちらもクラウド",
+          text: "録音は音声認識のプロバイダに、テキストとそのプロンプトは整形のプロバイダに送られます。",
+        },
+      ]}
+    />
     <p>
-      音声認識のプロバイダによっては、文字起こしの精度を上げるために、選んだ言語や語彙の用語も受け取ります。
-    </p>
-    <p>
-      ここでいうローカルとは、モデルがこの Mac
-      上で動くことです。この表はモデルによる処理についてのもので、ダウンロードやソフトウェアのアップデートは含みません。
+      音声認識のプロバイダによっては、文字起こしの精度を上げるために、選んだ言語や語彙の用語も受け取ります。ローカルとは、モデルがこの
+      Mac 上で動くことです。ダウンロードやソフトウェアのアップデートは別です。
     </p>
   </GuideSection>
 
@@ -90,7 +70,8 @@ const guide = guidesFor(locale).find(
       <div>
         <dt>音声入力の処理をこの Mac の中で完結させる</dt>
         <dd>
-          ローカルの音声モデルとローカルの整形を選ぶか、整形をオフにします。必要なモデルを先にインストールしてください。手順は
+          どちらもこの Mac
+          にするか、整形をオフにします。先にモデルをインストールしてください。手順は
           <a href={localizedPath("/guides/offline-dictation-on-mac/", locale)}>
             オフライン設定ガイド
           </a>
@@ -99,28 +80,30 @@ const guide = guidesFor(locale).find(
       </div>
       <div>
         <dt>音声はローカルに残し、テキストはクラウドのモデルで整える</dt>
-        <dd>
-          ローカルの音声認識とクラウドの整形を組み合わせます。共有されるのは文字起こしとそのプロンプトで、録音はクラウドの音声認識サービスに送られません。
-        </dd>
+        <dd>音声認識は Mac、整形はクラウドにします。</dd>
       </div>
       <div>
         <dt>ローカルモデルをダウンロードしない</dt>
         <dd>
-          クラウドの音声認識とクラウドの整形を選びます。インターネット接続と各プロバイダが求める認証情報が必要で、利用料金は各プロバイダから直接請求されます。
+          どちらもクラウドにします。インターネット接続と各プロバイダが求める認証情報が必要で、利用料金は各プロバイダから直接請求されます。
         </dd>
       </div>
     </dl>
-    <p>
-      Glyvox
-      がクラウドのモデルを代わりに選んだり、特定のモデルをすすめたりすることはありません。クラウドの音声認識を使うときは、「モデル」を開き、「音声モデル」の横のメニューを「この
-      Mac」から「クラウド」に切り替えてモデルを選び、そのプロバイダの API
-      キーを追加します。両方を設定すると音声入力できます。設定ガイドでは、音声モデルが
-      1 つだけのプロバイダの場合、そのモデルがそのまま使われます。Glyvox
-      をアップデートしても、自分で変更するまで同じモデルを使い続けます。
-    </p>
-    <p>
-      使用中のモードも確認してください。モードに設定した音声モデルは「モデル」のアプリのデフォルトより優先され、デフォルトを変えても置き換わりません。
-    </p>
+    <h3>クラウドの音声認識を設定する</h3>
+    <div class="beside">
+      <Figure name="cloud-speech" />
+      <div>
+        <p>
+          モデルを選び、そのプロバイダの API
+          キーを追加します。両方を設定すると音声入力できます。Glyvox
+          がクラウドのモデルを代わりに選んだり、特定のモデルをすすめたりすることはありません。アップデートしても、自分で変更するまで同じモデルを使い続けます。設定ガイドでは、音声モデルが
+          1 つだけのプロバイダの場合、そのモデルがそのまま使われます。
+        </p>
+        <p>
+          使用中のモードも確認してください。モードに設定した音声モデルは「モデル」のアプリのデフォルトより優先され、デフォルトを変えても置き換わりません。
+        </p>
+      </div>
+    </div>
   </GuideSection>
 
   <GuideSection id="storage" title="キーと履歴はどこに保存されますか？">

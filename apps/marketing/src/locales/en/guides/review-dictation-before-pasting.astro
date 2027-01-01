@@ -1,6 +1,9 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Review from "../../../components/figures/Review.astro";
+import Cases from "../../../components/figures/Cases.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import { guidesFor } from "../../../data/guides";
 import { siteLinks } from "../../../data/site";
 import { href } from "../../../i18n";
@@ -12,15 +15,46 @@ const guide = guidesFor(locale).find(
 
 <GuideLayout guide={guide}>
   <GuideSection id="setup" title="How do I turn on review?">
-    <p>
-      Review is off by default and set per profile. In Glyvox for Mac, open
-      Profiles, choose a profile that pastes at the cursor and turn on Review
-      before pasting. Use it where a mistake costs more, such as email or
-      messages to clients. Most dictations still paste straight away: review
-      stops only when Glyvox finds something worth checking.
-    </p>
+    <div class="beside">
+      <Figure name="review" />
+      <div>
+        <p>
+          Review is off by default and set per profile, for profiles that paste
+          at the cursor. Use it where a mistake costs more, such as email or
+          messages to clients.
+        </p>
+        <p>
+          Most dictations still paste straight away: review stops only when
+          Glyvox finds something worth checking.
+        </p>
+      </div>
+    </div>
   </GuideSection>
   <GuideSection id="examples" title="When does review stop?">
+    <Cases
+      labels={{ said: "Transcript", cleaned: "Cleaned text" }}
+      cases={[
+        {
+          said: "Do not deploy yet.",
+          cleaned: "*Deploy now.*",
+          stops: true,
+          result: "Stops",
+        },
+        {
+          said: "The deposit is $200 and the balance is $800.",
+          cleaned: "The deposit is *$800* and the balance is *$200*.",
+          stops: true,
+          result: "Stops",
+        },
+        {
+          said: "I think we should probably move it to next week.",
+          cleaned: "We should move it to next week.",
+          stops: false,
+          result: "Pastes straight away",
+        },
+      ]}
+    />
+    <p class="fine">These are examples, not measurements.</p>
     <p>
       Before a dictation from that profile pastes, Glyvox compares the
       transcript with the cleaned text. It stops and marks the spot in the
@@ -43,56 +77,26 @@ const guide = guidesFor(locale).find(
       spacing, removed filler words such as “um” and spellings from Vocabulary
       never stop a dictation.
     </p>
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="Examples"
-    >
-      <table class="guide-table">
-        <caption>Examples</caption>
-        <thead>
-          <tr>
-            <th scope="col">Transcript</th>
-            <th scope="col">Cleaned text</th>
-            <th scope="col">Review</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Do not deploy yet.</td>
-            <td>Deploy now.</td>
-            <td>Stops</td>
-          </tr>
-          <tr>
-            <td>The deposit is $200 and the balance is $800.</td>
-            <td>The deposit is $800 and the balance is $200.</td>
-            <td>Stops</td>
-          </tr>
-          <tr>
-            <td>I think we should probably move it to next week.</td>
-            <td>We should move it to next week.</td>
-            <td>Pastes straight away</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p>These are examples, not measurements.</p>
   </GuideSection>
   <GuideSection id="correct" title="How do I pick the right words?">
-    <p>
-      Each mark sits in the sentence with two choices: the cleaned wording and
-      your original words. Click the one you want; the rest of the text stays as
-      cleaned. When cleanup changed a unit, the number and its unit share one
-      mark, so your original words bring back both. Replay the recording near a
-      mark when audio is available; some playback positions are estimates.
-    </p>
-    <p>
-      Press Return to paste. Pasting a reviewed draft never presses Return in
-      the destination, so a reviewed prompt is not sent. If the original field
-      can no longer be confirmed, check the copy fallback. Press Esc to keep the
-      draft in History without pasting.
-    </p>
+    <div class="beside">
+      <Review />
+      <div>
+        <p>
+          Each mark offers the cleaned wording and your original words. Click
+          the one you want; the rest of the text stays as cleaned. When cleanup
+          changed a unit, the number and its unit share one mark, so your
+          original words bring back both. Replay the recording near a mark when
+          audio is available; some playback positions are estimates.
+        </p>
+        <p>
+          Pasting a reviewed draft never presses Return in the destination, so a
+          reviewed prompt is not sent. If the original field can no longer be
+          confirmed, check the copy fallback. Esc keeps the draft in History
+          without pasting.
+        </p>
+      </div>
+    </div>
   </GuideSection>
   <GuideSection id="limits" title="What can it miss, and when is it skipped?">
     <p>

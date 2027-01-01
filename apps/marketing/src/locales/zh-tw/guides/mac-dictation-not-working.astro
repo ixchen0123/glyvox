@@ -1,6 +1,7 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import {
@@ -28,42 +29,45 @@ const help = dictationHelp(locale);
     </p>
     <ol class="guide-steps">
       <li>
+        <Figure name="mac-on" />
         <h3>開啟聽寫</h3>
         <p>
-          選擇「蘋果」選單 →「系統設定」→「鍵盤」，找到「聽寫」並開啟。
+          從「蘋果」選單打開「系統設定」。
           <a href={help.keyboard}>Apple 的「鍵盤」設定說明</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-start" />
         <h3>試試從選單啟動</h3>
         <p>
-          在要輸入文字的地方按一下，再從選單列選擇「編輯」→「啟動聽寫」。這樣可以用的話，只要處理快速鍵就好。
+          先在要輸入文字的地方按一下。這樣可以用的話，只要處理快速鍵就好。
           <a href={help.dictate}>Apple 的聽寫說明</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-shortcut" />
         <h3>檢查快速鍵</h3>
         <p>
-          在「鍵盤」設定的「聽寫」裡，「快速鍵」選單會顯示用哪些按鍵啟動，可以改選別的或選「自訂」。用麥克風鍵的話，按一下就要放開，按住會啟動
-          Siri。快速鍵如果是 fn 鍵或地球鍵，也要看「按下 fn
-          鍵來」的設定，同一個鍵也可能用來更改輸入方式或顯示表情符號。
-          <a href={help.dictate}>Apple 的快速鍵設定步驟</a>
+          可以改選別的按鍵，或選「自訂」。麥克風鍵按一下就要放開，按住會啟動
+          Siri。fn
+          鍵或地球鍵也可能用來更改輸入方式或顯示表情符號，所以也要看「按下 fn
+          鍵來」的設定。<a href={help.dictate}>Apple 的快速鍵設定步驟</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-voice-control" />
         <h3>關閉語音控制</h3>
         <p>
-          打開「系統設定」→「輔助使用」→「語音控制」。「語音控制」開啟時，無法使用標準的「聽寫」。
+          「語音控制」開啟時，無法使用標準的「聽寫」。
           <a href={help.voiceControl}>Apple 的「語音控制」說明</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-screen-time" />
         <h3>檢查螢幕使用時間</h3>
         <p>
-          這台 Mac
-          如果有「螢幕使用時間」限制，請到「系統設定」→「螢幕使用時間」→「內容與隱私權」→「App
-          與功能限制」，看「Siri
-          與聽寫」是否允許。在「家人共享」群組裡，要由家長或監護人更改。
+          只有設了「螢幕使用時間」限制的 Mac
+          才需要檢查。在「家人共享」群組裡，要由家長或監護人更改。
           <a href={help.screenTime}>Apple 的「螢幕使用時間」說明</a>
         </p>
       </li>
@@ -73,28 +77,31 @@ const help = dictationHelp(locale);
   <GuideSection id="no-text" title="有啟動，但打不出字">
     <ol class="guide-steps">
       <li>
+        <Figure name="mac-microphone" />
         <h3>選對麥克風</h3>
         <p>
-          在「鍵盤」設定的「聽寫」裡看「麥克風來源」，選你正在用的麥克風，或選「自動」。沒有內建麥克風的
-          Mac 要接外接麥克風。
-          <a href={help.troubleshoot}>Apple 的聽寫檢查清單</a>
+          選你正在用的麥克風，或選「自動」。沒有內建麥克風的 Mac
+          要接外接麥克風。<a href={help.troubleshoot}>Apple 的聽寫檢查清單</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-input" />
         <h3>調高輸入音量</h3>
         <p>
-          到「系統設定」→「聲音」→「輸入」，選取那支麥克風並調高輸入音量，也確認麥克風沒有被東西擋住。
+          先選取同一支麥克風，也確認它沒有被東西擋住。
           <a href={help.soundInput}>Apple 的聲音輸入說明</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-languages" />
         <h3>選對語言</h3>
         <p>
-          在「聽寫」的「語言」旁按「編輯」，選取你說的語言和地區。選了好幾種時，按游標旁邊的語言就能切換。不是每種語言都支援。
+          選取你說的語言和地區。選了好幾種時，按游標旁邊的語言就能切換。不是每種語言都支援。
           <a href={help.languages}>Apple 的聽寫支援語言列表</a>
         </p>
       </li>
       <li>
+        <Figure name="network" />
         <h3>確認網路連線</h3>
         <p>
           「鍵盤」設定裡，「聽寫」下方的文字會說明語音是否在這台 Mac
@@ -153,14 +160,17 @@ const help = dictationHelp(locale);
     </p>
     <ol class="guide-steps">
       <li>
+        <Figure name="docs-browser" />
         <h3>使用支援的瀏覽器</h3>
         <p>用最新版的 Chrome、Edge 或 Safari 打開文件。</p>
       </li>
       <li>
+        <Figure name="docs-voice" />
         <h3>開始語音輸入</h3>
         <p>選擇「工具」→「語音輸入」，按一下麥克風開始說話，說完再按一次。</p>
       </li>
       <li>
+        <Figure name="mac-input" />
         <h3>系統聽不到你的聲音</h3>
         <p>
           移到安靜的地方、接上外接麥克風，或調整輸入音量。麥克風完全沒反應時，請檢查{" "}
@@ -183,6 +193,7 @@ const help = dictationHelp(locale);
     </p>
     <ol class="guide-steps">
       <li>
+        <Figure name="mac-chrome" />
         <h3>在 macOS 允許 Chrome</h3>
         <p>
           打開「系統設定」→「隱私權與安全性」→「麥克風」，開啟 Google
@@ -191,6 +202,7 @@ const help = dictationHelp(locale);
         </p>
       </li>
       <li>
+        <Figure name="chrome-site" />
         <h3>在 Chrome 允許網站</h3>
         <p>
           在 Chrome
@@ -231,7 +243,7 @@ const help = dictationHelp(locale);
 
   <GuideSection id="versions" title="適用的 macOS 版本與查證日期">
     <p>
-      以上內容於{" "}
+      以上內容於
       <time datetime={dictationHelpChecked}>{dictationHelpChecked}</time>{" "}
       對照文中連結的 Apple、Google 與各 App 官方頁面。設定名稱以 macOS 27
       為準，Apple 為 macOS 26 和 15 寫的說明也是同樣的步驟。

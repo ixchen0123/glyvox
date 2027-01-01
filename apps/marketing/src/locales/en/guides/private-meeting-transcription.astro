@@ -1,6 +1,9 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
+import Choices from "../../../components/figures/Choices.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
@@ -50,34 +53,31 @@ const guide = guidesFor(locale).find(
     </p>
     <ol class="guide-steps">
       <li>
+        <Figure name="record-open" />
         <h3>Open Record Audio</h3>
-        <p>
-          Choose Record Audio on the Transcribe page. The menu bar opens the
-          same flow.
-        </p>
+        <p>The menu bar opens the same flow.</p>
       </li>
       <li>
+        <Figure name="record-sources" />
         <h3>Choose what to capture</h3>
         <p>
-          For App audio, pick All Apps or one running app; a browser includes
-          all of its audio. Include microphone uses the microphone selected in
-          the sidebar. Only audio is captured, never screen video.
+          A browser includes all of its audio. Include microphone uses the
+          microphone selected in the sidebar. Only audio is captured, never
+          screen video.
         </p>
       </li>
       <li>
+        <Figure name="recording" />
         <h3>Start, and tell everyone</h3>
         <p>
-          Choose Start Recording, and let participants know you are recording.
-          Recording continues if you leave Transcribe; stop it with Stop and
-          Save on Transcribe or in the menu bar.
+          Let participants know you are recording. Recording continues if you
+          leave Transcribe; you can also stop it from the menu bar.
         </p>
       </li>
       <li>
+        <Figure name="record-saved" />
         <h3>It is saved before anything else happens</h3>
-        <p>
-          The recording appears with its date and duration. Nothing has been
-          transcribed or uploaded yet.
-        </p>
+        <p>Nothing has been transcribed or uploaded yet.</p>
       </li>
     </ol>
   </GuideSection>
@@ -103,47 +103,67 @@ const guide = guidesFor(locale).find(
       speaker labels or refinement. When it’s done, choose Open Transcript to
       read and correct it, or Copy to paste the text elsewhere.
     </p>
-    <ul>
-      <li>
-        The options open first if the audio would leave your Mac, if the model
-        isn’t downloaded or can’t be used, or if you used With timestamps last
-        time.
-      </li>
-      <li>
-        To refine the text or add timestamps, choose Transcription Options… in
-        the recording’s ⋯ menu. Once it has a transcript, the menu says New
-        Transcription… instead.
-      </li>
-      <li>
-        A local model shows its progress and, once Glyvox has measured its
-        speed, about how much time is left. If refinement or speaker labels
-        still follow, you see only the progress. With a cloud model, progress
-        moves each time a part is finished.
-      </li>
-      <li>
-        If you pause a transcription or it is interrupted, Resume continues from
-        the last saved part. Plain text is saved in parts of up to 10 minutes,
-        so a shorter recording starts over.
-      </li>
-      <li>
-        If a local model can’t finish one part, Glyvox marks its time and
-        transcribes the rest.
-      </li>
-      <li>
-        Parakeet does not support Chinese. For Chinese, or Chinese and English
-        mixed, choose a model that supports it, such as Qwen3-ASR.
-      </li>
-    </ul>
+    <div class="question-list">
+      <Disclosure summary="The options open first">
+        <p>
+          The options open first if the audio would leave your Mac, if the model
+          isn’t downloaded or can’t be used, or if you used With timestamps last
+          time.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Refine the text or add timestamps">
+        <p>
+          To refine the text or add timestamps, choose Transcription Options… in
+          the recording’s ⋯ menu. Once it has a transcript, the menu says New
+          Transcription… instead.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Progress and time left">
+        <p>
+          A local model shows its progress and, once Glyvox has measured its
+          speed, about how much time is left. If refinement or speaker labels
+          still follow, you see only the progress. With a cloud model, progress
+          moves each time a part is finished.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Pause and resume">
+        <p>
+          If you pause a transcription or it is interrupted, Resume continues
+          from the last saved part. Plain text is saved in parts of up to 10
+          minutes, so a shorter recording starts over.
+        </p>
+      </Disclosure>
+      <Disclosure summary="A part can’t be transcribed">
+        <p>
+          If a local model can’t finish one part, Glyvox marks its time and
+          transcribes the rest.
+        </p>
+        <p>
+          If a part couldn’t be transcribed, the transcript and TXT show its
+          time, and JSON lists it under <code>gaps</code>. SRT leaves that part
+          empty, and VTT notes it only in a comment that players don’t show.
+        </p>
+      </Disclosure>
+      <Disclosure summary="Chinese, or Chinese and English">
+        <p>
+          Parakeet does not support Chinese. For Chinese, or Chinese and English
+          mixed, choose a model that supports it, such as Qwen3-ASR.
+        </p>
+      </Disclosure>
+    </div>
   </GuideSection>
 
   <GuideSection id="speakers" title="Add timestamps and speakers">
-    <p>
-      In Settings → Experimental features, turn on Identify speakers. In the
-      recording’s ⋯ menu, choose Transcription Options…, then With timestamps
-      and On this Mac. Select a model and language, then turn on Identify
-      speakers for this recording. Download the speaker model from the same
-      window the first time.
-    </p>
+    <div class="beside">
+      <Figure name="speakers" />
+      <p>
+        In Settings → Experimental features, turn on Identify speakers. In the
+        recording’s ⋯ menu, choose Transcription Options…, then With timestamps
+        and On this Mac. Select a model and language, then turn on Identify
+        speakers for this recording. Download the speaker model from the same
+        window the first time.
+      </p>
+    </div>
     <ul>
       <li>
         Speaker labels are estimates, shown as Speaker 1, Speaker 2 and so on,
@@ -157,48 +177,30 @@ const guide = guidesFor(locale).find(
   </GuideSection>
 
   <GuideSection id="privacy" title="What leaves my Mac?">
-    <div
-      class="guide-table-scroll"
-      tabindex="0"
-      role="region"
-      aria-label="Compare where recordings and transcripts go"
-    >
-      <table class="guide-table">
-        <caption>Data sent at each step</caption>
-        <thead>
-          <tr>
-            <th scope="col">Step</th>
-            <th scope="col">What is sent</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Recording</th>
-            <td>Nothing. The audio is saved on this Mac.</td>
-          </tr>
-          <tr>
-            <th scope="row">Local transcription</th>
-            <td>Nothing. Speaker identification also runs locally.</td>
-          </tr>
-          <tr>
-            <th scope="row">Cloud transcription</th>
-            <td>
-              After you choose Upload and Transcribe, the audio goes to the
-              speech provider on your API key, and charges may apply. A local
-              WAV remains.
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Refine or summarize</th>
-            <td>
-              If you turn on refinement or confirm a summary, the transcript
-              goes to your selected refinement provider; local refinement keeps
-              it on your Mac.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <Choices
+      choices={[
+        {
+          sent: "nothing",
+          title: "Recording",
+          text: "Nothing. The audio is saved on this Mac.",
+        },
+        {
+          sent: "nothing",
+          title: "Local transcription",
+          text: "Nothing. Speaker identification also runs locally.",
+        },
+        {
+          sent: "audio",
+          title: "Cloud transcription",
+          text: "After you choose Upload and Transcribe, the audio goes to the speech provider on your API key, and charges may apply. A local WAV remains.",
+        },
+        {
+          sent: "text",
+          title: "Refine or summarize",
+          text: "If you turn on refinement or confirm a summary, the transcript goes to your selected refinement provider; local refinement keeps it on your Mac.",
+        },
+      ]}
+    />
   </GuideSection>
 
   <GuideSection id="export" title="Edit and export">
@@ -208,11 +210,6 @@ const guide = guidesFor(locale).find(
       With timestamps adds SRT and VTT subtitles, which keep each turn’s time
       and speaker, and you can select a timestamp to play the recording from
       there.
-    </p>
-    <p>
-      If a part couldn’t be transcribed, the transcript and TXT show its time,
-      and JSON lists it under <code>gaps</code>. SRT leaves that part empty, and
-      VTT notes it only in a comment that players don’t show.
     </p>
     <p>
       Recordings and imported files on the Transcribe page ignore dictation’s

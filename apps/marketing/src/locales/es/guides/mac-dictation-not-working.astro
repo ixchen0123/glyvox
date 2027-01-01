@@ -1,6 +1,7 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import {
@@ -30,47 +31,49 @@ const help = dictationHelp(locale);
     </p>
     <ol class="guide-steps">
       <li>
+        <Figure name="mac-on" />
         <h3>Activa Dictado</h3>
         <p>
-          Elige el menú Apple → Ajustes del Sistema → Teclado, busca Dictado y
-          actívalo. <a href={help.keyboard}>Ajustes del teclado, según Apple</a>
+          Abre Ajustes del Sistema desde el menú Apple.{" "}
+          <a href={help.keyboard}>Ajustes del teclado, según Apple</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-start" />
         <h3>Inícialo desde el menú</h3>
         <p>
-          Haz clic donde quieras el texto y elige Edición → Iniciar dictado en
-          la barra de menús. Si así funciona, solo tienes que arreglar el atajo.{" "}
+          Primero haz clic donde quieras el texto. Si así funciona, solo tienes
+          que arreglar el atajo.{" "}
           <a href={help.dictate}>Página de Apple sobre Dictado</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-shortcut" />
         <h3>Revisa el atajo</h3>
         <p>
-          En los ajustes de Teclado, el menú «Atajo» de Dictado muestra con qué
-          teclas se inicia; en macOS 15 se llama «Función rápida». Elige otro o
-          «Personalizar». Si usas la tecla del micrófono, púlsala y suéltala: si
-          la mantienes pulsada, se abre Siri. Si tu atajo es la tecla fn o la
-          del globo terráqueo, mira también «Pulsar la tecla fn para», porque
-          esa tecla puede cambiar la fuente de entrada o mostrar emojis.{" "}
+          Elige otra tecla o «Personalizar»; en macOS 15 este menú se llama
+          «Función rápida». La tecla del micrófono se pulsa y se suelta: si la
+          mantienes pulsada, se abre Siri. La tecla fn o la del globo terráqueo
+          también puede cambiar la fuente de entrada o mostrar emojis, así que
+          mira «Pulsar la tecla fn para».{" "}
           <a href={help.dictate}>Cómo configurar el atajo, según Apple</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-voice-control" />
         <h3>Desactiva Control por voz</h3>
         <p>
-          Abre Ajustes del Sistema → Accesibilidad → Control por voz. Mientras
-          Control por voz está activado, el dictado estándar no está disponible.{" "}
+          Mientras Control por voz está activado, el dictado estándar no está
+          disponible.{" "}
           <a href={help.voiceControl}>Página de Apple sobre Control por voz</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-screen-time" />
         <h3>Comprueba Tiempo de uso</h3>
         <p>
-          Si este Mac tiene restricciones de Tiempo de uso, abre Ajustes del
-          Sistema → Tiempo de uso → Contenido y privacidad → Restricciones de
-          apps y de funciones y mira si «Siri y Dictado» está permitido. En un
-          grupo «En familia» lo cambia el padre, la madre o quien ejerza la
+          Solo importa si este Mac tiene restricciones de Tiempo de uso. En un
+          grupo «En familia» las cambia el padre, la madre o quien ejerza la
           tutela.{" "}
           <a href={help.screenTime}>Página de Apple sobre Tiempo de uso</a>
         </p>
@@ -81,34 +84,36 @@ const help = dictationHelp(locale);
   <GuideSection id="no-text" title="Se inicia, pero no escribe nada">
     <ol class="guide-steps">
       <li>
+        <Figure name="mac-microphone" />
         <h3>Elige el micrófono correcto</h3>
         <p>
-          En los ajustes de Teclado, mira «Fuente del micrófono» en Dictado.
           Elige el micrófono con el que hablas o «Automático». Un Mac sin
           micrófono integrado necesita uno externo.{" "}
           <a href={help.troubleshoot}>Lista de comprobación de Apple</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-input" />
         <h3>Sube el volumen de entrada</h3>
         <p>
-          En Ajustes del Sistema → Sonido → Entrada, selecciona ese micrófono y
-          sube el volumen de entrada. Comprueba que nada lo tape.{" "}
+          Selecciona ahí el mismo micrófono y comprueba que nada lo tape.{" "}
           <a href={help.soundInput}>Entrada de sonido, según Apple</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-languages" />
         <h3>Elige el idioma en el que hablas</h3>
         <p>
-          En Dictado, haz clic en Editar junto a Idiomas y selecciona tu idioma
-          y región. Si has elegido varios, haz clic en el idioma que aparece
-          junto al cursor para cambiar. No se admiten todos los idiomas.{" "}
+          Selecciona tu idioma y región. Si has elegido varios, haz clic en el
+          idioma que aparece junto al cursor para cambiar. No se admiten todos
+          los idiomas.{" "}
           <a href={help.languages} hreflang="en">
             Idiomas de Dictado, en la página de Apple en inglés
           </a>
         </p>
       </li>
       <li>
+        <Figure name="network" />
         <h3>Comprueba la conexión a internet</h3>
         <p>
           El texto que aparece bajo Dictado en los ajustes de Teclado indica si
@@ -179,10 +184,12 @@ const help = dictationHelp(locale);
     </p>
     <ol class="guide-steps">
       <li>
+        <Figure name="docs-browser" />
         <h3>Usa un navegador compatible</h3>
         <p>Abre el documento en la última versión de Chrome, Edge o Safari.</p>
       </li>
       <li>
+        <Figure name="docs-voice" />
         <h3>Inicia la escritura por voz</h3>
         <p>
           Elige Herramientas → Escribir por voz, haz clic en el micrófono y
@@ -190,6 +197,7 @@ const help = dictationHelp(locale);
         </p>
       </li>
       <li>
+        <Figure name="mac-input" />
         <h3>Si no te oye bien</h3>
         <p>
           Ve a una habitación silenciosa, conecta un micrófono externo o ajusta
@@ -217,6 +225,7 @@ const help = dictationHelp(locale);
     </p>
     <ol class="guide-steps">
       <li>
+        <Figure name="mac-chrome" />
         <h3>Permite Chrome en macOS</h3>
         <p>
           Abre Ajustes del Sistema → Privacidad y seguridad → Micrófono y activa
@@ -227,6 +236,7 @@ const help = dictationHelp(locale);
         </p>
       </li>
       <li>
+        <Figure name="chrome-site" />
         <h3>Permite el sitio web en Chrome</h3>
         <p>
           En Chrome, elige Más → Configuración → Privacidad y seguridad →

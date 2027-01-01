@@ -2,17 +2,20 @@
 import { sourceOf, sources, type Group } from "../../../data/comparison";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Disclosure from "../../../components/ui/Disclosure.astro";
+import Products from "../../../components/figures/Products.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
 
 /**
- * A dated comparison with nine other dictation apps, in three tables a phone
- * can read. Competitor facts come from each product's own pages; each cell
- * links to its sources, numbered as in the list at the end (vault:
- * Research/Competitors). Recheck every row and date before changing them.
- * Unknown cells say so; never fill them with assumptions, rankings or
- * benchmark claims.
+ * A dated comparison with nine other dictation apps: the yes-or-no facts as
+ * marks (src/data/comparison-marks.ts), then the same and more in three
+ * sourced tables a phone can read. Change both together. Competitor facts come
+ * from each product's own pages; each cell links to its sources, numbered as
+ * in the list at the end (vault: Research/Competitors). Recheck every row and
+ * date before changing them. Unknown cells say so; never fill them with
+ * assumptions, rankings or benchmark claims.
  */
 const locale: Locale = "en";
 const guide = guidesFor(locale).find(
@@ -225,64 +228,67 @@ const groups: Group[] = [
 
 <GuideLayout guide={guide}>
   <GuideSection id="glance" title="At a glance">
+    <Products />
     <p>
-      Checked 2026-12-22 on each product’s own pages; the numbers in each cell
-      link to them. “Not checked” means those pages gave no clear answer. Cloud
-      models you connect yourself may cost extra.
+      Checked 2026-12-22 on each product’s own pages, which the numbers in the
+      tables below link to. “Not checked” means those pages gave no clear
+      answer. Cloud models you connect yourself may cost extra.
     </p>
-    {groups.map((group) => (
-      <div
-        class="guide-table-scroll"
-        tabindex="0"
-        role="region"
-        aria-label={group.title}
-      >
-        <table class="guide-table guide-table-wide" role="table">
-          <caption>
-            <strong>{group.title}</strong>
-          </caption>
-          <thead role="rowgroup">
-            <tr role="row">
-              {columns.map((column) => (
-                <th scope="col" role="columnheader">
-                  {column}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            {group.rows.map(({ name, cells }) => (
-              <tr role="row">
-                <th scope="row" role="rowheader">
-                  {name}
-                </th>
-                {cells.map(([text, ...from], index) => (
-                  <td role="cell">
-                    <span class="cell-label" aria-hidden="true">
-                      {columns[index + 1]}
-                    </span>
-                    <p>
-                      {text}
-                      {from.map(sourceOf).map((source) => (
-                        <Fragment>
-                          {" "}
-                          <a
-                            href={source.url}
-                            aria-label={`Source ${source.number}: ${source.label}, checked ${source.checked}`}
-                          >
-                            [{source.number}]
-                          </a>
-                        </Fragment>
-                      ))}
-                    </p>
-                  </td>
+    <div class="question-list">
+      {groups.map((group) => (
+        <Disclosure summary={group.title}>
+          <div
+            class="guide-table-scroll"
+            tabindex="0"
+            role="region"
+            aria-label={group.title}
+          >
+            <table class="guide-table guide-table-wide" role="table">
+              <caption class="visually-hidden">{group.title}</caption>
+              <thead role="rowgroup">
+                <tr role="row">
+                  {columns.map((column) => (
+                    <th scope="col" role="columnheader">
+                      {column}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {group.rows.map(({ name, cells }) => (
+                  <tr role="row">
+                    <th scope="row" role="rowheader">
+                      {name}
+                    </th>
+                    {cells.map(([text, ...from], index) => (
+                      <td role="cell">
+                        <span class="cell-label" aria-hidden="true">
+                          {columns[index + 1]}
+                        </span>
+                        <p>
+                          {text}
+                          {from.map(sourceOf).map((source) => (
+                            <Fragment>
+                              {" "}
+                              <a
+                                href={source.url}
+                                aria-label={`Source ${source.number}: ${source.label}, checked ${source.checked}`}
+                              >
+                                [{source.number}]
+                              </a>
+                            </Fragment>
+                          ))}
+                        </p>
+                      </td>
+                    ))}
+                  </tr>
                 ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    ))}
+              </tbody>
+            </table>
+          </div>
+        </Disclosure>
+      ))}
+    </div>
   </GuideSection>
 
   <GuideSection id="better" title="Where the others are better">

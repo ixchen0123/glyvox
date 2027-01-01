@@ -36,7 +36,9 @@ The site is a manuscript (AD-230): large ink type on clean paper, hairlines,
 white space and one blue caret. What Glyvox does is shown, not described
 (AD-434): a voice drawn as bars becomes text in the window it lands in, and
 holding the key turns every line into how it was spoken. A section is a title,
-one picture and at most one sentence.
+one picture and at most one sentence. Every other page follows the same idea
+(AD-436): a step, a choice or a comparison is seen first, and the words add only
+what the picture can't say.
 
 - **Flat.** Solid colours only. No shadow, gradient, glow, bevel, blur, texture
   or 3D anywhere, except the ink filter while letters move (Motion).
@@ -49,7 +51,9 @@ one picture and at most one sentence.
 
 `src/styles/global.css` holds the tokens and shared parts and is the only
 source for their values; `home.css`, `guides.css`, `changelog.css`,
-`feedback.css` and `languages.css` hold one area each. `/design/` shows every
+`feedback.css` and `languages.css` hold one area each, `pictures.css` the
+drawings every page shares and `figures.css` those of the guides, Support, the
+changelog and Feedback. `/design/` shows every
 part on one unlinked page.
 
 ## Colors
@@ -97,8 +101,8 @@ less it gives way to the download, the source link and the requirements.
 
 Every Chinese and Japanese heading, and the line under it, breaks between words:
 homepage titles carry `<wbr>`, all others go through `components/Phrases.astro`
-(`src/lib/phrases.ts`, which also handles the `h3` in guide bodies and the
-homepage's `.lede` and `.lead`). Numbers follow the page's language: Spanish
+(`src/lib/phrases.ts`, which also handles the `h3` and questions in guide bodies
+and the homepage's `.lede` and `.lead`). Numbers follow the page's language: Spanish
 pages take measured values through `src/locales/es/numbers.ts`.
 
 ## Layout
@@ -150,15 +154,26 @@ pages take measured values through `src/locales/es/numbers.ts`.
   and guide lists are rows; lists use a short stroke; commands sit on `--track`
   and scroll on their own. A table too wide for its space becomes one block of
   labelled lines per row, never a sideways scroll.
-- **Guide list (`GuideLinks.astro`)**: one row per guide, its drawing, title and
-  one line, the whole row its link. The guide opens with the same drawing.
+- **Guide steps**: the picture of the place on the left, the number, title and
+  what the picture can't say on the right; on phones the picture stands above.
+  Never repeat in words the path or control the picture shows.
+- **Guide hub**: guides by what the reader wants to do
+  (`src/data/guide-groups.ts`), each its drawing, title and one line, the whole
+  block its link. Under a guide, the others are rows (`GuideLinks.astro`). The
+  guide opens with the same drawing.
+- **Support** opens with the way a dictation goes, keys to text, and the
+  questions that begin at each place (`src/data/support-map.ts`).
 - **Changelog**: one row per version, with version, date and the caret in the
   label column. Feature releases have a large title; patches show none (it stays
-  for screen readers). The Versions menu is a native `popover`. Never add a
-  second list of versions.
+  for screen readers). A feature release shows its main point with a guide's own
+  picture (`figures/ReleasePicture.astro`), or none when its title says it. Every
+  change is a row that opens its details, open from the start in the newest
+  release. The Versions menu is a native `popover`. Never add a second list of
+  versions.
 - **Feedback form**: hairline fields 44 px tall with a label above and an
   optional hint, no card around the form. The outcome replaces it (`:target`
-  without JavaScript).
+  without JavaScript). A picture over each of the page's two ways shows who reads
+  the message: one person, or everyone.
 
 ## The homepage
 
@@ -239,6 +254,18 @@ language; key caps, the wordmark and the app's window stay left to right.
   in the page's own colours, so they follow light and dark: `Wave` (a voice),
   `Window`, `FileIcon`, `Install`, `GuidePicture`. Lines are 1.5 px, ends round.
   Ink is the subject, `--line-strong` the rest, and blue is still only the caret.
+- `src/components/figures/` draws what the other pages explain, from those same
+  parts: a place in the app or in macOS (`Setting`, `MenuPicture`, by name through
+  `Figure` from `src/data/figures.ts`), where audio and text go (`Leaves`,
+  `Choices`), what stops a paste (`Cases`, `Review`), where text lands
+  (`Arrival`), a measurement (`Bars`) and products against facts (`Products`).
+  A control carries the app's or macOS's own label in the page's language; gray
+  lines stand for the rest. It is never a screenshot and shows no setting the
+  words don't ask for.
+- `Bars` are horizontal, start at zero, use one ink and carry their values; the
+  full table and its method stay on the page. `Products` restates cells of the
+  sourced tables below it, so `src/data/comparison-marks.ts` and those tables
+  change together, and an unchecked cell stays a question mark.
 - A voice is always the same bars (`src/lib/wave.ts`), fixed by a seed. It is
   drawn, not measured; never call it a recording.
 - A drawing shows a step, a place or a result. Never one that only fills space,

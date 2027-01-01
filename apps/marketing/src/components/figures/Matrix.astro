@@ -1,0 +1,59 @@
+---
+import "../../styles/figures.css";
+
+/**
+ * Products against yes-or-no facts, each readable from the sourced tables on
+ * the same page: "yes", "some" (in part or in beta), "no" or "unknown" (not
+ * checked). Every mark has its word for a screen reader.
+ */
+export type Mark = "yes" | "some" | "no" | "unknown";
+interface Props {
+  label: string;
+  first: string;
+  columns: string[];
+  rows: { name: string; marks: Mark[] }[];
+  words: Record<Mark, string>;
+}
+const { label, first, columns, rows, words } = Astro.props;
+const kinds: Mark[] = ["yes", "some", "no", "unknown"];
+---
+
+<div class="matrix-frame">
+  <table class="matrix">
+    <caption class="visually-hidden">{label}</caption>
+    <thead>
+      <tr>
+        <th scope="col">
+          <span class="visually-hidden">{first}</span>
+        </th>
+        {columns.map((column) => (
+          <th scope="col">
+            <span>{column}</span>
+          </th>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map(({ name, marks }) => (
+        <tr>
+          <th scope="row">{name}</th>
+          {marks.map((mark) => (
+            <td>
+              <span class={`mark is-${mark}`}>
+                <span class="visually-hidden">{words[mark]}</span>
+              </span>
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <p class="matrix-key" aria-hidden="true">
+    {kinds.map((kind) => (
+      <span>
+        <span class={`mark is-${kind}`} />
+        {words[kind]}
+      </span>
+    ))}
+  </p>
+</div>

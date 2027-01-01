@@ -1,6 +1,7 @@
 ---
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Figure from "../../../components/figures/Figure.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import {
@@ -35,46 +36,45 @@ const help = dictationHelp(locale);
     </p>
     <ol class="guide-steps">
       <li>
+        <Figure name="mac-on" />
         <h3>Turn on Dictation</h3>
         <p>
-          Choose Apple menu → System Settings → Keyboard, find Dictation and
-          turn it on. <a href={help.keyboard}>Apple’s Keyboard settings page</a>
+          Open System Settings from the Apple menu.{" "}
+          <a href={help.keyboard}>Apple’s Keyboard settings page</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-start" />
         <h3>Start it from the menu</h3>
         <p>
-          Click where you want the text, then choose Edit → Start Dictation in
-          the menu bar. If that works, only the shortcut needs fixing.{" "}
-          <a href={help.dictate}>Apple’s Dictation page</a>
+          Click where you want the text first. If this works, only the shortcut
+          needs fixing. <a href={help.dictate}>Apple’s Dictation page</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-shortcut" />
         <h3>Check the shortcut</h3>
         <p>
-          In Keyboard settings, the Shortcut menu under Dictation shows which
-          keys start it. Choose another there, or Customize. If you use the
-          microphone key, press and release it: holding it opens Siri. If your
-          shortcut is the fn or Globe key, look at “Press fn key to” as well.
-          That key can also change the input source or show emoji.{" "}
-          <a href={help.dictate}>Apple’s shortcut steps</a>
+          Choose another key there, or Customize. Press and release the
+          microphone key: holding it opens Siri. The fn or Globe key can also
+          change the input source or show emoji, so check “Press fn key to” as
+          well. <a href={help.dictate}>Apple’s shortcut steps</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-voice-control" />
         <h3>Turn off Voice Control</h3>
         <p>
-          Open System Settings → Accessibility → Voice Control. While Voice
-          Control is on, the standard Dictation isn’t available.{" "}
+          While Voice Control is on, the standard Dictation isn’t available.{" "}
           <a href={help.voiceControl}>Apple’s Voice Control page</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-screen-time" />
         <h3>Check Screen Time</h3>
         <p>
-          If this Mac has Screen Time restrictions, open System Settings →
-          Screen Time → Content &amp; Privacy → App &amp; Feature Restrictions
-          and see whether Siri &amp; Dictation is allowed. In a Family Sharing
-          group, a parent or guardian changes this.{" "}
+          This matters only on a Mac with Screen Time restrictions. In a Family
+          Sharing group, a parent or guardian changes them.{" "}
           <a href={help.screenTime}>Apple’s Screen Time page</a>
         </p>
       </li>
@@ -84,32 +84,34 @@ const help = dictationHelp(locale);
   <GuideSection id="no-text" title="It starts but writes nothing">
     <ol class="guide-steps">
       <li>
+        <Figure name="mac-microphone" />
         <h3>Choose the right microphone</h3>
         <p>
-          In Keyboard settings, look at “Microphone source” under Dictation.
           Choose the microphone you speak into, or Automatic. A Mac without a
           built-in microphone needs an external one.{" "}
           <a href={help.troubleshoot}>Apple’s Dictation checklist</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-input" />
         <h3>Raise the input volume</h3>
         <p>
-          In System Settings → Sound → Input, select that microphone and raise
-          the input volume. Make sure nothing covers the microphone.{" "}
+          Select the same microphone there, and make sure nothing covers it.{" "}
           <a href={help.soundInput}>Apple’s sound input page</a>
         </p>
       </li>
       <li>
+        <Figure name="mac-languages" />
         <h3>Match the language you speak</h3>
         <p>
-          Next to Languages under Dictation, click Edit and select your language
-          and region. If you selected several, click the language next to the
-          cursor to switch. Not every language is supported.{" "}
+          Select your language and region. If you selected several, click the
+          language next to the cursor to switch. Not every language is
+          supported.{" "}
           <a href={help.languages}>Apple’s list of Dictation languages</a>
         </p>
       </li>
       <li>
+        <Figure name="network" />
         <h3>Check the internet connection</h3>
         <p>
           The text under Dictation in Keyboard settings says whether your speech
@@ -172,10 +174,12 @@ const help = dictationHelp(locale);
     </p>
     <ol class="guide-steps">
       <li>
+        <Figure name="docs-browser" />
         <h3>Use a supported browser</h3>
         <p>Open the document in the latest Chrome, Edge or Safari.</p>
       </li>
       <li>
+        <Figure name="docs-voice" />
         <h3>Start voice typing</h3>
         <p>
           Choose Tools → Voice typing, click the microphone and speak. Click it
@@ -183,6 +187,7 @@ const help = dictationHelp(locale);
         </p>
       </li>
       <li>
+        <Figure name="mac-input" />
         <h3>If it has trouble hearing you</h3>
         <p>
           Move to a quiet room, plug in an external microphone or adjust the
@@ -209,6 +214,7 @@ const help = dictationHelp(locale);
     </p>
     <ol class="guide-steps">
       <li>
+        <Figure name="mac-chrome" />
         <h3>Allow Chrome in macOS</h3>
         <p>
           Open System Settings → Privacy &amp; Security → Microphone and turn on
@@ -217,6 +223,7 @@ const help = dictationHelp(locale);
         </p>
       </li>
       <li>
+        <Figure name="chrome-site" />
         <h3>Allow the website in Chrome</h3>
         <p>
           In Chrome, choose More → Settings → Privacy and security → Site

@@ -1,0 +1,91 @@
+---
+import Window from "../pictures/Window.astro";
+import { say, switchState, type SettingPicture } from "../../data/figures";
+import { localeOf } from "../../i18n";
+
+/**
+ * A settings page drawn with only what the step needs: where it is, the row
+ * to touch and how it should end up. Every other row is a plain stroke. The
+ * words are real text, so the step beside it need not repeat the path.
+ */
+interface Props {
+  picture: SettingPicture;
+}
+const { picture } = Astro.props;
+const locale = localeOf(Astro.url.pathname);
+---
+
+<Window title={say(picture.app, locale)} class="setting">
+  {picture.path.length > 0 && (
+    <p class="setting-path">
+      {picture.path.map((place, index) => [
+        index > 0 && <span class="step-in" aria-label="▸" />,
+        <span>{say(place, locale)}</span>,
+      ])}
+    </p>
+  )}
+  <ul>
+    {picture.rows.map((row) =>
+      row === null ? (
+        <li class="is-passed" aria-hidden="true">
+          <span class="ghost" />
+        </li>
+      ) : (
+        <li>
+          {row.label ? (
+            <span class="setting-name">
+              {say(row.label, locale)}
+              {row.note && <small>{say(row.note, locale)}</small>}
+            </span>
+          ) : (
+            <span class="ghost" aria-hidden="true" />
+          )}
+          {row.switch && (
+            <span class:list={["switch", row.switch === "on" && "is-on"]}>
+              <span class="visually-hidden">
+                {say(switchState[row.switch], locale)}
+              </span>
+            </span>
+          )}
+          {row.menu && (
+            <span class="setting-menu">
+              {row.menu === true ? (
+                <span class="ghost" aria-hidden="true" />
+              ) : (
+                say(row.menu, locale)
+              )}
+            </span>
+          )}
+          {row.button && (
+            <span class="setting-button">{say(row.button, locale)}</span>
+          )}
+          {row.level && (
+            <span class="setting-level" aria-hidden="true">
+              <span />
+            </span>
+          )}
+          {row.tick && <span class="setting-tick" aria-hidden="true" />}
+          {row.progress !== undefined && (
+            <span class="setting-progress" aria-hidden="true">
+              <span style={`width: ${row.progress}%`} />
+            </span>
+          )}
+          {row.lines && (
+            <span class="setting-lines" aria-hidden="true">
+              {Array.from({ length: row.lines }, () => (
+                <span class="ghost" />
+              ))}
+            </span>
+          )}
+          {row.choices && (
+            <span class="setting-choices">
+              {row.choices.map((choice) => (
+                <span>{say(choice, locale)}</span>
+              ))}
+            </span>
+          )}
+        </li>
+      ),
+    )}
+  </ul>
+</Window>

@@ -2,6 +2,7 @@
 import TextPage from "./TextPage.astro";
 import GuideSection from "../components/GuideSection.astro";
 import FeedbackForm from "../components/FeedbackForm.astro";
+import Reader from "../components/figures/Reader.astro";
 import Button from "../components/ui/Button.astro";
 import { pages } from "../locales";
 import { siteLinks } from "../data/site";
@@ -30,12 +31,18 @@ const breadcrumbs = [
   breadcrumbs={breadcrumbs}
 >
   <GuideSection id="send" title={copy.send}>
-    <p>{copy.intro}</p>
+    <div class="beside">
+      <Reader who="developer" />
+      <p>{copy.intro}</p>
+    </div>
     <FeedbackForm locale={locale} />
   </GuideSection>
 
   <GuideSection id="github" title={copy.public}>
-    <p>{copy.publicBody}</p>
+    <div class="beside">
+      <Reader who="everyone" />
+      <p>{copy.publicBody}</p>
+    </div>
     <div class="guide-actions">
       <Button href={siteLinks.issues} icon="external">
         {copy.searchIssues}

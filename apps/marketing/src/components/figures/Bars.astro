@@ -1,0 +1,47 @@
+---
+import "../../styles/pictures.css";
+import "../../styles/figures.css";
+
+/**
+ * A measurement at a glance: one bar per model from a shared zero, its value
+ * beside its name and, where it was measured, the 95% interval as a thin line.
+ * The full table stays on the page.
+ */
+export interface Bar {
+  name: string;
+  value: number;
+  text: string;
+  ci?: [number, number];
+}
+interface Props {
+  title: string;
+  bars: Bar[];
+  /** The value a full-width bar stands for; the same for bars to be compared. */
+  max: number;
+}
+const { title, bars, max } = Astro.props;
+const part = (value: number) => `${((value / max) * 100).toFixed(2)}%`;
+---
+
+<figure class="bars">
+  <figcaption>{title}</figcaption>
+  <dl>
+    {bars.map((bar) => (
+      <div>
+        <dt>{bar.name}</dt>
+        <dd>
+          {bar.text}
+          <span class="bar" aria-hidden="true">
+            <span style={`width: ${part(bar.value)}`} />
+            {bar.ci && (
+              <span
+                class="bar-range"
+                style={`inset-inline-start: ${part(bar.ci[0])}; width: ${part(bar.ci[1] - bar.ci[0])}`}
+              />
+            )}
+          </span>
+        </dd>
+      </div>
+    ))}
+  </dl>
+</figure>

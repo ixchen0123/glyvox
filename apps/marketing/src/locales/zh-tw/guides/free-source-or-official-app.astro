@@ -2,6 +2,9 @@
 import { downloadPath } from "../../../lib/growth";
 import GuideLayout from "../../../layouts/GuideLayout.astro";
 import GuideSection from "../../../components/GuideSection.astro";
+import Window from "../../../components/pictures/Window.astro";
+import Install from "../../../components/pictures/Install.astro";
+import Commands from "../../../components/Commands.astro";
 import Button from "../../../components/ui/Button.astro";
 import { guidesFor } from "../../../data/guides";
 import { href, type Locale } from "../../../i18n";
@@ -15,6 +18,26 @@ const guide = guidesFor(locale).find(
 
 <GuideLayout guide={guide}>
   <GuideSection id="options" title="有哪兩種取得方式？">
+    <div class="two-ways">
+      <figure>
+        <Install folder="應用程式" />
+        <figcaption>下載 App</figcaption>
+      </figure>
+      <figure>
+        <Window title="終端機" class="source-build">
+          <Commands
+            label="編譯 Glyvox 的指令"
+            lines={[
+              "git clone https://github.com/ixchen0123/glyvox.git && cd glyvox",
+              "bash scripts/make-sherpa-xcframeworks.sh",
+              "python3 scripts/generate-project.py --install-xcodegen",
+              "open glyvox.xcodeproj",
+            ]}
+          />
+        </Window>
+        <figcaption>自行編譯</figcaption>
+      </figure>
+    </div>
     <p>
       兩種都免費，都是同一個功能完整的
       App，從同一份原始碼編譯而來。沒有付費版、帳號或授權碼。
@@ -32,38 +55,96 @@ const guide = guidesFor(locale).find(
       role="region"
       aria-label="比較下載版與自行編譯"
     >
-      <table class="guide-table">
+      <table class="guide-table guide-table-wide" role="table">
         <caption>下載版與自行編譯</caption>
-        <thead>
-          <tr>
-            <th scope="col">選擇</th>
-            <th scope="col">下載</th>
-            <th scope="col">自行編譯</th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">
+              選擇
+            </th>
+            <th scope="col" role="columnheader">
+              下載
+            </th>
+            <th scope="col" role="columnheader">
+              自行編譯
+            </th>
           </tr>
         </thead>
-        <tbody>
-          <tr>
-            <th scope="row">安裝</th>
-            <td>打開 DMG，把 Glyvox 拖到「應用程式」。</td>
-            <td>照著儲存庫的說明用 Xcode 編譯。</td>
-          </tr>
-          <tr>
-            <th scope="row">第一次打開</th>
-            <td>已通過 Apple 公證，macOS 只會確認是否要打開下載的 App。</td>
-            <td>在你的 Mac 上編譯，macOS 不會詢問。</td>
-          </tr>
-          <tr>
-            <th scope="row">更新</th>
-            <td>
-              每天檢查一次，安裝前會先問你。想改成結束 App
-              時自動安裝，請到「設定」▸「更新」開啟「自動下載更新項目」。
+        <tbody role="rowgroup">
+          <tr role="row">
+            <th scope="row" role="rowheader">
+              安裝
+            </th>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                下載
+              </span>
+              <span>打開 DMG，把 Glyvox 拖到「應用程式」。</span>
             </td>
-            <td>拉取最新原始碼，再編譯一次。</td>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                自行編譯
+              </span>
+              <span>照著儲存庫的說明用 Xcode 編譯。</span>
+            </td>
           </tr>
-          <tr>
-            <th scope="row">修改</th>
-            <td>執行已發布的程式碼。</td>
-            <td>想改什麼都可以，能搶先測試修正，也能把修改回饋給專案。</td>
+          <tr role="row">
+            <th scope="row" role="rowheader">
+              第一次打開
+            </th>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                下載
+              </span>
+              <span>
+                已通過 Apple 公證，macOS 只會確認是否要打開下載的 App。
+              </span>
+            </td>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                自行編譯
+              </span>
+              <span>在你的 Mac 上編譯，macOS 不會詢問。</span>
+            </td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">
+              更新
+            </th>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                下載
+              </span>
+              <span>
+                每天檢查一次，安裝前會先問你。想改成結束 App
+                時自動安裝，請到「設定」▸「更新」開啟「自動下載更新項目」。
+              </span>
+            </td>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                自行編譯
+              </span>
+              <span>拉取最新原始碼，再編譯一次。</span>
+            </td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader">
+              修改
+            </th>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                下載
+              </span>
+              <span>執行已發布的程式碼。</span>
+            </td>
+            <td role="cell">
+              <span class="cell-label" aria-hidden="true">
+                自行編譯
+              </span>
+              <span>
+                想改什麼都可以，能搶先測試修正，也能把修改回饋給專案。
+              </span>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -74,15 +155,12 @@ const guide = guidesFor(locale).find(
     <dl class="guide-decisions">
       <div>
         <dt>下載 App</dt>
-        <dd>
-          想今天就開始聽寫、有新版本時收到通知，就選這個。App 已通過 Apple
-          公證，不需要 Xcode，也不用編譯。
-        </dd>
+        <dd>想今天就開始聽寫，有新版本時收到通知。</dd>
       </div>
       <div>
         <dt>自行編譯</dt>
         <dd>
-          想閱讀或修改程式碼、在修正發布前先用上，或參與開發，就選這個。自行編譯的版本不會自動更新。
+          想閱讀或修改程式碼、在修正發布前先用上，或參與開發。自行編譯的版本不會自動更新。
         </dd>
       </div>
     </dl>

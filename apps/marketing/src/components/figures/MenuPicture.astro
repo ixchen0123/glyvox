@@ -1,0 +1,30 @@
+---
+import Window from "../pictures/Window.astro";
+import { menuPictures, say, type MenuName } from "../../data/figures";
+import { localeOf } from "../../i18n";
+
+/** A menu opened at the command to choose; the other commands are strokes. */
+interface Props {
+  name: MenuName;
+}
+const picture = menuPictures[Astro.props.name];
+const locale = localeOf(Astro.url.pathname);
+---
+
+<Window title={say(picture.app, locale)} class="menu-picture">
+  <p class="menu-bar">
+    <span class="ghost" aria-hidden="true"></span>
+    <span class="menu-open">{say(picture.menu, locale)}</span>
+    <span class="ghost" aria-hidden="true"></span>
+    <span class="ghost" aria-hidden="true"></span>
+  </p>
+  <ul>
+    <li aria-hidden="true">
+      <span class="ghost"></span>
+    </li>
+    <li aria-hidden="true">
+      <span class="ghost"></span>
+    </li>
+    <li class="menu-command">{say(picture.command, locale)}</li>
+  </ul>
+</Window>

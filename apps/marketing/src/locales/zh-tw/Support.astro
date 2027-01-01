@@ -59,7 +59,7 @@ const help = callRecordingHelp(locale);
 
 <GuideSection id="permissions" title="權限與快速鍵">
   <div class="question-list">
-    <Disclosure summary="放開快速鍵後什麼都沒出現">
+    <Disclosure id="no-text" summary="放開快速鍵後什麼都沒出現">
       <p>
         Glyvox
         需要「輔助使用」權限才能貼上文字。請到「系統設定」▸「隱私權與安全性」▸「輔助使用」開啟。這一頁在
@@ -72,7 +72,7 @@ const help = callRecordingHelp(locale);
         ，再重新授權一次。
       </p>
     </Disclosure>
-    <Disclosure summary="顯示已授權，但快速鍵或貼上沒反應">
+    <Disclosure id="no-response" summary="顯示已授權，但快速鍵或貼上沒反應">
       <div class="guide-body">
         <p>
           從 macOS 27.3 起，你可以讓 Glyvox 控制所有 App，或只控制部分
@@ -120,7 +120,7 @@ const help = callRecordingHelp(locale);
         現在有問題讓你不能聽寫，例如缺少權限、麥克風或語音模型。按一下圖示，選單第一行會說明原因；選那一行，就會帶你去處理。
       </p>
     </Disclosure>
-    <Disclosure summary="沒有錄到聲音">
+    <Disclosure id="no-sound" summary="沒有錄到聲音">
       <p>
         macOS
         詢問時請允許使用麥克風。如果之前按過不允許，請到「系統設定」▸「隱私權與安全性」▸「麥克風」開啟
@@ -132,13 +132,13 @@ const help = callRecordingHelp(locale);
         0.38.6 起，錄音視窗這時會顯示「沒有在錄音」，可以重說時也會告訴你。
       </p>
     </Disclosure>
-    <Disclosure summary="fn 鍵無法當作快速鍵">
+    <Disclosure id="fn-key" summary="fn 鍵無法當作快速鍵">
       <p>
         請到「系統設定」▸「鍵盤」，將「按下 🌐
         鍵來」設為「不執行任何動作」。只用單一修飾鍵的快速鍵，也需要插入文字用的那項權限。
       </p>
     </Disclosure>
-    <Disclosure summary="按下快速鍵，先啟動的是另一個">
+    <Disclosure id="other-shortcut" summary="按下快速鍵，先啟動的是另一個">
       <p>
         「觸發延遲」是 0 時，⌃⌥
         一按齊就會開始聽寫，所以包含這兩個鍵的快速鍵（例如
@@ -150,7 +150,10 @@ const help = callRecordingHelp(locale);
 
 <GuideSection id="dictation" title="聽寫">
   <div class="question-list">
-    <Disclosure summary="畫面顯示「聽寫內容已拷貝」，文字沒有打進去">
+    <Disclosure
+      id="copied"
+      summary="畫面顯示「聽寫內容已拷貝」，文字沒有打進去"
+    >
       <p>
         Glyvox
         只會貼到你開始聽寫時所在的欄位，並確認文字確實送達；做不到時，文字會留在剪貼簿。欄位換了，按
@@ -163,7 +166,7 @@ const help = callRecordingHelp(locale);
       <p>螢幕鎖定或顯示其他使用者時，Glyvox 只會拷貝文字，不會貼上。</p>
       <p>「記錄」會寫出每一則聽寫沒有打進去的原因。</p>
     </Disclosure>
-    <Disclosure summary="聽寫失敗了">
+    <Disclosure id="failed" summary="聽寫失敗了">
       <p>
         語音辨識失敗時，Glyvox
         會保留錄音。三秒以上、有聲音卻沒有辨識出文字的錄音也會保留。請在「首頁」選擇「重試」或「捨棄錄音」，或在選單列選擇「復原上一次聽寫」。
@@ -176,7 +179,7 @@ const help = callRecordingHelp(locale);
         在潤稿途中取消，文字會留在「記錄」，不會貼上；更早取消，則會捨棄這次聽寫。
       </p>
     </Disclosure>
-    <Disclosure summary="錄音自己停止了">
+    <Disclosure id="stopped" summary="錄音自己停止了">
       <p>
         一次聽寫最長 10
         分鐘。如果「設定」▸「行為」▸「最長錄音時間」設得更短，或「首頁」還有較長的錄音等待處理，就會提早停止。錄音視窗會先倒數，停止後貼上已錄到的內容，但不會替你送出。要錄更久，請用「轉錄」的「錄製音訊」，它有
@@ -213,7 +216,7 @@ const help = callRecordingHelp(locale);
         <time datetime={callRecordingChecked}>{callRecordingChecked}</time>。
       </p>
     </Disclosure>
-    <Disclosure summary="第一次聽寫要等一分鐘">
+    <Disclosure id="first-dictation" summary="第一次聽寫要等一分鐘">
       <p>
         使用神經網路引擎的模型（例如 Whisper Large v3
         Turbo）第一次執行時要先編譯。準備好之前，錄音膠囊會顯示「載入中」。
@@ -243,7 +246,7 @@ const help = callRecordingHelp(locale);
 
 <GuideSection id="models" title="模型與語言">
   <div class="question-list">
-    <Disclosure summary="贅字還留在文字裡">
+    <Disclosure id="fillers" summary="贅字還留在文字裡">
       <p>
         贅字要靠潤稿刪掉，而潤稿在你選擇供應商之前是關閉的。請到「模型」▸「潤稿」選
         Apple Intelligence，或選其他供應商和它的模型。Glyvox
@@ -256,7 +259,7 @@ const help = callRecordingHelp(locale);
         秒，才開始替一行文字潤稿。請在「模型」▸「潤稿」將「思考強度」保持在「關閉」。
       </p>
     </Disclosure>
-    <Disclosure summary="辨識出來的語言不對">
+    <Disclosure id="wrong-language" summary="辨識出來的語言不對">
       <p>
         「自動偵測」會依你說的話判斷語言。如果判斷錯了，請在「模型」▸「語音選項」▸「語言」選擇你的語言。
       </p>

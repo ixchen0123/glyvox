@@ -123,7 +123,7 @@
     line-height: 1.35;
     font-variant-numeric: tabular-nums;
   }
-  .guide-steps p {
+  .guide-steps > li > p {
     margin-block-start: 8px;
     overflow-wrap: anywhere;
   }
@@ -230,7 +230,21 @@
     width: 34%;
     font-weight: 400;
   }
+  /* Three short columns that belong together. */
+  .guide-table-thirds {
+    max-width: 52rem;
+  }
+  .guide-table.guide-table-thirds th[scope="row"] {
+    width: 34%;
+  }
 
+  .guide-article summary {
+    text-wrap: balance;
+  }
+  .guide-article summary > .phrases {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
   .guide-actions,
   .support-actions {
     display: flex;
@@ -281,6 +295,53 @@
     margin-block-end: -40px;
   }
 
+  /* ---- The guide hub: guides by what the reader wants to do ---- */
+  .guide-article:has(> .guide-group) {
+    grid-column: 1 / -1;
+    gap: var(--space-18);
+  }
+  .guide-group {
+    display: grid;
+    grid-template-columns: var(--side) minmax(0, 1fr);
+    gap: 32px var(--gap);
+    padding-block-start: 32px;
+    border-block-start: 1px solid var(--line);
+  }
+  .guide-group > h2 {
+    font-size: var(--step-2);
+    line-height: 1.35;
+    letter-spacing: 0;
+  }
+  .guide-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 48px clamp(28px, 3.4vw, 56px);
+  }
+  .guide-tiles a {
+    display: block;
+    text-decoration: none;
+  }
+  .guide-tiles .guide-picture {
+    width: min(100%, 264px);
+    height: auto;
+    margin-block-end: 24px;
+  }
+  .guide-tiles h3 {
+    font-size: var(--step-2);
+    line-height: 1.35;
+    letter-spacing: 0;
+  }
+  .guide-tiles p {
+    margin-block-start: 8px;
+    font-size: var(--step-0);
+    color: var(--muted);
+  }
+  .guide-tiles a:hover h3 {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
   /* The guides (GuideLinks.astro): one row each, the whole row its link. */
   .guide-list {
     border-block-start: 1px solid var(--line);
@@ -296,26 +357,22 @@
     padding-block: 26px;
     text-decoration: none;
   }
-  .guide-list :is(h2, h3) {
+  .guide-list h3 {
     font-size: var(--step-3);
     line-height: 1.3;
     letter-spacing: -0.01em;
   }
-  .guide-list :is(h2, h3):is(:lang(zh), :lang(ja)) {
+  .guide-list h3:is(:lang(zh), :lang(ja)) {
     letter-spacing: 0;
   }
   .guide-list p {
     max-width: 36rem;
     color: var(--muted);
   }
-  .guide-list a:hover :is(h2, h3) {
+  .guide-list a:hover h3 {
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;
-  }
-  .guide-article:has(> .guide-list) {
-    grid-column: 1 / -1;
-    gap: var(--space-12);
   }
   .guide-hub-foot {
     display: flex;
@@ -384,13 +441,19 @@
     }
   }
   @media (max-width: 1000px) {
+    .guide-group {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .guide-tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     .guide-list a {
       grid-template-columns: 160px minmax(0, 1fr);
     }
     .guide-list .guide-picture {
       grid-row: span 2;
     }
-    .guide-list :is(h2, h3) {
+    .guide-list h3 {
       align-self: end;
     }
     .guide-list p {
@@ -399,6 +462,22 @@
   }
   /* Phones: "On this page" stands above the article and scrolls with it. */
   @media (max-width: 700px) {
+    .guide-article:has(> .guide-group) {
+      gap: var(--space-12);
+    }
+    .guide-tiles {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+    .guide-tiles a {
+      display: grid;
+      grid-template-columns: 104px minmax(0, 1fr);
+      column-gap: 20px;
+    }
+    .guide-tiles .guide-picture {
+      grid-row: span 2;
+      margin-block: 4px 0;
+    }
     .guide-layout {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-14);
@@ -431,6 +510,11 @@
     .guide-decisions > div {
       grid-template-columns: minmax(0, 1fr);
     }
+    .guide-table:not(.guide-table-wide) {
+      table-layout: fixed;
+      overflow-wrap: break-word;
+      hyphens: auto;
+    }
     .guide-table:not(.guide-table-wide) th[scope="row"] {
       width: 34%;
     }
@@ -453,7 +537,7 @@
     .guide-article > .guide-picture {
       width: 220px;
     }
-    .guide-list :is(h2, h3) {
+    .guide-list h3 {
       font-size: var(--step-2);
     }
   }

@@ -4,6 +4,7 @@ import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import Arrow from "../components/Arrow.astro";
 import Phrases from "../components/Phrases.astro";
+import ReleasePicture from "../components/figures/ReleasePicture.astro";
 import Button from "../components/ui/Button.astro";
 import Section from "../components/ui/Section.astro";
 import { changelogFor, changelogSourceLabel } from "../data/changelogs";
@@ -16,7 +17,9 @@ import "../styles/changelog.css";
  * closed menu of release families on a key in the title row (a native popover,
  * so it opens without JavaScript). Each release is a row between hairlines: its
  * version and date in the label column, staying in view while a long release
- * is read, and its title and changes beside them. A patch shows no title. The
+ * is read, and its title and changes beside them. A feature release shows its
+ * main point in a picture; a patch shows no title. Every change is a row that
+ * opens its details, open from the start in the newest release. The
  * menu marks the family being read with the caret (src/scripts/changelog.ts).
  */
 interface Props {
@@ -133,13 +136,21 @@ const milestones = changelog.filter(
                   <Phrases text={entry.title} />
                 </a>
               </h2>
+              <ReleasePicture version={entry.version} />
               <ul class="release-changes">
                 {entry.changes.map((change) => (
                   <li>
-                    <h3>
-                      <Phrases text={change.title} />
-                    </h3>
-                    <p>{change.description}</p>
+                    <details open={index === 0}>
+                      <summary>
+                        <h3>
+                          <Phrases text={change.title} />
+                        </h3>
+                        <span class="disclosure-icon" aria-hidden="true" />
+                      </summary>
+                      <div class="details-body">
+                        <p>{change.description}</p>
+                      </div>
+                    </details>
                   </li>
                 ))}
                 {entry.thanks?.length ? (

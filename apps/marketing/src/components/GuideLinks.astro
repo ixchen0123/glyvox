@@ -6,21 +6,18 @@ import Phrases from "./Phrases.astro";
 import GuidePicture from "./pictures/GuidePicture.astro";
 
 /**
- * The guides as a list, one row each: a picture, the title and one line on
+ * The other guides as a list, one row each: a picture, the title and one line on
  * what it answers. The whole row is the link, named by the title.
  */
 interface Props {
   exclude?: string;
-  headingLevel?: 2 | 3;
   locale?: Locale;
 }
 
-const { exclude, headingLevel = 3, locale = "en" } = Astro.props;
-const Heading = headingLevel === 2 ? "h2" : "h3";
-// The guide list's own titles are anchors (/guides/#guide-…); under another
-// guide they only name their links.
-const id = (slug: string) =>
-  headingLevel === 2 ? `guide-${slug}` : `guide-${slug}-title`;
+const { exclude, locale = "en" } = Astro.props;
+// The guide hub's titles are the anchors (/guides/#guide-…); here they only
+// name their links.
+const id = (slug: string) => `guide-${slug}-title`;
 const entries = guidesFor(locale).filter((guide) => guide.slug !== exclude);
 ---
 
@@ -33,9 +30,9 @@ const entries = guidesFor(locale).filter((guide) => guide.slug !== exclude);
         aria-describedby={`guide-${guide.slug}-summary`}
       >
         <GuidePicture slug={guide.slug} />
-        <Heading id={id(guide.slug)}>
+        <h3 id={id(guide.slug)}>
           <Phrases text={guide.title} />
-        </Heading>
+        </h3>
         <p id={`guide-${guide.slug}-summary`}>{guide.summary}</p>
       </a>
     </li>

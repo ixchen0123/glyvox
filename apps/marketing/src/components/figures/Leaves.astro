@@ -1,0 +1,45 @@
+---
+/**
+ * What leaves the Mac: the recording (bars), the text (lines), both or
+ * nothing. What is sent stands in the cloud too; a cloud that receives
+ * nothing is only a light outline. The words beside it say the same.
+ */
+export type Sent = "nothing" | "audio" | "text" | "both";
+interface Props {
+  sent: Sent;
+}
+const { sent } = Astro.props;
+const voice = (x: number, y: number) =>
+  [8, 18, 28, 14, 24, 32, 16, 8]
+    .map((bar, i) => `M${x + i * 6} ${y - bar / 2}v${bar}`)
+    .join("");
+const lines = (x: number, y: number) => `M${x} ${y}h42M${x} ${y + 9}h28`;
+const audio = sent === "audio" || sent === "both";
+const text = sent === "text" || sent === "both";
+// Alone in the cloud, each stands at its middle.
+const middle = sent === "both" ? 0 : 1;
+---
+
+<svg
+  class:list={["leaves", sent !== "nothing" && "is-sent"]}
+  viewBox="0 0 272 112"
+  aria-hidden="true"
+>
+  <path d="M15 98V13a8 8 0 0 1 8-8h108a8 8 0 0 1 8 8v85M5 98h144v3a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6Z"></path>
+  <path class="voice" d={voice(56, 36)}></path>
+  <path class="text" d={lines(56, 68)}></path>
+  <path
+    class="sky"
+    d="M194 97a19 19 0 0 1-8-36a24 24 0 0 1 20-30a29 29 0 0 1 48 10a23 23 0 0 1 4 44a18 18 0 0 1-12 12Z"
+    transform="translate(-6 4)"
+  ></path>
+  {sent !== "nothing" && <path class="way" d="M152 56h17m-6-6 6 6-6 6" />}
+  {audio && (
+    <path
+      class="voice"
+      d={voice(196, 64 - (1 - middle) * 8)}
+      transform="translate(-1 2)"
+    />
+  )}
+  {text && <path class="text" d={lines(196, middle ? 66 : 82)} />}
+</svg>
