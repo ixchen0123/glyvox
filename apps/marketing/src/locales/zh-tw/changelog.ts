@@ -661,7 +661,7 @@ export const changelog: ChangelogText = {
       {
         title: "沒有取名的講者會跟著介面語言顯示",
         description:
-          "以前在「轉錄」裡，沒有取名的講者一律顯示英文「Speaker 1」。現在會使用 App 的語言，複製和匯出的內容也一樣。",
+          "以前在「轉錄」裡，沒有取名的講者一律顯示英文「Speaker 1」。現在會使用 App 的語言，拷貝和匯出的內容也一樣。",
       },
     ],
   },
@@ -1213,7 +1213,7 @@ export const changelog: ChangelogText = {
       {
         title: "減少對打字與點選的干擾",
         description:
-          "快捷鍵監聽逾時後，Glyvox 會等監聽執行緒恢復回應再啟用。看不到的預覽也會暫停更新。",
+          "快速鍵監聽逾時後，Glyvox 會等監聽執行緒恢復回應再啟用。看不到的預覽也會暫停更新。",
       },
     ],
   },
@@ -1248,7 +1248,7 @@ export const changelog: ChangelogText = {
       {
         title: "在其他 App 打字與點按",
         description:
-          "Glyvox 現在會分開處理全域快捷鍵和視窗更新。即使 Glyvox 忙著更新畫面，在其他 App 打字或點按滑鼠也比較不容易延遲。",
+          "Glyvox 現在會分開處理全域快速鍵和視窗更新。即使 Glyvox 忙著更新畫面，在其他 App 打字或點按滑鼠也比較不容易延遲。",
       },
     ],
   },

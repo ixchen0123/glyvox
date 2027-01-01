@@ -59,10 +59,10 @@ export const zhTw: Messages = {
       name: "按住就會顯示這個頁面原本說的樣子。只有畫面會變，朗讀的文字不變。",
     },
     get: "免費下載 Mac 版",
-    copyLink: "複製 Mac 下載頁連結",
+    copyLink: "拷貝 Mac 下載頁連結",
     shareLink: "把連結傳到 Mac",
     linkReason: "要裝在 Mac 上",
-    copied: "已複製，在 Mac 上開啟",
+    copied: "已拷貝，在 Mac 上開啟",
     source: "在 GitHub 查看原始碼",
     requirements:
       "免費開源 · 可離線使用 · Apple 晶片、macOS 15 以上 · 已通過 Apple 公證",

@@ -1552,7 +1552,7 @@ export const changelog: ChangelogEntry[] = [
     title: "Only the cleaned text, from every provider",
     changes: [
       {
-        title: "A model's reasoning is never pasted",
+        title: "A model’s reasoning is never pasted",
         description:
           "Some models occasionally wrote their reasoning, a label or a second draft along with the cleaned text. Glyvox now recognizes these in many languages and from every provider, and pastes your raw transcript instead. Transcript summaries get the same check and keep the earlier summary.",
         kind: "fixed",
@@ -1813,7 +1813,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Sharper recording window",
         description:
-          "The cube no longer has a ring around it, and the waveform bars line up with your display's pixels.",
+          "The cube no longer has a ring around it, and the waveform bars line up with your display’s pixels.",
       },
     ],
     source: {
@@ -1950,9 +1950,9 @@ export const changelog: ChangelogEntry[] = [
           "Models adds Cohere Transcribe 2 and 2 Nano, GigaAM v4 and GigaAM Multilingual v2, Granite Speech 5.0 470M TurboCTC, Nemotron Labs Unified 0.6B and Haas-ja v1.0 for Japanese. Each runs on this Mac after you download it.",
       },
       {
-        title: "Profiles opens with the profile's name",
+        title: "Profiles opens with the profile’s name",
         description:
-          "The selected profile's name is now the page heading and the menu for switching profiles. It shows In Use or a Use Profile button, and the pencil renames the profile in place. Choosing a profile to edit does not activate it.",
+          "The selected profile’s name is now the page heading and the menu for switching profiles. It shows In Use or a Use Profile button, and the pencil renames the profile in place. Choosing a profile to edit does not activate it.",
       },
     ],
     source: {
@@ -1969,7 +1969,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Fast mode for refinement",
         description:
-          "A Fast mode switch under Thinking effort uses a provider's faster paid tier when the selected model offers one. It is off by default and saved per provider, Settings names what it costs, and a refused fast request is sent once more at standard speed.",
+          "A Fast mode switch under Thinking effort uses a provider’s faster paid tier when the selected model offers one. It is off by default and saved per provider, Settings names what it costs, and a refused fast request is sent once more at standard speed.",
       },
       {
         title: "A shorter refinement prompt",
@@ -1996,7 +1996,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Cloud settings that actually apply",
         description:
-          "Before, the cloud picker ignored the model, and with the default Claude Haiku model the setting did nothing. Requests now follow each model's own rules.",
+          "Before, the cloud picker ignored the model, and with the default Claude Haiku model the setting did nothing. Requests now follow each model’s own rules.",
       },
     ],
     source: {
@@ -2011,7 +2011,7 @@ export const changelog: ChangelogEntry[] = [
     title: "Language notes you can edit",
     changes: [
       {
-        title: "Edit each language's writing note",
+        title: "Edit each language’s writing note",
         description:
           "In Profiles, open Base system prompt and then Language notes to edit, empty or restore the instructions for each language. An empty note sends nothing for that language.",
       },
@@ -2035,7 +2035,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Recording leaves the default device alone",
         description:
-          "Glyvox now captures the selected microphone directly. A Bluetooth headset that is the Mac's default input no longer switches to call quality on each dictation or takes the recording away from your microphone.",
+          "Glyvox now captures the selected microphone directly. A Bluetooth headset that is the Mac’s default input no longer switches to call quality on each dictation or takes the recording away from your microphone.",
       },
     ],
     source: {
@@ -2069,7 +2069,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "One flat tone on every surface",
         description:
-          "Key caps, the sidebar microphone button, Home's waveform, meters and the recording window use one flat color instead of a gradient. Light and shadow still give them depth.",
+          "Key caps, the sidebar microphone button, Home’s waveform, meters and the recording window use one flat color instead of a gradient. Light and shadow still give them depth.",
       },
     ],
     source: {
@@ -2125,7 +2125,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Selected microphones use their own format",
         description:
-          "With a multichannel audio interface as the Mac's default, choosing another microphone could leave its meter empty, capture nothing or crash. Glyvox now uses the selected microphone's own format.",
+          "With a multichannel audio interface as the Mac’s default, choosing another microphone could leave its meter empty, capture nothing or crash. Glyvox now uses the selected microphone’s own format.",
       },
     ],
     source: {
@@ -2142,7 +2142,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Fillers and self-corrections for more languages",
         description:
-          "Refinement instructions for fillers, self-corrections, lists and punctuation are now written with each language's own words, adding English, Korean, French, German, Italian, Portuguese, Russian, Arabic, Hindi and Indonesian to Chinese, Japanese and Spanish.",
+          "Refinement instructions for fillers, self-corrections, lists and punctuation are now written with each language’s own words, adding English, Korean, French, German, Italian, Portuguese, Russian, Arabic, Hindi and Indonesian to Chinese, Japanese and Spanish.",
       },
     ],
     source: {
@@ -2213,9 +2213,9 @@ export const changelog: ChangelogEntry[] = [
     title: "Your language, your Disco",
     changes: [
       {
-        title: "Choose Glyvox's language",
+        title: "Choose Glyvox’s language",
         description:
-          "Settings > Appearance > Language lists System Default and English, Español, 日本語, 简体中文 and 繁體中文. Pick one and choose Relaunch to switch. Speech languages, model recommendations and refinement keep following your Mac's languages.",
+          "Settings > Appearance > Language lists System Default and English, Español, 日本語, 简体中文 and 繁體中文. Pick one and choose Relaunch to switch. Speech languages, model recommendations and refinement keep following your Mac’s languages.",
       },
       {
         title: "Disco intensity",
@@ -2269,7 +2269,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Audio streams while you record",
         description:
-          "Cloud live text sends audio to the provider as you speak, including recordings you then cancel. Groq, OpenRouter and custom endpoints show no live text, and Transcribe's live transcript stays on this Mac.",
+          "Cloud live text sends audio to the provider as you speak, including recordings you then cancel. Groq, OpenRouter and custom endpoints show no live text, and Transcribe’s live transcript stays on this Mac.",
       },
     ],
     source: {
@@ -2455,7 +2455,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "A shorter notice",
         description:
-          "When the selected model can't show live text, the recording window says so in one line for 1.2 seconds, once per profile and model.",
+          "When the selected model can’t show live text, the recording window says so in one line for 1.2 seconds, once per profile and model.",
       },
     ],
     source: {
@@ -2477,7 +2477,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Words worth a second look",
         description:
-          "When refinement changes a number or a negation, adds a name, or writes a code-like word that isn't in your Vocabulary, Glyvox pastes but doesn't send, and the recording window lists up to three of them.",
+          "When refinement changes a number or a negation, adds a name, or writes a code-like word that isn’t in your Vocabulary, Glyvox pastes but doesn’t send, and the recording window lists up to three of them.",
       },
       {
         title: "Profiles that copy or write to a file",
@@ -2509,7 +2509,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "A brief notice instead",
         description:
-          "Models that can't show live text no longer open the window; a short notice names the model while recording continues.",
+          "Models that can’t show live text no longer open the window; a short notice names the model while recording continues.",
       },
     ],
     source: {
@@ -2526,7 +2526,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Use Glyvox in Spanish or Japanese",
         description:
-          "The interface, native menus and App Shortcut phrases are available in Spanish and Japanese, following your Mac's language. Shortcut instructions are written as whole sentences in each language, and controls widen to fit longer labels.",
+          "The interface, native menus and App Shortcut phrases are available in Spanish and Japanese, following your Mac’s language. Shortcut instructions are written as whole sentences in each language, and controls widen to fit longer labels.",
       },
       {
         title: "Defaults that fit your language",
@@ -2536,7 +2536,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Recommended local models for seven more languages",
         description:
-          "First-run setup and Models recommend from Glyvox's own measurement in Spanish, French, Portuguese, Russian, Arabic, Hindi and Indonesian: Qwen3-ASR 1.7B, with lighter choices on Macs with 8 GB of memory or less (Parakeet TDT v3, GigaAM v3 or Whisper Large v3 Turbo, by language).",
+          "First-run setup and Models recommend from Glyvox’s own measurement in Spanish, French, Portuguese, Russian, Arabic, Hindi and Indonesian: Qwen3-ASR 1.7B, with lighter choices on Macs with 8 GB of memory or less (Parakeet TDT v3, GigaAM v3 or Whisper Large v3 Turbo, by language).",
       },
       {
         title: "Refinement keeps your language",
@@ -2612,7 +2612,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "A better first model for English, Japanese and Korean",
         description:
-          "First-run setup recommends Parakeet TDT v2 for English and Qwen3-ASR 1.7B for Japanese and Korean, based on Glyvox's own measurement. SenseVoice now installs the original multilingual model; the Cantonese fine-tune that 0.11.0 and earlier installed keeps working as SenseVoice Cantonese.",
+          "First-run setup recommends Parakeet TDT v2 for English and Qwen3-ASR 1.7B for Japanese and Korean, based on Glyvox’s own measurement. SenseVoice now installs the original multilingual model; the Cantonese fine-tune that 0.11.0 and earlier installed keeps working as SenseVoice Cantonese.",
       },
       {
         title: "Your vocabulary helps on-device recognition",
@@ -2637,7 +2637,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Paste into Ghostty 1.3 without an error",
         description:
-          "Ghostty 1.3 shows a text cursor to Glyvox, which made every paste report that it couldn't be confirmed. It now gets one paste and no notice, like other terminals that draw their own text.",
+          "Ghostty 1.3 shows a text cursor to Glyvox, which made every paste report that it couldn’t be confirmed. It now gets one paste and no notice, like other terminals that draw their own text.",
       },
       {
         title: "Lighter on memory",
@@ -2699,7 +2699,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Build Glyvox from source more easily",
         description:
-          "Settings > Updates > Acknowledgements lists third-party notices, and source builds now launch without the project's signing team.",
+          "Settings > Updates > Acknowledgements lists third-party notices, and source builds now launch without the project’s signing team.",
       },
     ],
     source: {
@@ -2716,7 +2716,7 @@ export const changelog: ChangelogEntry[] = [
       {
         title: "Choose the 3.6 Pro batch preview",
         description:
-          "Models and Profiles now offer Universal-3.6 Pro (Preview) through AssemblyAI's pre-recorded preview API. Universal-3.5 Pro remains available and keeps its saved selections. Preview availability and transcription quality still need verification with an AssemblyAI account.",
+          "Models and Profiles now offer Universal-3.6 Pro (Preview) through AssemblyAI’s pre-recorded preview API. Universal-3.5 Pro remains available and keeps its saved selections. Preview availability and transcription quality still need verification with an AssemblyAI account.",
       },
       {
         title: "Keep the selected speech model on the request",
