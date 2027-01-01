@@ -706,7 +706,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ への音声の送信に同意していません。Glyvox の「設定」→「オンラインサービス」で同意するか、iPhone 上のモデルを選んでください。"
+            "value" : "%@ への音声の送信にまだ同意していません。Glyvox の「設定」→「オンラインサービス」で同意するか、iPhone 上のモデルを選んでください。"
           }
         },
         "zh-Hans" : {
@@ -14287,7 +14287,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Algunos archivos de la app siguen en este Mac. Elige Reintentar para eliminarlos de nuevo."
+            "value" : "Algunos archivos de la app siguen en este Mac. Elige “Reintentar” para eliminarlos de nuevo."
           }
         },
         "ja" : {
@@ -14315,7 +14315,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Algunos ajustes de Glyvox siguen guardados en este Mac. Elige Reintentar para eliminarlos de nuevo."
+            "value" : "Algunos ajustes de Glyvox siguen guardados en este Mac. Elige “Reintentar” para eliminarlos de nuevo."
           }
         },
         "ja" : {
@@ -14399,7 +14399,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Algunas claves de proveedores siguen en el Llavero. Elige Reintentar para eliminarlas de nuevo."
+            "value" : "Algunas claves de proveedores siguen en el Llavero. Elige “Reintentar” para eliminarlas de nuevo."
           }
         },
         "ja" : {

@@ -3676,13 +3676,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "現在の音声入力をキャンセルし、保存されていない音声を破棄します。認識済みのテキストは履歴に残ります。テキストをペーストした後にキャンセルできるのは、まだ押されていない Return だけです。"
+            "value" : "現在の音声入力をキャンセルし、保存されていない音声を破棄します。認識済みのテキストは「履歴」に残ります。テキストをペーストした後にキャンセルできるのは、まだ押されていない Return だけです。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取消当前听写并丢弃未保存的音频。已识别的文字会留在历史记录。文字粘贴后，只能取消尚未按下的 Return。"
+            "value" : "取消当前听写并丢弃未保存的音频。已识别的文字会留在“历史记录”。文字粘贴后，只能取消尚未按下的 Return。"
           }
         },
         "zh-Hant" : {
@@ -3788,7 +3788,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "整形で変わった数字、単位、日、否定語、名前、およびコードのような語"
+            "value" : "整形で変わった数字、単位、日にち、否定語、名前、およびコードのような語"
           }
         },
         "zh-Hans" : {
@@ -4607,13 +4607,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每个步骤都会显示在系统设置旁边。"
+            "value" : "每个步骤都会显示在“系统设置”旁边。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每個步驟都會顯示在系統設定旁邊。"
+            "value" : "每個步驟都會顯示在「系統設定」旁邊。"
           }
         }
       }
@@ -16050,7 +16050,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS sigue abriendo Glyvox al iniciar sesión. Elige Reintentar o elimina Glyvox en los ítems de inicio de Ajustes del Sistema."
+            "value" : "macOS sigue abriendo Glyvox al iniciar sesión. Elige “Reintentar” o elimina Glyvox en los ítems de inicio de Ajustes del Sistema."
           }
         },
         "ja" : {
@@ -17677,7 +17677,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los archivos esperan hasta que pulses Continuar."
+            "value" : "Los archivos esperan hasta que pulses “Continuar”."
           }
         },
         "ja" : {
@@ -20024,7 +20024,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instala %@ y pulsa Localizar de nuevo"
+            "value" : "Instala %@ y pulsa “Localizar de nuevo”"
           }
         },
         "ja" : {
@@ -25574,7 +25574,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuando la clave esté lista en Modelos, pulsa Continuar."
+            "value" : "Cuando la clave esté lista en Modelos, pulsa “Continuar”."
           }
         },
         "ja" : {
@@ -40182,13 +40182,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "オフの場合、再起動するたびに Glyvox を開くとショートカットを使えます"
+            "value" : "オフの場合、Mac の再起動後は Glyvox を開くまでショートカットを使えません"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关闭时，每次重新开机后要先打开 Glyvox，快捷键才有反应"
+            "value" : "关闭时，每次重新启动 Mac 后要先打开 Glyvox，快捷键才有反应"
           }
         },
         "zh-Hant" : {
@@ -40776,13 +40776,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "语音模型准备好就能试，不到一分钟。"
+            "value" : "语音模型准备好就能试，还剩不到一分钟。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "語音模型準備好就能試，不到一分鐘。"
+            "value" : "語音模型準備好就能試，剩不到一分鐘。"
           }
         }
       }
@@ -43919,7 +43919,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@をまだ保存しています。今終了すると保存は中止され、新しいファイルは残りません。音声は Glyvox に残るので、あとでもう一度保存できます。"
+            "value" : "%@ をまだ保存しています。今終了すると保存は中止され、新しいファイルは残りません。音声は Glyvox に残るので、あとでもう一度保存できます。"
           }
         },
         "zh-Hans" : {
@@ -43947,7 +43947,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@をまだ保存しています。この音声は Glyvox から削除されています。今終了すると失われます。"
+            "value" : "%@ をまだ保存しています。この音声は Glyvox から削除されています。今終了すると失われます。"
           }
         },
         "zh-Hans" : {
