@@ -428,6 +428,62 @@ test("metadata is removed; a JPEG keeps only its orientation", () => {
   );
 });
 
+test("nothing after the first picture of a JPEG is kept", () => {
+  const scan = (...data) =>
+    bytes(segment(0xda, bytes([1, 2, 3])), data, [0xff, 0, 0xff, 0xd3, 8]);
+  const start = bytes(
+    [0xff, 0xd8],
+    segment(0xe2, bytes("MPF\0", "where the second picture starts")),
+    segment(0xe2, bytes("ICC_PROFILE\0", [1, 1], "colours")),
+    segment(0xdb, bytes([0, 1, 2, 3])),
+    scan(5),
+  );
+  // A progressive picture: tables and another scan, with a comment between.
+  const more = [segment(0xc4, bytes([6, 6])), scan(7), [0xff, 0xd9]];
+  const comment = segment(0xfe, bytes("secret comment"));
+  const clean = stripMetadata(bytes(start, ...more), "jpg");
+  assert.equal(has(clean, "ICC_PROFILE"), true);
+  assert.equal(has(clean, "MPF"), false);
+  const end = bytes(scan(5), ...more);
+  assert.deepEqual(clean.subarray(-end.length), end);
+  // The second picture of an HDR photo, and the video of a motion photo.
+  for (const after of [jpeg, bytes([0, 0, 0, 0x18], "ftypmp42 secret video")])
+    assert.deepEqual(
+      stripMetadata(bytes(start, comment, ...more, after), "jpg"),
+      clean,
+    );
+  // Cut off while it was sent: what there is can still be shown.
+  const cut = stripMetadata(bytes(start), "jpg");
+  assert.deepEqual(cut.subarray(-scan(5).length), scan(5));
+  assert.equal(has(stripMetadata(bytes(start, jpeg), "jpg"), "secret"), false);
+});
+
+test("blocks a browser does not draw are left out", () => {
+  const colours = pngChunk("sRGB", bytes([0]));
+  const p = stripMetadata(
+    bytes(
+      png.subarray(0, 33),
+      colours,
+      pngChunk("caBX", bytes("secret origin")),
+      png.subarray(33),
+    ),
+    "png",
+  );
+  assert.equal(has(p, "secret"), false);
+  assert.equal(has(p, "sRGB"), true);
+  const body = bytes(
+    riffChunk("ICCP", bytes("colours")),
+    riffChunk("VP8 ", bytes([1, 2])),
+    riffChunk("C2PA", bytes("secret origin")),
+  );
+  const w = stripMetadata(
+    bytes("RIFF", le32(body.length + 4), "WEBP", body),
+    "webp",
+  );
+  assert.equal(has(w, "secret"), false);
+  assert.equal(has(w, "ICCP") && has(w, "VP8 "), true);
+});
+
 test("images are stored stripped and the response links to them", async () => {
   const bucket = fakeBucket();
   const posthog = fakePostHog();

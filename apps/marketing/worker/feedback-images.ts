@@ -146,14 +146,33 @@ function orientationSegment(orientation: number) {
   ]);
 }
 
-/** Drops APP1 (Exif, XMP), APP3–APP13, APP15 and comments; keeps APP0
- * (JFIF), APP2 (ICC colour profile), APP14 (Adobe) and the image data. */
+/** Where a scan's image data ends: at the next marker that is not part of it
+ * (a stuffed zero, a restart or a fill byte), or at the end of the file. */
+function scanEnd(bytes: Uint8Array, from: number) {
+  for (let i = from; ; i++) {
+    i = bytes.indexOf(0xff, i);
+    if (i < 0 || i + 1 >= bytes.length) return bytes.length;
+    const next = bytes[i + 1];
+    if (next !== 0 && next !== 0xff && !(next >= 0xd0 && next <= 0xd7))
+      return i;
+  }
+}
+
+/** Keeps APP0 (JFIF), a colour profile (ICC in APP2), APP14 (Adobe) and the
+ * image data; drops every other APP segment and comments. Ends with the
+ * first image: a phone can add a second one or a video after it, each with
+ * the place it was taken. */
 function stripJpeg(bytes: Uint8Array): Uint8Array | null {
   const kept: Uint8Array[] = [];
   let orientation = 0;
+  let scanned = false;
   let i = 2;
   while (i < bytes.length) {
-    if (bytes[i] !== 0xff) return null;
+    // Once there is a picture, whatever makes no sense after it is left out.
+    if (bytes[i] !== 0xff) {
+      if (scanned) break;
+      return null;
+    }
     let marker = bytes[i + 1];
     while (marker === 0xff && i + 2 < bytes.length) marker = bytes[++i + 1];
     if (marker === 0xd9) {
@@ -165,23 +184,26 @@ function stripJpeg(bytes: Uint8Array): Uint8Array | null {
       i += 2;
       continue;
     }
-    if (i + 4 > bytes.length) return null;
     const end = i + 2 + ((bytes[i + 2] << 8) | bytes[i + 3]);
-    if (end > bytes.length) return null;
-    // Start of scan: the rest is image data (and, in progressive files,
-    // tables between scans), never metadata.
+    if (i + 4 > bytes.length || end > bytes.length || marker === 0xd8) {
+      if (scanned) break;
+      return null;
+    }
+    // A progressive file has several scans, with tables between them.
     if (marker === 0xda) {
-      kept.push(bytes.subarray(i));
-      break;
+      const next = scanEnd(bytes, end);
+      kept.push(bytes.subarray(i, next));
+      scanned = true;
+      i = next;
+      continue;
     }
     const segment = bytes.subarray(i, end);
     if (marker === 0xe1) orientation ||= exifOrientation(segment.subarray(4));
-    const metadata =
-      marker === 0xe1 ||
-      (marker >= 0xe3 && marker <= 0xed) ||
-      marker === 0xef ||
-      marker === 0xfe;
-    if (!metadata) kept.push(segment);
+    const needed =
+      marker < 0xe1 ||
+      marker === 0xee ||
+      (marker === 0xe2 && ascii(segment, 4, 12) === "ICC_PROFILE\0");
+    if (needed) kept.push(segment);
     i = end;
   }
   if (orientation > 1) {
@@ -191,7 +213,15 @@ function stripJpeg(bytes: Uint8Array): Uint8Array | null {
   return concat([bytes.subarray(0, 2), ...kept]);
 }
 
-const pngMetadata = new Set(["eXIf", "tEXt", "iTXt", "zTXt", "tIME"]);
+/** What a browser draws: the image, its colours, transparency and animation.
+ * Anything else can say where a picture comes from. */
+const pngChunks = new Set(
+  (
+    "IHDR PLTE IDAT IEND tRNS gAMA cHRM sRGB iCCP cICP mDCV cLLI " +
+    "sBIT bKGD pHYs acTL fcTL fdAT"
+  ).split(" "),
+);
+const webpChunks = new Set(["VP8 ", "VP8L", "ALPH", "ANIM", "ANMF", "ICCP"]);
 
 function stripPng(bytes: Uint8Array): Uint8Array | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -202,7 +232,7 @@ function stripPng(bytes: Uint8Array): Uint8Array | null {
     const end = i + 12 + length;
     if (end > bytes.length) return null;
     const type = ascii(bytes, i + 4, 4);
-    if (!pngMetadata.has(type)) kept.push(bytes.subarray(i, end));
+    if (pngChunks.has(type)) kept.push(bytes.subarray(i, end));
     i = end;
     if (type === "IEND") return concat(kept);
   }
@@ -223,7 +253,7 @@ function stripWebp(bytes: Uint8Array): Uint8Array | null {
       const chunk = bytes.slice(i, Math.min(next, end));
       chunk[8] &= ~(0x08 | 0x04); // no EXIF, no XMP
       kept.push(chunk);
-    } else if (type !== "EXIF" && type !== "XMP ")
+    } else if (webpChunks.has(type))
       kept.push(bytes.subarray(i, Math.min(next, end)));
     i = next;
   }

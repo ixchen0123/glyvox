@@ -14,9 +14,10 @@ site's own Worker, `POST /api/feedback` (`worker/feedback.ts`), which:
   (10–5,000 characters), optional `version`, `mac` and `email`, and `locale`;
 - takes up to three `images` (6 MB each; the page redraws larger pictures and
   HEIC as JPEG before sending), recognised by their bytes as PNG, JPEG, WebP
-  or GIF whatever their name or type, and removes their metadata (Exif and
-  its location, XMP, comments, PNG text chunks; a JPEG keeps only its
-  orientation) before storing them in the private R2 bucket `FEEDBACK_IMAGES`
+  or GIF whatever their name or type, and keeps only what a browser needs to
+  show the picture (a JPEG ends with its first picture and keeps its
+  orientation and color profile; PNG and WebP keep a fixed list of chunks; GIF
+  keeps its comments) before storing them in the private R2 bucket `FEEDBACK_IMAGES`
   (`glyvox-feedback`, `glyvox-feedback-dev` for the dev site) as
   `<submission id>/<n>.<ext>`. The buckets' lifecycle rule deletes objects
   after 90 days. Images are never sent to PostHog: the response's Images
