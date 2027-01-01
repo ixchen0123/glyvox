@@ -146,44 +146,52 @@ struct HomePage: View {
         let issues = setupIssues
         let expanded = showsStatus || issues > 0 || isFirstRun
         return Card(spacing: Theme.controlSpacing) {
-            Button {
-                withAnimation(reduceMotion ? nil : .snappy) { showsStatus.toggle() }
-            } label: {
-                HStack(spacing: Theme.controlSpacing) {
-                    StatusDot(ok: issues == 0)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(readiness.summary)
-                            .appFont(.body, weight: .medium)
-                        // A separator stays at the end of the line it follows when the summary wraps.
-                        Text(pipelineSummary.replacingOccurrences(of: " · ", with: "\u{00A0}· ")
-                            .replacingOccurrences(of: " \(pipelineArrow) ", with: "\u{00A0}\(pipelineArrow) "))
-                            .supportingText()
-                            .accessibilityIdentifier("home.pipeline-summary")
-                            // Long model and host names wrap instead of losing
-                            // their middle, at every text size.
-                            .fixedSize(horizontal: false, vertical: true)
-                            .help(pipelineHelp)
-                    }
-                    Spacer(minLength: Theme.controlSpacing)
-                    if issues == 0 {
-                        KeyCapsSentenceView(ShortcutCopy.shortcutHint(container.settings.hotkeyBehavior.gesture(
-                                                triggerDelayMilliseconds: container.settings.triggerDelayMilliseconds)),
-                                            spokenKeys: OnboardingKeyNames.spoken(container.settings.hotkey)) {
-                            KeyCaps(hotkey: container.settings.hotkey)
+            HStack(spacing: Theme.controlSpacing) {
+                Button {
+                    withAnimation(reduceMotion ? nil : .snappy) { showsStatus.toggle() }
+                } label: {
+                    HStack(spacing: Theme.controlSpacing) {
+                        StatusDot(ok: issues == 0)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(readiness.summary)
+                                .appFont(.body, weight: .medium)
+                            // A separator stays at the end of the line it follows when the summary wraps.
+                            Text(pipelineSummary.replacingOccurrences(of: " · ", with: "\u{00A0}· ")
+                                .replacingOccurrences(of: " \(pipelineArrow) ", with: "\u{00A0}\(pipelineArrow) "))
+                                .supportingText()
+                                .accessibilityIdentifier("home.pipeline-summary")
+                                // Long model and host names wrap instead of losing
+                                // their middle, at every text size.
+                                .fixedSize(horizontal: false, vertical: true)
+                                .help(pipelineHelp)
                         }
-                        .appFont(.detail).foregroundStyle(.secondary)
-                        .fixedSize()
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(.tertiary)
-                            .rotationEffect(.degrees(expanded ? 180 : 0))
+                        Spacer(minLength: Theme.controlSpacing)
+                        if issues == 0 {
+                            KeyCapsSentenceView(ShortcutCopy.shortcutHint(container.settings.hotkeyBehavior.gesture(
+                                                    triggerDelayMilliseconds: container.settings.triggerDelayMilliseconds)),
+                                                spokenKeys: OnboardingKeyNames.spoken(container.settings.hotkey)) {
+                                KeyCaps(hotkey: container.settings.hotkey)
+                            }
+                            .appFont(.detail).foregroundStyle(.secondary)
+                            .fixedSize()
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(.tertiary)
+                                .rotationEffect(.degrees(expanded ? 180 : 0))
+                        }
                     }
+                    .contentShape(Rectangle())
                 }
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .allowsHitTesting(issues == 0)
+                .accessibilityHint(issues == 0 ? (expanded ? "Hide setup details" : "Show setup details") : "")
+                if readiness.guidedStep != nil {
+                    Button("Finish Setup") { container.finishSetup() }
+                        .primaryButtonStyle().fixedSize()
+                        .disabled(container.pipeline.isBusy)
+                        .accessibilityIdentifier("home.finish-setup")
+                }
             }
-            .buttonStyle(.plain)
-            .allowsHitTesting(issues == 0)
-            .accessibilityHint(issues == 0 ? (expanded ? "Hide setup details" : "Show setup details") : "")
 
             if expanded {
                 RowDivider()

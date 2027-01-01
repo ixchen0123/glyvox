@@ -352,6 +352,27 @@ struct SetupReadiness {
         }
     }
 
+    /// Where guided setup would fix something that is missing, or nil when it cannot help: with a
+    /// script, refinement, an unplugged microphone, or a model that a profile chose for itself.
+    /// Like `missingSetupStep`, which measures at launch, but from what is already known.
+    var guidedStep: OnboardingProgress.Step? {
+        if guideOffersSpeech { return .speech }
+        let needsAccessibility = container.settings.outputDestination == .cursor && !container.permissions.accessibilityGranted
+        return container.permissions.microphone != .authorized || needsAccessibility ? .permissions : nil
+    }
+
+    private var guideOffersSpeech: Bool {
+        guard container.effectiveProfile.speechModel == nil else { return false }
+        let speech = container.speechConfig
+        guard speech.kind.isLocal else {
+            return speech.kind.preset != nil && speechEndpointIssue == nil
+                && (speechNeedsModel || keys.found[speech.keyRef] == .missing)
+        }
+        let facts = self.facts
+        return !facts.pending.contains(.speech) && !facts.speechInstalled
+            && LocalModels.catalogueError(for: speech) == nil && speechDownload?.isActive != true
+    }
+
     // MARK: Pipeline blockers
 
     var blockers: [DictationBlocker] {
@@ -594,6 +615,22 @@ struct SetupReadiness {
 
 extension AppContainer {
     var readiness: SetupReadiness { SetupReadiness(container: self) }
+
+    /// Home's Finish Setup.
+    func finishSetup() {
+        if resumeSetup() { showMainWindow() }
+    }
+
+    /// Continues guided setup where it was left, but no later than what is missing. Like Open
+    /// Guide, it keeps the answer Set Up Later gave, so launches stay quiet.
+    func resumeSetup() -> Bool {
+        guard !pipeline.isBusy, let missing = readiness.guidedStep else { return false }
+        let progress = settings.onboarding
+        let wasFinished = progress.step == .done
+        progress.present()
+        if wasFinished || progress.step.index > missing.index { progress.move(to: missing) }
+        return true
+    }
 }
 
 /// A rule's app or family name, as the Profiles rule list shows it.

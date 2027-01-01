@@ -145,4 +145,99 @@ final class SetupReadinessTests: XCTestCase {
             XCTAssertEqual(String(localized: readiness.footerTitle), "Finish Setup")
         }
     }
+
+    /// Home offers the guide only for what the guide can fix: the app's speech model or key, and
+    /// the two permissions.
+    func testHomeOffersTheGuideOnlyForWhatItCanFix() {
+        func measured(_ container: AppContainer, installed: Bool) {
+            var values = SetupFacts.Values()
+            values.speechInstalled = installed
+            container.setupFacts.setPreview(values, for: container.setupFactsInputs)
+        }
+
+        withContainer { container in
+            let asr = ASRConfig(kind: .senseVoice, language: "en")
+            container.settings.asr = asr
+            container.settings.outputDestination = .cursor
+            XCTAssertNil(container.readiness.guidedStep, "Files still being checked are not missing")
+            measured(container, installed: true)
+            // The shortcut is off and the microphone is unplugged, which the guide cannot change.
+            container.settings.microphone = MicrophonePreference(uid: "unplugged", name: "Unplugged")
+            XCTAssertGreaterThan(container.readiness.setupIssueCount, 0)
+            XCTAssertNil(container.readiness.guidedStep)
+
+            measured(container, installed: false)
+            XCTAssertEqual(container.readiness.guidedStep, .speech)
+            container.downloads.setPreviewProgress(.init(fraction: 0.4, currentFile: "weights"), secondsRemaining: 60, for: asr)
+            XCTAssertNil(container.readiness.guidedStep, "The model is on its way")
+            container.downloads.setPreviewFailure(ModelDownloader.DownloadError.busy, for: asr)
+            XCTAssertEqual(container.readiness.guidedStep, .speech)
+
+            // Setup changes the app's model, never the one a profile chose for itself.
+            var profile = container.profiles.activeProfile
+            profile.speechModel = ProfileSpeechModel(config: ASRConfig(kind: .parakeet, language: "en"))
+            container.profiles.update(profile)
+            measured(container, installed: false)
+            XCTAssertEqual(container.readiness.speechTone, .attention)
+            XCTAssertNil(container.readiness.guidedStep)
+        }
+
+        withContainer { container in
+            container.settings.asr = ASRConfig(kind: .groq, model: "whisper-large-v3", language: "en")
+            XCTAssertNil(container.readiness.guidedStep, "The key has not been looked for yet")
+            container.credentialPresence.setPreview(.missing, for: container.speechConfig.keyRef)
+            XCTAssertEqual(container.readiness.guidedStep, .speech)
+            container.credentialPresence.setPreview(.unavailable, for: container.speechConfig.keyRef)
+            XCTAssertNil(container.readiness.guidedStep, "A locked key is not missing")
+            container.credentialPresence.setPreview(speech: true, refinement: false, for: container)
+            container.settings.llm.select(.openAI)
+            XCTAssertEqual(container.readiness.refinementTone, .attention)
+            XCTAssertNil(container.readiness.guidedStep, "Refinement is set up in Models")
+        }
+
+        for (microphone, access) in [(false, AccessibilityAccess.full), (true, .none), (true, .someApps)] {
+            let isolated = IsolatedContainer(microphoneAllowed: microphone, accessibility: access)
+            defer { isolated.tearDown() }
+            let container = isolated.container
+            container.settings.asr = ASRConfig(kind: .senseVoice, language: "en")
+            container.settings.outputDestination = .cursor
+            measured(container, installed: true)
+            XCTAssertEqual(container.readiness.guidedStep, .permissions)
+            container.settings.outputDestination = .script
+            measured(container, installed: true)
+            XCTAssertEqual(container.readiness.guidedStep, microphone ? nil : .permissions, "A script needs no Accessibility")
+        }
+    }
+
+    /// Finish Setup resumes the guide, or opens a finished one where something is missing. The
+    /// answer Set Up Later gave still keeps later launches quiet.
+    func testFinishSetupOpensTheMissingStepAndKeepsLaunchesQuiet() {
+        for (left, expected) in [(OnboardingProgress.Step.welcome, OnboardingProgress.Step.welcome),
+                                 (.speech, .speech), (.permissions, .permissions), (.practice, .permissions), (.done, .permissions)] {
+            let isolated = IsolatedContainer(accessibility: .none)
+            defer { isolated.tearDown() }
+            let container = isolated.container, progress = container.settings.onboarding
+            container.settings.asr = ASRConfig(kind: .senseVoice, language: "en")
+            container.settings.outputDestination = .cursor
+            var values = SetupFacts.Values()
+            values.speechInstalled = true
+            container.setupFacts.setPreview(values, for: container.setupFactsInputs)
+            progress.present()
+            progress.move(to: left)
+            progress.dismiss(missingEssentials: true)
+            XCTAssertFalse(progress.isPresented)
+
+            XCTAssertTrue(container.resumeSetup())
+            XCTAssertTrue(progress.isPresented)
+            XCTAssertEqual(progress.step, expected, "left at \(left)")
+            // Closing the window instead of choosing Set Up Later leaves no new answer.
+            XCTAssertFalse(progress.shouldPresentOnLaunch(missingEssentials: true))
+        }
+
+        withContainer { container in
+            container.settings.asr = ASRConfig(kind: .senseVoice, language: "en")
+            XCTAssertFalse(container.resumeSetup(), "Nothing the guide could fix")
+            XCTAssertFalse(container.settings.onboarding.isPresented)
+        }
+    }
 }
