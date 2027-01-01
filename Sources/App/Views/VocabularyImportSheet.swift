@@ -189,6 +189,7 @@ private struct VocabularyImportRow: View {
         .padding(.vertical, 11)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([row.heard.isEmpty ? shown(row.word) : "\(shown(row.heard)) → \(shown(row.word))", reason].compactMap(\.self).joined(separator: ", "))
+        .accessibilityAddTraits(.isStaticText)
     }
 
     private var isSkipped: Bool { row.reason != nil }
