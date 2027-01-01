@@ -199,9 +199,8 @@ struct OnboardingView: View {
         case .speech: String(localized: "Where should Glyvox process speech?")
         case .permissions: String(localized: "Allow access for dictation")
         case .shortcut: String(localized: "Try your shortcut")
-        case .practice: progress.deliveredDuringPractice
-            ? String(localized: "It worked!") : String(localized: "Read this aloud")
-        case .done: String(localized: "You’re ready to dictate.")
+        case .practice: container.practiceHint.title(delivered: progress.deliveredDuringPractice)
+        case .done: String(localized: "You’re ready to dictate")
         }
     }
 }

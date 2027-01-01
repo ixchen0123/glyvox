@@ -4562,6 +4562,34 @@
         }
       }
     },
+    "Each step appears beside System Settings." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada paso aparece junto a Ajustes del Sistema."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各手順はシステム設定の横に表示されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个步骤都会显示在系统设置旁边。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每個步驟都會顯示在系統設定旁邊。"
+          }
+        }
+      }
+    },
     "Estimate" : {
       "localizations" : {
         "es" : {
@@ -18116,6 +18144,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請稍後再試，或改用其他方式。"
+          }
+        }
+      }
+    },
+    "Try it out" : {
+      "comment" : "Title of setup's practice step until the speech model is ready",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pruébalo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試してみましょう"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "试一试"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試試看"
           }
         }
       }
@@ -40954,12 +41011,12 @@
         }
       }
     },
-    "You’re ready to dictate." : {
+    "You’re ready to dictate" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ya puedes dictar."
+            "value" : "Ya puedes dictar"
           }
         },
         "ja" : {
@@ -42021,30 +42078,87 @@
         }
       }
     },
-    "Click where you want to type, then use your shortcut." : {
+    "Click where you want to type, hold your shortcut and speak." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Haz clic donde quieras escribir y usa tu atajo."
+            "value" : "Haz clic donde quieras escribir, mantén pulsado tu atajo y habla."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "入力したい場所をクリックして、ショートカットを使います。"
+            "value" : "入力したい場所をクリックし、ショートカットを押したまま話します。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先点按要输入文字的位置，再使用快捷键。"
+            "value" : "先点按要输入文字的位置，再按住快捷键说话。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先按一下要輸入文字的位置，再使用快速鍵。"
+            "value" : "先按一下要輸入文字的位置，再按住快速鍵說話。"
+          }
+        }
+      }
+    },
+    "Click where you want to type, hold your shortcut to start, then speak." : {
+      "comment" : "Toggle with a trigger delay: hold to start, press to stop",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic donde quieras escribir, mantén pulsado tu atajo para empezar y luego habla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入力したい場所をクリックし、ショートカットを長押ししてから話します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先点按要输入文字的位置，按住快捷键开始，然后说话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先按一下要輸入文字的位置，按住快速鍵開始，然後說話。"
+          }
+        }
+      }
+    },
+    "Click where you want to type, press your shortcut and speak." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic donde quieras escribir, pulsa tu atajo y habla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入力したい場所をクリックし、ショートカットを押して話します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先点按要输入文字的位置，再按下快捷键说话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先按一下要輸入文字的位置，再按下快速鍵說話。"
           }
         }
       }

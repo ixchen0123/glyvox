@@ -163,6 +163,24 @@ final class PermissionGuideTests: XCTestCase {
         XCTAssertNotEqual(HotkeyService.missingAccess(.someApps, for: .controlOption), HotkeyService.missingAccess(.none, for: .controlOption))
     }
 
+    /// AD-442: setup repeated every step that the panel shows beside System Settings. VoiceOver
+    /// cannot rely on that panel, and Get Help has no panel yet, so both keep the whole list.
+    func testSetupLeavesTheStepsToThePanelBesideSystemSettings() {
+        typealias Copy = AccessibilityInstructions
+        func lines(_ access: AccessibilityAccess, _ page: AccessibilityPage, showsSteps: Bool) -> [String] {
+            AccessibilitySteps.lines(access, showsSteps: showsSteps, page: page).map(\.key)
+        }
+        let beside = AccessibilitySteps.besideSettings.key
+        XCTAssertEqual(lines(.none, .protectionOverride, showsSteps: false), [Copy.warning.key, beside])
+        XCTAssertEqual(lines(.someApps, .protectionOverride, showsSteps: false), [Copy.partial.key, beside])
+        XCTAssertEqual(lines(.none, .accessibility, showsSteps: false), [beside])
+        XCTAssertEqual(lines(.none, .protectionOverride, showsSteps: true),
+                       [Copy.warning.key, Copy.addFromMenu.key, Copy.allApps.key, Copy.confirm.key])
+        XCTAssertEqual(lines(.someApps, .protectionOverride, showsSteps: true),
+                       [Copy.partial.key, Copy.switchToAll.key, Copy.addAgain.key, Copy.confirm.key])
+        for showsSteps in [true, false] { XCTAssertEqual(lines(.full, .protectionOverride, showsSteps: showsSteps), []) }
+    }
+
     /// Reopening is offered only for a press that never arrived, not for a slow or repeated one.
     func testReopeningIsOfferedOnlyWhenAPressNeverArrived() {
         var check = ShortcutDeliveryCheck()

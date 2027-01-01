@@ -210,6 +210,8 @@ private extension ModelEntry {
 
 struct OnboardingPermissionsStep: View {
     @Environment(AppContainer.self) private var container
+    /// The panel beside System Settings never takes focus, so with VoiceOver the steps stay here.
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var previews = MicrophoneLevelPreviews()
     @State private var heard = false
     @State private var showingHelp = false
@@ -273,7 +275,7 @@ struct OnboardingPermissionsStep: View {
                 NoticeRow("Glyvox is running from the disk image or a temporary copy. Quit it, drag it into Applications, then open it from there.") {}
             }
             if !axGranted {
-                AccessibilitySteps(access: Self.accessibility(container))
+                AccessibilitySteps(access: Self.accessibility(container), showsSteps: voiceOver)
                 Button("Get Help") { showingHelp = true }
                     .buttonStyle(.link).appFont(.detail)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -516,7 +518,7 @@ struct OnboardingPracticeStep: View {
                 }
             }
             status
-            if !progress.deliveredDuringPractice {
+            if !progress.deliveredDuringPractice, container.practiceHint == .speak {
                 Text("Your dictation is saved in History.").supportingText()
             }
         }
@@ -654,6 +656,19 @@ struct OnboardingPracticeStep: View {
 
 // MARK: Ready
 
+extension ShortcutCopy {
+    /// The last step's reminder, under the key caps.
+    static func readyInstruction(_ gesture: HotkeyGesture) -> String {
+        switch gesture {
+        case .hold: String(localized: "Click where you want to type, hold your shortcut and speak.")
+        case .press: String(localized: "Click where you want to type, press your shortcut and speak.")
+        case .holdThenPress:
+            String(localized: "Click where you want to type, hold your shortcut to start, then speak.",
+                   comment: "Toggle with a trigger delay: hold to start, press to stop")
+        }
+    }
+}
+
 struct OnboardingDoneStep: View {
     @Environment(AppContainer.self) private var container
     @Binding var opensAtLogin: Bool?
@@ -661,18 +676,24 @@ struct OnboardingDoneStep: View {
 
     var body: some View {
         let settings = container.settings
-        VStack(spacing: 22) {
+        VStack(spacing: 16) {
             OnboardingKeyCaps(hotkey: settings.hotkey, size: 56)
-            Text("Click where you want to type, then use your shortcut.")
-                .appFont(.body).multilineTextAlignment(.center)
-                .accessibilityIdentifier("onboarding.ready-instruction")
-            Text("After you close this window, Glyvox stays in the menu bar.")
-                .supportingText().multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 8) {
+                Text(ShortcutCopy.readyInstruction(settings.hotkeyBehavior.gesture(triggerDelayMilliseconds: settings.triggerDelayMilliseconds)))
+                    .appFont(.body).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("onboarding.ready-instruction")
+                Text("After you close this window, Glyvox stays in the menu bar.")
+                    .supportingText().multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        OnboardingRefinementChoice(finish: finish)
-        SettingsCard {
-            LoginItemRow(item: container.loginItem, choice: Binding(get: { opensAtLogin ?? false }, set: { opensAtLogin = $0 }))
+        // Close together, so both choices fit above the button at the default text size.
+        VStack(spacing: 16) {
+            OnboardingRefinementChoice(finish: finish)
+            SettingsCard {
+                LoginItemRow(item: container.loginItem, choice: Binding(get: { opensAtLogin ?? false }, set: { opensAtLogin = $0 }))
+            }
         }
         .onAppear {
             container.loginItem.refresh()

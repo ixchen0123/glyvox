@@ -69,6 +69,25 @@ final class PracticeHintTests: XCTestCase {
         XCTAssertEqual(container.practiceHint, .blocked)
     }
 
+    /// AD-442: the title asked people to read aloud while nothing could answer yet.
+    func testTheTitleAsksToReadAloudOnlyWhenItCanAnswer() {
+        XCTAssertEqual(PracticeHint.speak.title(delivered: false), "Read this aloud")
+        for hint in [PracticeHint.blocked, .wait(nil), .wait(.minutes(3))] {
+            XCTAssertEqual(hint.title(delivered: false), "Try it out", "\(hint)")
+        }
+        for hint in [PracticeHint.speak, .blocked, .wait(nil)] {
+            XCTAssertEqual(hint.title(delivered: true), "It worked!", "\(hint)")
+        }
+    }
+
+    /// AD-442: the last step said only to use the shortcut, not whether to hold or press it.
+    func testTheLastStepSaysHowTheShortcutWorks() {
+        XCTAssertEqual(ShortcutCopy.readyInstruction(.hold), "Click where you want to type, hold your shortcut and speak.")
+        XCTAssertEqual(ShortcutCopy.readyInstruction(.press), "Click where you want to type, press your shortcut and speak.")
+        XCTAssertEqual(ShortcutCopy.readyInstruction(.holdThenPress),
+                       "Click where you want to type, hold your shortcut to start, then speak.")
+    }
+
     func testOnlyAMeasuredWaitNamesATime() {
         XCTAssertNil(PracticeHint.speak.text, "Drawn with the key caps")
         XCTAssertEqual(PracticeHint.wait(nil).text, "You can try this as soon as the speech model is ready.")

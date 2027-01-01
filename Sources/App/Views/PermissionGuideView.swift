@@ -4,10 +4,20 @@ import SwiftUI
 
 struct AccessibilitySteps: View {
     let access: AccessibilityAccess
+    /// Setup turns this off: the panel beside System Settings shows each step where it is needed.
+    var showsSteps = true
+
+    static let besideSettings: LocalizedStringResource = "Each step appears beside System Settings."
+
+    static func lines(_ access: AccessibilityAccess, showsSteps: Bool, page: AccessibilityPage = .current) -> [LocalizedStringResource] {
+        guard access != .full else { return [] }
+        return AccessibilityInstructions.introduction(access, page: page)
+            + (showsSteps ? AccessibilityInstructions.steps(access, page: page) : [besideSettings])
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ForEach(AccessibilityInstructions.introduction(access) + AccessibilityInstructions.steps(access), id: \.key) { Text($0) }
+            ForEach(Self.lines(access, showsSteps: showsSteps), id: \.key) { Text($0) }
         }
         .supportingText()
     }

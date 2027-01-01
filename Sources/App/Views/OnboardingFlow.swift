@@ -134,6 +134,13 @@ enum PracticeHint: Equatable {
         case .blocked: String(localized: "Finish the step below first, then try this.")
         }
     }
+
+    /// Asks to read aloud only while the shortcut can answer.
+    func title(delivered: Bool) -> String {
+        if delivered { return String(localized: "It worked!") }
+        return self == .speak ? String(localized: "Read this aloud")
+            : String(localized: "Try it out", comment: "Title of setup's practice step until the speech model is ready")
+    }
 }
 
 extension AppContainer {

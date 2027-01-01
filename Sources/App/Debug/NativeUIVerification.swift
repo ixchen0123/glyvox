@@ -537,7 +537,7 @@ enum NativeUIVerification {
         defer { unsetenv("GLYVOX_RENDER_CLI_TOOLS") }
         next(.done)
         precondition(settings.onboarding.isComplete && settings.onboarding.isPresented && !settings.isOnboardingPractice)
-        precondition(text(find(id: "onboarding.ready-instruction", in: window)).contains("use your shortcut"))
+        precondition(text(find(id: "onboarding.ready-instruction", in: window)).contains("hold your shortcut"))
         capture(window, to: directory.appendingPathComponent("onboarding-ready.png"))
         precondition(settings.llm.kind == .none, "Practice leaves refinement as it was")
         precondition(text(window).contains("Or use Claude Code (installed) or an API key"), "Other ways stay one line below")
