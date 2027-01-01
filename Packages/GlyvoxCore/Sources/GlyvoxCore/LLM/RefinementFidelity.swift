@@ -56,6 +56,7 @@ public enum RefinementFidelity {
         if omitsMost(of: withoutSpokenForms(request.transcript, for: checked.text), in: checked.text) {
             return Checked(text: checked.text, violation: .omitsMost)
         }
+        if repeatsSpeech(request.transcript, in: checked.text) { return Checked(text: checked.text, violation: .addsUnspoken) }
         if actsOnSpeech(request.transcript, in: checked.text, vocabulary: request.dictionary.map(\.term), speechLanguages: request.speechLanguages) {
             return Checked(text: checked.text, violation: .actsOnSpeech)
         }

@@ -46,6 +46,8 @@ shortcut changes nothing, and a dictation with Read app context on is copied.
 An answer that lost most of the speech is such a failure too. Only the built-in Clean
 instructions are held to that (`RefineRequest.keepsLength`): Concise, Summary and
 instructions, rules or language notes someone edited may ask for less.
+So is an answer that wrote much of the speech twice, as a list under the text (`RefinementFidelity.repeatsSpeech`),
+held to the same condition. What the speaker said twice and a list whose lines open alike are kept.
 So is an answer that acted on the speech (`RefinementFidelity.actsOnSpeech`), held to the same condition: a
 dictated question that comes back as something that no longer asks and says what the speaker did not, or a
 longer text of which at least half is new. A short yes or no, a short letter and one added closing line are

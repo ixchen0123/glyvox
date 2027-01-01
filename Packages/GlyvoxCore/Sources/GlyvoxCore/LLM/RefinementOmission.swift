@@ -22,6 +22,31 @@ extension RefinementFidelity {
         return Double(kept.intersection(ending).count) < keptShare * Double(max(1, min(kept.count, ending.count)))
     }
 
+    /// Words the speech does not hold that often, as a share of the speech. In 6,002 answers the right ones
+    /// reached 19 percent from 30 words on, and the list that started this 85.
+    static let repeatedShare = 0.25
+    /// Phrases of four words that stand in the answer more often than in the speech, each counted once. The right
+    /// answers reached 3, that list 409.
+    static let repeatedPhrases = 30
+
+    /// The opposite (AD-448): the speech, and under it a list that says much of it again. Either sign alone may be
+    /// right: what was said twice loses its fillers in both places, which makes new phrases but no more words, and
+    /// a list may open every line with the same words, which makes more words but few different phrases.
+    static func repeatsSpeech(_ transcript: String, in output: String) -> Bool {
+        let heard = pieces(simplified(transcript)), written = pieces(simplified(output))
+        let said = counts(heard)
+        let more = counts(written).reduce(0) { $0 + max(0, $1.value - said[$1.key, default: 0]) }
+        guard Double(more) >= repeatedShare * Double(heard.count) else { return false }
+        let saidPhrases = counts(phrases(of: heard))
+        return counts(phrases(of: written)).filter { $0.value > max(1, saidPhrases[$0.key, default: 0]) }.count >= repeatedPhrases
+    }
+
+    private static func counts(_ words: [String]) -> [String: Int] { words.reduce(into: [:]) { $0[$1, default: 0] += 1 } }
+
+    private static func phrases(of pieces: [String]) -> [String] {
+        pieces.count < 4 ? [] : (0...(pieces.count - 4)).map { pieces[$0..<($0 + 4)].joined(separator: "\u{1F}") }
+    }
+
     private static func simplified(_ text: String) -> String { ChineseScriptConverter.convert(text, to: .simplified) }
 
     /// Each piece with the one before it, each pair once: a sentence said three times is as long as

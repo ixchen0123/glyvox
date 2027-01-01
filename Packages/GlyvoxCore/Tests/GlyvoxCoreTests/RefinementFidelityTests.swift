@@ -824,6 +824,55 @@ final class RefinementFidelityTests: XCTestCase {
         }, .omitsMost, "Clean as it was saved before 0.3.0")
     }
 
+    // MARK: - The speech written twice (AD-448)
+
+    private func twice(_ transcript: String, _ output: String, _ languages: [String] = [], _ change: (inout RefineRequest) -> Void = { _ in }) -> RefinementFidelity.Violation? {
+        RefinementFidelity.check(output: output, for: clean(transcript) { $0.speechLanguages = languages; change(&$0) }).violation
+    }
+
+    private static let shopNews = "えーと倉庫の鍵は受付に預けてあります来週の火曜日に棚を運ぶ人が二人来るのでそれまでに古い箱を片付けておいてください看板の色は青に決まりました値段は去年より少し高いですがあの雨に強い材料なので長く使えると思います"
+    private static let shopNewsText = "倉庫の鍵は受付に預けてあります。来週の火曜日に棚を運ぶ人が二人来るので、それまでに古い箱を片付けておいてください。看板の色は青に決まりました。値段は去年より少し高いですが、雨に強い材料なので長く使えると思います。"
+
+    private static let longSpeechAgain = longSpeech + "\n\n- 預算要在月底前送出\n- 新人的座位還沒安排\n- 客戶希望把交期提前兩週\n- 請大家回去確認自己的工作能不能配合"
+
+    /// The whole text, and under it a list of what it just said.
+    func testRejectsACleanupThatWritesTheSpeechAgain() {
+        let list = "\n\n1. 倉庫の鍵は受付に預けてあります。\n2. 来週の火曜日に棚を運ぶ人が二人来ます。\n3. それまでに古い箱を片付けておいてください。\n4. 看板の色は青に決まりました。"
+        XCTAssertEqual(twice(Self.shopNews, Self.shopNewsText + list, ["ja"]), .addsUnspoken)
+        XCTAssertEqual(twice(Self.longSpeech, Self.longSpeechAgain, ["zh"]), .addsUnspoken)
+        XCTAssertEqual(twice(ChineseScriptConverter.convert(Self.longSpeech, to: .simplified), Self.longSpeechAgain, ["zh"]), .addsUnspoken, "In the other script")
+        let move = "um the movers come on tuesday morning so please empty the cupboards in the hall before that and uh label every box with the name of the room we keep the big table but the old sofa goes to my sister and the keys stay with the neighbour"
+        let text = "The movers come on Tuesday morning, so please empty the cupboards in the hall before that and label every box with the name of the room. We keep the big table, but the old sofa goes to my sister, and the keys stay with the neighbour."
+        XCTAssertEqual(twice(move, text + "\n\n- The movers come on Tuesday morning.\n- Please empty the cupboards in the hall before that and label every box with the name of the room.\n- We keep the big table.\n- The old sofa goes to my sister, and the keys stay with the neighbour.", ["en"]), .addsUnspoken)
+    }
+
+    /// What was said twice may be written twice, and a list may open every line alike.
+    func testKeepsACleanupThatAddsNoSecondCopy() {
+        let passage = "嗯倉庫的鑰匙呃放在櫃檯那個下週二早上嗯會有兩個人呃來搬架子就是說所以在那之前嗯請先把呃舊箱子收好那個招牌的顏色嗯決定用藍色呃價格比去年就是說高一點那個但是材料嗯不怕雨門鎖壞了呃請陳經理帶鑰匙過來開門"
+        let clean = "倉庫的鑰匙放在櫃檯，下週二早上會有兩個人來搬架子，所以在那之前請先把舊箱子收好。招牌的顏色決定用藍色，價格比去年高一點，但是材料不怕雨。門鎖壞了，請陳經理帶鑰匙過來開門。"
+        for spoken in [passage, ChineseScriptConverter.convert(passage, to: .simplified)] {
+            XCTAssertNil(twice(spoken + "我再說一次" + spoken, clean + "\n\n我再說一次：" + clean, ["zh"]), "Said twice")
+        }
+        XCTAssertNil(twice(Self.shopNews, Self.shopNewsText, ["ja"]))
+        let people = ["王先生", "李小姐", "陳經理", "台中的林主任"]
+        let same = "請在下週三下班以前把上個月的銷售報告寄給"
+        XCTAssertFalse(RefinementFidelity.repeatsSpeech(same + people.joined(separator: "還有"), in: people.map { "- " + same + $0 }.joined(separator: "\n")), "A list with one opening")
+        XCTAssertNil(twice("the plan has three parts first we call the supplier in hamburg second we repaint the hall and the two small rooms and third we send the invoices for november to everyone who has not paid yet",
+                           "The plan has three parts:\n\n1. We call the supplier in Hamburg.\n2. We repaint the hall and the two small rooms.\n3. We send the invoices for November to everyone who has not paid yet.", ["en"]))
+        XCTAssertNil(twice("二〇二六年十一月二十三日下午三點半到五點一共來了一百二十五個人其中八十七個人填了問卷平均分數是四點六分比去年的四點二分高收入是三萬兩千五百元支出是一萬八千元",
+                           "2026 年 11 月 23 日下午 3:30 到 5:00，一共來了 125 個人，其中 87 個人填了問卷，平均分數是 4.6 分，比去年的 4.2 分高。收入是 32,500 元，支出是 18,000 元。", ["zh"]), "Numbers written as digits")
+        XCTAssertNil(twice("明天下午三點開會，記得帶電腦", "明天下午三點開會，記得帶電腦。\n\n- 明天下午三點開會", ["zh"]), "Too short to tell")
+    }
+
+    /// Instructions of one's own may ask for a summary under the text.
+    func testOnlyUneditedCleanInstructionsMustNotWriteTheSpeechAgain() {
+        let again = Self.longSpeechAgain
+        XCTAssertNil(twice(Self.longSpeech, again, ["zh"]) { $0.profile.instructions += " Add a list of the main points." })
+        XCTAssertNil(twice(Self.longSpeech, again, ["zh"]) { $0.profile.task = "Write it twice." })
+        XCTAssertNil(twice(Self.longSpeech, again, ["zh"]) { $0.context = AppContext(selectedText: "三件事") })
+        XCTAssertEqual(twice(Self.longSpeech, again, ["zh"]), .addsUnspoken)
+    }
+
     // MARK: - Prompt
 
     /// Recent dictations contribute terms, not sentences; the OUTPUT LANGUAGE rule survives edited base rules.
