@@ -251,7 +251,7 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "文字起こしの一部が Apple Intelligence には長すぎます。 Glyvox の「設定」→「整形」で別の整形プロバイダを選択してください。"
+                  "value" : "文字起こしの一部が Apple Intelligence には長すぎます。Glyvox の「設定」→「整形」で別の整形プロバイダを選択してください。"
                 }
               },
               "other" : {
@@ -373,7 +373,7 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "モデルが要約の途中で停止しました。もう一度試すか、 Glyvox の「設定」→「整形」で別のモデルを選択してください。"
+                  "value" : "モデルが要約の途中で停止しました。もう一度試すか、Glyvox の「設定」→「整形」で別のモデルを選択してください。"
                 }
               },
               "other" : {
@@ -467,7 +467,7 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "モデルによる要約の作成に時間がかかりすぎました。もう一度試すか、 Glyvox の「設定」→「整形」でより速いモデルを選択してください。"
+                  "value" : "モデルによる要約の作成に時間がかかりすぎました。もう一度試すか、Glyvox の「設定」→「整形」でより速いモデルを選択してください。"
                 }
               },
               "other" : {
@@ -589,7 +589,7 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "整形モデルの読み込みに時間がかかりすぎました。もう一度試すか、 Glyvox の「設定」→「整形」で別のモデルを選択してください。"
+                  "value" : "整形モデルの読み込みに時間がかかりすぎました。もう一度試すか、Glyvox の「設定」→「整形」で別のモデルを選択してください。"
                 }
               },
               "other" : {
@@ -4852,7 +4852,7 @@
               "iphone" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Apple Intelligence がこの文字起こしの要約を拒否しました。 Glyvox の「設定」→「整形」で別の整形プロバイダを選択してください。"
+                  "value" : "Apple Intelligence がこの文字起こしの要約を拒否しました。Glyvox の「設定」→「整形」で別の整形プロバイダを選択してください。"
                 }
               },
               "other" : {

@@ -3670,7 +3670,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cancela el dictado actual y descarta su audio sin guardar. Las palabras ya reconocidas quedan en Historial. Una vez pegado el texto, solo se puede cancelar la pulsación de Retorno que aún no se ha hecho."
+            "value" : "Cancela el dictado actual y descarta su audio sin guardar. Las palabras ya reconocidas quedan en Historial. Una vez pegado el texto, solo se puede cancelar la pulsación de Return que aún no se ha hecho."
           }
         },
         "ja" : {
@@ -3844,7 +3844,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "変更を保存できませんでした。編集内容は、破棄するか終了するまでGlyvoxに残ります。"
+            "value" : "変更を保存できませんでした。編集内容は、破棄するか終了するまで Glyvox に残ります。"
           }
         },
         "zh-Hans" : {
@@ -16488,7 +16488,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "單一個中文、日文或韓文字不會被取代"
+            "value" : "只有一個字的中文、日文或韓文詞不會被取代"
           }
         }
       }
@@ -43919,7 +43919,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@をまだ保存しています。今終了すると保存は中止され、新しいファイルは残りません。音声はGlyvoxに残るので、あとでもう一度保存できます。"
+            "value" : "%@をまだ保存しています。今終了すると保存は中止され、新しいファイルは残りません。音声は Glyvox に残るので、あとでもう一度保存できます。"
           }
         },
         "zh-Hans" : {
@@ -43947,7 +43947,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@をまだ保存しています。この音声はGlyvoxから削除されています。今終了すると失われます。"
+            "value" : "%@をまだ保存しています。この音声は Glyvox から削除されています。今終了すると失われます。"
           }
         },
         "zh-Hans" : {
@@ -43969,7 +43969,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo guardar «%@»."
+            "value" : "No se pudo guardar “%@”."
           }
         },
         "ja" : {
@@ -44003,7 +44003,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声はGlyvoxに残っています。"
+            "value" : "音声は Glyvox に残っています。"
           }
         },
         "zh-Hans" : {
@@ -44031,7 +44031,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "元の録音はGlyvoxから削除されているため、この音声は失われました。"
+            "value" : "元の録音は Glyvox から削除されているため、この音声は失われました。"
           }
         },
         "zh-Hans" : {
