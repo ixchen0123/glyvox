@@ -1,6 +1,7 @@
 import Foundation
 
-/// xAI's native STT endpoint; multipart options must precede the audio part.
+/// xAI's native STT endpoint; multipart options must precede the audio part
+/// (https://docs.grok.com/developers/rest-api-reference/inference/speech-to-text, checked 2027-01-02).
 public struct XAITranscriber: Transcriber {
     public var id: String { "xAI:\(model)" }
     public let model: String
@@ -19,9 +20,10 @@ public struct XAITranscriber: Transcriber {
         guard !samples.isEmpty else { throw TranscriberError.emptyAudio }
         let key = try TranscriptionHTTP.requireKey(apiKey, provider: "xAI")
         let language = try SpeechLanguagePolicy.resolve(ASRConfig(kind: .xAI, model: model, language: hints.languageCode ?? "auto")).language
-        var fields = [("model", model), ("format", "true")]
-        if let language { fields.append(("language", language)) }
-        fields += hints.vocabularyTerms.prefix(100).map { ("keyterm", String($0.prefix(100))) }
+        var fields = [("model", model)]
+        // Formatting needs a language: with automatic detection xAI answers it with a 400.
+        if let language { fields += [("language", language), ("format", "true")] }
+        fields += Self.keyterms(hints).map { ("keyterm", $0) }
         let form = MultipartForm()
         var request = URLRequest(url: URL(string: "https://api.x.ai/v1/stt")!)
         request.httpMethod = "POST"; request.timeoutInterval = CloudSpeechTime.limit(atLeast: timeout, sampleCount: samples.count)
@@ -29,6 +31,12 @@ public struct XAITranscriber: Transcriber {
         request.setValue(form.contentType, forHTTPHeaderField: "Content-Type")
         request.httpBody = form.body(fields: fields, wav: WAVEncoder.encode(samples: samples))
         return request
+    }
+
+    /// xAI takes at most 100 terms of at most 50 characters. A longer one is left out, since
+    /// one cut short would name another word.
+    static func keyterms(_ hints: TranscriptionHints) -> [String] {
+        Array(hints.vocabularyTerms.filter { $0.count <= 50 }.prefix(100))
     }
 
     public func transcribe(samples: [Float], hints: TranscriptionHints) async throws -> Transcript {

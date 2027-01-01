@@ -1,8 +1,8 @@
 import Foundation
 
 /// xAI streaming speech to text
-/// (https://docs.x.ai/developers/model-capabilities/audio/speech-to-text and
-/// https://docs.x.ai/developers/rest-api-reference/inference/speech-to-text, checked 2026-10-28).
+/// (https://docs.grok.com/developers/model-capabilities/audio/speech-to-text and
+/// https://docs.grok.com/developers/rest-api-reference/inference/speech-to-text, checked 2027-01-02).
 /// Bearer auth on the handshake, settings in the query, raw PCM16 binary frames.
 /// `transcript.partial` with `is_final=false` is interim text, `is_final=true`
 /// locks a chunk, and `speech_final=true` restates the whole stitched utterance.
@@ -27,11 +27,10 @@ struct XAIStreaming: StreamingSpeechProvider {
             ("interim_results", "true"),
         ]
         if let language {
-            // The batch request always asks for formatting, which xAI applies
-            // only with a language; streaming documents it as requiring one.
+            // Formatting needs a language, as in the batch request.
             query += [("language", language), ("format", "true")]
         }
-        query += hints.vocabularyTerms.prefix(100).map { ("keyterm", String($0.prefix(100))) }
+        query += XAITranscriber.keyterms(hints).map { ("keyterm", $0) }
         var request = URLRequest(url: try Self.url(Self.endpoint, query))
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         return request

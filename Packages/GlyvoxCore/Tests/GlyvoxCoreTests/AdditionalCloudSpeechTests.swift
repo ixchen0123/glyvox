@@ -54,6 +54,8 @@ final class AdditionalCloudSpeechTests: XCTestCase {
                               try XCTUnwrap(xaiBody.range(of: "name=\"file\"")?.lowerBound))
             let auto = try XAITranscriber(apiKey: "key").makeRequest(samples: samples, hints: .init())
             XCTAssertFalse(String(decoding: body(auto), as: UTF8.self).contains("name=\"language\""))
+            XCTAssertTrue(xaiBody.contains("name=\"format\"\r\n\r\ntrue"))
+            XCTAssertFalse(String(decoding: body(auto), as: UTF8.self).contains("name=\"format\""), "xAI refuses formatting without a language")
             let mistral = try MistralTranscriber(apiKey: "key").makeRequest(samples: samples, hints: hints)
             XCTAssertEqual(mistral.url?.absoluteString, "https://api.mistral.ai/v1/audio/transcriptions")
             XCTAssertTrue(String(decoding: body(mistral), as: UTF8.self).contains("voxtral-mini-latest"))
@@ -97,6 +99,21 @@ final class AdditionalCloudSpeechTests: XCTestCase {
             let automatic = try SpeechmaticsTranscriber(apiKey: "key").payload(hints: .init())
             XCTAssertEqual((automatic["transcription_config"] as? [String: Any])?["language"] as? String, "auto")
         }
+    }
+
+    /// xAI takes 100 terms of at most 50 characters, in a file and live. A longer one is left out
+    /// whole and takes no other term's place.
+    func testXAILeavesOutTermsLongerThanItTakes() async throws {
+        let longest = String(repeating: "a", count: 50), tooLong = String(repeating: "b", count: 51)
+        let others = (0..<120).map { "term \($0)" }
+        let hints = TranscriptionHints(language: "en", vocabulary: [tooLong, longest] + others)
+        let sent = [longest] + others.prefix(99)
+        let file = String(decoding: body(try XAITranscriber(apiKey: "key").makeRequest(samples: samples, hints: hints)), as: UTF8.self)
+        let parts = file.components(separatedBy: "name=\"keyterm\"\r\n\r\n").dropFirst()
+        XCTAssertEqual(parts.compactMap { $0.components(separatedBy: "\r\n").first }, sent)
+        let live = try await XAIStreaming(hints: hints, engineID: "xAI").request(apiKey: "key")
+        let items = try XCTUnwrap(URLComponents(url: XCTUnwrap(live.url), resolvingAgainstBaseURL: false)?.queryItems)
+        XCTAssertEqual(items.filter { $0.name == "keyterm" }.compactMap(\.value), sent)
     }
 
     func testLocalValidationSynchronousRepliesAndHTTPFailures() async throws {
