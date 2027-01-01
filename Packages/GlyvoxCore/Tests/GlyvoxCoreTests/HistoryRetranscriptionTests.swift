@@ -147,7 +147,8 @@ final class HistoryRetranscriptionTests: XCTestCase {
     /// Apple Intelligence could not finish it in one request. Dictation itself stays as it was.
     func testALongReviewIsRefinedInPartsWithTimeForItsLength() async throws {
         let sentence = "We all met on Monday morning and looked at the whole plan again."
-        let words = Array(repeating: sentence, count: 60).joined(separator: " ")
+        // Four parts, so that refined ones stand on both sides of the one that fails.
+        let words = Array(repeating: sentence, count: 120).joined(separator: " ")
         let asked = Locked<[String]>([]), limits = Locked<[TimeInterval]>([])
         let fixture = try Fixture(speech: HistorySpeech([.success(words), .success(words)]), refiner: { config in
             limits.withLock { $0.append(config.timeoutSeconds) }
