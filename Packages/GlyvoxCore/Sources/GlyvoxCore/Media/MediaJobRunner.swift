@@ -539,7 +539,8 @@ public final class MediaJobRunner {
         }
         // Everything is saved, so a cancellation that arrives now has nothing left to stop (AD-353).
         try await refuseOnlyGaps()
-        try await persist { $0.transcriptionComplete = true; $0.stage = .completed }
+        // Also for what failed before a pause: those words are still as recognized.
+        try await persist { $0.transcriptionComplete = true; $0.stage = .completed; $0.issue = $0.refinementOutcome?.notice }
     }
 
     /// Refines a turn whose words are saved. Only a cancellation leaves it for Resume: a failure
@@ -559,7 +560,9 @@ public final class MediaJobRunner {
             $0.unrefinedTurn = nil
             guard let index = $0.turns.firstIndex(where: { $0.id == id }) else { return }
             $0.turns[index].editedText = refined.text == $0.turns[index].originalText ? nil : refined.text
-            if let notice = refined.notice { $0.issue = notice }
+            var outcome = $0.refinementOutcome ?? .init()
+            outcome.add(refined.outcome)
+            $0.refinementOutcome = outcome
         }
     }
 

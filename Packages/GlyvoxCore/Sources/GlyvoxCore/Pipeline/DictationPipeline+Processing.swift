@@ -143,11 +143,8 @@ extension DictationPipeline {
         var failure: RefinementFailure?
         /// False for every failure, rejection and skipped refinement: `refined` is the raw transcript.
         var isRefined: Bool { llmEngine != nil }
-    }
-
-    /// For a text that is shown, not delivered.
-    static func rawTextNotice(_ error: String) -> String {
-        FailureText.sentences(String(localized: "Refinement failed; the raw text is shown.", bundle: .module), error)
+        /// A review in parts can have both: some refined, and an error for the others.
+        var outcome: RefinementOutcome { .init(refined: isRefined, failure: llmError) }
     }
 
     static func finalText(_ refined: String, snapshot: RecordingSnapshot) -> String {
@@ -227,7 +224,7 @@ extension DictationPipeline {
             reviewOutcome = DictationOutcome(raw: transcript.text, refined: refinement.refined, final: final,
                 asrMs: transcript.latencyMs, llmMs: refinement.llmMs, llmSkippedReason: refinement.skipReason, timings: timings)
             resolveRecovery(for: token)
-            lastIssue = refinement.llmError.map(Self.rawTextNotice)
+            lastIssue = refinement.outcome.notice
             set(.idle)
             return
         }

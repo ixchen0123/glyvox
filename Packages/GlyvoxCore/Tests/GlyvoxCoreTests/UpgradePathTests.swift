@@ -443,7 +443,8 @@ final class UpgradePathTests: XCTestCase {
         document.words = [.init(start: 0, end: 1, text: "Hello", speaker: "1")]
         document.turns = [.init(id: 4, start: 0, end: 1, originalText: "Hello", editedText: "Hello.", overlapping: false)]
         document.unrefinedTurn = 4
-        document.refinedPart = .init(turn: 4, end: 3, text: "Hel", notice: "Why")
+        document.refinedPart = .init(turn: 4, end: 3, text: "Hel", outcome: .init(refined: true, failure: "Why"))
+        document.refinementOutcome = .init(refined: true, failure: "Why")
         document.gaps = [.init(start: 1, end: 2)]; document.missingFromFile = [.init(start: 1, end: 2)]
         document.speakerNames = ["1": "Ana"]
         document.summary = "A greeting."; document.summaryTemplate = MeetingSummaryTemplate.allCases[0]

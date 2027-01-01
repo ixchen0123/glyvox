@@ -7,8 +7,29 @@ public struct RefinedPart: Codable, Equatable, Sendable {
     /// How much of the turn's recognized words this stands for, in UTF-16 units.
     public let end: Int
     public let text: String
-    /// Why some of these words are as recognized.
-    public var notice: String?
+    public var outcome = RefinementOutcome()
+}
+
+/// What refinement made of the parts of a section, or of the sections of a recording (AD-440).
+public struct RefinementOutcome: Codable, Equatable, Sendable {
+    /// Some of the words are refined.
+    public var refined = false
+    /// Why others are as recognized: the first reason.
+    public var failure: String?
+
+    mutating func add(_ other: Self) {
+        refined = refined || other.refined
+        failure = failure ?? other.failure
+    }
+
+    /// For a text that is shown, not delivered. Nil when nothing failed.
+    var notice: String? {
+        failure.map {
+            FailureText.sentences(refined
+                ? String(localized: "Part of the text couldn’t be refined; that part is shown as raw text.", bundle: .module)
+                : String(localized: "Refinement failed; the raw text is shown.", bundle: .module), $0)
+        }
+    }
 }
 
 /// How a text nobody waits to paste is refined: a section in Transcribe, a dictation that History
@@ -50,6 +71,7 @@ public enum RefinementParts {
         let total = costs[characters.count], count = (total + limit - 1) / limit
         guard count > 1 else { return [text[...]] }
         let share = total / count
+        func lastOfWord(before end: Int) -> Character? { text[..<characters[end]].last { !$0.isWhitespace } }
         let sentences = ends(of: .sentence, in: text)
         // Marks and spaces stay with the word before them, or a part would begin with a comma.
         let words = ends(of: .word, in: text).map { end in
@@ -58,11 +80,12 @@ public enum RefinementParts {
             return end
         }.filter { end in
             guard end > 0, end < characters.count else { return false }
-            // Not in the middle of 10:30 or e-mail.
+            // Not in the middle of 10:30, e-mail, 1 250 or 二十五.
             let last = text[characters[end - 1]], next = text[characters[end]]
+            if isNumeral(next), let word = lastOfWord(before: end), isNumeral(word) { return false }
             return last.isWhitespace || !last.isASCII || next.unicodeScalars.contains(where: RefinementFidelity.isCJK)
         }
-        let pauses = words.filter { text[..<characters[$0]].last { !$0.isWhitespace }?.isPunctuation == true }
+        let pauses = words.filter { lastOfWord(before: $0)?.isPunctuation == true }
         var cuts = [0]
         for index in 1..<count {
             func nearest(_ ends: [Int], within reach: Int = .max) -> Int? {
@@ -84,6 +107,11 @@ public enum RefinementParts {
         if ",.;:!?…»，、；：。！？".contains(character) { return true }
         guard !previous.isWhitespace, character.isPunctuation, let scalar = character.unicodeScalars.first else { return false }
         return ![.openPunctuation, .initialPunctuation].contains(scalar.properties.generalCategory) && !"¿¡".contains(character)
+    }
+
+    /// A digit, a Chinese numeral, or the 點 and 半 of 三點半.
+    private static func isNumeral(_ character: Character) -> Bool {
+        "點点半".contains(character) || character.unicodeScalars.first?.properties.numericType != nil
     }
 
     /// Where each sentence or word ends, counted in characters.

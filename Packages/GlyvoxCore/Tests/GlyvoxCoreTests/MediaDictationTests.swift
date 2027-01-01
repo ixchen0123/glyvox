@@ -452,7 +452,7 @@ final class MediaDictationTests: XCTestCase {
         // What a crash would leave now.
         let saved = try XCTUnwrap(try history.document(id: XCTUnwrap(runner.document?.id)))
         XCTAssertEqual(saved.unrefinedTurn, 0)
-        XCTAssertEqual(saved.refinedPart, .init(turn: 0, end: sentences[0].count + 1, text: sentences[0] + "."))
+        XCTAssertEqual(saved.refinedPart, .init(turn: 0, end: sentences[0].count + 1, text: sentences[0] + ".", outcome: .init(refined: true)))
         XCTAssertEqual(saved.text, desk.words.value)
 
         runner.cancel()
@@ -490,9 +490,43 @@ final class MediaDictationTests: XCTestCase {
         let completed = try await wait(runner)
         XCTAssertEqual(completed.stage, .completed, runner.issue ?? "")
         XCTAssertEqual(completed.text, "\(sentences[0]). \(sentences[1]) \(sentences[2]).")
-        XCTAssertEqual(completed.issue?.hasPrefix("Refinement failed; the raw text is shown."), true, completed.issue ?? "nil")
+        XCTAssertEqual(completed.issue?.hasPrefix("Part of the text couldn’t be refined; that part is shown as raw text."), true, completed.issue ?? "nil")
         XCTAssertNil(completed.unrefinedTurn)
         XCTAssertEqual(desk.refined.value, sentences)
+    }
+
+    /// AD-440: a recording over ten minutes has several sections. One that failed was called all of the
+    /// text, and after a pause nothing said that its words are as recognized.
+    func testAFinishedRecordingSaysWhetherAllOrSomeOfItIsRaw() async throws {
+        let failure = RefinementOutcome(failure: "No answer."), refined = RefinementOutcome(refined: true)
+        let all = "Refinement failed; the raw text is shown. No answer.", some = "Part of the text couldn’t be refined; that part is shown as raw text." + " No answer."
+        let (root, settings, history) = try fixture()
+        let (pipeline, factory) = pipeline(Desk(), root, settings)
+        let asset = try history.saveRecording(samples: Array(repeating: 0.1, count: 601 * 16_000), source: .imported)
+        let runner = MediaJobRunner(history: history, directory: root, factory: factory)
+        for (outcomes, notice) in [([failure, refined], some), ([refined, failure], some), ([failure, failure], all), ([refined, refined], nil)] {
+            for pauses in [false, true] {
+                let heard = Locked(0), waits = Locked(pauses)
+                let request = MediaDictationRequest(selection: pipeline.mediaDictation(refine: true).selection, recognize: { _ in
+                    if heard.value == 1, waits.value { waits.withLock { $0 = false }; try await Task.sleep(for: .seconds(3600)) }
+                    let outcome = outcomes[heard.withLock { $0 += 1; return $0 - 1 }]
+                    return .init(raw: "Words", text: "Words", refinement: .init(run: { .init(text: "Words", outcome: outcome) }))
+                }, refine: { .init(text: $0) })
+                runner.transcribeRecording(asset, configuration: .init(), dictation: request)
+                if pauses {
+                    try await waitUntil("the second section is heard") { !runner.isBusy || !waits.value }
+                    runner.cancel()
+                    let paused = try await wait(runner)
+                    XCTAssertEqual(paused.stage, .paused)
+                    runner.resume(id: paused.id, dictation: request)
+                }
+                let completed = try await wait(runner)
+                XCTAssertEqual(completed.stage, .completed, runner.issue ?? "")
+                XCTAssertEqual(completed.turns.count, 2)
+                XCTAssertEqual(completed.issue, notice, "\(outcomes) \(pauses)")
+                XCTAssertEqual(try history.document(id: completed.id)?.issue, notice)
+            }
+        }
     }
 
     /// AD-440: only the system model gets parts, and only where nothing but cleanup is asked for.
@@ -562,6 +596,19 @@ final class MediaDictationTests: XCTestCase {
             let parts = RefinementParts.split(joined, limit: MeetingSummaryPrompt.tokenThirds(joined) / count)
             XCTAssertEqual(parts.joined(), joined)
             for part in parts.dropLast() { XCTAssertEqual(part.last, " ", String(part)) }
+        }
+        // A number is never divided, in whatever words the text goes on without marks.
+        for sentence in ["我們買了二十五個然後花了3.50元", "大約兩點半開始", "共有一千兩百五十人大約是百分之三十五點二", "二十五人で3.50ユーロ払いました", "預算是1,250萬或2.5倍", "il reste 1 250 euros pour nous "] {
+            let text = String(repeating: sentence, count: 30)
+            for count in 2...40 {
+                let parts = RefinementParts.split(text, limit: MeetingSummaryPrompt.tokenThirds(text) / count)
+                XCTAssertEqual(parts.joined(), text)
+                XCTAssertGreaterThan(parts.count, 1)
+                for (part, next) in zip(parts, parts.dropFirst()) {
+                    let numerals = "0123456789一二三五十百千萬兩點半", last = part.trimmingCharacters(in: .whitespaces).last ?? " "
+                    XCTAssertFalse(numerals.contains(last) && numerals.contains(next.first ?? " "), "\(part.suffix(6))|\(next.prefix(6))")
+                }
+            }
         }
         // What opens a word stays with the word after it.
         let opening = Array(repeating: "she said \"wait (for (me", count: 30).joined(separator: " ") + "\n- and «so» on"

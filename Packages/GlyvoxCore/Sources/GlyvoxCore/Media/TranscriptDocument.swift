@@ -34,6 +34,9 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
     public var unrefinedTurn: Int? { didSet { if unrefinedTurn != oldValue { refinedPart = nil } } }
     /// The beginning of that turn, refined already (AD-440). It goes with the mark above.
     public var refinedPart: RefinedPart?
+    /// What refinement made of the turns it has ended for, so that the finished transcript can say
+    /// whether all or some of it is as recognized. Nil before the first, and without refinement.
+    public var refinementOutcome: RefinementOutcome?
     /// What the model could not finish. nil without any, and in documents saved before 0.36.0.
     public var gaps: [TranscriptGap]?
     /// The ones among `gaps` that the imported file itself lacks (AD-397). No model can fill them.
@@ -228,7 +231,7 @@ public struct TranscriptDocument: Codable, Identifiable, Sendable, Equatable {
 extension TranscriptDocument {
     enum CodingKeys: String, CodingKey, CaseIterable {
         case id, createdAt, recordingID, title, configuration, stage, completedSeconds, transcriptionComplete, diarizationComplete,
-             speakerIntervals, words, turns, unrefinedTurn, refinedPart, gaps, missingFromFile, speakerNames, summary, summaryTemplate, issue,
+             speakerIntervals, words, turns, unrefinedTurn, refinedPart, refinementOutcome, gaps, missingFromFile, speakerNames, summary, summaryTemplate, issue,
              remoteFileID, remoteJobID, revision
     }
 
@@ -248,6 +251,7 @@ extension TranscriptDocument {
         turns = try c.decode([TranscriptTurn].self, forKey: .turns)
         unrefinedTurn = try c.decodeIfPresent(Int.self, forKey: .unrefinedTurn)
         refinedPart = try c.decodeIfPresent(RefinedPart.self, forKey: .refinedPart)
+        refinementOutcome = try c.decodeIfPresent(RefinementOutcome.self, forKey: .refinementOutcome)
         gaps = try c.decodeIfPresent([TranscriptGap].self, forKey: .gaps)
         missingFromFile = try c.decodeIfPresent([TranscriptGap].self, forKey: .missingFromFile)
         speakerNames = try c.decode([String: String].self, forKey: .speakerNames)
@@ -279,6 +283,7 @@ extension TranscriptDocument {
         try c.encode(turns, forKey: .turns)
         try c.encodeIfPresent(unrefinedTurn, forKey: .unrefinedTurn)
         try c.encodeIfPresent(refinedPart, forKey: .refinedPart)
+        try c.encodeIfPresent(refinementOutcome, forKey: .refinementOutcome)
         try c.encodeIfPresent(gaps, forKey: .gaps)
         try c.encodeIfPresent(missingFromFile, forKey: .missingFromFile)
         try c.encode(speakerNames, forKey: .speakerNames)

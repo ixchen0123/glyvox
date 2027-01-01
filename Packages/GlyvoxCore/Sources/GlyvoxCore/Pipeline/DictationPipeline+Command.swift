@@ -119,7 +119,7 @@ extension DictationPipeline {
             return SavedTranscription(rawText: speech.raw, text: refined?.text ?? speech.text, profileID: dictation.selection.profileID,
                                       speechModel: dictation.selection.model,
                                       refinement: isUnrefined ? nil : dictation.selection.refinement,
-                                      notice: refined?.notice, isUnrefined: isUnrefined)
+                                      notice: refined?.outcome.notice, isUnrefined: isUnrefined)
         } catch is CancellationError {
             try Task.checkCancellation()
             throw DictationCommandError.busy

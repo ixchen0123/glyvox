@@ -168,7 +168,7 @@ final class HistoryRetranscriptionTests: XCTestCase {
         XCTAssertEqual(fixture.pipeline.reviewOutcome?.final,
                        parts.enumerated().map { $0.offset == 1 ? $0.element : $0.element + " Done." }.joined(separator: " "),
                        "Only the part that failed keeps its recognized words")
-        XCTAssertNotNil(fixture.pipeline.lastIssue)
+        XCTAssertEqual(fixture.pipeline.lastIssue?.hasPrefix("Part of the text couldn’t be refined; that part is shown as raw text."), true, fixture.pipeline.lastIssue ?? "nil")
 
         asked.withLock { $0 = [] }
         limits.withLock { $0 = [] }

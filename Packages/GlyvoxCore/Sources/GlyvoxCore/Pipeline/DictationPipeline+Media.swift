@@ -40,7 +40,7 @@ public struct MediaDictationRequest: Sendable {
     /// Throws only when it was cancelled: a failure keeps the recognized words and gives the reason.
     struct Refined: Sendable {
         let text: String
-        var notice: String?
+        var outcome = RefinementOutcome()
     }
 }
 
@@ -57,17 +57,17 @@ extension MediaDictationRequest {
             if let whole { return try await whole() }
             return try await refine(raw)
         }
-        var text = done?.text ?? "", end = done?.end ?? 0, notice = done?.notice
+        var text = done?.text ?? "", end = done?.end ?? 0, outcome = done?.outcome ?? .init()
         for part in parts {
             end += part.utf16.count
             let words = part.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !words.isEmpty else { continue }
             let refined = try await refine(words)
             text = RefinementParts.join(text, refined.text)
-            notice = notice ?? refined.notice
-            try await save(RefinedPart(turn: turn, end: end, text: text, notice: notice))
+            outcome.add(refined.outcome)
+            try await save(RefinedPart(turn: turn, end: end, text: text, outcome: outcome))
         }
-        return Refined(text: text, notice: notice)
+        return Refined(text: text, outcome: outcome)
     }
 }
 
@@ -195,7 +195,7 @@ extension DictationPipeline {
         let stage = await refine(Transcript(text: raw, engine: snapshot.asr.engineID, latencyMs: 0),
                                  context: .empty, snapshot: snapshot, token: token, timings: &timings)
         if !stage.isRefined { try Task.checkCancellation() }
-        return .init(text: Self.finalText(stage.refined, snapshot: snapshot), notice: stage.llmError.map(Self.rawTextNotice))
+        return .init(text: Self.finalText(stage.refined, snapshot: snapshot), outcome: stage.outcome)
     }
 
     private static func mediaSpeech(_ current: ASRConfig, speechModel: ProfileSpeechModel?, language: String?) -> ASRConfig {

@@ -119,13 +119,15 @@ Refining a section has more time than a dictation, where someone waits to paste:
 chosen limit plus a second for every 15 estimated tokens, at most 300 seconds unless the
 person chose more (AD-440, `RefinementParts.timeLimit`). Apple Intelligence also gets a long
 section in parts, since ten minutes of speech fill its room and take it minutes to write.
-`RefinementParts` cuts them in equal shares where a sentence ends, and joins the answers
-with `TranscriptJoin`. A part is at most about 830 estimated tokens, measured with the real
+`RefinementParts` cuts them in equal shares where a sentence ends, else after a comma or another
+pause, else after a word, never inside a number, and joins the answers with `TranscriptJoin`. A part is at most about 830 estimated tokens, measured with the real
 model in nine languages: parts of 300 condensed an English meeting into a list and lost
 almost half of it, while larger ones would not fit macOS 26 with the rules. Measure every
 language again before changing it. Each finished part is saved in `refinedPart`, which Resume goes on
 from; it is never shown or exported, and goes when `unrefinedTurn` does. A part that fails
-keeps its own recognized words, and the others are still refined. Only plain cleanup is
+keeps its own recognized words, and the others are still refined. `refinementOutcome` remembers
+across parts, sections and pauses whether some words were refined and why others were not, and the
+finished transcript says that part of the text, or all of it, is as recognized. Only plain cleanup is
 divided: a profile with a task or instructions of the person's own gets all of the words
 at once, as every other provider does. History's Retranscribe and `glyvox refine` follow the
 same rule, since nobody waits to paste there either; the command returns refined text or an
