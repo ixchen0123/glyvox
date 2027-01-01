@@ -6,12 +6,15 @@ import SwiftUI
 struct HistoryTranscript: NSViewRepresentable {
     let content: HistoryTextContent
     @Binding var expanded: Bool
+    /// Follows the selection where its words can go into Vocabulary (AD-461).
+    var selection: HistorySelection?
 
     func makeNSView(context: Context) -> BackingView { BackingView() }
 
     func updateNSView(_ view: BackingView, context: Context) {
         view.configure(content: content, expanded: expanded, scale: context.environment.textScale)
         view.onToggle = { expanded.toggle() }
+        view.textField.selection = selection
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: BackingView, context: Context) -> CGSize? {
@@ -20,7 +23,7 @@ struct HistoryTranscript: NSViewRepresentable {
     }
 
     final class BackingView: NSView {
-        let textField = NSTextField(wrappingLabelWithString: "")
+        let textField = HistoryTranscriptField(wrappingLabelWithString: "")
         var onToggle: (() -> Void)?
         private var content: HistoryTextContent?
         private var expanded = false
@@ -201,5 +204,53 @@ struct HistoryTranscript: NSViewRepresentable {
             measurements[key] = (height, showsToggle)
             return (height, showsToggle)
         }
+    }
+}
+
+/// What is done with the words that are selected in a transcript.
+struct HistorySelection {
+    /// The word that is selected now, or nil.
+    let changed: @MainActor (String?) -> Void
+    let addToVocabulary: @MainActor (String) -> Void
+}
+
+/// Says which word is selected and offers it for Vocabulary above the system's own menu items.
+final class HistoryTranscriptField: NSTextField, NSTextViewDelegate {
+    var selection: HistorySelection? {
+        didSet {
+            guard (selection == nil) != (oldValue == nil) else { return }
+            let center = NotificationCenter.default
+            // The field has its own method for this as the editor's delegate, which must keep working.
+            if selection == nil { center.removeObserver(self, name: NSTextView.didChangeSelectionNotification, object: nil) }
+            else { center.addObserver(self, selector: #selector(selectionChanged), name: NSTextView.didChangeSelectionNotification, object: nil) }
+        }
+    }
+
+    private var selectedWord: String? {
+        guard let editor = currentEditor(), (1...VocabularyWord.maximumSelection).contains(editor.selectedRange.length) else { return nil }
+        return VocabularyWord.picked(from: (editor.string as NSString).substring(with: editor.selectedRange))
+    }
+
+    @objc private func selectionChanged(_ notification: Notification) {
+        guard let editor = notification.object as? NSTextView, editor.delegate === self else { return }
+        selection?.changed(selectedWord)
+    }
+
+    override func textDidEndEditing(_ notification: Notification) {
+        super.textDidEndEditing(notification)
+        selection?.changed(nil)
+    }
+
+    func textView(_ view: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
+        guard selection != nil, selectedWord != nil else { return menu }
+        let item = NSMenuItem(title: String(localized: "Add to Vocabulary…"), action: #selector(addSelectedWord), keyEquivalent: "")
+        item.target = self
+        menu.insertItem(item, at: 0)
+        menu.insertItem(.separator(), at: 1)
+        return menu
+    }
+
+    @objc private func addSelectedWord() {
+        if let selectedWord { selection?.addToVocabulary(selectedWord) }
     }
 }

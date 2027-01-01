@@ -197,7 +197,7 @@ private final class HistoryScrollState {
 /// Survives lazy row eviction without keeping the row's view hierarchy alive.
 @MainActor @Observable
 final class HistoryCardState {
-    enum Presentation { case details, deletion, audioDeletion, media }
+    enum Presentation { case details, deletion, audioDeletion, media, vocabulary }
     var showMedia = false
     var showMediaImport = false
     var showRaw = false
@@ -208,10 +208,50 @@ final class HistoryCardState {
     var confirmAudioDelete = false
     var mounted = false
     var pendingPresentation: Presentation?
+    /// The word whose form is open.
+    var vocabulary: CorrectionDraft?
+    private(set) var added = false
+    /// The selected word, apart from whether there is one: the card must not redraw for every change of it.
+    @ObservationIgnored private(set) var picked: String?
+    private(set) var hasPick = false
+    /// The pointer is on the button that adds the word.
+    @ObservationIgnored private var pointsAtButton = false
+    @ObservationIgnored private var selectionEnded = false
+    /// Words that were typed and not added show their form again once, when the page comes back.
+    @ObservationIgnored private var reopensVocabulary = true
+
+    /// Pressing the button ends the selection before the click arrives, so the button stays while the pointer is on it.
+    func select(_ word: String?) {
+        selectionEnded = word == nil
+        if word != nil || !pointsAtButton { use(word) }
+    }
+
+    func point(atButton points: Bool) {
+        pointsAtButton = points
+        if !points, selectionEnded { use(nil) }
+    }
+
+    private func use(_ word: String?) {
+        picked = word
+        if hasPick != (word != nil) { hasPick = word != nil }
+    }
+
+    func reopenVocabulary(_ draft: CorrectionDraft?) {
+        if reopensVocabulary, draft?.isTyped == true { vocabulary = draft }
+        reopensVocabulary = false
+    }
+
+    func confirmAdded() {
+        vocabulary = nil
+        use(nil)
+        added = true
+        Task { try? await Task.sleep(for: .seconds(1.2)); added = false }
+    }
 
     func dismissPresentation() {
         pendingPresentation = nil
         showInfo = false
+        vocabulary = nil
         showMedia = false
         showMediaImport = false
         confirmDelete = false
@@ -447,6 +487,8 @@ private struct HistoryRecordRow: View {
             }
             .onAppear {
                 state.mounted = true
+                let typed = container.navigation.drafts.correction
+                state.reopenVocabulary(typed?.entryID == entry.id ? typed : nil)
                 if let pending = state.pendingPresentation {
                     state.pendingPresentation = nil
                     present(pending)
@@ -496,6 +538,10 @@ private struct HistoryRecordRow: View {
             Button("Copy") { state.copy(content.full) }
                 .accessibilityLabel("Copy")
                 .accessibilityIdentifier("history.copy.\(entry.id)")
+            // Nothing can be selected here, so the form begins empty.
+            Button("Add to Vocabulary…") { revealAndPresent(.vocabulary) }
+                .accessibilityLabel("Add to Vocabulary…")
+                .accessibilityIdentifier("history.vocabulary.\(entry.id)")
             Button("Details") { revealAndPresent(.details) }
                 .accessibilityLabel("Details")
                 .accessibilityIdentifier("history.details.\(entry.id)")
@@ -524,6 +570,7 @@ private struct HistoryRecordRow: View {
         case .deletion: state.confirmDelete = true
         case .media: state.showMedia = true
         case .audioDeletion: state.confirmAudioDelete = true
+        case .vocabulary: state.vocabulary = container.navigation.drafts.beginCorrection(in: entry.id)
         }
     }
 
@@ -604,10 +651,12 @@ private struct HistoryRecordRow: View {
         guard !container.pipeline.isBusy, !container.pipeline.isSavingHistory else { return }
         playback.stop()
         guard let id = entry.record?.id, let history = container.history else { return }
+        let drafts = container.navigation.drafts
         Task {
             do {
                 try await Task.detached { try history.delete(id: id) }.value
                 container.pipeline.didDeleteDictation(id)
+                if drafts.correction?.entryID == entry.id { drafts.discardCorrection() }
                 NotificationCenter.default.post(name: .historyEntriesChanged, object: nil)
             } catch { errorMessage = FailureText.because(String(localized: "History could not be deleted."), error) }
         }
@@ -826,6 +875,7 @@ extension HistoryEntry {
 }
 
 struct HistoryCard<RecordingControls: View>: View {
+    @Environment(AppContainer.self) private var container
     let entry: HistoryEntry
     @Bindable var state: HistoryCardState
     let record: DictationRecord
@@ -842,7 +892,8 @@ struct HistoryCard<RecordingControls: View>: View {
         let _ = { HistoryRenderMetrics.cardBodies += 1 }()
         #endif
         Card(spacing: Theme.controlSpacing) {
-            HistoryTranscript(content: content, expanded: $state.expanded)
+            HistoryTranscript(content: content, expanded: $state.expanded,
+                              selection: HistorySelection(changed: state.select, addToVocabulary: addToVocabulary))
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 10) {
                 if wasRefined {
@@ -856,6 +907,14 @@ struct HistoryCard<RecordingControls: View>: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 HStack(spacing: 14) {
+                    if state.hasPick || state.added || waitingDraft != nil {
+                        // Pressed again, it opens with the same word.
+                        Button { addToVocabulary(state.picked ?? waitingDraft?.picked ?? "") } label: { Image(systemName: state.added ? "checkmark" : "character.book.closed") }
+                            .help("Add to Vocabulary")
+                            .accessibilityLabel("Add to Vocabulary")
+                            .onHover(perform: state.point)
+                            .onDisappear { state.point(atButton: false) }
+                    }
                     Button(action: copy) { Image(systemName: state.copied ? "checkmark" : "doc.on.doc") }
                         .help("Copy")
                         .accessibilityLabel("Copy")
@@ -872,6 +931,11 @@ struct HistoryCard<RecordingControls: View>: View {
                 .buttonStyle(.plain)
                 .appFont(.body)
                 .foregroundStyle(.secondary)
+                // From the row, whose first button is there only for this.
+                .popover(item: $state.vocabulary, attachmentAnchor: .rect(.rect(CGRect(x: 0, y: 0, width: 16, height: 18))), arrowEdge: .bottom) { draft in
+                    HistoryVocabularyForm(draft: draft, close: { state.vocabulary = nil }, onAdd: state.confirmAdded)
+                        .onDisappear { drafts.closeCorrection(draft) }
+                }
             }
             if entry.audioAvailable {
                 RowDivider()
@@ -889,6 +953,13 @@ struct HistoryCard<RecordingControls: View>: View {
 
     private func copy() {
         state.copy(shownText)
+    }
+
+    private var drafts: EditingDrafts { container.navigation.drafts }
+    private var waitingDraft: CorrectionDraft? { drafts.correction.flatMap { $0.entryID == entry.id ? $0 : nil } }
+
+    private func addToVocabulary(_ word: String) {
+        state.vocabulary = drafts.beginCorrection(in: entry.id, picked: word)
     }
 
     private var details: some View {

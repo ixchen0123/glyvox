@@ -323,6 +323,20 @@ final class ProfileSequenceTests: XCTestCase {
         await assertHolds([.step(.blockVocabulary), .step(.commandImportList), .step(.openList), .step(.typeList), .step(.addList), .step(.cancelList), .step(.unblock), .step(.reload)])
     }
 
+    // MARK: - A word picked in History
+
+    /// It waits while the person looks elsewhere, and becomes their own word, not one of a list (AD-461).
+    func testAPickedWordWaitsAndBecomesThePersonsOwn() async {
+        await assertHolds([.step(.pickWord), .step(.typeCorrection), .step(.typeWord), .step(.addWord), .step(.quit), .step(.addCorrection), .step(.crash)])
+        await assertHolds([.step(.pickWord), .step(.typeCorrection), .step(.addCorrection), .step(.pickWord, .first), .step(.typeCorrection), .step(.addCorrection),
+                           .step(.cancelCorrection), .step(.quit)])
+        await assertHolds([.step(.openList), .step(.typeList, .shown, .plain), .step(.addList), .step(.pickWord), .step(.typeCorrection, .shown, .plain), .step(.addCorrection), .step(.crash)])
+        await assertHolds([.step(.pickWord), .step(.typeCorrection), .step(.diskFails), .step(.addCorrection), .step(.diskWorks), .step(.addCorrection), .step(.crash)])
+        await assertHolds([.step(.pickWord), .step(.typeCorrection), .step(.cleanUpHistory), .step(.quit)])
+        // The same word in both fields replaces nothing.
+        await assertHolds([.step(.pickWord, .shown, .año), .step(.typeCorrection, .last, .año), .step(.addCorrection)])
+    }
+
     // MARK: - Files
 
     func testAFileThatCannotBeReadIsExplainedUntilSomeoneHasReadIt() async {
@@ -420,7 +434,7 @@ struct EditSequenceGenerator: RandomNumberGenerator {
     /// In the first scene of a seed: how often that scene has come round. Its choices follow it,
     /// so few seeds already reach them all.
     private var round: Int?
-    private static let scenes = 24
+    private static let scenes = 25
 
     /// Never a multiple of the step below: seed 6 would then be seed 5 without its first number.
     init(seed: UInt64) { state = seed }
@@ -497,6 +511,9 @@ struct EditSequenceGenerator: RandomNumberGenerator {
         case 23: // Words from another app.
             return [pick([(2, step(.openList)), (1, .step(.typeWord, .shown, .lines))]), step(.typeList), one(.leavePage, .commandImportList, .diskFails, .quit), step(.openList),
                     step(.addList), one(.undoList, .commandEditWord, .commandRemoveWord, .commandImportList), one(.undoList, .cancelList), step(.undoList)]
+        case 24: // A word picked in a dictation.
+            return [pick([(3, step(.pickWord)), (1, .step(.commandAddWord))]), step(.pickWord), step(.typeCorrection), one(.addCorrection, .leavePage, .quit, .diskFails, .cleanUpHistory),
+                    step(.pickWord), step(.typeCorrection), step(.addCorrection), one(.cancelCorrection, .removeWord, .addCorrection), step(.pickWord), step(.cancelCorrection)]
         case 4: // Rules.
             return steps(.toggleRules, .addRule, .addRule) + [one(.pointRule, .removeRule, .deleteProfile), one(.commandPointRule, .commandRemoveRule)]
         case 5: // Words, some of them known already.

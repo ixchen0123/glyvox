@@ -228,6 +228,53 @@ final class EditingDrafts {
         }
     }
 
+    // MARK: - Words picked in History
+
+    /// A word picked in History that is not in Vocabulary yet (AD-461). It has nothing to do with the
+    /// row on Vocabulary, where another word may be waiting.
+    private(set) var correction: CorrectionDraft?
+
+    /// What was typed for the same dictation stays, unless another word was picked there.
+    @discardableResult
+    func beginCorrection(in entryID: String, picked: String = "") -> CorrectionDraft {
+        if let correction, correction.entryID == entryID, correction.isTyped, picked.isEmpty || picked == correction.picked { return correction }
+        let draft = CorrectionDraft(entryID: entryID, picked: picked)
+        correction = draft
+        return draft
+    }
+
+    /// Closed without an answer. What was typed stays for the next time. Another form may already be open.
+    func closeCorrection(_ draft: CorrectionDraft) { if correction === draft, !draft.isTyped { correction = nil } }
+    func discardCorrection() { correction = nil }
+
+    /// Adds the word as the person's own. False when nothing was added: the text stays, with the reason.
+    @discardableResult
+    func addCorrection(_ draft: CorrectionDraft, to store: DictionaryStore) async -> Bool {
+        let line = draft.line
+        var entries: [DictionaryEntry]
+        repeat {
+            entries = store.entries
+            await draft.check(against: entries)
+            // Another Return, or something typed meanwhile, which shows what comes of it first.
+            guard correction === draft, draft.line == line else { return false }
+        } while entries != store.entries
+        guard let row = draft.checked, row.reason == nil else { return false }
+        if let place = entries.firstIndex(where: { $0.id == row.entryID }) {
+            entries[place].aliases.append(row.heard)
+            // A person changed it, so it no longer counts as imported (AD-471).
+            entries[place].imported = nil
+        } else {
+            entries.append(DictionaryEntry(term: row.word, aliases: row.heard.isEmpty ? [] : [row.heard]))
+        }
+        // All or nothing, so the same word can be added again after a failure.
+        if let reason = store.replaceAll(with: entries) {
+            draft.failed(FailureText.sentences(String(localized: "Nothing was added."), reason))
+            return false
+        }
+        correction = nil
+        return true
+    }
+
     // MARK: - Transcripts
 
     /// Changed transcript versions by ID. Several can wait: another one may be opened meanwhile.
@@ -279,8 +326,11 @@ final class EditingDrafts {
         transcripts[id] = nil
         editedTranscripts.remove(id)
     }
-    /// Their transcripts were deleted, and the text goes with them.
-    func forgetTranscripts() { for id in transcripts.keys { discardTranscript(id) } }
+    /// History was deleted, and what was typed about it goes with it.
+    func forgetTranscripts() {
+        for id in transcripts.keys { discardTranscript(id) }
+        correction = nil
+    }
 
     private func keep(_ draft: TranscriptDraft) {
         let id = draft.saved.id
@@ -393,7 +443,69 @@ final class EditingDrafts {
     /// Something typed on Profiles or Vocabulary would be lost by quitting now.
     func hasUnsavedText(in store: ProfileStore) -> Bool {
         let renames = name.map { draft in store.profiles.contains { $0.id == draft.profileID } && draft.text != draft.original } ?? false
-        return renames || unfinishedEditor(in: store) != nil || !wordList.isEmpty || !(word + replacement).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return renames || unfinishedEditor(in: store) != nil || !wordList.isEmpty || correction?.isTyped == true || !(word + replacement).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
+/// A word picked in a dictation, and what to write instead (AD-461). An object of its own: the cards
+/// behind the form must not redraw for every letter typed in it.
+@MainActor
+@Observable
+final class CorrectionDraft: Identifiable {
+    let entryID: String
+    let picked: String
+    var heard: String { didSet { if heard != oldValue { problem = nil } } }
+    var word = "" { didSet { if word != oldValue { problem = nil } } }
+    /// What would come of adding it, by the same rules as an imported list. The last answer stays until the next one.
+    private(set) var checked: VocabularyImport.Row?
+    private var problem: String?
+
+    init(entryID: String, picked: String) {
+        (self.entryID, self.picked, heard) = (entryID, picked, picked)
+    }
+
+    /// The word alone says nothing that the dictation does not.
+    var isTyped: Bool {
+        let (heard, word) = trimmed
+        return !word.isEmpty || !heard.isEmpty && heard != picked
+    }
+
+    private var trimmed: (heard: String, word: String) {
+        (heard.trimmingCharacters(in: .whitespacesAndNewlines), word.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// A word without the other one is the correct spelling, as on Vocabulary. Nil when both are empty.
+    var line: VocabularyList.Line? {
+        let (heard, word) = trimmed
+        guard !heard.isEmpty || !word.isEmpty else { return nil }
+        return word.isEmpty ? .init(word: heard) : .init(heard: heard, word: word)
+    }
+
+    /// Apart from the main thread: thousands of words take a moment.
+    func check(against entries: [DictionaryEntry]) async {
+        guard let line else { checked = nil; return }
+        let row = await Task.detached(priority: .userInitiated) { try? VocabularyImport([line], into: entries).rows.first }.value
+        if line == self.line { checked = row }
+    }
+
+    fileprivate func failed(_ reason: String) { problem = reason }
+
+    /// What happens next, or why nothing would. It promises no replacement in every dictation:
+    /// refinement comes first and may already have written the word differently.
+    var explanation: String? {
+        if let problem { return problem }
+        guard let checked else { return nil }
+        return switch checked.reason {
+        case nil where checked.heard.isEmpty: String(localized: "“\(checked.word)” will be added as the correct spelling")
+        case nil: String(localized: "When “\(checked.heard)” appears in later dictations, it becomes “\(checked.word)”")
+        // Only a list has these.
+        case .header, .incomplete, .repeated: nil
+        case .tooLong: String(localized: "Longer than \(VocabularyImport.maximumLength) characters")
+        case .tooShort: String(localized: "One character is never replaced")
+        case .known(let word): String(localized: "“\(word)” is already in Vocabulary.").withoutLoneStop
+        case .preferred(let word): String(localized: "“\(word)” is a correct spelling and is never replaced")
+        case .replaced(let word): String(localized: "Already replaced with “\(word)”")
+        }
     }
 }
 

@@ -17,6 +17,8 @@ struct EditStep: Equatable, Sendable, CustomStringConvertible {
         case toggleRules, addRule, pointRule, removeRule
         case typeWord, typeReplacement, addWord, removeWord, undoRemoval
         case openList, typeList, addList, cancelList, undoList
+        // A word picked in a dictation on History
+        case pickWord, typeCorrection, addCorrection, cancelCorrection
         case enterNumber, typeNumber, finishNumber, chooseRefinement, beginPractice, endPractice
         // The `glyvox` command
         case commandCreate, commandRename, commandEdit, commandDuplicate, commandDelete, commandUse
@@ -153,7 +155,7 @@ struct EditExpectation: Equatable {
 @MainActor
 final class ProfileSequenceWorld {
     private typealias Rule = EditViolation.Rule
-    private enum Page { case home, profiles, vocabulary, settings }
+    private enum Page { case home, profiles, vocabulary, settings, history }
     private enum Sheet { case base, notes, list }
     private struct Typed {
         struct Prompt { let basis: String; var text: String }
@@ -162,6 +164,13 @@ final class ProfileSequenceWorld {
         var notes: [String: Prompt] = [:]
         var word = "", replacement = "", list = ""
         var number: String?
+        var correction: Correction?
+
+        struct Correction {
+            let picked: String
+            var word = ""
+            var isTyped: Bool { !word.trimmed.isEmpty }
+        }
     }
 
     private(set) var done: [EditStep.Kind: Int] = [:]
@@ -482,6 +491,26 @@ final class ProfileSequenceWorld {
             for (id, heard) in list.gained { expected.words[id]?.heard.subtract(heard) }
 
         // MARK: Settings
+        // MARK: History
+        case .pickWord:
+            guard try open(.history) else { return false }
+            let picked = switch step.item { case .shown: VocabularyWord.picked(from: value) ?? ""; case .first: words.entries.first?.aliases.first ?? ""; case .last: "陳" }
+            drafts.beginCorrection(in: "dictation", picked: picked)
+            // What was typed for the same word stays.
+            if let typed = typed.correction, typed.isTyped, picked.isEmpty || picked == typed.picked { break }
+            typed.correction = .init(picked: picked)
+        case .typeCorrection:
+            guard try open(.history), let draft = drafts.correction else { return false }
+            draft.word = value
+            typed.correction?.word = value
+        case .addCorrection:
+            guard try open(.history), let draft = drafts.correction, draft.line != nil else { return false }
+            try await addPickedWord(draft)
+        case .cancelCorrection:
+            guard try open(.history), drafts.correction != nil else { return false }
+            drafts.discardCorrection()
+            typed.correction = nil
+
         case .enterNumber:
             guard try open(.settings), !isEditingNumber else { return false }
             isEditingNumber = true
@@ -697,6 +726,8 @@ final class ProfileSequenceWorld {
             guard !isReset, diskWorks else { return false }
             await container.performCleanup(.historyAndAudio)
             if container.cleanup.error != nil { throw broken(.stepsEnd, "Cleanup stopped: \(container.cleanup.error ?? "")") }
+            // It quotes a dictation that is gone.
+            typed.correction = nil
         case .reset:
             guard !isReset, diskWorks, !isPracticing, sheet == nil else { return false }
             try leavePage()
@@ -754,7 +785,7 @@ final class ProfileSequenceWorld {
             isEditingNumber = false
         case .vocabulary:
             if !drafts.wordList.isEmpty { sheet = .list }
-        case .home: break
+        case .home, .history: break
         }
         return sheet == nil
     }
@@ -762,6 +793,10 @@ final class ProfileSequenceWorld {
     private func leavePage() throws {
         if page == .profiles { _ = try commitName() }
         if page == .settings { finishNumber() }
+        if page == .history {
+            if let draft = drafts.correction { drafts.closeCorrection(draft) }
+            if typed.correction?.isTyped == false { typed.correction = nil }
+        }
         page = .home
         sheet = nil
         removal = nil
@@ -943,6 +978,22 @@ final class ProfileSequenceWorld {
         sheet = nil
     }
 
+    /// A picked word, by the rules of a list of one line, but as the person's own.
+    private func addPickedWord(_ draft: CorrectionDraft) async throws {
+        let heard = line(draft.heard), word = line(draft.word)
+        // The same word twice is only a correct spelling.
+        let list = expectList(heard.isEmpty || heard == word ? word : word.isEmpty ? heard : "\(heard) → \(word)")
+        guard await drafts.addCorrection(draft, to: words) else {
+            if diskWorks, blockedWords == nil, list.added > 0 { throw broken(.typedSurvives, "“\(word)” was not added: \(draft.explanation ?? "")") }
+            if draft.explanation == nil { throw broken(.failuresTold, "The picked word was not added, but nothing says so") }
+            return
+        }
+        if list.added != 1 { throw broken(.onlyWhatWasAsked, "“\(word)” was added although it is refused") }
+        let added = try adopt(list)
+        for id in Array(added.created.keys) + added.gained.keys { expected.words[id]?.isImported = false }
+        typed.correction = nil
+    }
+
     // MARK: - Expectations
 
     private func adopt(newProfile id: UUID?, like source: EditExpectation.Profile?, refines: Bool? = nil, copies: Bool? = nil) throws {
@@ -1032,6 +1083,7 @@ final class ProfileSequenceWorld {
             || typed.base.map { $0.text != expected.base } ?? false
             || typed.notes.contains { $0.value.text != expected.notes[$0.key] }
             || !line(typed.word).isEmpty || !line(typed.replacement).isEmpty || !line(typed.list).isEmpty
+            || typed.correction?.isTyped == true
         if asks != (unsaved || holdsText) {
             throw broken(.typedSurvives, asks ? "Quitting asks about nothing" : "Quitting loses unsaved text without asking")
         }
@@ -1296,6 +1348,9 @@ final class ProfileSequenceWorld {
         }
         if drafts.word != typed.word || drafts.replacement != typed.replacement { throw broken(.typedSurvives, "The vocabulary row holds another text") }
         if drafts.wordList.text != typed.list { throw broken(.typedSurvives, "The list to import holds another text") }
+        if drafts.correction?.heard != typed.correction?.picked || drafts.correction?.word != typed.correction?.word {
+            throw broken(.typedSurvives, "History holds “\(drafts.correction?.word ?? "nothing")” for a picked word, not “\(typed.correction?.word ?? "nothing")”")
+        }
         if page == .vocabulary, sheet == nil, !line(typed.list).isEmpty { throw broken(.typedSurvives, "Vocabulary hides a list that is not added") }
         if page == .settings, number.text != typed.number ?? String(seconds) {
             throw broken(.typedSurvives, "The number field shows \(number.text), not \(typed.number ?? String(seconds))")

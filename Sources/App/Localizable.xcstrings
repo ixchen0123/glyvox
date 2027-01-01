@@ -5530,6 +5530,62 @@
         }
       }
     },
+    "Add to Vocabulary" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir a Vocabulario"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語彙に追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入词汇"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入詞彙"
+          }
+        }
+      }
+    },
+    "Add to Vocabulary…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir a Vocabulario…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語彙に追加…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入词汇…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入詞彙⋯"
+          }
+        }
+      }
+    },
     "Added %lld words" : {
       "localizations" : {
         "en" : {
@@ -41199,6 +41255,34 @@
         }
       }
     },
+    "When “%@” appears in later dictations, it becomes “%@”" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando “%1$@” aparezca en próximos dictados, se cambiará por “%2$@”"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今後の音声入力に「%1$@」が出てくると、「%2$@」に置き換わります"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后听写出现“%1$@”时，会换成“%2$@”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之後聽寫出現「%1$@」時，會換成「%2$@」"
+          }
+        }
+      }
+    },
     "With Selected speech model as the Live preview source, streams audio to the provider while you speak, then sends the recording again, so it’s billed twice" : {
       "localizations" : {
         "es" : {
@@ -44876,6 +44960,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「%@」本身就是正確的寫法，不會被取代"
+          }
+        }
+      }
+    },
+    "“%@” will be added as the correct spelling" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” se añadirá como grafía correcta"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を正しい表記として追加します"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”会作为正确的写法加入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」會當成正確的寫法加入"
           }
         }
       }
