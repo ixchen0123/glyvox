@@ -359,6 +359,8 @@ final class MediaDictationTests: XCTestCase {
         let first = Locked<[Answer]>([])
         let words = Locked("Please check glide vox today")
         let onHeard = Locked<(@Sendable () throws -> Void)?>(nil)
+        /// What refinement answers instead of the words with a full stop.
+        let reply = Locked<String?>(nil)
     }
     private struct DeskSpeech: Transcriber {
         let id = "desk-speech"
@@ -378,7 +380,7 @@ final class MediaDictationTests: XCTestCase {
             let first = desk.first.withLock { $0.isEmpty ? nil : $0.removeFirst() }
             while (first ?? desk.answer.value) == .waits { try await Task.sleep(for: .milliseconds(5)) }
             if (first ?? desk.answer.value) == .fails { throw RefinerError.incompleteOutput }
-            return RefineResult(text: request.transcript + ".", engine: id, latencyMs: 1, promptVersion: "test")
+            return RefineResult(text: desk.reply.value ?? request.transcript + ".", engine: id, latencyMs: 1, promptVersion: "test")
         }
     }
     private func pipeline(_ desk: Desk, _ root: URL, _ settings: AppSettings) -> (DictationPipeline, EngineFactory) {
@@ -388,6 +390,23 @@ final class MediaDictationTests: XCTestCase {
             transcriberBuilder: { _ in DeskSpeech(desk: desk) }, refinerBuilder: { _ in DeskCleanup(desk: desk) })
         return (DictationPipeline(settings: settings, dictionary: dictionary, profiles: ProfileStore(directory: root),
                                   history: nil, factory: factory), factory)
+    }
+
+    /// AD-473: text from Transcribe is refined like a dictation, so a number refinement changed goes back too.
+    func testAChangedNumberIsPutBackInTranscribe() async throws {
+        let (root, settings, history) = try fixture()
+        let desk = Desk()
+        desk.words.withLock { $0 = "please check glide vox at six today" }
+        desk.reply.withLock { $0 = "Please check Glyvox at seven today." }
+        desk.answer.withLock { $0 = .works }
+        let (pipeline, factory) = pipeline(desk, root, settings)
+        let asset = try history.saveRecording(samples: Array(repeating: 0.125, count: 32 * 16_000), source: .imported)
+        let runner = MediaJobRunner(history: history, directory: root, factory: factory)
+        runner.transcribeRecording(asset, configuration: .init(), dictation: pipeline.mediaDictation(refine: true))
+        let completed = try await wait(runner)
+        XCTAssertEqual(completed.stage, .completed, runner.issue ?? "")
+        XCTAssertEqual(completed.text, "Please check Glyvox at six today.")
+        XCTAssertEqual(completed.originalText, "please check glide vox at six today")
     }
 
     /// AD-413: stopped while its words were refined, a section was sent to the speech model again.

@@ -613,8 +613,9 @@ extension DictationPipeline {
             }
             guard isCurrent(token) else { return stage }
             if let served = result.servedBy { onLLMUsed?(served, llmConfig) }
-            let checked = await compared { RefinementFidelity.check(output: result.text, for: request) }
+            let checked = await compared { CheckedRefinement(result.text, for: request) }
             guard isCurrent(token) else { return stage }
+            if checked.restored > 0 { Self.log.notice("refinement changed numbers: \(checked.restored, privacy: .public) put back engine=\(LogText.engine(result.engine), privacy: .public)") }
             if let violation = checked.violation {
                 Self.log.notice("refinement rejected: \(String(describing: violation), privacy: .public) engine=\(LogText.engine(result.engine), privacy: .public)")
                 stage.llmError = violation.message

@@ -160,7 +160,8 @@ enum RefinementRun {
                 result = try await OperationDeadline.run(seconds: allowed.timeoutSeconds) { [allowed] in try await refine(part, allowed) }
             } catch { throw failure(error, config) }
             if let served = result.servedBy { onLLMUsed?(served, config) }
-            let checked = RefinementFidelity.check(output: result.text, for: part)
+            let checked = await CheckedRefinement.of(result.text, for: part)
+            try Task.checkCancellation()
             if let violation = checked.violation { throw rejection(violation, config) }
             text = RefinementParts.join(text, checked.text)
         }

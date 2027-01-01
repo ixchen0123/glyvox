@@ -1043,6 +1043,83 @@ final class SpeedPipelineTests: XCTestCase {
         XCTAssertEqual(rows.map(\.outputSucceeded), [false])
     }
 
+    /// AD-473: what is pasted, flagged, reviewed, sent and saved holds the number that was said.
+    func testAChangedNumberIsPutBackBeforeAnythingElseSeesTheText() async throws {
+        let spoken = "meet at six with the whole team"
+        for reviews in [false, true] {
+            let f = try SpeedFixture(speech: spoken, refinement: ScriptedEditRefiner(answer: "Meet at seven with the whole team."))
+            defer { f.cleanUp() }
+            f.setReview(reviews)
+            f.pipeline.reviewBeforePaste = { review, _ in XCTFail("Nothing is left to check"); return .paste(review.proposed) }
+            f.setActiveProfile(output: nil, sendsAutomatically: !reviews)
+            try await f.dictate()
+            XCTAssertEqual(f.probe.insertedTexts, ["Meet at six with the whole team."])
+            XCTAssertEqual(f.probe.returns, reviews ? 0 : 1)
+            let saved = try XCTUnwrap(f.history.recent().first)
+            XCTAssertEqual(saved.rawTranscript, spoken)
+            XCTAssertEqual(saved.finalText, "Meet at six with the whole team.")
+            XCTAssertEqual(saved.flags, "[]")
+            XCTAssertNil(f.pipeline.lastOutcome?.llmSkippedReason)
+        }
+        // A number without a place of its own stays, and holds the send as before.
+        let unsure = try SpeedFixture(speech: "bring apples and pears for the whole team",
+                                      refinement: ScriptedEditRefiner(answer: "Bring 3 apples and pears for the whole team."))
+        defer { unsure.cleanUp() }
+        unsure.setActiveProfile(output: nil, sendsAutomatically: true)
+        try await unsure.dictate()
+        XCTAssertEqual(unsure.probe.insertedTexts, ["Bring 3 apples and pears for the whole team."])
+        XCTAssertEqual(unsure.probe.returns, 0)
+        // Still another number after that: the words as recognized are pasted, as for every rejected answer.
+        let spokenTwice = "這個藥每天吃兩次，一次一顆，吃完飯再吃。"
+        let swapped = try SpeedFixture(speech: spokenTwice, refinement: ScriptedEditRefiner(answer: "這個藥每天吃一次，一次兩顆，飯後服用。"))
+        defer { swapped.cleanUp() }
+        try await swapped.dictate()
+        XCTAssertEqual(swapped.probe.insertedTexts, [spokenTwice])
+        XCTAssertNotNil(swapped.pipeline.lastOutcome?.llmSkippedReason)
+    }
+
+    /// The words come from speech recognition, so they still get the Chinese script and Vocabulary; a retry and
+    /// History's transcription take the same path.
+    func testAPutBackNumberGetsTheScriptInEveryRun() async throws {
+        let f = try SpeedFixture(speech: "会议改到星期三下午三点半", refinement: ScriptedEditRefiner(answer: "會議改到星期三下午四點半。"))
+        defer { f.cleanUp() }
+        f.settings.asr.chineseScript = .traditional
+        let expected = "會議改到星期三下午三點半。"
+        try await f.dictate()
+        XCTAssertEqual(f.probe.insertedTexts, [expected])
+        f.pipeline.retain(Array(repeating: 0.1, count: 16_000), context: .empty, target: nil, issue: "Retry")
+        f.pipeline.retryRecording()
+        try await waitUntil("retry finished") { !f.pipeline.isBusy && !f.pipeline.hasRecoverableRecording }
+        XCTAssertEqual(f.pipeline.lastOutcome?.final, expected)
+        f.pipeline.retranscribe { Array(repeating: 0.1, count: 16_000) }
+        try await waitUntil("transcribed again") { !f.pipeline.isBusy && f.pipeline.reviewOutcome != nil }
+        XCTAssertEqual(f.pipeline.reviewOutcome?.final, expected)
+    }
+
+    /// Cancelled while the answer is checked, a dictation never uses what the check finds later.
+    func testCancellingWhileNumbersAreCheckedNeverUsesTheAnswer() async throws {
+        let f = try SpeedFixture(speech: "meet at six with the whole team", refinement: ScriptedEditRefiner(answer: "Meet at seven with the whole team."))
+        defer { f.cleanUp() }
+        let (gate, open) = AsyncStream.makeStream(of: Void.self)
+        var isComparing = false
+        f.pipeline.comparisonStarts = {
+            isComparing = true
+            await Task { for await _ in gate { break } }.value
+        }
+        f.pipeline.startRecording()
+        try await waitUntil("recording") { f.pipeline.isRecording }
+        f.pipeline.stopAndProcess()
+        try await waitUntil("comparing") { isComparing }
+        let processing = try XCTUnwrap(f.pipeline.processingTask)
+        f.pipeline.cancel()
+        open.yield()
+        open.finish()
+        await processing.value
+        await f.pipeline.finishPendingDelivery()
+        XCTAssertEqual(f.probe.insertedTexts, [])
+        XCTAssertEqual(try f.history.recent().map(\.finalText), ["meet at six with the whole team"])
+    }
+
     func testReviewPrecedesAnyWriteThenPastesOnlyEditedTextWithoutReturn() async throws {
         let f = try SpeedFixture(speech: "Use user_service")
         defer { f.cleanUp() }

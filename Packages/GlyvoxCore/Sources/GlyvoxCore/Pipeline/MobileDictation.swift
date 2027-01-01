@@ -650,7 +650,8 @@ public final class MobileDictation {
             }
             onStart(work)
             let refined = try await withTaskCancellationHandler { try await work.value } onCancel: { work.cancel() }
-            let checked = RefinementFidelity.check(output: refined.text, for: request)
+            let checked = await CheckedRefinement.of(refined.text, for: request)
+            if checked.restored > 0 { log.notice("refinement changed numbers: \(checked.restored, privacy: .public) put back engine=\(LogText.engine(refined.engine), privacy: .public)") }
             if let violation = checked.violation {
                 log.notice("refinement rejected: \(String(describing: violation), privacy: .public) engine=\(LogText.engine(refined.engine), privacy: .public)")
                 result.refinementError = violation.message

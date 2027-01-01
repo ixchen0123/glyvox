@@ -69,6 +69,14 @@ final class MobileDictationTests: XCTestCase {
             XCTAssertEqual(result.final, "林志杰說范老師家後面有相片。后小姐後天來")
         }
 
+        do { // AChangedNumberIsPutBack (AD-473), before the script and Vocabulary apply
+            let fixture = Fixture(speech: "会议改到下午三点半", reply: { _ in "會議改到下午四點半。" })
+            let result = try await XCTUnwrapAsync(await fixture.process(
+                dictionary: [], asr: ASRConfig(kind: .senseVoiceMultilingual, language: "zh", chineseScript: .traditional)))
+            XCTAssertEqual(result.final, "會議改到下午三點半。")
+            XCTAssertFalse(result.refinementRejected)
+        }
+
         do { // OutputInAnotherScriptIsRejected
             let fixture = Fixture(speech: speech, reply: { _ in "私は毎日エアドラフトを使います。" })
             let result = try await XCTUnwrapAsync(await fixture.process(dictionary: dictionary))

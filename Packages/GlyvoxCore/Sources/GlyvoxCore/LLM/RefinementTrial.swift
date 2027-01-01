@@ -50,7 +50,8 @@ public struct RefinementTrial: Sendable {
     /// writes its reasoning into the answer fails here instead of looking healthy.
     public static func answer(from refiner: any Refiner, to request: RefineRequest) async throws -> Answer {
         let result = try await refiner.refine(request)
-        let checked = RefinementFidelity.check(output: result.text, for: request)
+        let checked = await CheckedRefinement.of(result.text, for: request)
+        try Task.checkCancellation()
         if let violation = checked.violation { throw Rejected(violation: violation) }
         return Answer(text: checked.text, result: result)
     }

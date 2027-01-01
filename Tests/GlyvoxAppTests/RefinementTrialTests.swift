@@ -153,6 +153,29 @@ final class OnboardingRefinementTrialTests: XCTestCase {
         } catch { XCTAssertTrue(error is ControlError, "\(error)") }
     }
 
+    /// AD-473: `glyvox refine` and Settings' Test give the number that was said, like a dictation.
+    func testCommandsAndTheTestPutAChangedNumberBack() async throws {
+        let clean = try XCTUnwrap(RefinementProfile.defaults.first { $0.id == RefinementProfile.cleanID })
+        func request(_ text: String) -> RefineRequest {
+            RefineRequest(transcript: text, profile: clean, context: .empty, family: .general, dictionary: [], speechLanguages: ["zh", "en"])
+        }
+        struct Fixed: Refiner {
+            let id = "fixed", answer: String
+            func refine(_ request: RefineRequest) async throws -> RefineResult { RefineResult(text: answer, engine: id, latencyMs: 1, promptVersion: "test") }
+        }
+        for (spoken, answer, expected) in [
+            ("meet at six with the whole team", "Meet at seven with the whole team.", "Meet at six with the whole team."),
+            ("meet at six with the whole team", "Meet at 6 with the whole team.", "Meet at 6 with the whole team."),
+            ("會議改到下午三點半", "會議改到下午四點半。", "會議改到下午三點半。"),
+        ] {
+            let refiner = Fixed(answer: answer)
+            let command = try await RefinementRun.refined(request(spoken), by: LLMConfig(kind: .openAICompatible)) { part, _ in try await refiner.refine(part) }
+            XCTAssertEqual(command, expected)
+            let trial = try await RefinementTrial.answer(from: refiner, to: request(spoken))
+            XCTAssertEqual(trial.text, expected)
+        }
+    }
+
     /// A discarded answer names its own reason (AD-385), never another one's.
     func testCommandsSayWhyAnAnswerWasDiscarded() {
         let reasons: [(RefinementFidelity.Violation, String)] = [
