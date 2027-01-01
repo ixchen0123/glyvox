@@ -42,6 +42,10 @@ struct ControlContext {
     }
 
     func notice(_ message: String) { report(.notice(message)) }
+
+    /// Nothing may be saved once a cleanup began: it would bring back what Reset deletes. The router asks
+    /// before a command starts, and a command that waited for something asks again right before it saves.
+    func checkDataIsOpen() throws(ControlError) { try ControlRouter.checkDataIsOpen(container) }
 }
 
 /// Typed access to arguments `CommandValidator` already checked against the catalog.

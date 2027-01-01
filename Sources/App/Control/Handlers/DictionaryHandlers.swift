@@ -76,7 +76,7 @@ enum DictionaryHandlers {
         let store = context.container.dictionary
         let policy = context.arguments.string("on-conflict") ?? "merge"
         let list = WordList(text: try context.arguments.required("file"), isCSV: context.arguments.bool("csv") ?? false)
-        guard list.isJSON else { return try await importList(list, policy, into: store) }
+        guard list.isJSON else { return try await importList(list, policy, into: store, context) }
         let incoming = try read(list.text)
         // The whole file is checked before the dictionary changes.
         var entries = store.entries
@@ -116,7 +116,8 @@ enum DictionaryHandlers {
     }
 
     /// Words from another app, read and judged as the Import window does (AD-458).
-    private static func importList(_ list: WordList, _ policy: String, into store: DictionaryStore) async throws -> ControlResult {
+    private static func importList(_ list: WordList, _ policy: String, into store: DictionaryStore,
+                                   _ context: ControlContext) async throws -> ControlResult {
         let existing: VocabularyImport.Existing = switch policy {
         case "skip", "error": .skip
         case "replace": .replace
@@ -128,6 +129,7 @@ enum DictionaryHandlers {
             if policy == "error" {
                 for row in plan.skipped { if case .known(let term) = row.reason { throw alreadyThere(term) } }
             }
+            try context.checkDataIsOpen()
             switch store.add(plan) {
             case .outdated: continue
             case .notSaved(let reason): throw notImported(reason)

@@ -180,6 +180,7 @@ enum ModelHandlers {
                 throw ControlError(.setupRequired, "“\(name)” is not installed.", next: "glyvox models download \(choice.id)")
             }
         }
+        try context.checkDataIsOpen()
         let chosen = arguments.flag("use") ? container.settings.noteSpeechChoice() : nil
         var notice: String?
         if isApple || !files.installed || updates && files.update != nil {
@@ -267,6 +268,7 @@ enum ModelHandlers {
         }
         let installed = await Task.detached { LocalSpeakerDiarizer.isInstalled }.value
         if !installed {
+            try context.checkDataIsOpen()
             let work = Task { [downloader = context.container.modelDownloader] in
                 try await downloader.downloadSpeakerModel { [report = context.report] in
                     report(.progress(nil, fraction: $0.fraction, data: nil))
@@ -404,6 +406,7 @@ enum ModelHandlers {
             context.notice(problem.message)
         }
         let hasOtherKey = config.kind == .openAICompatible && config.ownsServerKey && container.settings.asr.keyRef != config.keyRef
+        try context.checkDataIsOpen()
         container.settings.chooseSpeech(config)
         if hasOtherKey { await KeyHandlers.mentionMissingKey(config.keyRef, context) }
         var outcome = await result(choice, context)

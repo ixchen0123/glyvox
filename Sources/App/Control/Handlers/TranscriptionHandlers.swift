@@ -49,6 +49,7 @@ enum TranscriptionHandlers {
     /// queues anything, instead of failing every file.
     static func checkSetup(_ options: TranscriptionJobOptions, _ context: ControlContext) async throws {
         do { _ = try await context.container.pipeline.mediaRequest(for: options) } catch { throw failure(error) }
+        try context.checkDataIsOpen()
     }
 
     private static func adopt(_ files: [StagedInput], _ context: ControlContext,

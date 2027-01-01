@@ -2531,6 +2531,9 @@ generated references and stored properties disagree.
   never leads to a second transcription of a finished job. A delivery that may have happened
   in part says so (`scriptMayHaveRun`, `fileMayHaveText`), and `issue` carries the reason
   History keeps.
+- The router refuses commands during a cleanup, but only when they begin. A command that waited for
+  anything calls `checkDataIsOpen` right before it saves or starts work, or it would bring back what Reset
+  deletes (AD-483).
 - A count that cannot be read is null with a `notice`, never zero. A command that changes a
   transcript calls `checkIdle`, which answers `busy` while a person has unsaved changes to it;
   one that only shows another page runs (AD-363).

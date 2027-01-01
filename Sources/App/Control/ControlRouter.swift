@@ -63,12 +63,7 @@ struct ControlRouter {
             throw ControlError(.unsupported, "“\(spec.id)” is not available in this version of Glyvox.")
         }
         var values = try CommandValidator.validate(request.args, for: spec)
-        if container.cleanup.blocksWork, !Self.availableDuringMaintenance.contains(spec.id) {
-            // Saving anything now would bring back what Reset deleted.
-            if container.cleanup.needsReopening { throw ControlError(.busy, "Glyvox was reset. Quit it and open it again first.") }
-            throw ControlError(.busy, "Glyvox is cleaning up its data. Finish it in the Glyvox window, then try again.",
-                               next: "Settings")
-        }
+        if !Self.availableDuringMaintenance.contains(spec.id) { try Self.checkDataIsOpen(container) }
         if spec.flags.contains(.usesMicrophone), !container.settings.commandLineMayRecord {
             throw ControlError(.recordingDisabled,
                                "Starting recordings from the command line is off. Turn it on in Glyvox: \(ControlTarget.settingsPage) > Allow starting recordings.",
@@ -85,6 +80,13 @@ struct ControlRouter {
                                details: ["preview": .object(result.data)])
         }
         return result
+    }
+
+    static func checkDataIsOpen(_ container: AppContainer) throws(ControlError) {
+        guard container.cleanup.blocksWork else { return }
+        if container.cleanup.needsReopening { throw ControlError(.busy, "Glyvox was reset. Quit it and open it again first.") }
+        throw ControlError(.busy, "Glyvox is cleaning up its data. Finish it in the Glyvox window, then try again.",
+                           next: "Settings")
     }
 
     static let disabled = ControlError(

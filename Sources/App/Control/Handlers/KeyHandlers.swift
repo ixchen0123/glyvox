@@ -122,6 +122,7 @@ enum KeyHandlers {
             do { _ = try keychain.read(account) } catch Keychain.AccessError.authorizationRequired { return locked(slot) } catch {
                 return unchanged(slot, "saved")
             }
+            do throws(ControlError) { try await context.checkDataIsOpen() } catch { return error }
             let written = keychain.write(value, account)
             switch keychain.state(account) {
             case .saved where written: return nil

@@ -149,6 +149,7 @@ enum SettingsHandlers {
             throw ControlError(.confirmationRequired, "This deletes saved recordings. Check the preview, then repeat the command with --yes.",
                                details: ["preview": .object(["settings": .array(try rows(applied: false).map(JSONValue.object))])])
         }
+        try context.checkDataIsOpen()
         return try rows(applied: true)
     }
 

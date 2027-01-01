@@ -231,6 +231,7 @@ enum RefinementHandlers {
             // Asking the command-line tool took a moment; never undo a change made meanwhile.
             guard container.settings.llm == before else { throw ControlError(.busy, "The refinement settings just changed. Try again.") }
         }
+        try context.checkDataIsOpen()
         container.settings.llm = config
         if arguments.has("base-url"), config.keyRef != before.keyRef { await KeyHandlers.mentionMissingKey(config.keyRef, context) }
         return await ControlResult(describe(container))
