@@ -1297,7 +1297,7 @@ final class PipelineSequenceWorld {
         case .retry(let which):
             guard !pipeline.isBusy, let kept = kept(which) else { return }
             pipeline.retryRecording(kept.info.id)
-            if pipeline.isBusy { begin(kept) }
+            if pipeline.isBusy { try begin(kept) }
         case .discard(let which):
             guard !pipeline.isBusy, let kept = kept(which) else { return }
             SequenceWords.number(kept.samples).map { recordings[$0]?.givenUp = "discarded" }
@@ -1395,8 +1395,11 @@ final class PipelineSequenceWorld {
         recordings[active]?.field = place.map { (desktop.places[$0].value, desktop.places[$0].caret) }
     }
 
-    private func begin(_ kept: DictationPipeline.Recovery) {
+    private func begin(_ kept: DictationPipeline.Recovery) throws {
         guard let number = SequenceWords.number(kept.samples) else { return }
+        // `check` waits while an earlier dictation is still being saved, and by then this one is busy again.
+        if unexplained.contains(number) { try checkExplained(number, saved: nil) }
+        unexplained.removeAll { $0 == number }
         recordings[number]?.isRetry = true
         recordings[number]?.endedByPerson = false
         recordings[number]?.isCancelled = false

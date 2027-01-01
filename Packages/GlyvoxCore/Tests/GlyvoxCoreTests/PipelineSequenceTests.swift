@@ -385,6 +385,11 @@ final class PipelineSequenceTests: XCTestCase {
         }
     }
 
+    /// The test itself took the retry for over as soon as the dictation before it was saved.
+    func testARetryGoesOnWhileAnEarlierDictationIsSaved() async {
+        await assertHolds([.historySlow(true)] + Self.words + [.toggle, .wait(1), .interrupt, .retry(.newest), .historySlow(false), .speech(.words)])
+    }
+
     /// The same when the newer recording ends because its microphone changed.
     func testAnInterruptedRecordingAndAnEarlierFailureAreBothExplained() async {
         let steps = Self.failedFileThenRecording + [.historySlow(false), .interrupt]
