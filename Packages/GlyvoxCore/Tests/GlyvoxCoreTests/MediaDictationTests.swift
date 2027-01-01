@@ -542,6 +542,34 @@ final class MediaDictationTests: XCTestCase {
             XCTAssertGreaterThan(parts.count, 2, text)
             for part in parts { XCTAssertLessThan(MeetingSummaryPrompt.tokenThirds(String(part)), whole / 2, String(part)) }
         }
+        // Others write commas only. A part that began with one would lose it or begin in the middle of a clause.
+        for text in [String(repeating: "然後我們就繼續討論，明天再請大家確認，", count: 20), String(repeating: "それから話を続けました、明日また確認します、", count: 20),
+                     String(repeating: "and then we went on, so Anna said, well, we can wait, ", count: 12)] {
+            let parts = RefinementParts.split(text, limit: MeetingSummaryPrompt.tokenThirds(text) / 3)
+            XCTAssertEqual(parts.joined(), text)
+            XCTAssertGreaterThan(parts.count, 2, text)
+            for part in parts { XCTAssertTrue("，、,".contains(part.trimmingCharacters(in: .whitespaces).last ?? " "), String(part)) }
+        }
+        // With a comma only far from the cut, a word ends the part, and marks stay with the word before them.
+        let rare = Array(repeating: "went on", count: 40).joined(separator: " ") + ", " + Array(repeating: "(stayed)", count: 40).joined(separator: " ")
+        for count in 2...9 {
+            let parts = RefinementParts.split(rare, limit: MeetingSummaryPrompt.tokenThirds(rare) / count)
+            XCTAssertEqual(parts.joined(), rare)
+            for part in parts { XCTAssertFalse(",) ".contains(part.first ?? " "), String(part)) }
+        }
+        let joined = Array(repeating: "her e-mail of 10:30 didn't say", count: 30).joined(separator: " ")
+        for count in 2...9 {
+            let parts = RefinementParts.split(joined, limit: MeetingSummaryPrompt.tokenThirds(joined) / count)
+            XCTAssertEqual(parts.joined(), joined)
+            for part in parts.dropLast() { XCTAssertEqual(part.last, " ", String(part)) }
+        }
+        // What opens a word stays with the word after it.
+        let opening = Array(repeating: "she said \"wait (for (me", count: 30).joined(separator: " ") + "\n- and «so» on"
+        for count in 2...9 {
+            let parts = RefinementParts.split(opening, limit: MeetingSummaryPrompt.tokenThirds(opening) / count)
+            XCTAssertEqual(parts.joined(), opening)
+            for part in parts.dropLast() { XCTAssertFalse("\"(-«".contains(part.trimmingCharacters(in: .whitespaces).last ?? " "), String(part)) }
+        }
         XCTAssertEqual(RefinementParts.split("", limit: 10), [""])
     }
 

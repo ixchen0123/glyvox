@@ -50,20 +50,40 @@ public enum RefinementParts {
         let total = costs[characters.count], count = (total + limit - 1) / limit
         guard count > 1 else { return [text[...]] }
         let share = total / count
-        let sentences = ends(of: .sentence, in: text), words = ends(of: .word, in: text)
+        let sentences = ends(of: .sentence, in: text)
+        // Marks and spaces stay with the word before them, or a part would begin with a comma.
+        let words = ends(of: .word, in: text).map { end in
+            var end = end
+            while end > 0, end < characters.count, trails(text[characters[end]], after: text[characters[end - 1]]) { end += 1 }
+            return end
+        }.filter { end in
+            guard end > 0, end < characters.count else { return false }
+            // Not in the middle of 10:30 or e-mail.
+            let last = text[characters[end - 1]], next = text[characters[end]]
+            return last.isWhitespace || !last.isASCII || next.unicodeScalars.contains(where: RefinementFidelity.isCJK)
+        }
+        let pauses = words.filter { text[..<characters[$0]].last { !$0.isWhitespace }?.isPunctuation == true }
         var cuts = [0]
         for index in 1..<count {
-            func nearest(_ ends: [Int]) -> Int? {
-                ends.filter { $0 > cuts[cuts.count - 1] && $0 < characters.count }
+            func nearest(_ ends: [Int], within reach: Int = .max) -> Int? {
+                ends.filter { $0 > cuts[cuts.count - 1] && $0 < characters.count && abs(costs[$0] - share * index) <= reach }
                     .min { abs(costs[$0] - share * index) < abs(costs[$1] - share * index) }
             }
-            // Some models write no marks at all, and then the whole text is one sentence.
-            let sentence = nearest(sentences).flatMap { abs(costs[$0] - share * index) <= share / 2 ? $0 : nil }
-            if let cut = sentence ?? nearest(words) { cuts.append(cut) }
+            // Some models write only commas, or no marks at all, and then the whole text is one sentence.
+            if let cut = nearest(sentences, within: share / 2) ?? nearest(pauses, within: share / 2) ?? nearest(words) { cuts.append(cut) }
         }
         return zip(cuts, cuts.dropFirst() + [characters.count]).map { start, end in
             text[characters[start]..<(end < characters.count ? characters[end] : text.endIndex)]
         }
+    }
+
+    /// Whether this belongs to the word before it: a space, and a mark that is not about to open something.
+    /// After a space, as in "quoi ?", only a mark that always ends something does, never a dash or a quote.
+    private static func trails(_ character: Character, after previous: Character) -> Bool {
+        guard !character.isWhitespace else { return true }
+        if ",.;:!?…»，、；：。！？".contains(character) { return true }
+        guard !previous.isWhitespace, character.isPunctuation, let scalar = character.unicodeScalars.first else { return false }
+        return ![.openPunctuation, .initialPunctuation].contains(scalar.properties.generalCategory) && !"¿¡".contains(character)
     }
 
     /// Where each sentence or word ends, counted in characters.
