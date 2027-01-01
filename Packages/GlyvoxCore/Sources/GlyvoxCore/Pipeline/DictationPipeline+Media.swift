@@ -124,7 +124,9 @@ extension DictationPipeline {
     }
 
     /// The system model is slow and holds little, so it gets a long section in parts. Only for plain
-    /// cleanup: a summary or the person's own instructions need all of the words (AD-440).
+    /// cleanup: a summary or the person's own instructions need all of the words (AD-440). The size is
+    /// measured: a third of it turned part of an English meeting into a list without its reasons, and
+    /// much more leaves no room for the answer on macOS 26.
     private static func refinedAtOnce(_ snapshot: RecordingSnapshot) -> Int? {
         guard snapshot.llm.kind == .appleIntelligence else { return nil }
         let request = RefineRequest(transcript: "", profile: snapshot.profile, baseRules: snapshot.baseRules, context: .empty,

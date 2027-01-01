@@ -120,7 +120,10 @@ chosen limit plus a second for every 15 estimated tokens, at most 300 seconds un
 person chose more (AD-440, `mediaRefinementLimit`). Apple Intelligence also gets a long
 section in parts, since ten minutes of speech fill its room and take it minutes to write.
 `RefinementParts` cuts them in equal shares where a sentence ends, and joins the answers
-with `TranscriptJoin`. Each finished part is saved in `refinedPart`, which Resume goes on
+with `TranscriptJoin`. A part is at most about 830 estimated tokens, measured with the real
+model in nine languages: parts of 300 condensed an English meeting into a list and lost
+almost half of it, while larger ones would not fit macOS 26 with the rules. Measure every
+language again before changing it. Each finished part is saved in `refinedPart`, which Resume goes on
 from; it is never shown or exported, and goes when `unrefinedTurn` does. A part that fails
 keeps its own recognized words, and the others are still refined. Only plain cleanup is
 divided: a profile with a task or instructions of the person's own gets all of the words
