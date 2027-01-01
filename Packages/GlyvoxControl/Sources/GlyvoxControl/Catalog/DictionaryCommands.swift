@@ -18,10 +18,13 @@ extension CommandCatalog {
                     result: "removed[]: id, term", flags: .destructive),
         CommandSpec("dictionary export", "Export the dictionary as JSON.",
                     options: [Shared.output("File to write."), Shared.overwrite], result: "entries[], files[]"),
-        CommandSpec("dictionary import", "Import entries exported by this command.",
-                    arguments: [ParameterSpec("file", .textFile, "Exported file, or - for stdin.", required: true)],
+        CommandSpec("dictionary import", "Import entries exported by this command, or a list of words from another app.",
+                    arguments: [ParameterSpec("file", .textFile, "Exported file, text with one word or “misheard → correct” on each line, or CSV; - for stdin.",
+                                              required: true)],
                     options: [ParameterSpec("on-conflict", .choice(["error", "skip", "merge", "replace"]),
-                                            "What to do when a term exists.", defaultText: "merge")],
-                    result: "imported[]: id, term, action (created, merged, replaced, skipped)"),
+                                            "What to do when a term exists.", defaultText: "merge"),
+                              ParameterSpec("csv", .toggle, "Read a list as CSV: what is misheard, then the term.", defaultText: "on for a .csv file")],
+                    result: "imported[]: id, term, action (created, merged, replaced, skipped), misheard, reason",
+                    examples: ["glyvox dictionary import words.csv"]),
     ]
 }

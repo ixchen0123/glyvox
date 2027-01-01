@@ -132,6 +132,14 @@ enum AccessibilityAudit {
                         + (nodes.contains { $0.identifier == "dictationReview.row0" } ? [] : ["missing the first row"])
                 })
             }
+            // Words from another app, some to add and some left out (AD-458).
+            let words = PreviewData.importList(on: "vocabulary-import", in: container)
+            audit("vocabulary-import", VocabularyImportSheet(onAdd: { _ in }, preview: words), expect: { nodes in
+                [String(localized: "Words to import"), String(localized: "Add \(words?.added.count ?? 0) Words"), String(localized: "\(words?.skipped.count ?? 0) skipped")]
+                    .filter { label in !nodes.contains { $0.line.contains(label) } }
+                    .map { "missing \($0)" }
+            })
+            container.navigation.drafts.discardList()
             // The transcript editor with its Recent names and Summarize menus (AD-086).
             let llm = container.settings.llm
             container.settings.llm = LLMConfig(kind: .openAICompatible, model: "audit-fixture")

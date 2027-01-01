@@ -18,7 +18,7 @@ public final class DictionaryStore {
     /// Something was changed since, or a save failed: quitting now would lose it.
     public private(set) var hasUnsavedChanges = false
     private var newerFields = NewerFields()
-    private let fileURL: URL
+    let fileURL: URL
 
     public init(directory: URL) {
         self.fileURL = directory.appendingPathComponent("dictionary.json")
@@ -38,10 +38,9 @@ public final class DictionaryStore {
 
     /// Two entries whose spelling differs only in case or width would keep rewriting each other.
     /// An accent can make another word, as in año and ano.
-    public static func isSameSpelling(_ first: String, _ second: String) -> Bool {
-        func key(_ text: String) -> String { text.folding(options: [.caseInsensitive, .widthInsensitive], locale: nil) }
-        return key(first) == key(second)
-    }
+    public static func isSameSpelling(_ first: String, _ second: String) -> Bool { spellingKey(first) == spellingKey(second) }
+    /// Equal for two spellings that are the same.
+    public nonisolated static func spellingKey(_ text: String) -> String { text.folding(options: [.caseInsensitive, .widthInsensitive], locale: nil) }
 
     /// Adds a spelling, or new misheard forms to the entry that already has exactly this one.
     @discardableResult
@@ -82,7 +81,7 @@ public final class DictionaryStore {
     }
 
     /// Pasted text can hold line breaks; an entry is one line.
-    private static func line(_ text: String) -> String {
+    nonisolated static func line(_ text: String) -> String {
         text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: " ")
     }
 
@@ -134,6 +133,67 @@ public final class DictionaryStore {
             entries.append(entry)
         }
         save()
+    }
+
+    // MARK: - Importing
+
+    /// What an import added, so Undo takes back that and nothing else.
+    public struct Addition: Equatable, Sendable {
+        /// New entries as they were added.
+        fileprivate let created: [UUID: DictionaryEntry]
+        /// Misheard forms that older entries gained.
+        fileprivate let gained: [UUID: Set<String>]
+    }
+
+    public enum ImportOutcome: Equatable, Sendable {
+        case added(Addition)
+        /// Vocabulary changed since the import was worked out, so it has to be worked out again.
+        case outdated
+        /// Nothing was added, with the reason.
+        case notSaved(String)
+    }
+
+    /// Adds a whole list and saves once, or adds nothing (AD-458).
+    public func add(_ list: VocabularyImport) -> ImportOutcome {
+        guard entries == list.before else { return .outdated }
+        let old = Dictionary(list.before.map { ($0.id, $0) }) { first, _ in first }
+        var created: [UUID: DictionaryEntry] = [:], gained: [UUID: Set<String>] = [:]
+        for entry in list.after {
+            guard let before = old[entry.id] else { created[entry.id] = entry; continue }
+            let new = Set(entry.aliases).subtracting(before.aliases)
+            if !new.isEmpty { gained[entry.id] = new }
+        }
+        if let reason = replaceAll(with: list.after) { return .notSaved(reason) }
+        return .added(Addition(created: created, gained: gained))
+    }
+
+    /// Takes back what the import added. An entry whose spelling was edited since belongs to the
+    /// person, and so does every form added to it by hand.
+    public func undo(_ addition: Addition) {
+        let left = entries.compactMap { entry -> DictionaryEntry? in
+            var entry = entry
+            if let original = addition.created[entry.id] {
+                guard entry.term == original.term, entry.caseSensitive == original.caseSensitive else { return entry }
+                entry.aliases.removeAll(where: original.aliases.contains)
+                return entry.aliases.isEmpty ? nil : entry
+            }
+            if let forms = addition.gained[entry.id] { entry.aliases.removeAll(where: forms.contains) }
+            return entry
+        }
+        guard left != entries else { return }
+        entries = left
+        save()
+    }
+
+    /// Saves every entry at once. When that fails, everything stays as it was, and the reason comes back.
+    public func replaceAll(with new: [DictionaryEntry]) -> String? {
+        // What is there already may not be saved yet.
+        guard new != entries || persistenceError != nil else { return nil }
+        let before = (entries, persistenceError, hasUnsavedChanges)
+        entries = new
+        guard !save() else { return nil }
+        defer { (entries, persistenceError, hasUnsavedChanges) = before }
+        return persistenceError ?? Self.blockedText
     }
 
     // MARK: - Whole entries

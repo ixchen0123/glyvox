@@ -367,6 +367,17 @@ situation ends differently:
   says `restartRequired`.
 - `dictionary add`, `edit` and `import` treat spellings that differ only in case or
   width as one entry. An accent makes another word.
+- `dictionary import` also reads a list of words from another app (AD-458), exactly as
+  Import on the Vocabulary page does: one word, or `misheard → correct` (also `->` and
+  `=>`), on each line, columns copied from a spreadsheet, or CSV. Only the first two
+  columns count, and a first row that names them is no word. Text that begins with `{` or
+  `[` is always read as JSON and never as a list. Files are UTF-8, or UTF-16 with its byte
+  order mark, up to 1 MB. Each line is one row of `imported`, in the order of the list. A
+  line that is left out has the action `skipped` and a `reason`: `known`, `repeated`,
+  `too_long` (over 100 characters), `too_short` (one Chinese, Japanese or Korean
+  character is never replaced), `incomplete`, `column_name`, `preferred_spelling` (what is
+  misheard is itself a term) or `already_replaced` (it already becomes another term). An
+  import is saved at once; when that fails, nothing of it is added.
 - `behavior.open-at-login` reads and changes the macOS login item. Turning it on returns
   `setup_required` when the app is outside an Applications folder or when Login
   Items in System Settings does not allow it.

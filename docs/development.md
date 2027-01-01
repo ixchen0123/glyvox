@@ -96,7 +96,7 @@ then delivery (cursor, clipboard, file or script), and finally history.
   `EditingDrafts`, which belongs to `Navigation`, until it is saved: leaving the page,
   closing the window or a command never drops it, quitting asks first, and an editor says
   when the saved text changed meanwhile. `ProfileSequenceTests` runs random orders of
-  editing, commands, full disks, damaged and newer files, cleanup, Reset, dictation,
+  editing, importing lists of words, commands, full disks, damaged and newer files, cleanup, Reset, dictation,
   quitting and crashes through the production stores, drafts and command router. After
   every step the page, the file and an independent record of what was asked for agree, a
   failed save says so, deleted things stay deleted, rules name existing profiles and

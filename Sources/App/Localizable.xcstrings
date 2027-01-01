@@ -2800,6 +2800,76 @@
         }
       }
     },
+    "%lld skipped" : {
+      "comment" : "Import Vocabulary: how many lines of the list are left out",
+      "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld omitida"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld omitidas"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スキップ %lld 件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳过 %lld 个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "略過 %lld 個"
+          }
+        }
+      }
+    },
+    "%lld to add" : {
+      "comment" : "Import Vocabulary: how many words the list adds, beside how many are skipped",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld por añadir"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加 %lld 件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将添加 %lld 个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "會加入 %lld 個"
+          }
+        }
+      }
+    },
     "%lld transcripts" : {
       "localizations" : {
         "es" : {
@@ -3547,6 +3617,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已經下載好。選這裡可以現在安裝並重新打開 Glyvox。"
+          }
+        }
+      }
+    },
+    "Already in this list" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya está en esta lista"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リスト内で重複しています"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列表中已有"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清單裡已經有了"
+          }
+        }
+      }
+    },
+    "Already replaced with “%@”" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya se reemplaza por “%@”"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すでに「%@」に置き換わります"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已经会替换为“%@”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已經會換成「%@」"
           }
         }
       }
@@ -5122,6 +5248,64 @@
         }
       }
     },
+    "Add %lld Words" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %lld Word"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %lld Words"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Añadir %lld palabra"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Añadir %lld palabras"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件を追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加 %lld 个词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入 %lld 個詞"
+          }
+        }
+      }
+    },
     "Add (Return)" : {
       "localizations" : {
         "es" : {
@@ -5342,6 +5526,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加入檔案"
+          }
+        }
+      }
+    },
+    "Added %lld words" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld word"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld words"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld palabra añadida"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld palabras añadidas"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件を追加しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已添加 %lld 个词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已加入 %lld 個詞"
           }
         }
       }
@@ -9805,6 +10047,34 @@
         }
       }
     },
+    "Choose File…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir archivo…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルを選択…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择文件…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇檔案⋯"
+          }
+        }
+      }
+    },
     "Choose from the model list" : {
       "localizations" : {
         "es" : {
@@ -10501,6 +10771,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "色彩隨你的聲音流動"
+          }
+        }
+      }
+    },
+    "Column name" : {
+      "comment" : "Import Vocabulary: why a line is skipped. The first row of a spreadsheet names its columns.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre de columna"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列の見出し"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列名"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欄位名稱"
           }
         }
       }
@@ -15821,6 +16120,34 @@
         }
       }
     },
+    "Import Vocabulary" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar vocabulario"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語彙を読み込む"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入词汇"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入詞彙"
+          }
+        }
+      }
+    },
     "In System Settings, go to Privacy & Security → %@." : {
       "localizations" : {
         "es" : {
@@ -16013,6 +16340,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "登入項目"
+          }
+        }
+      }
+    },
+    "Longer than %lld characters" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más de %lld caracteres"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 文字を超えています"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超过 %lld 个字符"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超過 %lld 個字元"
           }
         }
       }
@@ -16493,6 +16848,34 @@
         }
       }
     },
+    "Nothing was added." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha añadido nada."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何も追加されませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未添加任何词。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有加入任何詞。"
+          }
+        }
+      }
+    },
     "Off · %@ is installed and can be used" : {
       "localizations" : {
         "es" : {
@@ -16825,6 +17208,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "貼上"
+          }
+        }
+      }
+    },
+    "Paste a list here" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega aquí una lista"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここにリストをペースト"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在此处粘贴列表"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在這裡貼上清單"
           }
         }
       }
@@ -23806,6 +24217,35 @@
         }
       }
     },
+    "No correct spelling given" : {
+      "comment" : "Import Vocabulary: why a line is skipped. Nothing follows its arrow.",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta la grafía correcta"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正しい表記がありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有写正确的写法"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有寫正確的寫法"
+          }
+        }
+      }
+    },
     "No dictations measured yet. Counts stay on this Mac." : {
       "localizations" : {
         "es" : {
@@ -24418,6 +24858,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有計入字數"
+          }
+        }
+      }
+    },
+    "No words found." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se han encontrado palabras."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語句が見つかりません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到任何词。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有找到任何詞。"
           }
         }
       }
@@ -25649,6 +26117,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在「模型」設定好金鑰後，請按「繼續」。"
+          }
+        }
+      }
+    },
+    "One character is never replaced" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un solo carácter nunca se reemplaza"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 文字だけの語は置き換えられません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有一个字，不会替换"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有一個字，不會取代"
           }
         }
       }
@@ -28983,6 +29479,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按住說話或切換"
+          }
+        }
+      }
+    },
+    "Put one word on each line. To replace what is misheard, write “misheard → correct”." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe una palabra en cada línea. Para reemplazar lo que se reconoce mal, escribe “mal reconocido → correcto”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 行に 1 語ずつ入力します。聞き間違いを置き換えるには「聞き間違い → 正しい表記」と書きます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每行一个词。要替换听错的说法，就写“听错的说法 → 正确的写法”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每行一個詞。要取代聽錯的說法，就寫「聽錯的說法 → 正確的寫法」。"
           }
         }
       }
@@ -36900,6 +37424,34 @@
         }
       }
     },
+    "Text file or CSV" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivo de texto o CSV"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テキストファイルまたは CSV"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文本文件或 CSV"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字檔或 CSV"
+          }
+        }
+      }
+    },
     "Text size" : {
       "localizations" : {
         "es" : {
@@ -37520,6 +38072,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此動作無法復原。"
+          }
+        }
+      }
+    },
+    "This is not a list of words. Use one word on each line, or a CSV file." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esto no es una lista de palabras. Usa una palabra por línea o un archivo CSV."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これは語句のリストではありません。1 行に 1 語ずつ書くか、CSV ファイルを使ってください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这不是词汇列表。请每行写一个词，或使用 CSV 文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這不是詞彙清單。請每行寫一個詞，或使用 CSV 檔。"
           }
         }
       }
@@ -40675,6 +41255,34 @@
         }
       }
     },
+    "Words to import" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palabras para importar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込む語句"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要导入的词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要匯入的詞"
+          }
+        }
+      }
+    },
     "Yesterday" : {
       "localizations" : {
         "es" : {
@@ -42106,6 +42714,62 @@
         }
       }
     },
+    "“%@” cannot be read as text. Save it as UTF-8, then choose it again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” no se puede leer como texto. Guárdalo en UTF-8 y vuelve a elegirlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」をテキストとして読み込めません。UTF-8 で保存してから、もう一度選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法将“%@”作为文本读取。请存储为 UTF-8，然后重新选择。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法把「%@」當成文字讀取。請存成 UTF-8，再選擇一次。"
+          }
+        }
+      }
+    },
+    "“%@” could not be opened. Check that you can open it, then choose it again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido abrir “%@”. Comprueba que puedes abrirlo y vuelve a elegirlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を開けませんでした。開けることを確認してから、もう一度選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开“%@”。请确认你能打开它，然后重新选择。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法打開「%@」。請確認你能打開它，再選擇一次。"
+          }
+        }
+      }
+    },
     "“%@” is already in Vocabulary." : {
       "localizations" : {
         "es" : {
@@ -42158,6 +42822,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "另一個模式已使用「%@」這個名稱。"
+          }
+        }
+      }
+    },
+    "“%@” is larger than %@. Choose a smaller list." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” ocupa más de %2$@. Elige una lista más pequeña."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」は %2$@ を超えています。小さいリストを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@”大于 %2$@。请选择较小的列表。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」大於 %2$@。請選擇較小的清單。"
           }
         }
       }
@@ -44072,6 +44764,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法儲存「%@」。"
+          }
+        }
+      }
+    },
+    "“%@” is a correct spelling in Vocabulary" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” es una grafía correcta en Vocabulario"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」は語彙にある正しい表記です"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”是词汇中正确的写法"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」是詞彙裡正確的寫法"
           }
         }
       }

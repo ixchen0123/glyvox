@@ -502,12 +502,17 @@ Returns `entries[], files[]`
 
 ### `glyvox dictionary import <file> [options]`
 
-Import entries exported by this command.
+Import entries exported by this command, or a list of words from another app.
 
-- `<file>`: Exported file, or - for stdin. Required.
+- `<file>`: Exported file, text with one word or “misheard → correct” on each line, or CSV; - for stdin. Required.
 - `--on-conflict <error|skip|merge|replace>`: What to do when a term exists. Default: merge.
+- `--[no-]csv`: Read a list as CSV: what is misheard, then the term. Default: on for a .csv file.
 
-Returns `imported[]: id, term, action (created, merged, replaced, skipped)`
+Returns `imported[]: id, term, action (created, merged, replaced, skipped), misheard, reason`
+
+```sh
+glyvox dictionary import words.csv
+```
 
 ## History and transcripts
 

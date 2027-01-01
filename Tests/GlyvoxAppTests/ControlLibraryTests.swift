@@ -780,6 +780,44 @@ final class ControlLibraryTests: XCTestCase {
         XCTAssertEqual(container.dictionary.entries, [])
     }
 
+    /// The command and the Import window read a list alike (AD-458).
+    func testDictionaryImportsAListOfWords() async throws {
+        _ = try await run("dictionary add", ["term": "Glyvox", "misheard": ["glide vox"]])
+        let list = "glee vox → glyvox\nGlyvox\n陳 → 陳先生\nglide vox → Kestrel\nglyvox → Box\nTypeScript\ntypescript\nfoo →\n\(String(repeating: "x", count: 101))"
+        let rows = try await run("dictionary import", ["file": .string(list)]).data["imported"]?.arrayValue?.compactMap(\.objectValue) ?? []
+        XCTAssertEqual(rows.map { $0["action"]?.stringValue }, ["merged", "skipped", "skipped", "skipped", "skipped", "created", "skipped", "skipped", "skipped"])
+        XCTAssertEqual(rows.map { $0["reason"]?.stringValue }, [nil, "known", "too_short", "already_replaced", "preferred_spelling", nil, "repeated", "incomplete", "too_long"])
+        XCTAssertEqual(rows.first, ["id": .optional(container.dictionary.entries.first?.id.uuidString), "term": "Glyvox", "action": "merged", "misheard": "glee vox"])
+        XCTAssertEqual(container.dictionary.entries.map(\.term), ["Glyvox", "TypeScript"])
+        XCTAssertEqual(container.dictionary.entries.first?.aliases, ["glide vox", "glee vox"])
+
+        let csv: JSONValue = "Word,Replacement,Note\r\n\"super, base\",Supabase,a\r\n"
+        let columns = try await run("dictionary import", ["file": csv, "csv": true]).data["imported"]?.arrayValue?.map { $0.objectValue?["reason"] }
+        XCTAssertEqual(columns, ["column_name", nil])
+        XCTAssertEqual(container.dictionary.entries.last?.aliases, ["super, base"])
+
+        let before = container.dictionary.entries
+        for (file, policy) in [("Kestrel\nglyvox", "error"), ("[\"Kestrel\"]", "merge"), ("{ Kestrel", "merge"), ("\n", "merge")] {
+            let refusal = await error("dictionary import", ["file": .string(file), "on-conflict": .string(policy)])
+            XCTAssertEqual(refusal?.code, .invalidArgument, file)
+        }
+        XCTAssertEqual(container.dictionary.entries, before)
+    }
+
+    func testAnImportThatCannotBeSavedAddsNothing() async throws {
+        _ = try await run("dictionary add", ["term": "Glyvox"])
+        let before = container.dictionary.entries
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: container.dataDirectory.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: container.dataDirectory.path) }
+        for file in ["Kestrel", #"{"kind": "glyvox-dictionary", "entries": [{"term": "Kestrel"}]}"#] {
+            let refusal = await error("dictionary import", ["file": .string(file)])
+            XCTAssertEqual(refusal?.code, .internal)
+            XCTAssertEqual(refusal?.message.contains("Nothing was imported"), true)
+            XCTAssertEqual(container.dictionary.entries, before)
+            XCTAssertNil(container.dictionary.persistenceError)
+        }
+    }
+
     // MARK: Recording and cleanup
 
     func testCleanupStopsTheBatchAndClearsWhatItHolds() async throws {

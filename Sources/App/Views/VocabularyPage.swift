@@ -5,9 +5,16 @@ import SwiftUI
 /// it with. The list reads like "super whisper → Superwhisper".
 struct VocabularyPage: View {
     @Environment(AppContainer.self) private var container
-    @State private var removal: DictionaryStore.Removal?
+    @State private var undo: Undo?
     @State private var query = ""
+    @State private var isImporting = false
     @FocusState private var focusWord: Bool
+
+    /// The last change that can be taken back.
+    private enum Undo {
+        case removal(DictionaryStore.Removal)
+        case list(EditingDrafts.AddedList)
+    }
 
     var body: some View {
         PageScaffold(.vocabulary) {
@@ -17,18 +24,18 @@ struct VocabularyPage: View {
                 } reload: { replacing in
                     let result = container.dictionary.reload(replacingChanges: replacing)
                     // Undo belongs to the words that were just replaced.
-                    if result == .done { removal = nil }
+                    if result == .done { undo = nil }
                     return result
                 }
             }
             if let notice = container.dictionary.setAsideNotice {
                 SetAsideNotice(message: notice) { container.dictionary.dismissSetAsideNotice() }
             }
-            if let removal {
+            if let undo {
                 HStack {
-                    Text("Vocabulary removed").appFont(.control, weight: .regular).foregroundStyle(.secondary)
+                    Text(summary(undo)).appFont(.control, weight: .regular).foregroundStyle(.secondary)
                     Spacer()
-                    Button("Undo") { container.dictionary.undo(removal); self.removal = nil }.buttonStyle(SoftButtonStyle())
+                    Button("Undo") { takeBack(undo) }.buttonStyle(SoftButtonStyle())
                 }
             }
             @Bindable var drafts = drafts
@@ -58,25 +65,86 @@ struct VocabularyPage: View {
                 }
             }
 
-            if container.dictionary.entries.isEmpty {
-                EmptyNote("Add preferred spellings or replace misheard words.")
-            } else if rows.isEmpty {
-                EmptyNote("No matches.")
-            } else {
-                Card(padding: 0) {
-                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                        if index > 0 { RowDivider() }
-                        VocabularyLine(row: row) {
-                            removal = if let alias = row.alias { container.dictionary.removeAlias(alias, from: row.entryID) }
-                            else { container.dictionary.remove(id: row.entryID) }
-                        }
-                    }
+            VocabularyEntries(query: query) { undo = $0.map(Undo.removal) }.equatable()
+        } accessory: {
+            HStack(spacing: Theme.sectionTitleSpacing) {
+                Button("Import…") { isImporting = true }
+                    .buttonStyle(SoftButtonStyle())
+                    .accessibilityLabel("Import Vocabulary")
+                    .accessibilityIdentifier("vocabulary.import")
+                SearchField(text: $query, placeholder: "Search vocabulary")
+            }
+        }
+        .onAppear {
+            focusWord = true
+            // A list that is not added yet opens again with the page.
+            isImporting = !drafts.wordList.isEmpty
+        }
+        .onChange(of: drafts.word) { if drafts.moveLinesToList() { isImporting = true } }
+        .sheet(isPresented: $isImporting) { VocabularyImportSheet(onAdd: { undo = .list($0) }) }
+    }
+
+    private func summary(_ undo: Undo) -> String {
+        switch undo {
+        case .removal: String(localized: "Vocabulary removed")
+        case .list(let list):
+            [String(localized: "Added \(list.added) words"), list.skipped > 0 ? String(localized: "\(list.skipped) skipped") : nil]
+                .compactMap(\.self).joined(separator: " · ")
+        }
+    }
+
+    private func takeBack(_ undo: Undo) {
+        switch undo {
+        case .removal(let removal): container.dictionary.undo(removal)
+        case .list(let list): container.dictionary.undo(list.addition)
+        }
+        self.undo = nil
+    }
+
+    private var drafts: EditingDrafts { container.navigation.drafts }
+
+    private func add() {
+        drafts.addWord(to: container.dictionary)
+        // Return ends editing while the focus state still says focused, so ask for it again.
+        focusWord = false
+        Task {
+            await Task.yield()
+            focusWord = true
+        }
+    }
+}
+
+/// Apart from the page, so that typing a word does not go through thousands of others.
+private struct VocabularyEntries: View, Equatable {
+    @Environment(AppContainer.self) private var container
+    let query: String
+    let onRemove: (DictionaryStore.Removal?) -> Void
+
+    nonisolated static func == (first: Self, second: Self) -> Bool { first.query == second.query }
+
+    var body: some View {
+        let rows = rows
+        if container.dictionary.entries.isEmpty {
+            EmptyNote("Add preferred spellings or replace misheard words.")
+        } else if rows.isEmpty {
+            EmptyNote("No matches.")
+        } else {
+            Card(padding: 0) {
+                // An imported list can hold thousands.
+                if rows.count > 200 { LazyVStack(spacing: 0) { lines(rows) } } else { lines(rows) }
+            }
+        }
+    }
+
+    private func lines(_ rows: [Row]) -> some View {
+        ForEach(rows) { row in
+            VStack(spacing: 0) {
+                if row.id != rows.first?.id { RowDivider() }
+                VocabularyLine(row: row) {
+                    onRemove(row.alias.map { container.dictionary.removeAlias($0, from: row.entryID) } ?? container.dictionary.remove(id: row.entryID))
                 }
             }
-        } accessory: {
-            SearchField(text: $query, placeholder: "Search vocabulary")
         }
-        .onAppear { focusWord = true }
     }
 
     struct Row: Identifiable {
@@ -101,22 +169,10 @@ struct VocabularyPage: View {
         guard let search = TextSearch(query) else { return out }
         return out.filter { search.matches($0.term) || $0.alias.map(search.matches) == true }
     }
-
-    private var drafts: EditingDrafts { container.navigation.drafts }
-
-    private func add() {
-        drafts.addWord(to: container.dictionary)
-        // Return ends editing while the focus state still says focused, so ask for it again.
-        focusWord = false
-        Task {
-            await Task.yield()
-            focusWord = true
-        }
-    }
 }
 
 private struct VocabularyLine: View {
-    let row: VocabularyPage.Row
+    let row: VocabularyEntries.Row
     let onDelete: () -> Void
     @State private var hovering = false
 

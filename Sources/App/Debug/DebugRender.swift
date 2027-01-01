@@ -217,6 +217,8 @@ enum DebugRender {
             container.navigation.drafts.word = "陳"
             container.navigation.drafts.replacement = "Chen"
         }
+        // Import Vocabulary (AD-458): `vocabulary-import`, or `-empty`, `-skipped` and `-json` after it.
+        let importPreview = pageName.hasPrefix("vocabulary-import") ? PreviewData.importList(on: pageName, in: container) : nil
         container.navigation.sidebarCollapsed = env["GLYVOX_RENDER_SIDEBAR_COLLAPSED"] == "1"
         if let position = env["GLYVOX_RENDER_HUD_TIMER"].flatMap(HUDTimerOptions.Position.init(rawValue:)) {
             container.settings.hudTimer = HUDTimerOptions(isEnabled: true, position: position)
@@ -415,6 +417,8 @@ enum DebugRender {
                             .background(Color(nsColor: .windowBackgroundColor))
                     } else if pageName == "base-prompt" {
                         BaseSystemPromptEditor().ignoresSafeArea()
+                    } else if pageName.hasPrefix("vocabulary-import") {
+                        VocabularyImportSheet(onAdd: { _ in }, preview: importPreview).ignoresSafeArea()
                     } else if pageName == "prompt-preview" {
                         ProfilePromptPreview(profile: container.profiles.activeProfile).ignoresSafeArea()
                     } else if pageName.hasPrefix("review") {
@@ -495,7 +499,7 @@ enum DebugRender {
                 let sheet = ["cleanup", "model-languages", "media-import", "media-editor",
                              "meeting-setup", "meeting-recording", "language-notes", "base-prompt",
                              "prompt-preview", "history-review", "permissions"].contains(pageName)
-                    || pageName.hasPrefix("permission-guide-") || pageName.hasPrefix("review")
+                    || pageName.hasPrefix("permission-guide-") || pageName.hasPrefix("review") || pageName.hasPrefix("vocabulary-import")
                 if sheet {
                     // The sheet sizes to its content; render exactly that size.
                     frame.size = host.fittingSize

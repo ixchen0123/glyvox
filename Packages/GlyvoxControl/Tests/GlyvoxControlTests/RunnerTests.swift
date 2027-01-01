@@ -116,6 +116,27 @@ final class RunnerTests: XCTestCase {
         XCTAssertEqual(recorder.connections.withLock { $0 }, 0)
     }
 
+    /// Spreadsheets save UTF-16 as well, and the app never sees the name of the file (AD-458).
+    func testListsOfWordsArriveAsText() throws {
+        let words = "聽錯,正確\r\nglee vox,Glyvox\r\n"
+        try (Data([0xEF, 0xBB, 0xBF]) + Data(words.utf8)).write(to: folder.appendingPathComponent("utf8.CSV"))
+        try (Data([0xFF, 0xFE]) + XCTUnwrap(words.data(using: .utf16LittleEndian))).write(to: folder.appendingPathComponent("utf16.csv"))
+        try (Data([0xFE, 0xFF]) + XCTUnwrap(words.data(using: .utf16BigEndian))).write(to: folder.appendingPathComponent("utf16.txt"))
+        for (arguments, isCSV) in [(["utf8.CSV"], true), (["utf16.csv"], true), (["utf16.csv", "--no-csv"], false), (["utf16.txt"], nil), (["utf16.txt", "--csv"], true)]
+            as [([String], Bool?)] {
+            let (code, recorder) = run(["dictionary", "import"] + arguments)
+            XCTAssertEqual(code, .success)
+            let request = recorder.requests.withLock(\.first)
+            XCTAssertEqual(request?.args["file"], .string(words), "\(arguments)")
+            XCTAssertEqual(request?.args["csv"]?.boolValue, isCSV, "\(arguments)")
+        }
+        // No mark, half a character and another encoding could only be guessed.
+        for bytes in [try XCTUnwrap(words.data(using: .utf16LittleEndian)), Data([0xFF, 0xFE, 0x41]), try XCTUnwrap("正確".data(using: .shiftJIS)), Data([0x41, 0, 0x42, 0])] {
+            XCTAssertNil(TextFile.text(in: bytes))
+        }
+        XCTAssertEqual(TextFile.text(in: Data()), "")
+    }
+
     func testKeysTravelOnlyInTheRequest() throws {
         var (code, recorder) = run(["keys", "set", "openai", "--json"], input: "", secret: "sk-hidden\n") { _ in
             .result(ControlResult(["provider": "openai", "state": "saved"]))

@@ -75,7 +75,9 @@ enum DictionaryHandlers {
     private static func importEntries(_ context: ControlContext) async throws -> ControlResult {
         let store = context.container.dictionary
         let policy = context.arguments.string("on-conflict") ?? "merge"
-        let incoming = try read(try context.arguments.required("file"))
+        let list = WordList(text: try context.arguments.required("file"), isCSV: context.arguments.bool("csv") ?? false)
+        guard list.isJSON else { return try await importList(list, policy, into: store) }
+        let incoming = try read(list.text)
         // The whole file is checked before the dictionary changes.
         var entries = store.entries
         var outcomes: [(id: UUID, action: String)] = []
@@ -86,8 +88,7 @@ enum DictionaryHandlers {
                 continue
             }
             switch policy {
-            case "error": throw ControlError.invalid("“\(item.term)” is already in the dictionary. Nothing was imported.",
-                                                     next: "--on-conflict merge")
+            case "error": throw alreadyThere(item.term)
             case "skip": outcomes.append((entries[index].id, "skipped"))
             case "replace":
                 entries[index].term = item.term
@@ -100,14 +101,65 @@ enum DictionaryHandlers {
                 outcomes.append((entries[index].id, "merged"))
             }
         }
-        for entry in entries {
-            guard let existing = store.entries.first(where: { $0.id == entry.id }) else { store.add(entry); continue }
-            if existing != entry { store.update(entry) }
-        }
-        try checkSaved(store)
+        if let reason = store.replaceAll(with: entries) { throw notImported(reason) }
         return ControlResult(["imported": .array(outcomes.map { outcome in
-            ["id": .string(outcome.id.uuidString), "term": .optional(entries.first { $0.id == outcome.id }?.term), "action": .string(outcome.action)]
+            describe(id: outcome.id, term: entries.first { $0.id == outcome.id }?.term, action: outcome.action,
+                     reason: outcome.action == "skipped" ? "known" : nil)
         })])
+    }
+
+    /// Words from another app, read and judged as the Import window does (AD-458).
+    private static func importList(_ list: WordList, _ policy: String, into store: DictionaryStore) async throws -> ControlResult {
+        let existing: VocabularyImport.Existing = switch policy {
+        case "skip", "error": .skip
+        case "replace": .replace
+        default: .merge
+        }
+        while let plan = await list.plan(into: store.entries, existing: existing) {
+            try Task.checkCancellation()
+            guard !plan.rows.isEmpty else { throw ControlError.invalid("The file holds no words.") }
+            if policy == "error" {
+                for row in plan.skipped { if case .known(let term) = row.reason { throw alreadyThere(term) } }
+            }
+            switch store.add(plan) {
+            case .outdated: continue
+            case .notSaved(let reason): throw notImported(reason)
+            case .added:
+                return ControlResult(["imported": .array(plan.rows.map { row in
+                    describe(id: row.entryID, term: row.word, action: row.change?.rawValue ?? "skipped",
+                             misheard: row.heard.isEmpty ? nil : row.heard, reason: row.reason.map(code))
+                })])
+            }
+        }
+        throw ControlError.invalid("The file holds no words.")
+    }
+
+    private static func describe(id: UUID?, term: String?, action: String, misheard: String? = nil, reason: String? = nil) -> JSONValue {
+        var row: [String: JSONValue] = ["id": .optional(id?.uuidString), "term": .optional(term), "action": .string(action)]
+        if let misheard { row["misheard"] = .string(misheard) }
+        if let reason { row["reason"] = .string(reason) }
+        return .object(row)
+    }
+
+    private static func code(_ reason: VocabularyImport.Reason) -> String {
+        switch reason {
+        case .header: "column_name"
+        case .incomplete: "incomplete"
+        case .tooLong: "too_long"
+        case .tooShort: "too_short"
+        case .known: "known"
+        case .repeated: "repeated"
+        case .preferred: "preferred_spelling"
+        case .replaced: "already_replaced"
+        }
+    }
+
+    private static func alreadyThere(_ term: String) -> ControlError {
+        .invalid("“\(term)” is already in the dictionary. Nothing was imported.", next: "--on-conflict merge")
+    }
+
+    private static func notImported(_ reason: String) -> ControlError {
+        ControlError(.internal, "Nothing was imported, because the dictionary could not be saved. \(reason)", next: "glyvox doctor")
     }
 
     private static func read(_ text: String) throws -> [DictionaryEntry] {

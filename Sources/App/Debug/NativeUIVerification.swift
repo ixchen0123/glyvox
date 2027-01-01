@@ -140,7 +140,19 @@ enum NativeUIVerification {
                      "A word that exists must stay in its field with the reason")
         type("Swiftlet", key: "\r", code: 36, in: window)
         precondition(words.entries.map(\.term) == ["Swiftly", "Swiftlet"] && drafts.word.isEmpty && drafts.wordProblem == nil)
-        print("NATIVE_UI_PASS vocabulary-return duplicate-stays")
+        // Several pasted lines are a list, never one long word (AD-458).
+        let board = NSPasteboard(name: NSPasteboard.Name("glyvox.native-ui.\(UUID().uuidString)"))
+        defer { board.releaseGlobally() }
+        board.clearContents()
+        board.setString("glee vox → Glyvox\nKestrel\n", forType: .string)
+        (window.firstResponder as? NSTextView)?.readSelection(from: board)
+        pump()
+        precondition(drafts.word.isEmpty && drafts.wordList.text == "glee vox → Glyvox\nKestrel\n", "Pasted lines must arrive in the list to import")
+        precondition(window.attachedSheet != nil, "Pasted lines must open the Import window")
+        drafts.discardList()
+        window.attachedSheet.map(window.endSheet)
+        pump()
+        print("NATIVE_UI_PASS vocabulary-return duplicate-stays paste-opens-import")
     }
 
     private static func verifyProfileHeading(_ container: AppContainer, directory: URL) {

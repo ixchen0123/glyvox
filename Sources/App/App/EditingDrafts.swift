@@ -1,4 +1,5 @@
 import Foundation
+import GlyvoxControl
 import GlyvoxCore
 import Observation
 
@@ -157,6 +158,65 @@ final class EditingDrafts {
             return false
         case .empty, .missing: return false
         }
+    }
+
+    /// Several lines pasted into the row are a list. A line break after a single word is not.
+    func moveLinesToList() -> Bool {
+        guard word.split(whereSeparator: \.isNewline).count(where: { $0.contains { !$0.isWhitespace } }) > 1 else { return false }
+        wordList = WordList(text: word)
+        word = ""
+        return true
+    }
+
+    /// A list to import that is not added yet (AD-458).
+    private(set) var wordList = WordList()
+    private(set) var wordListProblem: String?
+
+    /// An emptied editor has nothing left of the file.
+    func typeList(_ text: String) {
+        guard text != wordList.text else { return }
+        if text.isEmpty { wordList = WordList() } else { wordList.text = text }
+        wordListProblem = nil
+    }
+
+    /// Takes the place of what the editor held, unless the file cannot be read.
+    func openList(_ file: URL) async {
+        do {
+            wordList = try await Task.detached { try WordList(contentsOf: file) }.value
+            wordListProblem = nil
+        } catch { wordListProblem = FailureText.reason(error) }
+    }
+
+    func discardList() {
+        wordList = WordList()
+        wordListProblem = nil
+    }
+
+    struct AddedList: Equatable {
+        let addition: DictionaryStore.Addition
+        let added: Int, skipped: Int
+    }
+
+    /// Adds the list as it is now. Nil when nothing was added: the text stays, with the reason.
+    func addList(to store: DictionaryStore) async -> AddedList? {
+        wordListProblem = nil
+        while !wordList.isEmpty {
+            let list = wordList
+            let plan = await list.plan(into: store.entries)
+            // The list may be edited or cancelled while it is worked out.
+            guard list == wordList else { continue }
+            guard let plan, !plan.added.isEmpty else { return nil }
+            switch store.add(plan) {
+            case .added(let addition):
+                discardList()
+                return AddedList(addition: addition, added: plan.added.count, skipped: plan.skipped.count)
+            case .outdated: continue
+            case .notSaved(let reason):
+                wordListProblem = FailureText.sentences(String(localized: "Nothing was added."), reason)
+                return nil
+            }
+        }
+        return nil
     }
 
     // MARK: - Transcripts
@@ -324,7 +384,48 @@ final class EditingDrafts {
     /// Something typed on Profiles or Vocabulary would be lost by quitting now.
     func hasUnsavedText(in store: ProfileStore) -> Bool {
         let renames = name.map { draft in store.profiles.contains { $0.id == draft.profileID } && draft.text != draft.original } ?? false
-        return renames || unfinishedEditor(in: store) != nil || !(word + replacement).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return renames || unfinishedEditor(in: store) != nil || !wordList.isEmpty || !(word + replacement).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
+/// Words from another app as they stand in the editor (AD-458).
+struct WordList: Equatable, Sendable {
+    var text = ""
+    var fileName: String?
+    /// Commas separate its columns, as in the file it came from.
+    var isCSV = false
+
+    var isEmpty: Bool { !text.contains { !$0.isWhitespace } }
+    var isJSON: Bool { VocabularyList.isJSON(text) }
+
+    /// Nil for JSON, which is no list of words.
+    func plan(into entries: [DictionaryEntry], existing: VocabularyImport.Existing = .merge) async -> VocabularyImport? {
+        guard !isJSON else { return nil }
+        return await Task.detached { VocabularyImport(VocabularyList.lines(in: text, isCSV: isCSV), into: entries, existing: existing) }.value
+    }
+}
+
+extension WordList {
+    init(contentsOf file: URL) throws {
+        let name = file.lastPathComponent, limit = VocabularyList.maximumBytes
+        let size = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize
+        guard size ?? 0 <= limit else { throw WordListError.tooLarge(name) }
+        guard let data = try? Data(contentsOf: file) else { throw WordListError.unreadable(name) }
+        guard data.count <= limit else { throw WordListError.tooLarge(name) }
+        guard let text = TextFile.text(in: data) else { throw WordListError.notText(name) }
+        self.init(text: text, fileName: name, isCSV: file.pathExtension.lowercased() == "csv")
+    }
+}
+
+enum WordListError: LocalizedError, Equatable {
+    case tooLarge(String), unreadable(String), notText(String)
+    var errorDescription: String? {
+        switch self {
+        case .tooLarge(let name):
+            String(localized: "“\(name)” is larger than \(ByteCountFormatter.string(fromByteCount: Int64(VocabularyList.maximumBytes), countStyle: .file)). Choose a smaller list.")
+        case .unreadable(let name): String(localized: "“\(name)” could not be opened. Check that you can open it, then choose it again.")
+        case .notText(let name): String(localized: "“\(name)” cannot be read as text. Save it as UTF-8, then choose it again.")
+        }
     }
 }
 

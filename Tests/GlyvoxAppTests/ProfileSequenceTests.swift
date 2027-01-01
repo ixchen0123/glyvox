@@ -188,7 +188,7 @@ final class ProfileSequenceTests: XCTestCase {
         await assertHolds([.step(.typeWord, .shown, .plain), .step(.addWord), .step(.typeWord, .shown, .shouting), .step(.addWord)])
         await assertHolds([.step(.typeWord, .shown, .plain), .step(.addWord), .step(.typeWord, .shown, .wide), .step(.addWord)])
         await assertHolds([.step(.typeWord, .shown, .ano), .step(.addWord), .step(.typeWord, .shown, .año), .step(.addWord)])
-        await assertHolds([.step(.typeWord, .shown, .lines), .step(.addWord), .step(.crash)])
+        await assertHolds([.step(.typeWord, .shown, .spaces), .step(.addWord), .step(.crash)])
     }
 
     func testANumberFieldDoesNotUndoAChangeMadeElsewhere() async {
@@ -239,6 +239,24 @@ final class ProfileSequenceTests: XCTestCase {
 
     func testImportingAWordDoesNotSwallowAnother() async {
         await assertHolds([.step(.commandAddWord, .shown, .ano), .step(.commandImportWords, .shown, .año)])
+    }
+
+    // MARK: - A list of words
+
+    func testSeveralPastedLinesOpenTheListAndStayUntilTheyAreAdded() async {
+        await assertHolds([.step(.typeWord, .shown, .lines), .step(.leavePage), .step(.quit), .step(.typeWord), .step(.cancelList)])
+        await assertHolds([.step(.openList), .step(.typeList), .step(.leavePage), .step(.commandAddWord, .shown, .plain), .step(.openList), .step(.addList), .step(.crash)])
+    }
+
+    func testTakingBackAListKeepsWhatCameFromElsewhere() async {
+        await assertHolds([.step(.commandAddWord, .shown, .plain), .step(.openList), .step(.typeList, .shown, .shouting), .step(.addList), .step(.commandEditWord, .last),
+                           .step(.commandImportList, .first, .plain), .step(.undoList), .step(.crash)])
+        await assertHolds([.step(.openList), .step(.typeList, .shown, .año), .step(.addList), .step(.commandRemoveWord, .first), .step(.undoList)])
+    }
+
+    func testAListThatCannotBeSavedAddsNothing() async {
+        await assertHolds([.step(.openList), .step(.typeList), .step(.diskFails), .step(.addList), .step(.commandImportList), .step(.diskWorks), .step(.addList), .step(.crash)])
+        await assertHolds([.step(.blockVocabulary), .step(.commandImportList), .step(.openList), .step(.typeList), .step(.addList), .step(.cancelList), .step(.unblock), .step(.reload)])
     }
 
     // MARK: - Files
@@ -338,7 +356,7 @@ struct EditSequenceGenerator: RandomNumberGenerator {
     /// In the first scene of a seed: how often that scene has come round. Its choices follow it,
     /// so few seeds already reach them all.
     private var round: Int?
-    private static let scenes = 23
+    private static let scenes = 24
 
     /// Never a multiple of the step below: seed 6 would then be seed 5 without its first number.
     init(seed: UInt64) { state = seed }
@@ -412,6 +430,9 @@ struct EditSequenceGenerator: RandomNumberGenerator {
         case 22: // A file that cannot be read, then can again.
             return [one(.blockProfiles, .blockVocabulary), one(.typeInstructions, .commandAddWord, .leavePage, .commandSetBase), one(.reload, .quit, .crash, .commandRetry),
                     step(.unblock), one(.reload, .commandRetry, .crash), step(.reloadAnyway), one(.commandSetBase, .commandAddWord)]
+        case 23: // Words from another app.
+            return [pick([(2, step(.openList)), (1, .step(.typeWord, .shown, .lines))]), step(.typeList), one(.leavePage, .commandImportList, .diskFails, .quit), step(.openList),
+                    step(.addList), one(.undoList, .commandEditWord, .commandRemoveWord, .commandImportList), one(.undoList, .cancelList), step(.undoList)]
         case 4: // Rules.
             return steps(.toggleRules, .addRule, .addRule) + [one(.pointRule, .removeRule, .deleteProfile), one(.commandPointRule, .commandRemoveRule)]
         case 5: // Words, some of them known already.
@@ -452,7 +473,7 @@ struct EditSequenceGenerator: RandomNumberGenerator {
             (3, .leavePage), (3, .chooseProfile), (2, .quit), (2, .crash), (1, .quitAnyway), (1, .typeName), (1, .typeWord), (1, .typeInstructions),
             (2, .commandRename), (2, .commandDelete), (2, .commandEdit), (1, .commandCreate), (1, .commandImportProfiles), (1, .commandResetProfile),
             (2, .commandSetBase), (2, .commandSetNote), (1, .commandResetPrompts), (2, .commandAddRule), (1, .commandRemoveRule), (2, .commandAddWord),
-            (2, .commandEditWord), (1, .commandRemoveWord), (1, .commandImportWords), (1, .commandSetNumber), (1, .commandRetry), (1, .diskFails),
+            (2, .commandEditWord), (1, .commandRemoveWord), (1, .commandImportWords), (1, .commandImportList), (1, .commandSetNumber), (1, .commandRetry), (1, .diskFails),
             (2, .diskWorks), (2, .retrySave), (1, .startDictation), (2, .finishDictation), (1, .chooseRefinement), (1, .duplicateProfile),
             (1, .deleteProfile), (1, .dismissNotices), (1, .cleanUpHistory), (1, .undoRemoval),
         ])

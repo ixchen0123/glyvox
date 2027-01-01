@@ -16,12 +16,13 @@ struct EditStep: Equatable, Sendable, CustomStringConvertible {
         // Rules, vocabulary and settings
         case toggleRules, addRule, pointRule, removeRule
         case typeWord, typeReplacement, addWord, removeWord, undoRemoval
+        case openList, typeList, addList, cancelList, undoList
         case enterNumber, typeNumber, finishNumber, chooseRefinement, beginPractice, endPractice
         // The `glyvox` command
         case commandCreate, commandRename, commandEdit, commandDuplicate, commandDelete, commandUse
         case commandResetProfile, commandResetAll, commandImportProfiles
         case commandSetBase, commandSetNote, commandResetPrompts, commandAddRule, commandPointRule, commandRemoveRule
-        case commandAddWord, commandEditWord, commandRemoveWord, commandImportWords, commandSetNumber, commandRetry
+        case commandAddWord, commandEditWord, commandRemoveWord, commandImportWords, commandImportList, commandSetNumber, commandRetry
         // The Mac
         case leavePage, quit, quitAnyway, crash, diskFails, diskWorks, retrySave, dismissNotices
         /// A file that is there but cannot be read, until `unblock`. `reloadAnyway` agrees to replace changes.
@@ -123,10 +124,8 @@ struct EditExpectation: Equatable {
         name.trimmingCharacters(in: .whitespacesAndNewlines).folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
     }
 
-    func word(like term: String) -> UUID? {
-        func key(_ text: String) -> String { text.folding(options: [.caseInsensitive, .widthInsensitive], locale: nil) }
-        return words.first { key($0.value.term) == key(term) }?.key
-    }
+    func word(like term: String) -> UUID? { words.first { Self.wordKey($0.value.term) == Self.wordKey(term) }?.key }
+    static func wordKey(_ term: String) -> String { term.folding(options: [.caseInsensitive, .widthInsensitive], locale: nil) }
 
     func differences(from other: Self) -> String {
         var lines: [String] = []
@@ -151,13 +150,13 @@ struct EditExpectation: Equatable {
 final class ProfileSequenceWorld {
     private typealias Rule = EditViolation.Rule
     private enum Page { case home, profiles, vocabulary, settings }
-    private enum Sheet { case base, notes }
+    private enum Sheet { case base, notes, list }
     private struct Typed {
         struct Prompt { let basis: String; var text: String }
         var name: (id: UUID, original: String, text: String)?
         var base: Prompt?
         var notes: [String: Prompt] = [:]
-        var word = "", replacement = ""
+        var word = "", replacement = "", list = ""
         var number: String?
     }
 
@@ -175,6 +174,8 @@ final class ProfileSequenceWorld {
     private var selection: UUID?
     private var shownID: UUID?
     private var removal: (DictionaryStore.Removal, before: EditExpectation.Word, id: UUID, heard: String?)?
+    /// Only the last change can be taken back.
+    private var addedList: (EditingDrafts.AddedList, ListExpectation)?
     private var number = NumberDraft(0)
     private var isEditingNumber = false
     private var seenSeconds = 0
@@ -407,7 +408,12 @@ final class ProfileSequenceWorld {
         case .typeWord:
             guard try open(.vocabulary) else { return false }
             drafts.word = value
-            typed.word = value
+            // The page opens the window when several lines arrive.
+            if drafts.moveLinesToList() {
+                sheet = .list
+                typed.word = ""
+                typed.list = value
+            } else { typed.word = value }
         case .typeReplacement:
             guard try open(.vocabulary) else { return false }
             drafts.replacement = value
@@ -422,6 +428,7 @@ final class ProfileSequenceWorld {
                 throw broken(.onlyWhatWasAsked, "Nothing was removed")
             }
             removal = (removed, before, entry.id, heard)
+            addedList = nil
             if let heard { expected.words[entry.id]?.heard.remove(heard) } else { expected.words[entry.id] = nil }
         case .undoRemoval:
             guard page == .vocabulary, let (removed, before, id, heard) = removal else { return false }
@@ -434,6 +441,34 @@ final class ProfileSequenceWorld {
             } else {
                 expected.words[id] = .init(term: before.term, heard: returning)
             }
+
+        case .openList:
+            guard sheet == nil else { return false }
+            _ = try open(.vocabulary)
+            guard page == .vocabulary else { return false }
+            sheet = .list
+        case .typeList:
+            guard sheet == .list else { return false }
+            let value = step.text == .empty ? "" : listText(value, step.item)
+            drafts.typeList(value)
+            typed.list = value
+        case .addList:
+            guard sheet == .list, !typed.list.isEmpty else { return false }
+            try await addTypedList()
+        case .cancelList:
+            guard sheet == .list else { return false }
+            drafts.discardList()
+            typed.list = ""
+            sheet = nil
+        case .undoList:
+            guard page == .vocabulary, sheet == nil, let (added, list) = addedList else { return false }
+            words.undo(added.addition)
+            addedList = nil
+            for (id, word) in list.created where expected.words[id]?.term == word.term {
+                expected.words[id]?.heard.subtract(word.heard)
+                if expected.words[id]?.heard.isEmpty == true { expected.words[id] = nil }
+            }
+            for (id, heard) in list.gained { expected.words[id]?.heard.subtract(heard) }
 
         // MARK: Settings
         case .enterNumber:
@@ -550,10 +585,14 @@ final class ProfileSequenceWorld {
         case .commandImportWords:
             let heard = text(.fresh)
             let file: JSONValue = ["kind": "glyvox-dictionary", "version": 1, "entries": [["term": .string(value), "misheard": .strings([heard])]]]
-            guard try await command("dictionary import", ["file": .string(file.text(pretty: false))]).changed else { return true }
+            guard try await command("dictionary import", ["file": .string(file.text(pretty: false))]).succeeded else { return true }
             if let id = expected.word(like: value.trimmed) { expected.words[id]?.heard.insert(heard) } else {
                 try adoptWord(.init(term: value.trimmed, heard: [heard]))
             }
+        case .commandImportList:
+            let list = expectList(listText(value, step.item))
+            guard try await command("dictionary import", ["file": .string(list.text)]).succeeded else { return true }
+            _ = try adopt(list)
         case .commandSetNumber:
             let value = step.item == .first ? 120 : 300
             if try await command("settings set", ["key": "behavior.maximum-recording", "value": .string(String(value))]).changed { seconds = value }
@@ -701,7 +740,9 @@ final class ProfileSequenceWorld {
         case .settings:
             number = NumberDraft(container.settings.maxRecordingSeconds)
             isEditingNumber = false
-        case .home, .vocabulary: break
+        case .vocabulary:
+            if !drafts.wordList.isEmpty { sheet = .list }
+        case .home: break
         }
         return sheet == nil
     }
@@ -712,6 +753,7 @@ final class ProfileSequenceWorld {
         page = .home
         sheet = nil
         removal = nil
+        addedList = nil
     }
 
     private func select(_ id: UUID) {
@@ -817,6 +859,77 @@ final class ProfileSequenceWorld {
         typed.replacement = ""
     }
 
+    // MARK: - A list of words
+
+    /// What a list adds, worked out line by line.
+    private struct ListExpectation {
+        let text: String
+        var words: [UUID: EditExpectation.Word]
+        /// Their IDs are made up until the real ones are known.
+        var created: [UUID: EditExpectation.Word] = [:]
+        var gained: [UUID: Set<String>] = [:]
+        var added = 0, skipped = 0
+    }
+
+    /// A new misheard form, one that the list or the vocabulary may know, one that is never replaced and a plain word.
+    private func listText(_ value: String, _ item: EditStep.Item) -> String {
+        let word = line(value), arrow = switch item { case .shown: " → "; case .first: " -> "; case .last: "=>" }
+        return "\(text(.fresh))\(arrow)\(word)\n\nGlyvox notes\(arrow)\(text(.fresh))\r\n陳 → 陳先生\n\(text(.fresh))"
+    }
+
+    private func expectList(_ text: String) -> ListExpectation {
+        var list = ListExpectation(text: text, words: expected.words)
+        // The entry that comes first wins when two claim the same words.
+        let places = Dictionary(uniqueKeysWithValues: words.entries.enumerated().map { ($1.id, $0) })
+        for row in text.split(whereSeparator: \.isNewline).map({ String($0).trimmed }) where !row.isEmpty {
+            let arrow = ["→", "->", "=>"].compactMap { row.range(of: $0) }.min { $0.lowerBound < $1.lowerBound }
+            let word = (arrow.map { String(row[$0.upperBound...]) } ?? row).trimmed, heard = (arrow.map { String(row[..<$0.lowerBound]) } ?? "").trimmed
+            let place = list.words.first { EditExpectation.wordKey($0.value.term) == EditExpectation.wordKey(word) }?.key
+            var after = list.words
+            after[place ?? UUID(), default: .init(term: word, heard: [])].heard.formUnion(heard.isEmpty ? [] : [heard])
+            let isKnown = place.flatMap { list.words[$0] }.map { heard.isEmpty || heard == $0.term || $0.heard.contains(heard) } ?? false
+            let entries = after.sorted { places[$0.key] ?? .max < places[$1.key] ?? .max }.map { DictionaryEntry(id: $0, term: $1.term, aliases: Array($1.heard)) }
+            let isReplaced = heard.isEmpty || DictionaryPostProcessor.apply(heard, entries: entries) == place.flatMap { list.words[$0]?.term } ?? word
+            guard !word.isEmpty, max(word.count, heard.count) <= 100, !isKnown, isReplaced else { list.skipped += 1; continue }
+            list.added += 1
+            let id = place ?? after.keys.first { list.words[$0] == nil }!
+            if expected.words[id] == nil { list.created[id] = after[id] } else { list.gained[id, default: []].insert(heard) }
+            list.words = after
+        }
+        return list
+    }
+
+    /// The same with the IDs that the new words really have.
+    private func adopt(_ list: ListExpectation) throws -> ListExpectation {
+        var list = list
+        for entry in words.entries where expected.words[entry.id] == nil {
+            guard let (id, word) = list.created.first(where: { $0.value.term == entry.term }) else { throw broken(.onlyWhatWasAsked, "“\(entry.term)” was added too") }
+            list.created[id] = nil
+            list.words[id] = nil
+            list.created[entry.id] = word
+            list.words[entry.id] = word
+        }
+        expected.words = list.words
+        return list
+    }
+
+    private func addTypedList() async throws {
+        let list = expectList(typed.list)
+        let canSave = diskWorks && blockedWords == nil
+        guard let added = await drafts.addList(to: words) else {
+            if canSave, list.added > 0 { throw broken(.typedSurvives, "The list was not added: \(drafts.wordListProblem ?? "")") }
+            if list.added > 0, drafts.wordListProblem == nil { throw broken(.failuresTold, "The list was not added, but nothing says so") }
+            return
+        }
+        if added.added != list.added || added.skipped != list.skipped {
+            throw broken(.onlyWhatWasAsked, "It says \(added.added) added and \(added.skipped) skipped, not \(list.added) and \(list.skipped)")
+        }
+        addedList = (added, try adopt(list))
+        removal = nil
+        typed.list = ""
+        sheet = nil
+    }
+
     // MARK: - Expectations
 
     private func adopt(newProfile id: UUID?, like source: EditExpectation.Profile?, refines: Bool? = nil, copies: Bool? = nil) throws {
@@ -876,6 +989,7 @@ final class ProfileSequenceWorld {
             expected.words = savedWords
             newer.words = blocked.newer.words
             removal = nil
+            addedList = nil
             blockedWords = nil
         }
     }
@@ -904,7 +1018,7 @@ final class ProfileSequenceWorld {
         let holdsText = typed.name != nil && typed.name?.text != typed.name?.original
             || typed.base.map { $0.text != expected.base } ?? false
             || typed.notes.contains { $0.value.text != expected.notes[$0.key] }
-            || !line(typed.word).isEmpty || !line(typed.replacement).isEmpty
+            || !line(typed.word).isEmpty || !line(typed.replacement).isEmpty || !line(typed.list).isEmpty
         if asks != (unsaved || holdsText) {
             throw broken(.typedSurvives, asks ? "Quitting asks about nothing" : "Quitting loses unsaved text without asking")
         }
@@ -978,6 +1092,7 @@ final class ProfileSequenceWorld {
         selection = nil
         shownID = nil
         removal = nil
+        addedList = nil
         isReset = false
         isPracticing = false
         isEditingNumber = false
@@ -1036,6 +1151,8 @@ final class ProfileSequenceWorld {
     private struct Answer {
         /// The change is in use, saved or not.
         let changed: Bool
+        /// The command did everything it was asked to.
+        let succeeded: Bool
     }
 
     private func command(_ id: String, _ arguments: [String: JSONValue]) async throws -> Answer {
@@ -1049,10 +1166,10 @@ final class ProfileSequenceWorld {
             if isReset, id != "doctor" { throw broken(.deletedStaysDeleted, "“\(id)” ran after a reset") }
             let file = id.hasPrefix("dictionary") ? words.persistenceError : id.hasPrefix("settings") || id == "doctor" ? nil : profiles.persistenceError
             if file != nil { throw broken(.failuresTold, "“\(id)” said nothing about a change that is not saved") }
-            return Answer(changed: true)
+            return Answer(changed: true, succeeded: true)
         case .failure(let error):
             // Anything else was refused, and the check after this step finds what changed anyway.
-            return Answer(changed: error.code == .internal && unsaved)
+            return Answer(changed: error.code == .internal && unsaved, succeeded: false)
         }
     }
 
@@ -1165,6 +1282,8 @@ final class ProfileSequenceWorld {
             throw broken(.typedSurvives, "The editor shows another note for \(id)")
         }
         if drafts.word != typed.word || drafts.replacement != typed.replacement { throw broken(.typedSurvives, "The vocabulary row holds another text") }
+        if drafts.wordList.text != typed.list { throw broken(.typedSurvives, "The list to import holds another text") }
+        if page == .vocabulary, sheet == nil, !line(typed.list).isEmpty { throw broken(.typedSurvives, "Vocabulary hides a list that is not added") }
         if page == .settings, number.text != typed.number ?? String(seconds) {
             throw broken(.typedSurvives, "The number field shows \(number.text), not \(typed.number ?? String(seconds))")
         }

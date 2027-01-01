@@ -134,6 +134,16 @@ glyvox profiles import profiles.json --on-conflict rename
 glyvox dictionary import dictionary.json --on-conflict merge
 ```
 
+`dictionary import` also takes words from another dictation app, a spreadsheet or the
+user's notes: a CSV file, or text with one word or `misheard → correct` on each line.
+
+```sh
+glyvox dictionary import words.csv --json
+```
+
+Lines it leaves out have the action `skipped` and a `reason`. Every line of a list
+becomes a term, so never import prose: take the names out of it first.
+
 ## Record and transcribe, when the user asks for it
 
 ```sh

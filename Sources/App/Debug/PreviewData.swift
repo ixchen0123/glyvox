@@ -41,6 +41,21 @@ enum PreviewData {
         }
     }
 
+    /// Words from another app, pasted but not added, and what would become of them.
+    static func importList(on page: String, in container: AppContainer) -> VocabularyImport? {
+        let store = container.dictionary, drafts = container.navigation.drafts
+        if store.entries.isEmpty { _ = store.replaceAll(with: [DictionaryEntry(term: "PostgreSQL"), DictionaryEntry(term: "Glyvox", aliases: ["gly vox"])]) }
+        let skipped = "postgresql\ngly vox → Clipbox\n誠 → 林育誠"
+        switch page {
+        case "vocabulary-import-empty": return nil
+        case "vocabulary-import-json": drafts.typeList("{\"entries\": []}")
+        case "vocabulary-import-skipped": drafts.typeList(skipped)
+        default: drafts.typeList("super base → Supabase\nglee vox → Glyvox\n克勞德 → Claude\nTypeScript\n陳逸軒\ncube control → kubectl\nGrafana\n" + skipped)
+        }
+        guard !drafts.wordList.isJSON else { return nil }
+        return VocabularyImport(VocabularyList.lines(in: drafts.wordList.text), into: store.entries)
+    }
+
     /// The Home overview for sample history, computed by the real query.
     static func overview(days: Int? = nil) -> HistoryStore.Overview {
         guard let store = try? HistoryStore(inMemory: true) else { return .empty }

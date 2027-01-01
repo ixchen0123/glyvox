@@ -225,6 +225,8 @@ public final class CommandRunner: Sendable {
                 if let target = spec.parameters.first(where: { $0.key == parameter.key }) {
                     args[parameter.key] = try CommandValidator.check(.string(text), parameter: target, label: "--\(parameter.name)")
                 }
+                // The app gets the text without the name of its file. An option that was given comes later and wins.
+                if value.stringValue?.lowercased().hasSuffix(".csv") == true, spec.options.contains(where: { $0.name == "csv" }) { args["csv"] = true }
             case .path:
                 args[parameter.key] = .string(InputExpansion.resolve(value.stringValue ?? "", in: environment.currentDirectory).path)
             default: args[parameter.key] = value
@@ -256,7 +258,7 @@ public final class CommandRunner: Sendable {
             data = contents
         }
         guard data.count <= ControlProtocol.maximumRequestBytes else { throw .invalid("The text is larger than 1 MB.") }
-        guard let text = String(data: data, encoding: .utf8) else { throw .invalid("The text is not UTF-8.") }
+        guard let text = TextFile.text(in: data) else { throw .invalid("The text is not UTF-8 or UTF-16.") }
         // An agent's empty stdin must not pass for an intentional empty text.
         if path == "-", text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { throw .invalid("No text arrived on stdin.") }
         return text
