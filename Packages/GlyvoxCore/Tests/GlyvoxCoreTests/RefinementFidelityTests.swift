@@ -719,6 +719,23 @@ final class RefinementFidelityTests: XCTestCase {
         XCTAssertNil(RefinementFidelity.check(output: "Put six chairs in front.", for: noted("put two rows of three chairs in front", "en", notes: six)).violation)
     }
 
+    /// Whether something said sounds like a word is found once for each way of asking: a name may come from the rest of the
+    /// request and sound less alike, a number may not.
+    func testWhatExplainsOneExampleMayNotExplainAnother() {
+        let number = ["en": "- \"four apples\" -> four apples\n- \"at three, no, at four\" -> at four"]
+        func violation(_ transcript: String, _ output: String, _ notes: [String: String], before: String? = nil) -> RefinementFidelity.Violation? {
+            RefinementFidelity.check(output: output, for: noted(transcript, "en", notes: notes, context: AppContext(textBeforeCursor: before))).violation
+        }
+        // The "for" before the cursor explains the apples and not the time.
+        let apples = "Bring four apples at three and the milk at four."
+        XCTAssertEqual(violation("bring apples at three and the milk at home", apples, number, before: "This is for Anna."), .addsUnspoken)
+        XCTAssertNil(violation("bring for apples at three and the milk at for", apples, number))
+        // "Fair" may be the name Four, and no number.
+        let name = ["en": "- \"ask Three, no, ask Four\" -> ask Four\n- \"four apples\" -> four apples"]
+        XCTAssertNil(violation("ask fair about the apples", "Ask Four about the apples.", name))
+        XCTAssertEqual(violation("ask fair about the apples", "Ask Four about four apples.", name), .addsUnspoken)
+    }
+
     /// No list of examples to keep: a note that gains one is checked at once, and one this cannot read fails here.
     func testEveryExampleOfTheDefaultNotesIsRead() throws {
         let unrelated = ["en": "the printer is out of paper", "zh": "印表機沒紙了", "ja": "プリンターの紙がなくなりました", "ko": "프린터에 종이가 없어요", "es": "la impresora no tiene papel",

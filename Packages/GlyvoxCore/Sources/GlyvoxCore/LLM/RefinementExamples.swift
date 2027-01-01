@@ -208,6 +208,10 @@ private final class NoteCopy {
     private let heard: Set<String>
     private lazy var numbers = SpokenNumbers.match(raw: request.transcript, final: output, speechLanguages: request.speechLanguages)
     private var soundCache: [String: NoteSound] = [:]
+    private struct SoundQuery: Hashable {
+        let words: [String], isCJK: Bool, isNumber: Bool, orKnown: Bool
+    }
+    private var soundsFound: [SoundQuery: Bool] = [:]
 
     init(_ output: String, for request: RefineRequest) {
         (self.request, self.output) = (request, output)
@@ -242,7 +246,7 @@ private final class NoteCopy {
             // Only a name may come from elsewhere in the request. Most texts hold a "for", which sounds like four.
             let isName = word.isCapitalized || !isNumberOrDay(written[place])
             return !isHeard(written[place], orKnown: isName) && !isNumberHeard(written[place].range) && !isWeekdaySaid(word.text)
-                && !sounds(phrase, isNumber: !word.isCapitalized, in: isName ? [said, known] : [said])
+                && !sounds(phrase, isNumber: !word.isCapitalized, orKnown: isName)
         }
     }
 
@@ -538,8 +542,15 @@ private final class NoteCopy {
         return result
     }
 
-    /// Anything said, or held by the request, that sounds like these words.
-    private func sounds(_ words: [NoteWord], isNumber: Bool = false) -> Bool { sounds(words, isNumber: isNumber, in: [said, known]) }
+    /// Anything said, or held by the request, that sounds like these words. A long answer has the same ones many times, and
+    /// each is compared with the whole speech, so that happens once.
+    private func sounds(_ words: [NoteWord], isNumber: Bool = false, orKnown: Bool = true) -> Bool {
+        let query = SoundQuery(words: words.map(\.text), isCJK: words.contains { $0.isCJK }, isNumber: isNumber, orKnown: orKnown)
+        if let found = soundsFound[query] { return found }
+        let found = sounds(words, isNumber: isNumber, in: orKnown ? [said, known] : [said])
+        soundsFound[query] = found
+        return found
+    }
 
     private func sounds(_ words: [NoteWord], isNumber: Bool, in lists: [[NoteWord]]) -> Bool {
         let text = words.map(\.text).joined(), target = sound(text)
