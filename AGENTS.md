@@ -1778,6 +1778,9 @@ their symbols (Control, Option) and never require typing a prompt or command.
 It uses the normal permissions, model downloader, shortcut and dictation pipeline.
 Persist skip separately from successful practice; typed text must never mark a
 dictation complete, and only Try It's real pipeline delivery records success.
+The Permissions step names only the purpose, the warning and where the steps appear; the steps are in the
+panel beside System Settings and in Get Help, and on the page only while VoiceOver is on. Try It says Read
+this aloud only while `PracticeHint` is `.speak` (AD-442).
 Guided setup (AD-179) has its own window (`WindowID.setup`, `SetupWindowView`), and
 while it is open the main window stays closed: `AppContainer.showMainWindow` opens
 whichever of the two applies and dismisses the other only when it exists
