@@ -344,6 +344,10 @@ situation ends differently:
   `refinement-retirement` says the same of the refinement model, while the chosen
   profile or an app rule refines. For OpenRouter both repeat the date OpenRouter gave
   after an earlier dictation or in Models; `doctor` itself asks nothing.
+- `doctor` warns, as `speech-key`, when your own speech server uses the key saved for a provider,
+  as some set up in an earlier version do. That place may hold the server's own key, so nothing
+  changes by itself: Use a Separate Key in Models makes the change, which no command does, since
+  only a person knows whose key it is. A server chosen now always gets a place of its own.
 - `doctor` also warns, as `agent-skill`, about a skill in Claude Code or Codex that an
   earlier version of Glyvox installed; `next` updates that one only. `ok` does not change.
 - `status` reports anything that could not be saved and `doctor --retry` tries

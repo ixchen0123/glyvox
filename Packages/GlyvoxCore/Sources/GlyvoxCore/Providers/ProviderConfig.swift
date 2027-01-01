@@ -526,6 +526,33 @@ public struct ASRConfig: Codable, Sendable, Equatable {
     /// Built-in providers always use their own credential and endpoint.
     public var keyRef: String { kind.preset?.keyRef ?? apiKeyRef }
 
+    /// Keychain account of the person's own speech server.
+    public static let customKeyRef = "asr.custom"
+
+    /// The provider whose key goes to the person's own server. Nil at that provider's own address.
+    public var providerOfSharedKey: EndpointPreset.Speech? {
+        guard kind == .openAICompatible else { return nil }
+        func origin(_ address: String) -> [String?] {
+            let url = URL(string: address)
+            return [url?.scheme?.lowercased(), url?.host?.lowercased()]
+        }
+        return EndpointPreset.asr.first { $0.keyRef == apiKeyRef && origin($0.baseURL) != origin(baseURL) }
+    }
+
+    /// Changes the address of the person's own server. A provider's key stays behind when the
+    /// address leaves that provider. A server that already got one keeps it: an earlier version may
+    /// have saved the server's own key there, which only the person knows (`SharedServerKey`).
+    public mutating func changeServer(to address: String) {
+        let hadSharedKey = providerOfSharedKey != nil
+        baseURL = address
+        if !hadSharedKey { leaveProviderKey() }
+    }
+
+    /// Gives the person's own server its own key in place of a provider's.
+    public mutating func leaveProviderKey() {
+        if providerOfSharedKey != nil { apiKeyRef = Self.customKeyRef }
+    }
+
     /// The model a request names: the saved one exactly as it is, listed or not, or the only
     /// one its provider has. Empty while the user still has to choose.
     public var speechModelID: String {
@@ -561,9 +588,11 @@ public struct ASRConfig: Codable, Sendable, Equatable {
     }
 
     /// Switches provider with the model last chosen there. Without one, only a provider that
-    /// has a single model gets it; any other waits for `selectModel`.
+    /// has a single model gets it; any other waits for `selectModel`. The person's own server never
+    /// takes over the key of the provider used before.
     public mutating func select(_ provider: ASRProviderKind) {
         if !kind.isLocal { modelByProvider[kind.rawValue] = speechModelID.isEmpty ? nil : speechModelID }
+        let isNewChoice = kind != provider
         kind = provider
         guard !provider.isLocal else { return }
         model = modelByProvider[provider.rawValue] ?? ""
@@ -571,6 +600,8 @@ public struct ASRConfig: Codable, Sendable, Equatable {
             baseURL = preset.baseURL
             apiKeyRef = preset.keyRef
             selectModel(speechModelID)
+        } else if isNewChoice {
+            leaveProviderKey()
         }
     }
 

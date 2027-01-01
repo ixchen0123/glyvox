@@ -163,6 +163,10 @@ enum DebugRender {
             if let name = env["GLYVOX_RENDER_LLM"], let kind = LLMProviderKind(rawValue: name) { settings.llm.select(kind) }
             if let name = env["GLYVOX_RENDER_ASR"], let kind = ASRProviderKind(rawValue: name) { settings.asr.select(kind) }
             if let model = env["GLYVOX_RENDER_ASR_MODEL"] { settings.asr.selectModel(model) }
+            // With `GLYVOX_RENDER_ASR=openAICompatible`: a server set up earlier that gets this provider's key (AD-455).
+            if let name = env["GLYVOX_RENDER_ASR_SERVER_KEY"], settings.asr.kind == .openAICompatible, let preset = ASRProviderKind(rawValue: name)?.preset {
+                (settings.asr.baseURL, settings.asr.model, settings.asr.apiKeyRef) = ("http://studio.example:9000/v1", "studio-speech", preset.keyRef)
+            }
             if let language = env["GLYVOX_RENDER_LANGUAGE"] { settings.asr.language = language }
             if let model = env["GLYVOX_RENDER_MODEL"] { settings.llm.model = model }
             if let provider = env["GLYVOX_RENDER_OPENROUTER_PROVIDER"] {

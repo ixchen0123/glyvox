@@ -228,6 +228,94 @@ final class SpeechModelChoiceTests: XCTestCase {
         #endif
     }
 
+    // MARK: The person's own server and its key (AD-455)
+
+    private let server = "http://studio.example:9000/v1"
+
+    func testOnesOwnServerNeverTakesOverTheKeyOfTheProviderBefore() throws {
+        for preset in EndpointPreset.asr {
+            var config = ASRConfig(kind: .parakeet, baseURL: server, apiKeyRef: preset.keyRef)
+            config.select(.openAICompatible)
+            XCTAssertEqual(config.keyRef, ASRConfig.customKeyRef, "\(preset.name): the address was left from before")
+
+            // Chosen after the provider, the address is still the provider's, and so is the key.
+            config = ASRConfig()
+            config.select(preset.kind)
+            config.select(.openAICompatible)
+            XCTAssertEqual(config.keyRef, preset.keyRef, preset.name)
+            XCTAssertNil(config.providerOfSharedKey, preset.name)
+            config.changeServer(to: preset.baseURL + "/")
+            XCTAssertEqual(config.keyRef, preset.keyRef, preset.name)
+            // Typed letter by letter, the key is gone with the first letter of another host.
+            for address in ["h", "http://s", "http://studio.exampl", server] {
+                config.changeServer(to: address)
+                XCTAssertEqual(config.keyRef, ASRConfig.customKeyRef, "\(preset.name): \(address)")
+            }
+        }
+        // A key of the server's own stays, whatever its account is called.
+        var own = ASRConfig(kind: .openAICompatible, baseURL: server, model: "one", apiKeyRef: "asr.my-server")
+        own.changeServer(to: "https://other.example/v1")
+        own.select(.whisperKit)
+        own.select(.openAICompatible)
+        XCTAssertEqual(own.keyRef, "asr.my-server")
+    }
+
+    /// The place may hold the server's own key, so nothing changes until the person decides.
+    func testAServerThatGetsAProvidersKeyKeepsItUntilThePersonDecides() throws {
+        let saved = ASRConfig(kind: .openAICompatible, baseURL: server, model: "one", apiKeyRef: "asr.groq")
+        XCTAssertEqual(saved.providerOfSharedKey?.kind, .groq)
+        XCTAssertEqual(try JSONDecoder().decode(ASRConfig.self, from: JSONEncoder().encode(saved)), saved)
+        var config = saved
+        config.select(.openAICompatible)
+        config.changeServer(to: "http://studio.example:9100/v1")
+        XCTAssertEqual(config.keyRef, "asr.groq")
+        XCTAssertEqual(ProfileSpeechModel(config: saved).applying(to: ASRConfig(kind: .parakeet)).keyRef, "asr.groq")
+        config.leaveProviderKey()
+        XCTAssertEqual(config.keyRef, ASRConfig.customKeyRef)
+        XCTAssertNil(config.providerOfSharedKey)
+        XCTAssertNil(ASRConfig(kind: .groq, baseURL: server, apiKeyRef: "asr.openai").providerOfSharedKey, "A provider uses its own address")
+    }
+
+    func testEveryServerWithAProvidersKeyIsListedOnceAndSeparatedWhereverItIsUsed() throws {
+        let suite = "glyvox-server-key-\(UUID().uuidString)"
+        let folder = TestScratch.directory.appendingPathComponent(suite)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer {
+            TestScratch.removeDefaults(suite)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let settings = settings(TestScratch.defaults(suite)), profiles = ProfileStore(directory: folder)
+        func all() -> [SharedServerKey] { SharedServerKey.all(profiles: profiles, settings: settings) }
+        XCTAssertEqual(all(), [])
+
+        let studio = ASRConfig(kind: .openAICompatible, baseURL: server, model: "one", apiKeyRef: "asr.groq")
+        let office = ASRConfig(kind: .openAICompatible, baseURL: "https://office.example/v1", model: "two", apiKeyRef: "asr.openai")
+        settings.asr = studio
+        for config in [studio, office] {
+            var profile = profiles.addNew()
+            profile.speechModel = ProfileSpeechModel(config: config)
+            profiles.update(profile)
+        }
+        XCTAssertEqual(all().map(\.server), ["studio.example", "office.example"])
+        XCTAssertEqual(all().map(\.provider.kind), [.groq, .openAI])
+
+        try XCTUnwrap(all().first).separate(profiles: profiles, settings: settings)
+        XCTAssertEqual(all().map(\.server), ["office.example"], "Each server is its own decision")
+        XCTAssertEqual(settings.asr.keyRef, ASRConfig.customKeyRef)
+        XCTAssertEqual(settings.asr.baseURL, server)
+        XCTAssertEqual(settings.asr.model, "one")
+
+        // A profile's server is found while the app default is something else.
+        settings.asr.select(.soniox)
+        try XCTUnwrap(all().first).separate(profiles: profiles, settings: settings)
+        XCTAssertEqual(all(), [])
+        XCTAssertEqual(settings.asr.keyRef, "asr.soniox")
+        let bound = ProfileStore(directory: folder).profiles.compactMap(\.speechModel)
+        XCTAssertEqual(bound.map(\.apiKeyRef), [ASRConfig.customKeyRef, ASRConfig.customKeyRef], "Saved with the profiles")
+        XCTAssertEqual(bound.map(\.baseURL), [server, "https://office.example/v1"])
+        XCTAssertEqual(bound.map(\.model), ["one", "two"])
+    }
+
     // MARK: Fixtures
 
     private func settings(_ defaults: UserDefaults) -> AppSettings {

@@ -20,6 +20,11 @@ may need the user's approval once for the stable release identity.
 - `Keychain.presence` requests attributes, never password data. UI code performs
   Security calls off the main actor through `CredentialEditor` or a background
   task. An inaccessible item is not represented as absent.
+- A speech provider's key goes to that provider's own address alone. Your own speech server uses
+  the account `asr.custom`, whose key is optional; `ASRConfig.select` and `changeServer` see to it.
+  A server set up in an earlier version may still use the key saved for a provider. `SharedServerKey`
+  names it in Models and `glyvox doctor`, and only the person's press changes it (AD-455).
+  `GLYVOX_RENDER_ASR=openAICompatible GLYVOX_RENDER_ASR_SERVER_KEY=groq` renders that state.
 - Legacy lookup happens only after `errSecItemNotFound`. Passive reads never
   write. Explicit migration uses add-only semantics and re-reads the current
   item if another writer created it. Existing current values always win.

@@ -425,20 +425,31 @@ struct ModelsPage: View {
     @ViewBuilder
     private var customSpeechSettings: some View {
         @Bindable var settings = container.settings
-        if settings.asr.kind == .openAICompatible {
+        let isInUse = settings.asr.kind == .openAICompatible
+        // A profile can have a server of its own.
+        let sharedKeys = SharedServerKey.all(profiles: container.profiles, settings: settings)
+        if isInUse || !sharedKeys.isEmpty {
             PageSection("Custom speech endpoint") {
                 SettingsCard {
-                    SettingRow(title: "API key", subtitle: "Audio is sent to your configured endpoint") {
-                        APIKeyField(account: settings.asr.apiKeyRef).id(settings.asr.apiKeyRef)
+                    ForEach(sharedKeys) { key in
+                        NoticeRow("\(key.server) uses the API key saved for \(key.provider.name).") {
+                            Button("Use a Separate Key") { key.separate(profiles: container.profiles, settings: settings) }
+                        }
+                        if isInUse || key != sharedKeys.last { RowDivider() }
                     }
-                    RowDivider()
-                    SettingRow(title: "Base URL") {
-                        TextField("Base URL", text: $settings.asr.baseURL).softField()
-                            .labelsHidden().frame(width: Theme.fieldWidth)
-                            .accessibilityLabel("Base URL")
+                    if isInUse {
+                        SettingRow(title: "API key", subtitle: "Audio is sent to your configured endpoint") {
+                            APIKeyField(account: settings.asr.apiKeyRef).id(settings.asr.apiKeyRef)
+                        }
+                        RowDivider()
+                        SettingRow(title: "Base URL") {
+                            TextField("Base URL", text: Binding(get: { settings.asr.baseURL }, set: { settings.asr.changeServer(to: $0) })).softField()
+                                .labelsHidden().frame(width: Theme.fieldWidth)
+                                .accessibilityLabel("Base URL")
+                        }
+                        RowDivider()
+                        ModelField(title: "Model", model: $settings.asr.model, baseURL: settings.asr.baseURL, apiKeyRef: settings.asr.apiKeyRef, speechOnly: true)
                     }
-                    RowDivider()
-                    ModelField(title: "Model", model: $settings.asr.model, baseURL: settings.asr.baseURL, apiKeyRef: settings.asr.apiKeyRef, speechOnly: true)
                 }
             }
         }

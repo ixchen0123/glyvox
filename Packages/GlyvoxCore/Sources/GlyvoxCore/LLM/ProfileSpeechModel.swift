@@ -71,8 +71,8 @@ public struct ProfileSpeechModel: Codable, Sendable, Equatable, Hashable {
             if kind == .elevenLabs { config.elevenLabsModel = model }
         }
         if kind == .openAICompatible {
-            config.baseURL = baseURL ?? appDefault.baseURL
-            config.apiKeyRef = apiKeyRef ?? appDefault.apiKeyRef
+            if let baseURL { config.changeServer(to: baseURL) }
+            if let apiKeyRef { config.apiKeyRef = apiKeyRef }
         }
         return config
     }

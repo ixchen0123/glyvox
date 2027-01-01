@@ -117,4 +117,28 @@ final class SpeechModelSetupTests: ControlTestCase {
         _ = try await data("models use", ["model": "custom/whisper-new", "base-url": "https://api.groq.com/openai/v1/"])
         XCTAssertEqual(container.settings.asr.keyRef, "asr.groq")
     }
+
+    /// AD-455: a server set up in an earlier version keeps the provider's key; `doctor` says so.
+    func testDoctorNamesTheProviderWhoseKeyGoesToOnesOwnServer() async throws {
+        func checks() async throws -> [[String: JSONValue]] {
+            (try await data("doctor")["checks"]?.arrayValue ?? []).compactMap(\.objectValue).filter { $0["id"] == "speech-key" }
+        }
+        container.settings.asr = ASRConfig(kind: .openAICompatible, baseURL: "http://studio.example:9000/v1", model: "one", apiKeyRef: "asr.groq")
+        let found = try await checks()
+        XCTAssertEqual(found.count, 1)
+        XCTAssertEqual(found.first?["state"], "warning", "Dictation works")
+        XCTAssertEqual(found.first?["message"], "Your own speech server, studio.example, uses the API key saved for Groq. Use a Separate Key in Models stops that.")
+        XCTAssertEqual(found.first?["next"], "glyvox open models")
+        // The server's own key can be saved before and after the change, never into Groq's place.
+        var keys = try await data("keys list")["keys"]?.arrayValue ?? []
+        XCTAssertEqual(keys.filter { $0["provider"] == "custom" }.map { $0["id"] }, ["asr.custom"])
+
+        try XCTUnwrap(SharedServerKey.all(profiles: container.profiles, settings: container.settings).first)
+            .separate(profiles: container.profiles, settings: container.settings)
+        XCTAssertEqual(container.settings.asr.keyRef, "asr.custom")
+        let left = try await checks()
+        XCTAssertEqual(left, [])
+        keys = try await data("keys list")["keys"]?.arrayValue ?? []
+        XCTAssertEqual(keys.filter { $0["provider"] == "custom" }.map { $0["id"] }, ["asr.custom"])
+    }
 }

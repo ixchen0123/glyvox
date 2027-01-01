@@ -384,13 +384,13 @@ enum ModelHandlers {
                 throw ControlError.invalid("--base-url is for your own server.", next: "glyvox models use custom/<model> --base-url \(address)")
             }
             guard RecordingPrerequisites.isValidEndpoint(address) else { throw ControlError.invalid("“\(address)” is not an http or https address.") }
-            config.baseURL = address
-            let saved = container.settings.asr
-            // A server in use keeps its key, wherever an earlier version saved it.
-            if saved.kind != .openAICompatible || saved.baseURL != address, usesProviderKey(config) {
-                config.apiKeyRef = customKey
-                context.notice("If your server needs a key, save it with: \(KeyHandlers.setCommand(customKey))")
-            }
+            // A server in use keeps its key, wherever an earlier version saved it; another one does not.
+            let isInUse = config.baseURL == address
+            config.changeServer(to: address)
+            if !isInUse { config.leaveProviderKey() }
+        }
+        if config.kind == .openAICompatible, config.apiKeyRef == ASRConfig.customKeyRef, container.settings.asr.apiKeyRef != config.apiKeyRef {
+            context.notice("If your server needs a key, save it with: \(KeyHandlers.setCommand(config.apiKeyRef))")
         }
         if let language = arguments.string("language") { config.language = try speechLanguage(language) }
         if let locale = arguments.string("apple-locale") { config.appleLocale = try await appleLocale(locale) }
@@ -408,19 +408,6 @@ enum ModelHandlers {
         let profile = container.profiles.activeProfile
         outcome.data["overriddenByProfile"] = .optional(profile.speechModel == nil ? nil : profile.displayName)
         return outcome
-    }
-
-    /// The key of the person's own speech server.
-    private static let customKey = "asr.custom"
-
-    /// Whether the server would get the key of a provider it does not belong to. Switching to a server
-    /// keeps the key of the provider used before.
-    private static func usesProviderKey(_ config: ASRConfig) -> Bool {
-        func origin(_ address: String) -> [String?] {
-            let url = URL(string: address)
-            return [url?.scheme?.lowercased(), url?.host?.lowercased()]
-        }
-        return EndpointPreset.asr.contains { $0.keyRef == config.apiKeyRef && origin($0.baseURL) != origin(config.baseURL) }
     }
 
     private static func select(_ choice: Choice, _ config: inout ASRConfig) {

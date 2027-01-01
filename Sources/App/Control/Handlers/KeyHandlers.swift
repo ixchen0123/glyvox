@@ -38,7 +38,10 @@ enum KeyHandlers {
         for preset in EndpointPreset.asr {
             add(Slot(id: preset.keyRef, provider: preset.kind.rawValue, name: preset.name, uses: [.speech], console: preset.consoleURL))
         }
-        add(Slot(id: container.settings.asr.apiKeyRef, provider: "custom", name: "Custom speech server", uses: [.speech], console: nil))
+        // The settings name a provider's key while a provider is chosen, or where an earlier version left it.
+        let saved = container.settings.asr.apiKeyRef
+        let server = EndpointPreset.asr.contains { $0.keyRef == saved } ? ASRConfig.customKeyRef : saved
+        add(Slot(id: server, provider: "custom", name: "Custom speech server", uses: [.speech], console: nil))
         for kind in LLMProviderKind.allCases where kind.requiresKey {
             add(Slot(id: kind.keyRef, provider: kind.rawValue, name: RefinementNames.name(kind), uses: [.refinement], console: kind.keyConsoleURL))
         }

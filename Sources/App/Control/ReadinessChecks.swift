@@ -206,6 +206,16 @@ struct ReadinessChecks {
         }
     }
 
+    /// Dictation works, and only a person knows whose key it is, so `doctor` warns and the app offers
+    /// the change (AD-455).
+    var sharedServerKeys: [Check] {
+        SharedServerKey.all(profiles: container.profiles, settings: container.settings).map { key in
+            Check(id: "speech-key", state: .warning,
+                  message: "Your own speech server, \(key.server), uses the API key saved for \(key.provider.name). Use a Separate Key in Models stops that.",
+                  next: "glyvox open models")
+        }
+    }
+
     /// Retiring models still work, so `doctor` warns about them and `ready` ignores them (AD-269, AD-342).
     func retirements(at now: Date = .now) -> [Check] {
         speechRetirements + openRouterSpeechDates(at: now) + refinementRetirement(at: now) + openRouterDate(at: now)

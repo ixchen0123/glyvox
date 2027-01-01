@@ -1486,6 +1486,34 @@
         }
       }
     },
+    "%@ uses the API key saved for %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ usa la clave de API guardada para %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ は %2$@ 用に保存した API キーを使用します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 使用的是为 %@ 保存的 API 密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 使用的是為 %@ 儲存的 API 金鑰。"
+          }
+        }
+      }
+    },
     "%@ WER" : {
       "localizations" : {
         "es" : {
@@ -39236,6 +39264,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "改用 %1$@（%2$@）"
+          }
+        }
+      }
+    },
+    "Use a Separate Key" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar una clave propia"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "専用のキーを使用"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改用专属密钥"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改用專屬金鑰"
           }
         }
       }
