@@ -130,6 +130,23 @@ final class SpokenNumbersTests: XCTestCase {
         ])
     }
 
+    /// The same in every way to write a time, and where another language ends the sentence.
+    func testTheLastTimeOfASentenceKeepsItsHalfOfTheDay() {
+        assertSame([
+            ("it runs from nine thirty am to five thirty pm", "It runs from 9:30 AM to 5:30 PM."), ("from a quarter past nine am to a quarter past five pm", "From a quarter past 9 AM to a quarter past 5 PM."),
+            ("open nine am to five pm", "Open (9 AM to 5 PM.)"), ("open nine am to five pm", "Open 9am–5pm."), ("it draws five amps", "It draws 5 amps."),
+            ("營業時間是早上九點到下午五點", "營業時間是 9 AM 到 5 PM."), ("早上九點到下午五點", "9 AM 到 5 PM。"), ("営業は午前九時から午後五時", "営業は9 AM〜5 PM."), ("午前九時から午後五時です", "午前9時から午後5時."),
+            ("오전 아홉 시부터 오후 다섯 시까지", "9 AM부터 5 PM."), ("오전 아홉 시부터 오후 다섯 시", "오전 9시부터 오후 5시."), ("работаем с девяти утра до пяти вечера", "Работаем с 9 утра до 5 вечера."),
+        ])
+        assertDifferent([
+            ("we are open from nine am to five pm", "We are open from 9 PM to 5 PM."), ("we are open from nine am to five pm", "We are open from 9 AM to 6 PM."),
+            ("it runs from nine thirty am to five thirty pm", "It runs from 9:30 AM to 5:30 AM."), ("it runs from nine thirty am to five thirty pm", "It runs from 9:30 AM to 5:20 PM."),
+            ("from a quarter past nine am to a quarter past five pm", "From a quarter past 9 AM to a quarter past 5 AM."), ("open nine am to five pm", "Open 9am–5am."),
+            ("營業時間是早上九點到下午五點", "營業時間是 9 AM 到 5 AM."), ("早上九點到下午五點", "9 AM 到 5 AM。"), ("営業は午前九時から午後五時", "営業は9 AM〜5 AM."), ("午前九時から午後五時です", "午前9時から午前5時."),
+            ("오전 아홉 시부터 오후 다섯 시까지", "9 AM부터 5 AM."), ("오전 아홉 시부터 오후 다섯 시", "오전 9시부터 오전 5시."), ("работаем с девяти утра до пяти вечера", "Работаем с 9 утра до 5 утра."),
+        ])
+    }
+
     func testDatesKeepMonthAndDayApart() {
         assertSame([
             ("會議改到十二月二十五號", "會議改到 12/25。"), ("二零二六年十二月二十五號", "2026/12/25"), ("二零二六年十二月二十五日", "2026-12-25"),
