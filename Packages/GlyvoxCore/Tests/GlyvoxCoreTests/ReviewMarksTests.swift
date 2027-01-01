@@ -306,4 +306,29 @@ final class ReviewMarksTests: XCTestCase {
         XCTAssertTrue(marks.allSatisfy { $0.original == "五百公克" && $0.proposed == "500 公斤" })
         XCTAssertLessThan(ContinuousClock.now - start, .seconds(20))
     }
+
+    /// Only some terms are split into words, and the answer is that of splitting all of them.
+    func testVocabularyHoldsTheWordsOfItsTerms() {
+        let terms = ["Glyvox", "SwiftUI", "getUserName", "C++", "3kg", "5G", "K歌", "Café Noir", "Cafe\u{301}", "O’Neill", "Straße", "ΟΔΥΣΣΕΥΣ", "臺灣大學", "台积电",
+                     "東京タワー", "ｶﾞｷﾞ", "ＡＢＣ商店", "서울역", "iPhone 17", "3getUser", "foo_bar", "a--flag", "Vitamin C", "三百公克", "U.S.A", "cannot", "`npm`", "Ёлка", "أحمد", "กรุงเทพ", " spaced "]
+        let entries = terms.map { DictionaryEntry(term: $0, aliases: ["alias"]) }
+        let all = Set(DictionaryPostProcessor.vocabulary(entries).flatMap { [ReviewMarks.fold($0)] + ReviewMarks.tokens(in: $0).map(\.key) })
+        let others = ["Gly", "vox", "Swift", "swiftui", "username", "getUsername", "k", "g", "G", "歌", "Cafe", "CAFÉ", "strasse", "οδυσσευς", "台灣", "湾", "东", "タ", "ガ", "abc",
+                      "서울", "phone", "Foo", "flag", "vitamin", "B", "c", "can", "npm", "елка", "أحم", "กรุง", "alias", "spaced"]
+        var vocabulary = ReviewMarks.VocabularyWords(entries)
+        for token in (terms + others).flatMap(ReviewMarks.tokens(in:)) where token.kind != .number {
+            XCTAssertEqual(vocabulary.contains(token), all.contains(token.key), token.key)
+        }
+    }
+
+    /// Splitting a long list into words before every paste took seconds.
+    func testALongVocabularyIsComparedQuickly() {
+        let filler = (0..<20_000).map { DictionaryEntry(term: "Kes\($0)trel", aliases: ["kes trel \($0)"]) }
+        let entries = filler + [DictionaryEntry(term: "Marlow"), DictionaryEntry(term: "Glyvox", aliases: ["glyvocks"])]
+        let start = ContinuousClock.now
+        let marks = ReviewMarks.compare(raw: "send it to the team and open glyvocks", final: "Send it to Marlow and Tobin and open Glyvox.", dictionary: entries).marks
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(10))
+        XCTAssertEqual(marks.map(\.reasons), [[.rewording], [.name]], "Vocabulary holds Marlow, not Tobin")
+        XCTAssertEqual(ReviewMarks.compare(raw: "send it to the team", final: "Send it to Marlow.", dictionary: entries).marks.map(\.reasons), [[.rewording]])
+    }
 }

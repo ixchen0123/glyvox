@@ -71,9 +71,8 @@ public enum ReviewMarks {
         let rawText = raw as NSString, finalText = final as NSString
         let numbers = SpokenNumbers.match(raw: raw, final: final, speechLanguages: speechLanguages), days = SpokenDays.match(raw: raw, final: final, numbers: numbers)
         let (old, new) = tokens(raw: raw, final: final, numbers: numbers)
-        let vocabulary = Set(DictionaryPostProcessor.vocabulary(dictionary).flatMap { term in
-            [fold(term)] + tokens(in: term).map(\.key)
-        })
+        var vocabulary = VocabularyWords(dictionary)
+        let spoken = entries(dictionary, in: raw)
         let recent = Set(recentTerms.flatMap { term in [fold(term)] + tokens(in: term).map(\.key) })
         let isTimed = numbers.raw.contains { $0.stated != nil } && numbers.final.contains { $0.stated != nil }
         let spokenHalves = isTimed ? SpokenNumbers.halvesOfDay(in: raw) : []
@@ -196,8 +195,8 @@ public enum ReviewMarks {
             let changesNumber = before != after && !oldNumbers.isEmpty && !newNumbers.isEmpty && oldNumbers != newNumbers
             if !identifierCase, !changesNumber, loose(before) == loose(after) { continue }
             // A Vocabulary alias replaced by its preferred spelling is the user's own rule.
-            if !dictionary.isEmpty, !before.isEmpty,
-               tokens(in: DictionaryPostProcessor.apply(before, entries: dictionary)).map(\.key).joined() == newKey {
+            if !spoken.isEmpty, !before.isEmpty,
+               tokens(in: DictionaryPostProcessor.apply(before, entries: spoken)).map(\.key).joined() == newKey {
                 continue
             }
             // The words both texts share inside a place are no change.
@@ -222,23 +221,25 @@ public enum ReviewMarks {
             if negations != negationMarkers(in: after) { reasons.insert(.negation) }
             // Removed names and identifiers matter as much as added ones.
             if newTokens.isEmpty, !corrects {
-                for token in oldTokens where !vocabulary.contains(token.key) {
+                for token in oldTokens {
                     let word = rawText.substring(with: token.range)
-                    if token.kind == .identifier, HighRiskFlags.isIdentifier(word) { reasons.insert(.identifier) }
+                    if token.kind == .identifier, HighRiskFlags.isIdentifier(word), !vocabulary.contains(token) { reasons.insert(.identifier) }
                     if token.kind == .word,
                        spokenNames.contains(where: { NSIntersectionRange($0, token.range).length > 0 })
-                        || (capitalsMarkNames && HighRiskFlags.isNameLike(word, sentenceStart: startsSentence(token.range, in: rawText))) {
+                        || (capitalsMarkNames && HighRiskFlags.isNameLike(word, sentenceStart: startsSentence(token.range, in: rawText))),
+                       !vocabulary.contains(token) {
                         reasons.insert(.name)
                     }
                 }
             }
-            for token in newTokens where !vocabulary.contains(token.key) {
+            for token in newTokens {
                 let word = finalText.substring(with: token.range)
                 if numbers.isSaidUnit(word, at: token.range) { continue }
-                if token.kind == .identifier, HighRiskFlags.isIdentifier(word) { reasons.insert(.identifier) }
+                if token.kind == .identifier, HighRiskFlags.isIdentifier(word), !vocabulary.contains(token) { reasons.insert(.identifier) }
                 if !rawKeys.contains(token.key), !recent.contains(token.key), token.kind == .word,
                    names.contains(where: { NSIntersectionRange($0, token.range).length > 0 })
-                    || (capitalsMarkNames && HighRiskFlags.isNameLike(word, sentenceStart: startsSentence(token.range, in: finalText))) {
+                    || (capitalsMarkNames && HighRiskFlags.isNameLike(word, sentenceStart: startsSentence(token.range, in: finalText))),
+                   !vocabulary.contains(token) {
                     reasons.insert(.name)
                 }
             }
@@ -645,6 +646,85 @@ public enum ReviewMarks {
         "अं", "हम्म", "मतलब", "यानी", "वो", "तो",
         "anu", "gitu", "kayak", "jadi", "terus", "nah",
     ].reduce(into: Set<String>()) { $0.insert(fold($1)) }
+
+    // MARK: - Vocabulary
+
+    /// Whether a word is one of Vocabulary's. Splitting a term into words takes over a millisecond, which made a long
+    /// list hold up every paste, so only the terms that could hold the word are split.
+    struct VocabularyWords {
+        private let terms: [String]
+        private lazy var letters = Self.letters(of: terms)
+        private var answers: [String: Bool] = [:]
+
+        init(_ entries: [DictionaryEntry]) { terms = DictionaryPostProcessor.vocabulary(entries) }
+
+        mutating func contains(_ token: Token) -> Bool {
+            if let answer = answers[token.key] { return answer }
+            let isOneCharacter = token.key.count == 1
+            let word = ReviewMarks.bytes(token.kind == .identifier ? token.key.dropFirst().lowercased() : token.key)
+            let letters = self.letters
+            let answer = terms.indices.contains { index in
+                Self.mayHold(word, letters[index], isOneCharacter: isOneCharacter)
+                    && (fold(terms[index]) == token.key || tokens(in: terms[index]).contains { $0.key == token.key })
+            }
+            answers[token.key] = answer
+            return answer
+        }
+
+        /// Each term as its words are compared. Chinese is compared character by character, so it is converted that way.
+        private static func letters(of terms: [String]) -> [[UInt8]] {
+            var known: [Character: [UInt8]] = [:]
+            return terms.map { term -> [UInt8] in
+                if term.utf8.allSatisfy({ $0 < 0x80 }) { return Array(term.lowercased().utf8) }
+                return term.flatMap { character in
+                    if let bytes = known[character] { return bytes }
+                    let bytes = ReviewMarks.bytes(fold(String(character)))
+                    known[character] = bytes
+                    return bytes
+                }
+            }
+        }
+
+        /// No word begins or ends between two Latin letters. One beside a number counts letter by letter: 3kg is 3, k and g.
+        private static func mayHold(_ word: [UInt8], _ term: [UInt8], isOneCharacter: Bool) -> Bool {
+            func isLetter(_ byte: UInt8) -> Bool { (0x61...0x7A).contains(byte) }
+            guard let first = word.first, let last = word.last else { return true }
+            var start = 0
+            while let place = ReviewMarks.place(of: word, in: term, from: start) {
+                let end = place + word.count
+                if isOneCharacter || !(place > 0 && isLetter(first) && isLetter(term[place - 1])) && !(end < term.count && isLetter(last) && isLetter(term[end])) { return true }
+                start = place + 1
+            }
+            return false
+        }
+    }
+
+    /// The entries with a spelling that occurs in a text. No other one can replace a part of it.
+    private static func entries(_ entries: [DictionaryEntry], in text: String) -> [DictionaryEntry] {
+        // `DictionaryPostProcessor` compares lowercased characters and both forms of the Greek sigma as one.
+        func letters(_ text: String) -> [UInt8] { bytes(text.trimmingCharacters(in: .whitespaces).lowercased().replacingOccurrences(of: "ς", with: "σ")) }
+        guard !entries.isEmpty else { return [] }
+        let text = letters(text)
+        return entries.filter { entry in
+            ([entry.term] + entry.aliases).contains { spelling in
+                let spelling = letters(spelling)
+                return !spelling.isEmpty && place(of: spelling, in: text, from: 0) != nil
+            }
+        }
+    }
+
+    /// Equal for two texts that Swift counts as equal.
+    private static func bytes(_ text: some StringProtocol) -> [UInt8] { Array(text.decomposedStringWithCanonicalMapping.utf8) }
+
+    private static func place(of part: [UInt8], in text: [UInt8], from start: Int) -> Int? {
+        guard start + part.count <= text.count else { return nil }
+        return text.withUnsafeBytes { text in
+            part.withUnsafeBytes { part in
+                guard let base = text.baseAddress, let found = memmem(base + start, text.count - start, part.baseAddress, part.count) else { return nil }
+                return base.distance(to: found)
+            }
+        }
+    }
 
     // MARK: - Names, numbers and negations
 
