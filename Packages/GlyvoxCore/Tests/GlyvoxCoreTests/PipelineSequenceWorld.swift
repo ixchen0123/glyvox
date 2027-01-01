@@ -9,10 +9,14 @@ import Synchronization
 enum SequenceStep: Equatable, CustomStringConvertible {
     enum Load: Equatable { case ready, fails }
     /// `neverAnswers` is a system that says nothing until the time limit of Apple Speech ends the wait (AD-407).
-    enum Speech: Equatable { case words, nothing, fails, neverAnswers }
+    /// `unsure` are words of which the model was unsure about one.
+    enum Speech: Equatable { case words, unsure, nothing, fails, neverAnswers }
     enum Refinement: Equatable { case words, fails, timesOut }
     enum Output: Equatable, CaseIterable { case cursor, copy, script, file }
     enum Which: Equatable { case oldest, newest }
+    /// What the person does while Glyvox waits for contents that are produced only when it reads them.
+    enum WhileReading: Equatable { case nothing, switches, copies }
+    enum Answer: Equatable { case paste, draft }
 
     // Shortcuts. `press` and `release` are Hold; `toggle` is one press in Toggle; `cancel` is the
     // menu's Cancel, which needs no hold.
@@ -24,7 +28,8 @@ enum SequenceStep: Equatable, CustomStringConvertible {
     case room(silent: Bool), cutsOut(Double), interrupt, microphone(works: Bool)
     // Apps: 0 and 1 show their caret, 2 draws its own text, 3 has no text field.
     // `replacesClipboard` is another app that copies something as soon as ⌘V is posted.
-    case leave, arrive(Int), type, pastes(arrive: Bool), userCopies, replacesClipboard(Bool)
+    // `copiesLate` copies from an app that produces the contents only when somebody reads them (AD-444).
+    case leave, arrive(Int), type, pastes(arrive: Bool), userCopies, copiesLate(WhileReading), replacesClipboard(Bool)
     // The Mac is locked, sleeps or shows another user until it wakes to the person. `command` is
     // Apple Shortcuts or `glyvox` starting a dictation meanwhile.
     case sleeps, wakes, command
@@ -33,6 +38,8 @@ enum SequenceStep: Equatable, CustomStringConvertible {
     // The words are known and compared before they are pasted (AD-403). Slow comparisons wait until
     // `compared` ends the one that has waited longest.
     case slowComparison(Bool), compared
+    // Optional Review before pasting: on or off, and the person's answer to its panel (AD-190).
+    case checksFirst(Bool), answer(Answer)
     // Settings.
     case refines(Bool), output(Output), outputs(work: Bool), sendsWithShift(Bool)
     // History and kept recordings.
@@ -59,6 +66,7 @@ enum SequenceStep: Equatable, CustomStringConvertible {
         case .type: ".type"
         case .pastes(let arrive): ".pastes(arrive: \(arrive))"
         case .userCopies: ".userCopies"
+        case .copiesLate(let meanwhile): ".copiesLate(.\(meanwhile))"
         case .replacesClipboard(let on): ".replacesClipboard(\(on))"
         case .sleeps: ".sleeps"
         case .wakes: ".wakes"
@@ -71,6 +79,8 @@ enum SequenceStep: Equatable, CustomStringConvertible {
         case .appleSpeech(let on): ".appleSpeech(\(on))"
         case .slowComparison(let on): ".slowComparison(\(on))"
         case .compared: ".compared"
+        case .checksFirst(let on): ".checksFirst(\(on))"
+        case .answer(let answer): ".answer(.\(answer))"
         case .refines(let on): ".refines(\(on))"
         case .output(let output): ".output(.\(output))"
         case .outputs(let work): ".outputs(work: \(work))"
@@ -92,8 +102,8 @@ enum SequenceStep: Equatable, CustomStringConvertible {
 extension SequenceStep {
     /// What a batch of sequences has to do at least once.
     enum Kind: String, CaseIterable {
-        case press, release, toggle, cancel, shift, escDown, escUp, wait, room, cutsOut, interrupt, microphone, leave, arrive, type, pastes, userCopies, replacesClipboard, sleeps, wakes, command
-        case unload, loadReady, loadFails, speechWords, speechNothing, speechFails, speechNeverAnswers, appleSpeech, refinementWords, refinementFails, refinementTimesOut, stubborn, slowComparison, compared
+        case press, release, toggle, cancel, shift, escDown, escUp, wait, room, cutsOut, interrupt, microphone, leave, arrive, type, pastes, userCopies, copiesLate, replacesClipboard, sleeps, wakes, command
+        case unload, loadReady, loadFails, speechWords, speechUnsure, speechNothing, speechFails, speechNeverAnswers, appleSpeech, refinementWords, refinementFails, refinementTimesOut, stubborn, slowComparison, compared, checksFirst, answerPaste, answerDraft
         case refines, outputCursor, outputCopy, outputScript, outputFile, outputs, sendsWithShift, history, historySlow, saveAgain
         case retryNewest, retryOldest, discardNewest, discardOldest, removeHistory, removeAudio, removeBoth, copyLast, review, closeReview, quit
     }
@@ -117,6 +127,7 @@ extension SequenceStep {
         case .type: .type
         case .pastes: .pastes
         case .userCopies: .userCopies
+        case .copiesLate: .copiesLate
         case .replacesClipboard: .replacesClipboard
         case .sleeps: .sleeps
         case .wakes: .wakes
@@ -125,6 +136,7 @@ extension SequenceStep {
         case .load(.ready): .loadReady
         case .load(.fails): .loadFails
         case .speech(.words): .speechWords
+        case .speech(.unsure): .speechUnsure
         case .speech(.nothing): .speechNothing
         case .speech(.fails): .speechFails
         case .speech(.neverAnswers): .speechNeverAnswers
@@ -135,6 +147,9 @@ extension SequenceStep {
         case .stubborn: .stubborn
         case .slowComparison: .slowComparison
         case .compared: .compared
+        case .checksFirst: .checksFirst
+        case .answer(.paste): .answerPaste
+        case .answer(.draft): .answerDraft
         case .refines: .refines
         case .output(.cursor): .outputCursor
         case .output(.copy): .outputCopy
@@ -198,6 +213,9 @@ struct SequenceViolation: Error, Equatable {
         case clipboardReturns
         /// Return follows a paste at most once, and never a recording that misses words.
         case sendsSafely
+        /// Text to check is neither pasted nor copied before the person chose Paste, and never sent. Then it
+        /// arrives while its app is as it was (AD-445).
+        case answerIsFollowed
     }
     let rule: Rule
     let detail: String
@@ -405,6 +423,10 @@ final class SequenceSpeech: Transcriber {
     private func decode(_ number: Int, whenCancelled late: SequenceStep.Speech?) async throws -> Transcript {
         switch try await decodes.wait(ignoringCancellation: stubborn.value, whenCancelled: late) {
         case .words: return Transcript(text: SequenceWords.raw(number), engine: id, latencyMs: 0)
+        case .unsure:
+            var transcript = Transcript(text: SequenceWords.raw(number), engine: id, latencyMs: 0)
+            transcript.cues = [.init(text: "notes", start: 0, end: 0.1, uncertain: true)]
+            return transcript
         case .nothing: return Transcript(text: "", engine: id, latencyMs: 0)
         case .fails, .neverAnswers: throw TranscriberError.timedOut
         }
@@ -421,6 +443,34 @@ struct SequenceRefiner: Refiner {
             return RefineResult(text: text.prefix(1).uppercased() + text.dropFirst() + ".", engine: id, latencyMs: 0, promptVersion: "sequence")
         case .fails: throw RefinerError.http(status: 500, body: "refused by the test")
         case .timesOut: throw RefinerError.timeout
+        }
+    }
+}
+
+/// Copied contents that their app produces only when somebody reads them, as large pictures and tables are.
+@MainActor
+private final class LateCopy: NSObject, NSPasteboardItemDataProvider {
+    let text: String
+    private let whileReading: () -> Void
+    private(set) var changeCount = 0
+    private(set) var wasRead = false
+    init(text: String, whileReading: @escaping () -> Void) { (self.text, self.whileReading) = (text, whileReading) }
+
+    func copy(to clipboard: NSPasteboard) {
+        let item = NSPasteboardItem()
+        item.setDataProvider(self, forTypes: [.string])
+        clipboard.clearContents()
+        clipboard.writeObjects([item])
+        changeCount = clipboard.changeCount
+    }
+
+    /// Glyvox reads on the main thread, and so does this answer.
+    nonisolated func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {
+        item.setString(text, forType: type)
+        MainActor.assumeIsolated {
+            guard !wasRead else { return }
+            wasRead = true
+            whileReading()
         }
     }
 }
@@ -443,7 +493,13 @@ final class SequenceDesktop {
     }
     var places = [Place(601, "test.sequence.notes", showsCaret: true), Place(602, "test.sequence.editor", showsCaret: true),
                   Place(603, "dev.zed.Zed", showsCaret: false), Place(604, "test.sequence.viewer", showsCaret: false)]
-    var front: Int? = 0
+    /// Whoever goes to an app has its keyboard at once.
+    var front: Int? = 0 { didSet { foreignFocusReads = 0 } }
+    /// The panel with the places to check takes the keyboard and leaves the app in front.
+    private var panelHasKeyboard = false
+    /// How often the focus is still read as the panel's after it has closed.
+    private var foreignFocusReads = 0
+    private let panelField = AXUIElementCreateApplication(699)
     var pastesArrive = true
     /// Another app copies something as soon as ⌘V is posted.
     var replacesClipboard = false
@@ -452,18 +508,59 @@ final class SequenceDesktop {
     private(set) var postedAway = 0
     let clipboard = NSPasteboard.withUniqueName()
     private(set) var userCopy = "Copied before 0"
+    private var lateCopy: LateCopy?
+    /// Called before the person does what they do while late contents are read.
+    var onLateRead: ((SequenceStep.WhileReading) -> Void)?
     private(set) var pasted: [(place: Int, text: String)] = []
     /// ⌘V posted, whether or not the app took it.
     private(set) var posted: [(place: Int, text: String)] = []
     private(set) var returns: [Int] = []
 
     init() { clipboard.setString(userCopy, forType: .string) }
-    func close() { clipboard.releaseGlobally() }
+    func close() {
+        clipboard.clearContents()
+        clipboard.releaseGlobally()
+    }
 
     func copy() {
         userCopy = "Copied \(UUID().uuidString)"
+        lateCopy = nil
         clipboard.clearContents()
         clipboard.setString(userCopy, forType: .string)
+    }
+
+    func copyLate(_ meanwhile: SequenceStep.WhileReading) {
+        userCopy = "Copied late \(UUID().uuidString)"
+        let contents = LateCopy(text: userCopy) { [weak self] in
+            guard let self else { return }
+            onLateRead?(meanwhile)
+            switch meanwhile {
+            case .nothing: break
+            case .switches: front = front == 0 ? 1 : 0
+            case .copies: copy()
+            }
+        }
+        contents.copy(to: clipboard)
+        lateCopy = contents
+    }
+
+    /// What the clipboard holds. A test that looks never makes an app produce late contents.
+    var clipboardText: String {
+        if let lateCopy, !lateCopy.wasRead, lateCopy.changeCount == clipboard.changeCount { return lateCopy.text }
+        return clipboard.string(forType: .string) ?? ""
+    }
+
+    func openPanel() { panelHasKeyboard = true }
+    /// macOS gives the keyboard back a moment after the panel has closed.
+    func closePanel() { (panelHasKeyboard, foreignFocusReads) = (false, 2) }
+
+    private func systemFocus() -> AXUIElement? {
+        if panelHasKeyboard { return panelField }
+        if foreignFocusReads > 0 {
+            foreignFocusReads -= 1
+            return panelField
+        }
+        return front.map { places[$0].field }
     }
 
     func type() {
@@ -484,7 +581,7 @@ final class SequenceDesktop {
             self.front = self.index(id)
             return self.front != nil
         }, isTrusted: { true }, applicationFocus: { id in self.index(id).map { self.places[$0].field } },
-        systemFocus: { self.front.map { self.places[$0].field } }, focusedWindow: { _ in nil },
+        systemFocus: { self.systemFocus() }, focusedWindow: { _ in nil },
         processID: { field in self.index(field).map { self.places[$0].processID } }, readAttribute: { field, attribute in
             guard let index = self.index(field), self.places[index].showsCaret else { return (.attributeUnsupported, nil) }
             let place = self.places[index]
@@ -494,6 +591,7 @@ final class SequenceDesktop {
                 return (.success, AXValueCreate(.cfRange, &range))
             case kAXValueAttribute: return (.success, place.value as CFString)
             case kAXRoleAttribute: return (.success, kAXTextAreaRole as CFString)
+            case kAXNumberOfCharactersAttribute: return (.success, (place.value as NSString).length as CFNumber)
             default: return (.attributeUnsupported, nil)
             }
         }, enableWebAccessibility: { _ in false }, postPaste: {
@@ -507,7 +605,12 @@ final class SequenceDesktop {
             self.places[front].value = (self.places[front].value as NSString).replacingCharacters(in: NSRange(location: caret, length: 0), with: text)
             self.places[front].caret += (text as NSString).length
             return true
-        }, pasteboard: clipboard, postReturn: {
+        }, pasteboard: clipboard, readText: { field, range in
+            guard let index = self.index(field), self.places[index].showsCaret else { return nil }
+            let value = self.places[index].value as NSString
+            guard range.location >= 0, range.length >= 0, range.location + range.length <= value.length else { return nil }
+            return value.substring(with: NSRange(location: range.location, length: range.length))
+        }, postReturn: {
             if self.isAway { self.postedAway += 1 }
             if let front = self.front { self.returns.append(front) }
             return true
@@ -536,6 +639,8 @@ final class PipelineSequenceWorld {
         case cancelledStarting, cancelledRecording, cancelledRecognizing, cancelledRefining, cancelledWaiting, cancelledSend
         case leftStarting, leftRecording, leftProcessing, leftSending, copiedAway, pressedAway
         case cancelledComparing, escHeldComparing, leftComparing, quitComparing
+        case switchedWhileReading, copiedWhileReading
+        case checked, pastedAfterCheck, refusedAfterCheck, leftChecking, cancelledChecking, quitChecking
         case neverAnswered
         case escTapped, escHeldRecording, escHeldRecognizing, escHeldRefining, escHeldSend, escPressedSend, escUpLate, escCutOff
         case ignoredPress, ignoredTap, ignoredInGrace, ignoredBesideMessage, ignoredPastTheEnd, ignoredAfterLimit
@@ -572,6 +677,10 @@ final class PipelineSequenceWorld {
         var isCancelled = false
         /// Copy Last Dictation was chosen for it: the one way its words may reach the clipboard then.
         var isCopiedByPerson = false
+        /// What its text field held at the start.
+        var field: (value: String, caret: Int)?
+        /// The person was shown its places to check, and chose Paste.
+        var isChecked = false, mayPaste = false
         var firstMessage = 0
         var output = SequenceStep.Output.cursor
         var sentWithReturn = false
@@ -589,6 +698,10 @@ final class PipelineSequenceWorld {
     private var comparisonIsSlow = false
     /// Dictations whose comparison has begun and not ended.
     private var comparing: Set<UUID> = []
+    /// The panel with the places to check, until it is answered.
+    private var panel: (reply: CheckedContinuation<DictationReview.Decision, Never>, text: String)?
+    /// Paste was chosen for this recording, and its app is still as it was when the recording began.
+    private var answered: (number: Int, isOwed: Bool)?
     let saves = SequenceGate<Void>(always: ())
     let historyWorks = Locked(true)
     private var historyIsSlow = false
@@ -674,6 +787,8 @@ final class PipelineSequenceWorld {
             return try store.save(record, samples: samples)
         }
         pipeline.comparisonStarts = { [weak self] in await self?.holdComparison() }
+        pipeline.reviewBeforePaste = { [weak self] review, _ in await self?.present(review) ?? .draft(review.proposed) }
+        desktop.onLateRead = { [weak self] in self?.noteLateRead($0) }
         pipeline.frontmostBundleID = { [desktop] in desktop.front.map { desktop.places[$0].bundleID } }
         pipeline.applicationName = { $0 }
         pipeline.cancelKeyIsDown = { [weak self] in self?.answerCancelKey() ?? false }
@@ -701,6 +816,79 @@ final class PipelineSequenceWorld {
     /// The current dictation's words are known, and nothing is pasted yet.
     var isComparing: Bool { comparisons.count > 0 && comparing.contains(pipeline.generation) }
 
+    /// As `DictationReviewPanel` does: Cancel and quitting keep the draft.
+    private func present(_ review: DictationReview) async -> DictationReview.Decision {
+        reached.insert(.checked)
+        if let active { recordings[active]?.isChecked = true }
+        desktop.openPanel()
+        pipeline.onKeepReviewDraft = { [weak self] in self?.closePanel(.draft(review.proposed)) }
+        defer { pipeline.onKeepReviewDraft = nil }
+        return await withCheckedContinuation { panel = ($0, review.proposed) }
+    }
+
+    private func closePanel(_ decision: DictationReview.Decision) {
+        guard let reply = panel?.reply else { return }
+        panel = nil
+        desktop.closePanel()
+        reply.resume(returning: decision)
+    }
+
+    private func answerPanel(_ answer: SequenceStep.Answer) {
+        guard let panel, let active, !desktop.isAway else { return }
+        switch answer {
+        case .paste:
+            recordings[active]?.mayPaste = true
+            answered = (active, isAsAtStart(active))
+            allowTimeToPaste()
+            closePanel(.paste(panel.text))
+        case .draft:
+            recordings[active]?.endedByPerson = true
+            recordings[active]?.isCancelled = true
+            closePanel(.draft(panel.text))
+        }
+    }
+
+    /// The app is in front, with the same text and caret as when the recording began.
+    private func isAsAtStart(_ number: Int) -> Bool {
+        guard !desktop.isAway, let recording = recordings[number], recording.knewField, let place = recording.place,
+              desktop.front == place, let field = recording.field else { return false }
+        return desktop.places[place].value == field.value && desktop.places[place].caret == field.caret
+    }
+
+    /// A field that is as it was gets all the time a slow machine needs to have the keyboard again.
+    /// Any other is refused at the first look.
+    private func allowTimeToPaste() {
+        pipeline.inserter.reviewedFocusTimeout = answered.map { $0.isOwed && isAsAtStart($0.number) } == true ? .seconds(10) : .zero
+    }
+
+    private func checkAnswer() throws {
+        guard let (number, wasOwed) = answered else { return }
+        if desktop.posted.contains(where: { $0.text.contains(SequenceWords.marker(number)) }) {
+            reached.insert(.pastedAfterCheck)
+            answered = nil
+            return
+        }
+        let isCancelled = recordings[number]?.isCancelled == true
+        let isOwed = wasOwed && !isCancelled && isAsAtStart(number)
+        answered = pipeline.isBusy ? (number, isOwed) : nil
+        guard !pipeline.isBusy, !isCancelled else { return }
+        if isOwed {
+            throw SequenceViolation(rule: .answerIsFollowed, detail: "Paste was chosen for recording \(number) and its app is as it was, but nothing was pasted: “\(messages.last ?? "")”")
+        }
+        reached.insert(.refusedAfterCheck)
+    }
+
+    private func noteLateRead(_ meanwhile: SequenceStep.WhileReading) {
+        // Something newer on the clipboard refuses a checked text.
+        if meanwhile == .copies { answered?.isOwed = false }
+        guard pipeline.deliveryCommitted else { return }
+        switch meanwhile {
+        case .nothing: break
+        case .switches: reached.insert(.switchedWhileReading)
+        case .copies: reached.insert(.copiedWhileReading)
+        }
+    }
+
     /// The pipeline asks this only when it is about to cancel.
     private func answerCancelKey() -> Bool {
         let held = clock.now - (escHold?.since ?? .infinity)
@@ -713,6 +901,7 @@ final class PipelineSequenceWorld {
         else {
             switch pipeline.state {
             case _ where isComparing: reached.insert(.escHeldComparing)
+            case _ where panel != nil: break
             case .recording: reached.insert(.escHeldRecording)
             case .transcribing: reached.insert(.escHeldRecognizing)
             case .refining: reached.insert(.escHeldRefining)
@@ -748,6 +937,8 @@ final class PipelineSequenceWorld {
     private func countIgnoredHold() {
         guard let hold = ignoredHold, clock.now - hold.since >= 0.3 - 1e-6 else { return }
         ignoredHold = nil
+        // The panel has a message of its own.
+        if panel != nil { return }
         if hold.isCovered { reached.insert(.ignoredAfterLimit); return }
         // Another press during the same dictation was explained meanwhile.
         if let explainedAt, explainedAt >= hold.since { return }
@@ -781,7 +972,7 @@ final class PipelineSequenceWorld {
             else if step == .press, isProcessing || inGrace { ignoredHold = (clock.now, inGrace, isCovered, false) }
             else if step == .toggle {
                 ignoredHold = nil
-                if isProcessing, !isCovered { owesExplanation = true }
+                if isProcessing, !isCovered, panel == nil { owesExplanation = true }
             }
         case .release:
             if ignoredHold != nil { reached.insert(.ignoredTap) }
@@ -849,6 +1040,7 @@ final class PipelineSequenceWorld {
         let recordingsBefore = recorder.number
         let wasBusy = pipeline.isBusy
         escCancelled = false
+        allowTimeToPaste()
         if !Self.happensByItself(step) { unread = nil }
         noteIgnoredPress(step)
         if !isFinishing, acts(step) { acted[step.kind, default: 0] += 1 }
@@ -860,6 +1052,8 @@ final class PipelineSequenceWorld {
         try checkWhatStaysOnScreen()
         try checkIgnoredPress()
         try checkEsc()
+        try checkAnswer()
+        if step == .cancel, panel != nil { throw SequenceViolation(rule: .workEnds, detail: "Cancel left the text to check open") }
         do { try check() } catch {
             // Give a slow machine one more chance before calling anything lost.
             try await Task.sleep(for: .milliseconds(80))
@@ -907,6 +1101,8 @@ final class PipelineSequenceWorld {
         case .stubborn(let on): on != speech.stubborn.value
         case .slowComparison(let on): on != comparisonIsSlow
         case .compared: comparisons.count > 0
+        case .checksFirst(let on): on != profiles.activeProfile.reviewBeforePasting
+        case .answer: panel != nil && !desktop.isAway
         case .refines(let on): on == (settings.llm.kind == .none)
         case .output(let output): output != selectedOutput
         case .outputs(let work): work != outputsWork.value
@@ -919,7 +1115,7 @@ final class PipelineSequenceWorld {
         case .remove: !historyIsSlow && !pipeline.isBusy && !pipeline.isSavingHistory && !pipeline.isFinishingDelivery
         case .copyLast: pipeline.copyableDictationID != nil
         case .closeReview: pipeline.reviewOutcome != nil || active.map { recordings[$0]?.isReview == true } == true
-        case .toggle, .wait, .userCopies, .quit: true
+        case .toggle, .wait, .userCopies, .copiesLate, .quit: true
         }
     }
 
@@ -958,7 +1154,8 @@ final class PipelineSequenceWorld {
         case .cancel:
             noteCancel()
             if pipeline.isSendPending { pipeline.cancelPendingSend(); return }
-            let mayCancel = !(pipeline.state == .inserting && !pipeline.deliveryAwaitingClipboard)
+            // A checked text becomes a draft, which takes a moment longer.
+            let mayCancel = !(pipeline.state == .inserting && !pipeline.deliveryAwaitingClipboard) && pipeline.onKeepReviewDraft == nil
             pipeline.cancel()
             if mayCancel, pipeline.isBusy { throw SequenceViolation(rule: .workEnds, detail: "Still busy right after Cancel: \(pipeline.state)") }
         case .shift:
@@ -1018,12 +1215,14 @@ final class PipelineSequenceWorld {
         case .pastes(let arrive): desktop.pastesArrive = arrive
         case .replacesClipboard(let on): desktop.replacesClipboard = on
         case .userCopies: desktop.copy()
+        case .copiesLate(let meanwhile): desktop.copyLate(meanwhile)
         case .sleeps:
             desktop.isAway = true
             if pipeline.isSendPending { reached.insert(.leftSending) }
             if pipeline.isBusy, pipeline.state != .inserting || pipeline.isSendPending {
                 switch pipeline.state {
                 case _ where isComparing: reached.insert(.leftComparing)
+                case _ where panel != nil: reached.insert(.leftChecking)
                 case .recording: reached.insert(.leftRecording)
                 case .transcribing, .refining: reached.insert(.leftProcessing)
                 default: if pipeline.recordingRequest != nil { reached.insert(.leftStarting) }
@@ -1062,7 +1261,7 @@ final class PipelineSequenceWorld {
         case .appleSpeech(let on): speech.isLimited.value = on
         case .speech(let answer):
             if answer == .nothing, speech.decodes.count > 0 { reached.insert(.noWords) }
-            if answer == .words, let active, recordings[active]?.isRetry == true { reached.insert(.retried) }
+            if answer == .words || answer == .unsure, let active, recordings[active]?.isRetry == true { reached.insert(.retried) }
             if answer == .nothing, let active, speech.decodes.count == 1, recordings[active]?.isReview == false { recordings[active]?.givenUp = "a recording without words" }
             speech.decodes.answer(.success(answer))
         case .refinement(let answer): answers.answer(.success(answer))
@@ -1071,6 +1270,11 @@ final class PipelineSequenceWorld {
             comparisonIsSlow = on
             comparisons.answersAlways(on ? nil : ())
         case .compared: comparisons.answer(.success(()))
+        case .checksFirst(let on):
+            var profile = profiles.activeProfile
+            profile.reviewBeforePasting = on
+            profiles.update(profile)
+        case .answer(let answer): answerPanel(answer)
         case .refines(let on): settings.llm = on ? LLMConfig(kind: .openAICompatible, model: "fixture-model", timeoutSeconds: 600) : LLMConfig(kind: .none)
         case .output(let output):
             settings.outputDestination = output == .script ? .script : .cursor
@@ -1144,6 +1348,7 @@ final class PipelineSequenceWorld {
         // Only words nobody has recognized yet may go. A retry keeps its audio.
         switch pipeline.state {
         case _ where isComparing: reached.insert(.cancelledComparing)
+        case _ where panel != nil: reached.insert(.cancelledChecking)
         case .recording: reached.insert(.cancelledRecording)
         case .transcribing: reached.insert(.cancelledRecognizing)
         case .refining: reached.insert(.cancelledRefining)
@@ -1152,7 +1357,7 @@ final class PipelineSequenceWorld {
         }
         let knowsWords = switch pipeline.state {
         case .refining, .inserting: true
-        default: isComparing
+        default: isComparing || panel != nil
         }
         guard knowsWords else { return giveUp("cancelled before its words were known") }
         guard let active else { return }
@@ -1186,6 +1391,7 @@ final class PipelineSequenceWorld {
         let target = pipeline.insertionTargetAtStart
         recordings[active]?.place = desktop.places.firstIndex { $0.processID == target?.processID }
         recordings[active]?.knewField = target?.element != nil
+        recordings[active]?.field = recordings[active]?.place.map { (desktop.places[$0].value, desktop.places[$0].caret) }
     }
 
     private func begin(_ kept: DictationPipeline.Recovery) {
@@ -1241,7 +1447,7 @@ final class PipelineSequenceWorld {
             return recorder.isRecording && desktop.front == nil
         }
         switch pipeline.state {
-        case _ where isComparing: return true
+        case _ where isComparing || panel != nil: return true
         case .recording: return !pipeline.isSavingHistory || saves.count > 0
         case .preparingModel, .transcribing:
             // With a time limit, time may pass only once the limit runs.
@@ -1288,7 +1494,7 @@ final class PipelineSequenceWorld {
         let unsaved = Set(pipeline.unsavedHistory.flatMap { numbers(in: $0.record.rawTranscript) })
         let kept = pipeline.recoveries
         let keptNumbers = Set(kept.compactMap { SequenceWords.number($0.samples) })
-        let clipboard = desktop.clipboard.string(forType: .string) ?? ""
+        let clipboard = desktop.clipboardText
         noteSituations(saved: saved.values.flatMap { $0 }, unsaved: unsaved, clipboard: clipboard)
 
         try require(recorder.isRecording == (pipeline.isRecording || pipeline.startingCapture != nil), .microphoneCloses,
@@ -1323,6 +1529,12 @@ final class PipelineSequenceWorld {
                 let isCopied = clipboard.contains(SequenceWords.marker(number)) && !recording.isCopiedByPerson
                 try require(pastes.isEmpty && script.isEmpty && file.isEmpty && !isCopied, .removedStaysPrivate,
                             "Recording \(number) was delivered after History was removed")
+            }
+            if recording.isChecked {
+                let isCopied = clipboard.contains(SequenceWords.marker(number)) && !recording.isCopiedByPerson
+                try require(pastes.isEmpty || recording.mayPaste, .answerIsFollowed, "Recording \(number) was pasted, and nobody chose Paste")
+                try require(!isCopied || !pastes.isEmpty, .answerIsFollowed, "Recording \(number) was checked and then copied")
+                try require(saved[number]?.contains { $0.submitted == true } != true, .answerIsFollowed, "Recording \(number) was checked and then sent")
             }
             if let rows = saved[number] {
                 try require(rows.count == 1, .historyIsTrue, "Recording \(number) has \(rows.count) rows")
@@ -1368,6 +1580,7 @@ final class PipelineSequenceWorld {
                 ("cancelled words", pipeline.keepCancelledText != nil), ("send", pipeline.isSendPending), ("clipboard wait", pipeline.deliveryAwaitingClipboard),
                 ("recording window", pipeline.holdsRecordingWindow), ("recording notice", pipeline.limitStop != nil || pipeline.captureGap != nil),
                 ("explanation", !pipeline.unsaidNotices.isEmpty && pipeline.state == .idle && clock.next == nil), ("badge", pipeline.recordingBadge != nil),
+                ("text to check", panel != nil || pipeline.isReviewOpen || pipeline.onKeepReviewDraft != nil),
                 ("explanation of Esc", pipeline.showsCancelHint || pipeline.cancelHintTask != nil), ("Esc", pipeline.cancelHold != nil && !escIsHeard),
                 ("ignored press", pipeline.ignoredPress != nil || pipeline.ignoredHold != nil && ignoredHold == nil),
             ]
@@ -1388,7 +1601,8 @@ final class PipelineSequenceWorld {
     /// Copy Only, and a paste that failed or that nobody can confirm, leave their text to paste.
     /// App 2 cannot confirm a paste either, but Glyvox knows that and undoes it.
     private func mayStayOnClipboard(_ number: Int) -> Bool {
-        guard let recording = recordings[number], !recording.isCancelled else { return false }
+        // A checked text that could not be pasted is in History only.
+        guard let recording = recordings[number], !recording.isCancelled, !recording.isChecked else { return false }
         let marker = SequenceWords.marker(number)
         let isDelivered = desktop.pasted.contains { $0.text.contains(marker) && desktop.places[$0.place].showsCaret }
             || desktop.posted.contains { $0.text.contains(marker) && $0.place == 2 }
@@ -1457,9 +1671,29 @@ final class PipelineSequenceWorld {
 
     /// Until saving has finished, a message may expect that it works. After that it must be true (AD-358).
     private func checkWhatStaysOnScreen() throws {
-        guard let unread, !pipeline.isFinishingDelivery, let line = unread.text.components(separatedBy: "\n").first(where: Self.pointsToHistory) else { return }
-        if !savedOrWaiting().contains(where: { $0.isSaved && $0.record.rawTranscript == pipeline.lastOutcome?.raw }) {
-            throw SequenceViolation(rule: .guidanceIsTrue, detail: "“\(line)” is still on screen, but the text is not there")
+        guard let unread, !pipeline.isFinishingDelivery else { return }
+        var time: (hour: Int, minute: Int)?
+        for line in unread.text.components(separatedBy: "\n") {
+            time = Self.namedTime(in: line) ?? time
+            guard Self.pointsToHistory(line) else { continue }
+            let isThere = savedOrWaiting().contains { item in
+                item.isSaved && (time.map { Self.began(item.record, at: $0) } ?? (item.record.rawTranscript == pipeline.lastOutcome?.raw))
+            }
+            if !isThere { throw SequenceViolation(rule: .guidanceIsTrue, detail: "“\(line)” is still on screen, but the text is not there") }
+        }
+    }
+
+    /// The time by which a message names an earlier dictation.
+    private static func namedTime(in line: String) -> (hour: Int, minute: Int)? {
+        guard let named = line.firstMatch(of: #/^Earlier dictation \((\d+):(\d+)\): /#) else { return nil }
+        return Int(named.1).flatMap { hour in Int(named.2).map { (hour, $0) } }
+    }
+
+    /// History rounds to a millisecond, which can carry a dictation into the next minute.
+    private static func began(_ record: DictationRecord, at time: (hour: Int, minute: Int)) -> Bool {
+        [0, -0.001].contains { rounding in
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: record.createdAt.addingTimeInterval(rounding))
+            return parts.hour == time.hour && parts.minute == time.minute
         }
     }
 
@@ -1469,21 +1703,14 @@ final class PipelineSequenceWorld {
         var time: (hour: Int, minute: Int)?
         var pointsToHistory = false, saysUnsaved = false
         for line in message.components(separatedBy: "\n") {
-            if let named = line.firstMatch(of: #/^Earlier dictation \((\d+):(\d+)\): /#) { time = Int(named.1).flatMap { hour in Int(named.2).map { (hour, $0) } }; (pointsToHistory, saysUnsaved) = (false, false) }
+            if let named = Self.namedTime(in: line) { time = named; (pointsToHistory, saysUnsaved) = (false, false) }
             pointsToHistory = pointsToHistory || Self.pointsToHistory(line)
             saysUnsaved = saysUnsaved || Self.saysUnsaved(line)
             if pointsToHistory, saysUnsaved { throw SequenceViolation(rule: .guidanceIsTrue, detail: "“\(message)” sends people to a text that it says is not saved") }
             let isKept = line.contains("kept in History"), isCopied = line.contains("Copy it from Home"), isRetried = line.contains("Choose Retry Saving on Home")
             guard isKept || isCopied || isRetried else { continue }
             let meant = records.filter { item in
-                if let time {
-                    // History rounds to a millisecond, which can carry a dictation into the next minute.
-                    return [0, -0.001].contains { rounding in
-                        let parts = Calendar.current.dateComponents([.hour, .minute], from: item.record.createdAt.addingTimeInterval(rounding))
-                        return parts.hour == time.hour && parts.minute == time.minute
-                    }
-                }
-                return item.record.rawTranscript == pipeline.lastOutcome?.raw
+                time.map { Self.began(item.record, at: $0) } ?? (item.record.rawTranscript == pipeline.lastOutcome?.raw)
             }
             // Copy Last Dictation on Home is always the newest text, Retry Saving any that waits.
             let isTrue = meant.contains { $0.record.outputSucceeded == false && $0.isSaved == isKept } && (!isCopied || time == nil)
@@ -1526,6 +1753,7 @@ final class PipelineSequenceWorld {
         noteStart()
         let stage: Situation = switch pipeline.state {
         case _ where isComparing: .quitComparing
+        case _ where panel != nil: .quitChecking
         case .recording: .quitRecording
         case .preparingModel, .transcribing: .quitRecognizing
         case .refining: .quitRefining
@@ -1533,7 +1761,7 @@ final class PipelineSequenceWorld {
         case .idle, .failed, .notice: pipeline.recordingRequest == nil ? .quitIdle : .quitStarting
         }
         reached.insert(stage)
-        let knowsWords = [.quitRefining, .quitComparing, .quitDelivering].contains(stage)
+        let knowsWords = [.quitRefining, .quitComparing, .quitChecking, .quitDelivering].contains(stage)
         let ended = stage == .quitIdle ? nil : active
         if let ended {
             recordings[ended]?.endedByPerson = true
@@ -1574,6 +1802,7 @@ final class PipelineSequenceWorld {
             if speech.loads.count > 0 { try await run(.load(.ready)) }
             else if speech.decodes.count > 0 { try await run(.speech(.words)) }
             else if answers.count > 0 { try await run(.refinement(.words)) }
+            else if panel != nil { try await run(.answer(.paste)) }
             else if pipeline.isRecording, !pipeline.stopping { try await run(.release) }
             else { try await run(.wait(3)) }
         }

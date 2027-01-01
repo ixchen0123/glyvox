@@ -29,7 +29,8 @@ final class PipelineSequenceTests: XCTestCase {
             // The short run cannot do everything, but it always reaches these brief moments.
             let isLong = seeds.count >= 1_000
             let situations: [PipelineSequenceWorld.Situation] = isLong ? .init(PipelineSequenceWorld.Situation.allCases)
-                : [.escTapped, .escHeldRecording, .escHeldRecognizing, .ignoredPress, .ignoredInGrace, .unsavedAndNowhereElse, .cancelledSend, .cancelledWaiting, .cancelledRefining, .cancelledComparing, .leftRecording, .quitRecognizing, .quitRefining, .quitDelivering]
+                : [.escTapped, .escHeldRecording, .escHeldRecognizing, .ignoredPress, .ignoredInGrace, .unsavedAndNowhereElse, .cancelledSend, .cancelledWaiting, .cancelledRefining, .cancelledComparing, .leftRecording, .quitRecognizing, .quitRefining, .quitDelivering,
+                   .switchedWhileReading, .copiedWhileReading, .pastedAfterCheck, .refusedAfterCheck]
             let missing = situations.filter { reached[$0] == nil }.map(\.rawValue)
                 + (isLong ? SequenceStep.Kind.allCases.filter { acted[$0] == nil }.map(\.rawValue) : [])
             XCTAssertTrue(missing.isEmpty, "Never happened: \(missing.joined(separator: ", "))")
@@ -955,13 +956,97 @@ final class PipelineSequenceTests: XCTestCase {
         }
     }
 
+    // MARK: - Late copies and texts to check
+
+    /// An app may produce what it copied only when somebody reads it, which takes seconds for a large
+    /// picture. Whoever moved on meanwhile got the words pasted into the new place (AD-444).
+    func testNothingIsPastedElsewhereAfterALateCopyWasRead() async {
+        for place in [0, 1, 2] {
+            let steps: [SequenceStep] = [.copiesLate(.switches), .arrive(place)] + Self.words
+            await assertHolds(steps)
+            await assertWorld(after: steps, line: #line) { world in
+                XCTAssertTrue(world.reached.contains(.switchedWhileReading))
+                XCTAssertTrue(world.desktop.posted.isEmpty)
+                XCTAssertTrue(world.desktop.clipboardText.contains(SequenceWords.marker(1)))
+            }
+        }
+    }
+
+    /// What is copied while the old contents are read is what returns after the paste (AD-444).
+    func testSomethingCopiedDuringTheReadReturns() async {
+        for place in [0, 2] {
+            let steps: [SequenceStep] = [.copiesLate(.copies), .arrive(place)] + Self.words + [.wait(3)]
+            await assertHolds(steps)
+            await assertPastes(1, after: steps, into: place)
+            await assertWorld(after: steps, line: #line) { world in
+                XCTAssertTrue(world.reached.contains(.copiedWhileReading))
+                XCTAssertEqual(world.desktop.clipboardText, world.desktop.userCopy)
+            }
+        }
+        // Nobody did anything meanwhile: the late contents themselves return.
+        let steps: [SequenceStep] = [.copiesLate(.nothing)] + Self.words + [.wait(3)]
+        await assertHolds(steps)
+        await assertPastes(1, after: steps, into: 0)
+    }
+
+    /// The panel had the keyboard, and the app gets it back a moment after the panel has closed.
+    /// Paste was refused in between, as if the field had changed (AD-445).
+    func testACheckedTextIsPastedIntoTheFieldAsItWas() async {
+        for meanwhile: [SequenceStep] in [[], [.arrive(1), .arrive(0)], [.sleeps, .wakes], [.copiesLate(.nothing)], [.press, .wait(0.5), .release]] {
+            await assertPastes(0, after: Self.checking + meanwhile)
+            let steps = Self.checking + meanwhile + [.answer(.paste)]
+            await assertHolds(steps)
+            await assertPastes(1, after: steps, into: 0)
+        }
+    }
+
+    /// The place changed while the person checked, or while the old clipboard was read: the text is in
+    /// History only, and the message says so.
+    func testACheckedTextIsNeverPastedElsewhere() async {
+        for meanwhile: [SequenceStep] in [[.type], [.arrive(1)], [.leave], [.copiesLate(.switches)], [.copiesLate(.copies)]] {
+            let steps = Self.checking + meanwhile + [.answer(.paste)]
+            await assertHolds(steps)
+            await assertWorld(after: steps, line: #line) { world in
+                XCTAssertTrue(world.desktop.posted.isEmpty, "\(meanwhile)")
+                XCTAssertEqual(world.messages.count, 1, "\(world.messages)")
+                XCTAssertEqual(world.desktop.clipboardText, world.desktop.userCopy, "\(meanwhile)")
+                XCTAssertEqual(try? world.history.recent(limit: 10).map(\.outputSucceeded), [false])
+            }
+        }
+    }
+
+    /// Keeping the draft, Cancel, Esc held since the recording, and quitting all save the text and paste nothing.
+    func testACheckedTextThatIsNotPastedIsSaved() async {
+        let held: [SequenceStep] = [.checksFirst(true), .press, .wait(1), .escDown, .wait(0.1), .release, .wait(0.4), .speech(.unsure), .wait(1), .escUp]
+        for steps in [Self.checking + [.answer(.draft)], Self.checking + [.cancel], held, Self.checking + [.quit]] {
+            await assertHolds(steps)
+            await assertWorld(after: steps, line: #line) { world in
+                XCTAssertTrue(world.desktop.posted.isEmpty, "\(steps)")
+                XCTAssertEqual(world.desktop.clipboardText, world.desktop.userCopy, "\(steps)")
+                XCTAssertEqual(try? world.history.recent(limit: 10).map(\.rawTranscript), [SequenceWords.raw(1)])
+            }
+        }
+    }
+
+    /// A paste before it that nobody can confirm holds the clipboard for 2 seconds.
+    func testACheckedTextWaitsForTheClipboard() async {
+        let start: [SequenceStep] = [.arrive(2)] + Self.words + [.arrive(0), .checksFirst(true), .press, .wait(0.5), .release, .wait(0.4), .speech(.unsure), .answer(.paste)]
+        for (ending, pastes) in [([SequenceStep.wait(2)], 2), ([.cancel], 1), ([.arrive(1), .wait(2)], 1)] {
+            await assertHolds(start + ending)
+            await assertPastes(pastes, after: start + ending)
+        }
+    }
+
+    private static let words: [SequenceStep] = [.press, .wait(1), .release, .wait(0.4), .speech(.words)]
+    private static let checking: [SequenceStep] = [.checksFirst(true), .press, .wait(1), .release, .wait(0.4), .speech(.unsure)]
+
     // MARK: - Quitting
 
     /// Whatever had been understood when quitting was approved is in History when the process ends.
     func testQuittingSavesWordsThatWereAlreadyKnown() async throws {
         let refining: [SequenceStep] = [.refines(true), .press, .wait(2), .release, .wait(0.4), .speech(.words)]
         for (steps, stage, rows) in [(refining, PipelineSequenceWorld.Situation.quitRefining, 1), (Self.waitingToSend, .quitDelivering, 1),
-                                     (Self.waitingForTheClipboard, .quitDelivering, 2)] + Self.comparing.map({ ($0.steps, .quitComparing, 1) }) {
+                                     (Self.waitingForTheClipboard, .quitDelivering, 2), (Self.checking, .quitChecking, 1)] + Self.comparing.map({ ($0.steps, .quitComparing, 1) }) {
             for savesFirst in [true, false] {
                 let world = try PipelineSequenceWorld()
                 defer { world.close() }
@@ -1148,8 +1233,72 @@ struct SequenceGenerator: RandomNumberGenerator {
         }
         if random.next() % 5 == 0 { steps.append(.quit) }
         if seed % 4 == 0 { steps = withAppleSpeech(steps, seed: seed) }
-        return seed % 5 == 0 ? comparing(seed: seed) + steps : steps
+        // Only in the long run: the seeds of the short one keep what they always reach.
+        if seed > 160, seed % 6 == 1 { steps = withTextToCheck(steps, seed: seed) }
+        return switch seed % 5 {
+        case 0: comparing(seed: seed) + steps
+        case 1: checking(seed: seed) + steps
+        case 2: copyingLate(seed: seed) + steps
+        default: steps
+        }
     }
+
+    /// The old clipboard is produced only when Glyvox reads it, and the person does something else
+    /// meanwhile (AD-444). It draws from numbers of its own.
+    private static func copyingLate(seed: UInt64) -> [SequenceStep] {
+        var random = SequenceGenerator(seed: ~seed &+ 2 << 32)
+        let refines = random.next() % 2 == 0, sends = random.next() % 3 == 0
+        var steps: [SequenceStep] = [.refines(refines), .sendsWithShift(sends)]
+        // A second dictation takes over the clipboard that the first one still has to give back.
+        for _ in 0...(random.next() % 2) {
+            let copy = random.lateCopy(), isBefore = random.next() % 2 == 0
+            steps += [.arrive(random.place())] + (isBefore ? [copy] : []) + [.press, .wait(1)] + (sends ? [.shift] : []) + [.release, .wait(0.4)]
+                + (isBefore ? [] : [copy]) + [.speech(.words), .refinement(.words), .wait(random.pick([(2, 0), (1, 0.5), (1, 3)]))]
+        }
+        return steps + [.refines(false), .sendsWithShift(false)]
+    }
+
+    /// Something happens while a text waits to be checked before the paste (AD-445). It draws from
+    /// numbers of its own.
+    private static func checking(seed: UInt64) -> [SequenceStep] {
+        var random = SequenceGenerator(seed: ~seed &+ 3 << 32)
+        let refines = random.next() % 2 == 0, sends = random.next() % 2 == 0
+        let place = Int(random.next() % 2)
+        let start: [SequenceStep] = [.checksFirst(true), .refines(refines), .sendsWithShift(sends), .arrive(place), .press, .wait(1)] + (sends ? [.shift] : [])
+        let words: [SequenceStep] = [.release, .wait(0.4), .speech(.unsure)] + (refines ? [.refinement(.words)] : [])
+        let scene: [SequenceStep] = switch random.pick([(3, 0), (2, 1), (3, 2), (2, 3), (1, 4), (1, 5), (1, 6), (3, 7), (2, 8), (1, 9), (1, 10)]) {
+        case 0: start + words + [.answer(.paste)]
+        case 1: start + words + [.answer(.draft)]
+        case 2: start + words + [random.pick([(1, .type), (1, .arrive(1 - place)), (1, .leave)]), .answer(.paste)]
+        case 3: start + words + [.arrive(1 - place), .arrive(place), .answer(.paste)]
+        case 4: start + words + [.cancel]
+        case 5: start + words + [.sleeps, .answer(.paste), .wakes, .answer(.paste)]
+        case 6: start + [.escDown, .wait(0.1)] + words + [.wait(1), .escUp]
+        case 7: start + words + [random.lateCopy(), .answer(.paste)]
+        case 8: // The paste before it still holds the clipboard.
+            [.refines(false), .arrive(2), .press, .wait(1), .release, .wait(0.4), .speech(.words)] + start + words
+                + [.answer(.paste), random.pick([(2, .wait(2)), (1, .cancel), (1, .arrive(1 - place))])]
+        case 9: start + words + [.press, .wait(0.5), .release, .answer(.paste)]
+        default: start + words + [.quit]
+        }
+        return scene + [.wait(random.pick([(1, 0), (1, 3)])), .checksFirst(false), .refines(false), .sendsWithShift(false)]
+    }
+
+    /// The same sequence with texts to check and with late copies, so that anything can happen around them.
+    private static func withTextToCheck(_ steps: [SequenceStep], seed: UInt64) -> [SequenceStep] {
+        var random = SequenceGenerator(seed: ~seed &+ 4 << 32)
+        return [.checksFirst(true)] + steps.flatMap { step -> [SequenceStep] in
+            switch step {
+            case .speech(.words): [.speech(random.next() % 3 == 0 ? .words : .unsure)]
+            case .userCopies: [random.lateCopy()]
+            case .release, .toggle: random.next() % 4 == 0 ? [random.lateCopy(), step] : [step]
+            case .wait: random.next() % 2 == 0 ? [.answer(random.pick([(3, .paste), (1, .draft)])), step] : [step]
+            default: [step]
+            }
+        }
+    }
+
+    private mutating func lateCopy() -> SequenceStep { .copiesLate(pick([(1, .nothing), (3, .switches), (3, .copies)])) }
 
     /// Something happens while the words are compared before the paste (AD-403). Like `withAppleSpeech`
     /// it draws from numbers of its own.
