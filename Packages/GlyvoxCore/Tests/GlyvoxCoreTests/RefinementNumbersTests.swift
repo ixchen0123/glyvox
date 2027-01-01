@@ -16,9 +16,9 @@ final class RefinementNumbersTests: XCTestCase {
             ("can we meet at six to go through the last two pages", "Can we meet at seven to go through the last two pages?",
              "Can we meet at six to go through the last two pages?",
              ["Can we meet at 6 to go through the last two pages?", "Can we meet at 6:00 to go through the last 2 pages?"]),
-            ("please prepare the slides for the meeting at three this afternoon", "Please prepare the slides for the meeting at four.",
-             "Please prepare the slides for the meeting at three this afternoon.",
-             ["Please prepare the slides for the meeting at 3 PM this afternoon."]),
+            ("please prepare the slides for the meeting at five this afternoon", "Please prepare the slides for the meeting at six.",
+             "Please prepare the slides for the meeting at five this afternoon.",
+             ["Please prepare the slides for the meeting at 5 PM this afternoon."]),
             ("the repair takes um fifteen hours", "The repair takes 50 hours.", "The repair takes fifteen hours.",
              ["The repair takes 15 hours."]),
             ("we close at five pm", "We close at 6 p.m.", "We close at five pm.", ["We close at 5 p.m.", "We close at 17:00."]),
@@ -130,6 +130,10 @@ final class RefinementNumbersTests: XCTestCase {
         let checked = CheckedRefinement("会議は四時に始まります。", for: try request("the meeting starts at three in the large room"))
         XCTAssertEqual(checked.violation, .changesLanguage)
         XCTAssertEqual(checked.restored, 0)
+        // The four is the notes' own example (AD-433): more of the answer may come from there.
+        let copied = CheckedRefinement("The meeting is at four.", for: try request("the meeting is at three"))
+        XCTAssertNotNil(copied.violation)
+        XCTAssertEqual(copied.restored, 0)
     }
 
     func testTheSameAnswerOnAThreadOfItsOwn() async throws {
