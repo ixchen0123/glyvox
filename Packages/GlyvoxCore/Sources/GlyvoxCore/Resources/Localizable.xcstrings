@@ -9252,6 +9252,34 @@
         }
       }
     },
+    "Refinement added something you didn’t say." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El refinamiento añadió algo que no dijiste."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整形によって、話していない内容が加わりました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "润色加入了你没有说的内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "潤稿加入了你沒有說的內容。"
+          }
+        }
+      }
+    },
     "Refinement left out most of what you said." : {
       "localizations" : {
         "es" : {

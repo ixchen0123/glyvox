@@ -50,6 +50,11 @@ So is an answer that acted on the speech (`RefinementFidelity.actsOnSpeech`), he
 dictated question that comes back as something that no longer asks and says what the speaker did not, or a
 longer text of which at least half is new. A short yes or no, a short letter and one added closing line are
 not recognised.
+So is an answer that copied the language notes (`RefinementFidelity.copiesNotes`), whatever the instructions,
+unless the profile has a TASK or text is selected. The examples ("A" -> B) and lines are read from the notes that
+were sent, edited ones included. A name, a time, a weekday, a number with its unit or product, or a whole line
+counts as copied only when nothing in the speech, Vocabulary, earlier dictations or nearby text says it, in any
+way of writing it, or sounds like it.
 Numbers written as digits, spoken web and email addresses and dropped fillers do not count as
 another language (`RefinementFidelity.withoutSpokenForms`); a unit or month in another language does.
 Where only that leaves an answer in the same language, as when someone says just a number, every number

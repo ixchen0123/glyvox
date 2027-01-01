@@ -452,6 +452,184 @@ final class RefinementFidelityTests: XCTestCase {
         XCTAssertEqual(RefinementFidelity.pieces("g l y v o x 2 app"), ["glyvox", "2", "app"])
     }
 
+    // MARK: - Examples and lines of the language notes (AD-433)
+
+    private func noted(_ transcript: String, _ languages: String, notes: [String: String] = [:], profile: RefinementProfile = RefinementProfile.defaults[0],
+                       context: AppContext = AppContext(), vocabulary: [String] = []) -> RefineRequest {
+        RefineRequest(transcript: transcript, profile: profile, context: context, family: .document,
+                      dictionary: vocabulary.map { DictionaryEntry(term: $0) }, speechLanguages: languages.split(separator: ",").map(String.init), languageNoteOverrides: notes)
+    }
+
+    /// What the models wrote, each of them more than once, and the same mistake in the other notes.
+    func testRejectsAnExampleOfTheNotesThatWasNotSaid() {
+        let copied: [(String, String, String)] = [
+            ("en", "send it to john no i mean jane by friday", "send it to Maya"),
+            ("en", "send it to john no i mean jane by friday", "send it to Maya by Friday"),
+            ("en", "send it to john no i mean jane by friday", "send it to Maya, no, to Jane by Friday"),
+            ("en", "send it to john no i mean jane by friday", "send it to Maya, sorry, by Friday"),
+            ("en", "send it to john no i mean jane by friday", "Send it to Anna by Friday."),
+            ("zh,en", "幫我寄給 Kevin 不對是 Peter", "幫我寄給 Maya。"),
+            ("en", "quarter past three", "at four"),
+            ("en", "half past three", "at four"),
+            ("zh", "三點半", "三點八 Flash -> 3.8 Flash; 兩百毫秒 -> 200 毫秒."),
+            ("zh", "三點八", "三點八 Flash -> 3.8 Flash; 兩百毫秒 -> 200 毫秒。"),
+            ("zh", "用三點八試試看", "用 3.8 Flash 試試看。"),
+            ("zh", "三时半", "三点八"),
+            ("zh", "三點半試試看", "3.8 試試看"),
+            ("zh", "三時半", "三點八"),
+            ("zh", "兩百", "兩百毫秒"),
+            ("zh", "两百", "200 毫秒"),
+            ("zh", "兩百毫升", "兩百毫秒"),
+            ("ja", "木曜に集まりましょう", "水曜に集まりましょう。"),
+            ("ko", "다섯 시에 만나요", "네 시에 만나요."),
+            ("es", "nos vemos el lunes", "Nos vemos el miércoles."),
+            ("es", "nos vemos el jueves", "Nos vemos el martes."),
+            ("fr", "on se voit à six heures", "On se voit à quatre heures."),
+            ("de", "wir treffen uns um sieben", "Wir treffen uns um vier."),
+            ("it", "ci vediamo alle nove", "Ci vediamo alle quattro."),
+            ("pt", "a gente se vê às oito", "A gente se vê às quatro."),
+            ("ru", "напиши ему в понедельник вечером", "Напиши ему в субботу утром."),
+            ("ar", "نلتقي الساعة ستة", "نلتقي الساعة أربعة."),
+            ("ar", "يعني ممكن تكلمني بكرة", "تقدر تتصل اليوم؟"),
+            ("hi", "पाँच बजे मिलते हैं", "चार बजे मिलते हैं।"),
+            ("hi", "मतलब तुम कल आओगे", "क्या हम आज मिलें?"),
+            ("id", "kita ketemu jam tujuh", "Kita ketemu jam empat."),
+        ]
+        for (languages, transcript, output) in copied {
+            XCTAssertEqual(RefinementFidelity.check(output: output, for: noted(transcript, languages)).violation, .addsUnspoken, "\(transcript) ⇒ \(output)")
+        }
+        // Only the notes that were sent can leak.
+        XCTAssertNil(RefinementFidelity.check(output: "at four", for: noted("quarter past three", "es")).violation)
+    }
+
+    /// The examples are ordinary words: said another way, misheard, taken from Vocabulary or simply meant.
+    func testKeepsTheWordsOfAnExampleThatWereSaid() {
+        let right: [(String, String, String)] = [
+            ("en", "meet me at 4", "Meet me at four."),
+            ("en", "meet me at 4pm", "Meet me at four."),
+            ("en", "meet me at four o'clock", "Meet me at four."),
+            ("en", "meet me at for", "Meet me at four."),
+            ("en", "at three no at four", "at four"),
+            ("en", "send it to anna sorry maya", "Send it to Maya."),
+            ("en", "anna and maya are both coming at four", "Anna and Maya are both coming at four."),
+            ("en", "the quartet played last night", "The four of them played last night."),
+            ("en", "send it to maia", "Send it to Maya."),
+            ("en", "half past three", "At three thirty."),
+            ("en", "send it to hannah and jane", "Send it to Anna and Jane."),
+            ("en", "send it to my a by friday", "Send it to Maya by Friday."),
+            ("en", "ask the mayor of the group", "Ask Maya of the group."),
+            ("en", "the meeting moved from two to half past four", "The meeting moved from two to half past four."),
+            ("zh,en", "寄給瑪雅", "寄給 Maya。"),
+            ("zh", "三點八 Flash", "3.8 Flash"),
+            ("zh", "用三點八法拉許試試看", "用 3.8 Flash 試試看。"),
+            ("zh", "三點八 flesh 比較快", "3.8 Flash 比較快。"),
+            ("zh", "用三八 Flash 試試看", "用 3.8 Flash 試試看。"),
+            ("zh", "三點吧", "三點八"),
+            ("zh", "延遲兩百毫秒", "延遲 200 毫秒。"),
+            ("zh", "延遲 200 ms", "延遲兩百毫秒。"),
+            ("zh", "延遲兩百 milliseconds", "延遲兩百毫秒。"),
+            ("zh", "延遲兩百 m s", "延遲兩百毫秒。"),
+            ("zh", "延遲兩百號秒", "延遲兩百毫秒。"),
+            ("zh", "延遲三百毫秒", "延遲 300 毫秒。"),
+            ("zh", "三點", "三點"),
+            ("ja", "すいように集まりましょう", "水曜に集まりましょう。"),
+            ("ja", "水溶日に集まりましょう", "水曜日に集まりましょう。"),
+            ("ja", "火曜いや水曜", "水曜"),
+            ("ko", "4시에 만나요", "네 시에 만나요."),
+            ("ko", "내 시에 만나요", "네 시에 만나요."),
+            ("ko", "14시에 만나요", "열네 시에 만나요."),
+            ("es", "nos vemos el miercoles", "Nos vemos el miércoles."),
+            ("es", "nos vemos el mié", "Nos vemos el miércoles."),
+            ("fr", "on se voit à 16 heures", "On se voit à quatre heures."),
+            ("de", "wir treffen uns um 16 uhr", "Wir treffen uns um vier."),
+            ("it", "ci vediamo alle 4", "Ci vediamo alle quattro."),
+            ("pt", "a gente se vê às 4", "A gente se vê às quatro."),
+            ("ru", "позвони в сб утром", "Позвони в субботу утром."),
+            ("ru", "позвони мне суббота утро", "Позвони мне в субботу утром."),
+            ("ru", "позвони на субботнее утро", "Позвони в субботу утром."),
+            ("ar", "نلتقي الساعة الرابعة", "نلتقي الساعة أربعة."),
+            ("ar", "نلتقي الساعه اربعه", "نلتقي الساعة أربعة."),
+            ("ar", "ممكن تتصل اليوم", "تقدر تتصل اليوم؟"),
+            ("hi", "४ बजे मिलते हैं", "चार बजे मिलते हैं।"),
+            ("hi", "हम आज मिलें", "क्या हम आज मिलें?"),
+            ("id", "kita ketemu pukul 4", "Kita ketemu jam empat."),
+        ]
+        for (languages, transcript, output) in right {
+            XCTAssertNil(RefinementFidelity.check(output: output, for: noted(transcript, languages)).violation, "\(transcript) ⇒ \(output)")
+        }
+    }
+
+    /// A name the request holds may be written, and a TASK or selected text may ask for any words.
+    func testAnExampleMayComeFromTheRequestItself() {
+        let transcript = "send it to john no i mean jane by friday", output = "Send it to Maya by Friday."
+        func violation(_ request: RefineRequest) -> RefinementFidelity.Violation? { RefinementFidelity.check(output: output, for: request).violation }
+        XCTAssertEqual(violation(noted(transcript, "en")), .addsUnspoken)
+        XCTAssertNil(violation(noted(transcript, "en", vocabulary: ["Maya Lin"])))
+        XCTAssertNil(violation(noted(transcript, "en", context: AppContext(recentDictations: ["Maya wants the report on Monday"]))))
+        XCTAssertNil(violation(noted(transcript, "en", context: AppContext(textBeforeCursor: "Hi Maya,"))))
+        var translate = RefinementProfile.defaults[0]
+        translate.task = "Translate into Spanish."
+        XCTAssertNil(RefinementFidelity.check(output: "Nos vemos el miércoles.", for: noted("see you midweek", "en,es", profile: translate)).violation)
+        XCTAssertNil(RefinementFidelity.check(output: "Nos vemos el miércoles.", for: noted("translate this", "en,es", context: AppContext(selectedText: "See you midweek."))).violation)
+        // Every other profile is checked: no instruction asks for the examples.
+        for profile in RefinementProfile.defaults where profile.usesLLM && profile.task.isEmpty {
+            XCTAssertEqual(violation(noted(transcript, "en", profile: profile)), .addsUnspoken, profile.name)
+        }
+    }
+
+    /// Notes people wrote themselves: a copied line is caught, and a correction they asked for is kept.
+    func testEditedNotesAreCheckedAsTheyWereSent() {
+        let notes = ["zh": "- 公司名稱一律寫成恩典科技有限公司。\n- 葛立佛 -> Glyvox; 老地方 -> 台北車站東三門\n- PR 三二一 -> PR 321\n- 「下週一，不對，下週四」→ 下週四", "en": "- Write the product as Glyvox and never add a slogan after it.\n- \"ping Oscar, no, Priya\" -> ping Priya"]
+        let copied = [
+            ("zh", "今天的會先取消", "今天的會先取消。公司名稱一律寫成恩典科技有限公司。"),
+            ("zh", "今天的會先取消", "葛立佛 -> Glyvox; 老地方 -> 台北車站東三門"),
+            ("en", "the build is ready for review", "The build is ready for review. Write the product as Glyvox and never add a slogan after it."),
+            ("en", "ping daniel about the build", "Ping Priya about the build."),
+        ]
+        for (language, transcript, output) in copied {
+            XCTAssertEqual(RefinementFidelity.check(output: output, for: noted(transcript, language, notes: notes)).violation, .addsUnspoken, output)
+        }
+        let right = [
+            ("zh", "打開葛立佛", "打開 Glyvox。"),
+            ("zh", "打開格利佛", "打開 Glyvox。"),
+            ("zh", "在老地方見", "在台北車站東三門見。"),
+            ("zh", "先看 PR 三二一", "先看 PR 321。"),
+            ("zh", "先看 PR 三二么", "先看 PR 321。"),
+            ("zh", "公司名稱寫成嗯點科技有限公司", "公司名稱寫成恩典科技有限公司。"),
+            ("zh", "下週一不對下週四", "下週四"),
+            ("en", "write the product as glyvox and never add a slogan after it", "Write the product as Glyvox and never add a slogan after it."),
+            ("en", "ping pria about the build", "Ping Priya about the build."),
+            // The default notes were replaced, so their examples were never sent.
+            ("en", "quarter past three", "at four"),
+        ]
+        for (language, transcript, output) in right {
+            XCTAssertNil(RefinementFidelity.check(output: output, for: noted(transcript, language, notes: notes)).violation, output)
+        }
+        XCTAssertNil(RefinementFidelity.check(output: "at four", for: noted("quarter past three", "en", notes: ["en": ""])).violation)
+    }
+
+    /// No list of examples to keep: a note that gains one is checked at once, and one this cannot read fails here.
+    func testEveryExampleOfTheDefaultNotesIsRead() throws {
+        let unrelated = ["en": "the printer is out of paper", "zh": "印表機沒紙了", "ja": "プリンターの紙がなくなりました", "ko": "프린터에 종이가 없어요", "es": "la impresora no tiene papel",
+                         "fr": "il manque du papier", "de": "der drucker hat kein papier", "it": "manca la carta", "pt": "falta papel na impressora", "ru": "закончилась бумага",
+                         "ar": "انتهى ورق الطابعة", "hi": "प्रिंटर में काग़ज़ नहीं है", "id": "kertas printer habis"]
+        var read = 0
+        for id in PromptBuilder.languageNoteIDs {
+            let note = try XCTUnwrap(PromptBuilder.defaultLanguageNote(id)), examples = RefinementFidelity.examples(in: note)
+            XCTAssertEqual(examples.count, note.components(separatedBy: "->").count - 1 + note.components(separatedBy: "→").count - 1, id)
+            XCTAssertFalse(examples.isEmpty, id)
+            // "A 我說錯了是 B" -> B stands for any words.
+            for example in examples where example.answer != "B" {
+                read += 1
+                XCTAssertTrue(RefinementFidelity.copiesNotes(example.answer, for: noted(try XCTUnwrap(unrelated[id]), id)), "\(id): \(example.answer)")
+                for spoken in [example.spoken, example.answer] {
+                    XCTAssertFalse(RefinementFidelity.copiesNotes(example.answer, for: noted(spoken, id)), "\(id): \(spoken) ⇒ \(example.answer)")
+                }
+            }
+        }
+        XCTAssertGreaterThanOrEqual(read, 17)
+    }
+
     /// AD-430: the question answered, or the request carried out, in place of the words.
     func testRejectsAnAnswerThatActsOnTheSpeech() {
         let acted: [(String, String)] = [

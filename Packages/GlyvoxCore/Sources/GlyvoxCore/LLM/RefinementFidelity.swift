@@ -13,6 +13,7 @@ public enum RefinementFidelity {
         case includesReasoning
         case omitsMost
         case actsOnSpeech
+        case addsUnspoken
 
         public var message: String {
             switch self {
@@ -21,6 +22,7 @@ public enum RefinementFidelity {
             case .includesReasoning: return String(localized: "Refinement included the model's reasoning, not only the text.", bundle: .module)
             case .omitsMost: return String(localized: "Refinement left out most of what you said.", bundle: .module)
             case .actsOnSpeech: return String(localized: "Refinement acted on what you said instead of writing it down.", bundle: .module)
+            case .addsUnspoken: return String(localized: "Refinement added something you didn’t say.", bundle: .module)
             }
         }
     }
@@ -45,7 +47,12 @@ public enum RefinementFidelity {
         let hasTask = !request.profile.task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let checked = check(output: output, transcript: request.transcript, recentDictations: request.context.recentDictations,
                             allowsLanguageChange: hasTask || request.context.hasSelection, speechLanguages: request.speechLanguages)
-        guard checked.violation == nil, request.keepsLength else { return checked }
+        guard checked.violation == nil else { return checked }
+        // A translation or an edit may need the very words of an example.
+        if !hasTask, !request.context.hasSelection, copiesNotes(checked.text, for: request) {
+            return Checked(text: checked.text, violation: .addsUnspoken)
+        }
+        guard request.keepsLength else { return checked }
         if omitsMost(of: withoutSpokenForms(request.transcript, for: checked.text), in: checked.text) {
             return Checked(text: checked.text, violation: .omitsMost)
         }
