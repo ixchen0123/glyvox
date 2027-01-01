@@ -7,7 +7,7 @@ public struct ReviewMark: Sendable, Equatable {
     public enum Level: Int, Sendable, Comparable {
         /// Refinement reworded this part.
         case changed
-        /// A changed number or negation, a new name or term, an identifier,
+        /// A changed number, day or negation, a new name or term, an identifier,
         /// a speech-guard correction or a word the speech model was unsure of.
         case check
 
@@ -69,7 +69,7 @@ public enum ReviewMarks {
                                identifiers: [String] = [], recognition: Bool = false,
                                dictionary: [DictionaryEntry] = [], recentTerms: [String] = []) -> Result {
         let rawText = raw as NSString, finalText = final as NSString
-        let numbers = SpokenNumbers.match(raw: raw, final: final)
+        let numbers = SpokenNumbers.match(raw: raw, final: final), days = SpokenDays.match(raw: raw, final: final)
         let (old, new) = tokens(raw: raw, final: final, numbers: numbers)
         let vocabulary = Set(DictionaryPostProcessor.vocabulary(dictionary).flatMap { term in
             [fold(term)] + tokens(in: term).map(\.key)
@@ -117,21 +117,27 @@ public enum ReviewMarks {
         // 五百公克 → 500 公斤 is one place: taking only the 五百 back would leave 公斤, which nobody said. The place grows over
         // the whole unit on both sides, with the words both texts share in between.
         struct Place { let tokens: Range<Int>, range: NSRange, unit: String, isChanged: Bool }
+        func place(_ range: NSRange, _ tokens: [Token], unit: String, isChanged: Bool) -> Place? {
+            let covered = tokens.indices.filter { NSIntersectionRange(tokens[$0].range, range).length > 0 }
+            guard let first = covered.first, let last = covered.last else { return nil }
+            return Place(tokens: first..<(last + 1), range: range, unit: unit, isChanged: isChanged)
+        }
         func places(_ amounts: [SpokenNumbers.Amount], _ tokens: [Token], in text: NSString, isChanged: (Int) -> Bool) -> [Place] {
             amounts.indices.compactMap { index in
-                let amount = amounts[index], covered = tokens.indices.filter { NSIntersectionRange(tokens[$0].range, amount.place).length > 0 }
-                guard let first = covered.first, let last = covered.last else { return nil }
+                let amount = amounts[index]
                 let before = NSRange(location: amount.place.location, length: amount.range.location - amount.place.location)
                 let after = NSRange(location: NSMaxRange(amount.range), length: NSMaxRange(amount.place) - NSMaxRange(amount.range))
                 let unit = [before, after].map { fold(text.substring(with: $0)).filter { !$0.isWhitespace } }.joined(separator: "#")
-                return Place(tokens: first..<(last + 1), range: amount.place, unit: unit, isChanged: isChanged(index))
+                return place(amount.place, tokens, unit: unit, isChanged: isChanged(index))
             }
         }
-        let oldPlaces = places(numbers.raw, old, in: rawText, isChanged: numbers.isMissing), newPlaces = places(numbers.final, new, in: finalText, isChanged: numbers.isAdded)
+        // The 天 that 明天 and 昨天 share belongs to the day.
+        let oldPlaces = places(numbers.raw, old, in: rawText, isChanged: numbers.isMissing) + days.changes.compactMap { place($0.said.range, old, unit: "said", isChanged: true) }
+        let newPlaces = places(numbers.final, new, in: finalText, isChanged: numbers.isAdded) + days.changes.compactMap { place($0.written.range, new, unit: "written", isChanged: true) }
         let origins = Dictionary(uniqueKeysWithValues: pairs.map { ($0.value, $0.key) })
         func union(_ a: NSRange?, _ b: NSRange?) -> NSRange? { a.map { a in b.map { NSUnionRange(a, $0) } ?? a } ?? b }
         func union(_ a: Range<Int>, _ b: Range<Int>) -> Range<Int> { a.isEmpty ? b : b.isEmpty ? a : min(a.lowerBound, b.lowerBound)..<max(a.upperBound, b.upperBound) }
-        for index in hunks.indices.reversed() where !(numbers.added.isEmpty && numbers.missing.isEmpty) && hunks.indices.contains(index) {
+        for index in hunks.indices.reversed() where !(numbers.added.isEmpty && numbers.missing.isEmpty && days.changes.isEmpty) && hunks.indices.contains(index) {
             var hunk = hunks[index]
             while true {
                 let said = oldPlaces.filter { $0.tokens.overlaps(hunk.old) }, wrote = newPlaces.filter { $0.tokens.overlaps(hunk.new) }
@@ -163,7 +169,7 @@ public enum ReviewMarks {
             return place.map { NSUnionRange(covered, $0) } ?? covered
         }
 
-        let corrections = SpokenCorrections(raw: raw, final: final, numbers: numbers)
+        let corrections = SpokenCorrections(raw: raw, final: final, numbers: numbers, days: days)
         // Another negation that went along is still a change: 不要約星期一不對不要約星期二 is no 約星期二.
         let untaken = NSMutableString(string: raw)
         for correction in corrections.resolved.sorted(by: { $0.taken.location > $1.taken.location }) where NSMaxRange(correction.taken) <= untaken.length {
@@ -199,6 +205,7 @@ public enum ReviewMarks {
             var reasons = Set<ReviewMark.Reason>()
             let isTakenBack = newTokens.isEmpty && keepsNegations && corrections.resolved.contains { NSIntersectionRange($0.whole, source) == source }
             if oldNumbers != newNumbers, !isTakenBack { reasons.insert(.number) }
+            if days.changes.contains(where: { NSIntersectionRange($0.written.range, target).length > 0 }) { reasons.insert(.number) }
             // 下午的會議三點 → 上午的會議三點: the hour is written alike, so the changed word is marked.
             // 저녁 일곱 시 and 오후 7시 are one time.
             if !numbers.added.isEmpty || !numbers.missing.isEmpty,
@@ -279,6 +286,11 @@ public enum ReviewMarks {
                                original: finalText.substring(with: target), proposed: finalText.substring(with: target)),
                     to: &marks)
             }
+        }
+        // In a text that was rewritten, and where no change of words holds the day.
+        for change in days.changes where !marks.contains(where: { $0.level == .check && $0.reasons.contains(.number) && NSIntersectionRange($0.range, change.written.range).length > 0 }) {
+            add(ReviewMark(level: .check, reasons: [.number], range: change.written.range, source: change.said.range,
+                           original: rawText.substring(with: change.said.range), proposed: finalText.substring(with: change.written.range)), to: &marks)
         }
         // What the speaker settled on is negated, or what they took back is all that is left.
         for (range, reason) in corrections.reversed.map({ ($0, ReviewMark.Reason.negation) }) + corrections.kept.map({ ($0.range, .number) })

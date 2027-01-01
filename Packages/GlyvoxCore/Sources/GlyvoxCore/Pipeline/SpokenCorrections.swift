@@ -9,7 +9,7 @@ import Foundation
 struct SpokenCorrections {
     /// Words in `final` that negate what the speaker settled on.
     private(set) var reversed: [NSRange] = []
-    /// Amounts in `final` that the speaker took back, while the ones that replaced them are gone.
+    /// Amounts and days in `final` that the speaker took back, while the ones that replaced them are gone.
     private(set) var kept: [SpokenNumbers.Amount] = []
     /// The same for names and other words: 寄給小陳我說錯了寄給小林 became 寄給小陳.
     private(set) var keptWords: [NSRange] = []
@@ -28,16 +28,19 @@ struct SpokenCorrections {
     }
     private(set) var resolved: [Resolved] = []
 
-    init(raw: String, final: String, numbers: SpokenNumbers.Match) {
+    init(raw: String, final: String, numbers: SpokenNumbers.Match, days: SpokenDays.Match) {
         guard raw != final else { return }
         let text = raw as NSString, written = final as NSString
+        let dates = (raw: days.raw.filter(\.isSure).map { $0.amount(in: text) }, final: days.final.map { $0.amount(in: written) })
         var candidates: [Candidate] = []
         for cue in Self.cues(in: text) {
-            let pair = Self.pair(around: cue, in: text, numbers.raw)
+            var amounts = (raw: numbers.raw, final: numbers.final), pair = Self.pair(around: cue, in: text, numbers.raw), day: SpokenNumbers.Amount?
+            // 明天不對後天 (AD-432)
+            if pair == nil, let found = Self.pair(around: cue, in: text, dates.raw) { (amounts, pair, day) = (dates, found, found.old) }
             if !cue.isClear, pair == nil { continue }
-            let settled = Self.settled(after: cue, pair: pair, in: text, numbers.raw)
-            if Self.negators(of: settled, in: text, numbers.raw).isEmpty {
-                reversed += Self.negators(of: settled, in: written, numbers.final).filter { !reversed.contains($0) }
+            let settled = Self.settled(after: cue, pair: pair, in: text, amounts.raw)
+            if Self.negators(of: settled, in: text, amounts.raw).isEmpty {
+                reversed += Self.negators(of: settled, in: written, amounts.final).filter { !reversed.contains($0) }
             }
             guard Self.times(cue, in: written) < Self.times(cue, in: text) else { continue }
             if case .word(let new) = settled, Self.count(new, in: written) == 0, let old = Self.lastWord(before: cue, in: text),
@@ -50,17 +53,17 @@ struct SpokenCorrections {
                 continue
             }
             func change(_ amount: SpokenNumbers.Amount) -> Int {
-                numbers.final.filter { SpokenNumbers.same(amount, $0) }.count - numbers.raw.filter { SpokenNumbers.same(amount, $0) }.count
+                amounts.final.filter { SpokenNumbers.same(amount, $0) }.count - amounts.raw.filter { SpokenNumbers.same(amount, $0) }.count
             }
-            if change(pair.old) >= 0, change(pair.new) < 0, let amount = numbers.final.first(where: { SpokenNumbers.same(pair.old, $0) }) {
+            if change(pair.old) >= 0, change(pair.new) < 0, let amount = amounts.final.first(where: { SpokenNumbers.same(pair.old, $0) }) {
                 kept.append(amount)
             }
-            guard !Self.judges(cue, in: text), Self.negators(of: settled, in: written, numbers.final).isEmpty, change(pair.new) >= 0,
+            guard !Self.judges(cue, of: day, in: text), Self.negators(of: settled, in: written, amounts.final).isEmpty, change(pair.new) >= 0,
                   cue.isClear ? !Self.goesOn(text.substring(from: NSMaxRange(pair.new.place))) : Self.ends(after: pair.new, in: text) else { continue }
-            let left = numbers.final.filter { SpokenNumbers.same(pair.old, $0) }
-            let negator = Self.negators(of: .amount(pair.old, lead: pair.lead), in: written, numbers.final).first
+            let left = amounts.final.filter { SpokenNumbers.same(pair.old, $0) }
+            let negator = Self.negators(of: .amount(pair.old, lead: pair.lead), in: written, amounts.final).first
             guard left.isEmpty || (left.count == 1 && negator != nil) else { continue }
-            let chosen = numbers.final.filter { SpokenNumbers.same(pair.new, $0) }
+            let chosen = amounts.final.filter { SpokenNumbers.same(pair.new, $0) }
             // 三萬不對五萬 names no currency, so 五萬美元 is not what was meant, and 下午三點不對四點 is in the afternoon.
             let units = [pair.old, pair.new].compactMap { $0.quantity?.unit }
             guard chosen.allSatisfy({ $0.quantity.map { units.contains($0.unit) } ?? true }),
@@ -220,11 +223,12 @@ struct SpokenCorrections {
     private static let judgement = make("(?:第|[這这那哪]|[そこあ]の)[^,，、。\\s]{0,8}$")
     private static let report = make("(?:[說说講讲得都也]|と|\\b(?:say|says|said|is|are|was|were))$")
 
-    private static func judges(_ cue: Cue, in text: NSString) -> Bool {
+    /// The 這 of 這週三不對下週三 is part of the day itself.
+    private static func judges(_ cue: Cue, of day: SpokenNumbers.Amount? = nil, in text: NSString) -> Bool {
         func matches(_ pattern: NSRegularExpression, _ text: String) -> Bool { pattern.firstMatch(in: text, range: NSRange(location: 0, length: (text as NSString).length)) != nil }
         let before = text.substring(to: cue.range.location), said = hesitation.stringByReplacingMatches(in: before, with: "")
         // 第三章喔不對第四章 is a correction.
-        return cue.words.first.map("不違".contains) == true && said == before && matches(judgement, before) || matches(report, said)
+        return cue.words.first.map("不違".contains) == true && said == before && matches(judgement, day.map { text.substring(to: $0.place.location) } ?? before) || matches(report, said)
     }
 
     private static func half(_ amount: SpokenNumbers.Amount) -> Bool? {

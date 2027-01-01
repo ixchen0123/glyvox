@@ -5,7 +5,7 @@ import Foundation
 /// refinement changed, from the shape of the word and from the speech guards.
 public struct DictationFlag: Codable, Sendable, Equatable, Hashable {
     public enum Kind: String, Codable, Sendable, CaseIterable {
-        /// A number refinement added, removed or changed.
+        /// A number refinement added, removed or changed, or a day it replaced with another.
         case number
         /// A negation refinement added or removed.
         case negation
@@ -84,10 +84,14 @@ public enum HighRiskFlags {
         // Amounts compare by what they mean: 三百, 300 and 3百 are one amount, 三點半 and 3:30 one time.
         // Membership alone misses swapped values and dropped repeats.
         let numbers = SpokenNumbers.match(raw: raw, final: final)
-        let corrections = SpokenCorrections(raw: raw, final: final, numbers: numbers)
+        let days = SpokenDays.match(raw: raw, final: final)
+        let corrections = SpokenCorrections(raw: raw, final: final, numbers: numbers, days: days)
         // 三萬不對五萬 → 五萬 lost an amount that was taken back.
         func isTakenBack(_ range: NSRange) -> Bool { corrections.resolved.contains { NSIntersectionRange($0.taken, range) == range } }
-        let added = numbers.added, missing = numbers.missing.filter { !isTakenBack($0.range) }
+        // 明天三點不對後天三點 → 後天三點: the time went with the day, and the match may miss the one that stayed.
+        let added = numbers.added, missing = numbers.missing.filter { amount in
+            !isTakenBack(amount.range) && !numbers.raw.contains { SpokenNumbers.same($0, amount) && isTakenBack($0.range) }
+        }
         func add(_ amount: SpokenNumbers.Amount, in text: String) {
             add(.number, amount.display, in: text, at: Range(amount.range, in: text), including: Range(amount.place, in: text))
         }
@@ -104,6 +108,11 @@ public enum HighRiskFlags {
                     add(.number, displays[index].text, in: final, at: Range(displays[index].range, in: final))
                 }
             }
+        }
+
+        // 明天的會議 → 昨天的會議. 今晚八點 → 明早八點 is listed once, with its time.
+        for day in days.changes.map(\.written) where !added.contains(where: { NSIntersectionRange($0.place, day.range).length > 0 }) {
+            if let range = Range(day.range, in: final) { add(.number, String(final[range]), in: final, at: range) }
         }
 
         // The 不 of 不對 went with what it took back, and the 不是 before that amount came for it.
