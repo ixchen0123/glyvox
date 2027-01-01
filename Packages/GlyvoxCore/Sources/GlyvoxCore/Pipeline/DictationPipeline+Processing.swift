@@ -342,10 +342,12 @@ extension DictationPipeline {
     /// `recentDictations` prepares the review with the names refinement could take from them; nil prepares none.
     nonisolated static func checkText(transcript: Transcript, final: String, snapshot: RecordingSnapshot, sampleCount: Int,
                                       reviewingWith recentDictations: [String]? = nil) -> TextCheck {
+        let speechLanguages = snapshot.asr.refinementLanguages()
         var check = TextCheck(flags: HighRiskFlags.assess(raw: transcript.text, final: final,
                                                           vocabulary: DictionaryPostProcessor.vocabulary(snapshot.dictionary),
                                                           adjustments: transcript.adjustments,
-                                                          identifiersHoldSend: snapshot.speed.identifiersHoldSend).flags)
+                                                          identifiersHoldSend: snapshot.speed.identifiersHoldSend,
+                                                          speechLanguages: speechLanguages).flags)
         if snapshot.speed.reviewBeforePasting {
             let ending = DictationReview.unsupportedEnding(in: transcript, sampleCount: sampleCount)
             for (index, cue) in transcript.cues.enumerated() where cue.uncertain || index == ending {
@@ -360,7 +362,7 @@ extension DictationPipeline {
         if let recentDictations {
             check.review = DictationReview(transcript: transcript, final: final, flags: check.flags, sampleCount: sampleCount,
                                            cueIndices: check.cueIndices, dictionary: snapshot.dictionary,
-                                           recentTerms: PromptBuilder.recentTerms(recentDictations))
+                                           recentTerms: PromptBuilder.recentTerms(recentDictations), speechLanguages: speechLanguages)
         }
         return check
     }

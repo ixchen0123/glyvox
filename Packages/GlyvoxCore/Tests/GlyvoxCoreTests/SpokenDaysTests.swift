@@ -25,6 +25,21 @@ final class SpokenDaysTests: XCTestCase {
         }
     }
 
+    /// AD-428: 来週 and 昼 are read as Japanese where the speech language says so.
+    func testDaysWithoutKanaFollowTheSpeechLanguage() {
+        func found(_ raw: String, _ final: String, _ languages: [String]) -> (Bool, Bool) {
+            (!HighRiskFlags.holdingSend(HighRiskFlags.flags(raw: raw, final: final, speechLanguages: languages)).isEmpty,
+             ReviewMarks.compare(raw: raw, final: final, speechLanguages: languages).marks.contains { $0.level == .check })
+        }
+        for (raw, final) in [("来週会議", "先週会議。"), ("先月売上報告", "今月売上報告。"), ("明日朝出発", "明日夜出発。"), ("前年比較", "来年比較。")] {
+            XCTAssertTrue(found(raw, final, ["ja"]) == (true, true), final)
+            XCTAssertTrue(found(raw, final, ["zh", "ja"]) == (false, false), final)
+        }
+        for (raw, final) in [("来週会議", "来週、会議。"), ("明日昼食会", "明日、昼食会。"), ("朝日新聞", "朝日新聞。"), ("三日間出張", "3日間出張。")] {
+            XCTAssertTrue(found(raw, final, ["ja"]) == (false, false), final)
+        }
+    }
+
     func testAnotherDayHoldsTheSendAndIsListedWhole() {
         for (raw, final, said, written) in [
             ("請跟李經理說明天的會議改到下午兩點", "請跟李經理說明昨天的會議改到下午兩點。", "明天", "昨天"),

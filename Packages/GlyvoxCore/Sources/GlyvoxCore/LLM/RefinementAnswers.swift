@@ -6,13 +6,13 @@ import Foundation
 /// Both checks let through whatever could be a cleanup. A question passes while anything in the answer
 /// still asks, and when nothing was added that the speaker did not say.
 extension RefinementFidelity {
-    static func actsOnSpeech(_ transcript: String, in output: String, vocabulary: [String]) -> Bool {
+    static func actsOnSpeech(_ transcript: String, in output: String, vocabulary: [String], speechLanguages: [String] = []) -> Bool {
         let heard = withoutNumerals(simplified(transcript))
         let produced = withoutNumerals(simplified(vocabulary.reduce(output) {
             $1.isEmpty ? $0 : $0.replacingOccurrences(of: $1, with: " ", options: .caseInsensitive)
         }))
         let added = added(produced, to: heard)
-        return addsMost(added, in: produced, to: heard) || answersQuestion(transcript, in: output, added: added)
+        return addsMost(added, in: produced, to: heard) || answersQuestion(transcript, in: output, added: added, speechLanguages: speechLanguages)
     }
 
     // MARK: - More than was said
@@ -61,7 +61,7 @@ extension RefinementFidelity {
     /// A longer dictation is seldom one question, and what it adds may stand anywhere in it.
     private static let longestQuestion = 40
 
-    private static func answersQuestion(_ transcript: String, in output: String, added: [String]) -> Bool {
+    private static func answersQuestion(_ transcript: String, in output: String, added: [String], speechLanguages: [String]) -> Bool {
         // First, since the patterns below look ahead to the end of the text.
         guard pieces(transcript).count <= longestQuestion else { return false }
         let heard = simplified(transcript).lowercased(), produced = simplified(output).lowercased()
@@ -69,7 +69,7 @@ extension RefinementFidelity {
         guard asksAmount || asksThing, !matches(stillAsks, produced), !matches(#"不管|无论|無論|不论|随便"#, heard) else { return false }
         // "how many are coming" → 42: the amount is new, and one the speaker said is not.
         // 一些 for 幾個 and 一下 for 幾分鐘 are no amounts.
-        let numbers = SpokenNumbers.match(raw: transcript, final: output.replacingOccurrences(of: "一(?=[些下])", with: "", options: .regularExpression))
+        let numbers = SpokenNumbers.match(raw: transcript, final: output.replacingOccurrences(of: "一(?=[些下])", with: "", options: .regularExpression), speechLanguages: speechLanguages)
         if numbers.final.count > numbers.pairs.count { return true }
         guard asksThing, !stillReports(heard, produced),
               // 哪里 and 那里 sound alike, so one may be the other corrected.

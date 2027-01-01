@@ -25,9 +25,9 @@ extension RefinementFidelity {
     }
 
     /// Every number in one text is in the other, in the same order. One that cannot be read counts as different.
-    static func hasSameNumbers(_ transcript: String, _ output: String) -> Bool {
+    static func hasSameNumbers(_ transcript: String, _ output: String, speechLanguages: [String] = []) -> Bool {
         // えーとさんじゅう: a filler written against a number hides it.
-        let numbers = SpokenNumbers.match(raw: replacing(chineseAndJapaneseFillers, in: transcript), final: output)
+        let numbers = SpokenNumbers.match(raw: replacing(chineseAndJapaneseFillers, in: transcript), final: output, speechLanguages: speechLanguages)
         return numbers.pairs.count == numbers.final.count && numbers.pairs.count == numbers.raw.count && numbers.moved.isEmpty
     }
 

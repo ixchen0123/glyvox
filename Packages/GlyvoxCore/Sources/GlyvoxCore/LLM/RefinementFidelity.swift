@@ -44,12 +44,12 @@ public enum RefinementFidelity {
     public static func check(output: String, for request: RefineRequest) -> Checked {
         let hasTask = !request.profile.task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let checked = check(output: output, transcript: request.transcript, recentDictations: request.context.recentDictations,
-                            allowsLanguageChange: hasTask || request.context.hasSelection)
+                            allowsLanguageChange: hasTask || request.context.hasSelection, speechLanguages: request.speechLanguages)
         guard checked.violation == nil, request.keepsLength else { return checked }
         if omitsMost(of: withoutSpokenForms(request.transcript, for: checked.text), in: checked.text) {
             return Checked(text: checked.text, violation: .omitsMost)
         }
-        if actsOnSpeech(request.transcript, in: checked.text, vocabulary: request.dictionary.map(\.term)) {
+        if actsOnSpeech(request.transcript, in: checked.text, vocabulary: request.dictionary.map(\.term), speechLanguages: request.speechLanguages) {
             return Checked(text: checked.text, violation: .actsOnSpeech)
         }
         return checked
@@ -59,7 +59,7 @@ public enum RefinementFidelity {
     /// `allowsLanguageChange` is true when a profile TASK or selected text may
     /// legitimately ask for another language or new wording.
     public static func check(output: String, transcript: String, recentDictations: [String],
-                             allowsLanguageChange: Bool, purpose: Purpose = .rewrite) -> Checked {
+                             allowsLanguageChange: Bool, purpose: Purpose = .rewrite, speechLanguages: [String] = []) -> Checked {
         let (text, hadOnlyPreamble) = repaired(output, transcript: transcript)
         if hadOnlyPreamble { return Checked(text: text, violation: .includesReasoning) }
         if includesReasoning(output: text, transcript: transcript,
@@ -78,7 +78,7 @@ public enum RefinementFidelity {
                 return Checked(text: text, violation: .repeatsEarlierDictation)
             }
         }
-        if !allowsLanguageChange, languageChanged(from: transcript, to: text) {
+        if !allowsLanguageChange, languageChanged(from: transcript, to: text, speechLanguages: speechLanguages) {
             return Checked(text: text, violation: .changesLanguage)
         }
         return Checked(text: text, violation: nil)
@@ -131,13 +131,20 @@ public enum RefinementFidelity {
         return (kana, hangul)
     }
 
-    static func languageChanged(from spoken: String, to output: String) -> Bool {
+    /// Chinese characters alone could be any of these languages, so the speech languages decide, Chinese first
+    /// (AD-425, AD-428).
+    static func languageOfHan(among speechLanguages: [String]) -> String? {
+        let codes = speechLanguages.compactMap { $0.lowercased().split(separator: "-").first.map(String.init) }
+        return ["zh", "yue", "ja", "ko"].first(where: codes.contains)
+    }
+
+    static func languageChanged(from spoken: String, to output: String, speechLanguages: [String] = []) -> Bool {
         guard languageChanged(from: spoken, heard: spoken, to: output) else { return false }
         // Leaving out spoken forms can only clear an answer, never reject one: 然後 git push may keep its 然後.
         let transcript = withoutSpokenForms(spoken, for: output)
         // When only the numbers and signs left out make this the same language, nothing else speaks for the
         // answer: 百分之五十 must not come back as 80%.
-        return transcript == spoken || !hasSameNumbers(spoken, output) || languageChanged(from: spoken, heard: transcript, to: output)
+        return transcript == spoken || !hasSameNumbers(spoken, output, speechLanguages: speechLanguages) || languageChanged(from: spoken, heard: transcript, to: output)
     }
 
     /// `transcript` is `spoken` without its spoken forms.

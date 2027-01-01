@@ -52,13 +52,17 @@ enum SpokenNumbers {
     /// How a text writes what others write differently.
     struct Style {
         var isJapanese = false
+        /// The speech language is Japanese, and nothing in the texts is Korean. Without kana only it can tell
+        /// (AD-428): 二百五 is 205 in Japanese and 250 in Chinese.
+        let speaksJapanese: Bool
         /// 25.12 in Russian, 12/25 in Chinese, Japanese and Korean. nil: nobody can tell.
         var dayFirst: Bool?
 
-        init(_ texts: String...) {
+        init(_ texts: String..., speechLanguages: [String] = []) {
             let profiles = texts.map { ScriptProfile($0) }
             func has(_ scripts: WritingScript...) -> Bool { profiles.contains { profile in scripts.contains { profile.count($0) > 0 } } }
-            isJapanese = has(.kana)
+            speaksJapanese = has(.han) && !has(.hangul) && RefinementFidelity.languageOfHan(among: speechLanguages) == "ja"
+            isJapanese = has(.kana) || speaksJapanese
             dayFirst = has(.cyrillic) ? true : has(.kana, .han, .hangul) ? false : nil
         }
     }
@@ -73,6 +77,8 @@ enum SpokenNumbers {
         var replaced: [Int: Int] = [:]
         /// Said twice in a row and written once: 兩個兩個蘋果.
         var repeated: Set<Int> = []
+        /// `Style.speaksJapanese`, which `SpokenDays` needs too.
+        var speaksJapanese = false
         /// Amounts that are written as numbers and mean nothing in the other text.
         var missing: [Amount] { raw.indices.filter(isMissing).map { raw[$0] } }
         func isMissing(_ index: Int) -> Bool {
@@ -108,10 +114,10 @@ enum SpokenNumbers {
         }
     }
 
-    static func match(raw: String, final: String) -> Match {
-        let style = Style(raw, final)
+    static func match(raw: String, final: String, speechLanguages: [String] = []) -> Match {
+        let style = Style(raw, final, speechLanguages: speechLanguages)
         var result = Match(raw: amounts(in: raw, style: style, comparedWith: final),
-                           final: amounts(in: final, style: style, comparedWith: raw))
+                           final: amounts(in: final, style: style, comparedWith: raw), speaksJapanese: style.speaksJapanese)
         let a = result.raw, b = result.final
         guard !a.isEmpty, !b.isEmpty else { return result }
         // The longest run in the same order, with the same words beside the amounts where there is a choice, then whatever moved.

@@ -136,7 +136,7 @@ public struct AppleIntelligenceRefiner: Refiner {
             let marks = RefinementFidelity.scriptMarks(transcript)
             if marks.kana > 0 { return "ja" }
             if marks.hangul > 0 { return "ko" }
-            return ["zh", "yue", "ja", "ko"].first(where: codes.contains) ?? "zh"
+            return RefinementFidelity.languageOfHan(among: languages) ?? "zh"
         }
         let candidates = codes.filter { !["zh", "ja", "ko", "yue"].contains($0) }
         guard candidates.count > 1 else { return candidates.first }

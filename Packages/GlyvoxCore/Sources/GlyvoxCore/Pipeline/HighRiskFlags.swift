@@ -50,15 +50,15 @@ public enum HighRiskFlags {
     /// requested send continue.
     public static func flags(raw: String, final: String, vocabulary: [String] = [],
                              adjustments: [TranscriptAdjustment] = [],
-                             identifiersHoldSend: Bool = true) -> [DictationFlag] {
+                             identifiersHoldSend: Bool = true, speechLanguages: [String] = []) -> [DictationFlag] {
         assess(raw: raw, final: final, vocabulary: vocabulary, adjustments: adjustments,
-               identifiersHoldSend: identifiersHoldSend).flags
+               identifiersHoldSend: identifiersHoldSend, speechLanguages: speechLanguages).flags
     }
 
     /// A full list is not necessarily truncated. Only a further distinct risk
     /// requires full-text review. Never let advisory identifiers crowd out a hold.
     static func assess(raw: String, final: String, vocabulary: [String] = [],
-                       adjustments: [TranscriptAdjustment] = [], identifiersHoldSend: Bool = true)
+                       adjustments: [TranscriptAdjustment] = [], identifiersHoldSend: Bool = true, speechLanguages: [String] = [])
         -> (flags: [DictationFlag], overflow: Bool) {
         var overflow = false
         var result: [DictationFlag] = []
@@ -83,7 +83,7 @@ public enum HighRiskFlags {
 
         // Amounts compare by what they mean: 三百, 300 and 3百 are one amount, 三點半 and 3:30 one time.
         // Membership alone misses swapped values and dropped repeats.
-        let numbers = SpokenNumbers.match(raw: raw, final: final)
+        let numbers = SpokenNumbers.match(raw: raw, final: final, speechLanguages: speechLanguages)
         let days = SpokenDays.match(raw: raw, final: final, numbers: numbers)
         let corrections = SpokenCorrections(raw: raw, final: final, numbers: numbers, days: days)
         // 三萬不對五萬 → 五萬 lost an amount that was taken back.

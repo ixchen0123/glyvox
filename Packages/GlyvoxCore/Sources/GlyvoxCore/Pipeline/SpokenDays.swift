@@ -36,10 +36,12 @@ enum SpokenDays {
         fileprivate(set) var changes: [Change] = []
     }
 
-    /// `numbers`: the amounts of both texts, whose hours decide for the parts of the day beside them.
+    /// `numbers`: the amounts of both texts, whose hours decide for the parts of the day beside them. They also
+    /// know whether the speech language is Japanese.
     static func match(raw: String, final: String, numbers: SpokenNumbers.Match? = nil) -> Match {
         guard raw != final else { return Match() }
-        let isJapanese = (raw: hasKana(raw), final: hasKana(final))
+        let speaksJapanese = numbers?.speaksJapanese == true
+        let isJapanese = (raw: speaksJapanese || hasKana(raw), final: speaksJapanese || hasKana(final))
         let japanese = isJapanese.raw || isJapanese.final
         var result = Match(raw: days(in: raw, isJapanese: isJapanese.raw, beside: japanese), final: days(in: final, isJapanese: isJapanese.final, beside: japanese))
         result.parts = (parts(in: raw, isJapanese: isJapanese.raw), parts(in: final, isJapanese: isJapanese.final))

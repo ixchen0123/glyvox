@@ -844,6 +844,23 @@ final class SpeedPipelineTests: XCTestCase {
         }
     }
 
+    /// AD-428: the recording's speech language reaches both comparisons.
+    func testNumbersWithoutKanaAreComparedInTheSpeechLanguage() async throws {
+        let f = try SpeedFixture(speech: "二百五")
+        defer { f.cleanUp() }
+        f.setReview(true)
+        for (language, right, wrong) in [("ja", "205", "250"), ("zh", "250", "205"), ("yue", "250", "205")] {
+            f.settings.asr.language = language
+            let snapshot = f.pipeline.recordingSnapshot()
+            for (final, isMarked) in [(right, false), (wrong, true)] {
+                let check = DictationPipeline.checkText(transcript: Transcript(text: "二百五", engine: "test", latencyMs: 1), final: final,
+                                                        snapshot: snapshot, sampleCount: 64_000, reviewingWith: [])
+                XCTAssertEqual(check.flags.contains { $0.kind == .number }, isMarked, "\(language) \(final)")
+                XCTAssertEqual(check.review?.items.isEmpty, !isMarked, "\(language) \(final)")
+            }
+        }
+    }
+
     func testLowConfidenceCanTriggerReviewEvenWhenRefinementChangedNothing() throws {
         let f = try SpeedFixture(speech: "meet Friday")
         defer { f.cleanUp() }

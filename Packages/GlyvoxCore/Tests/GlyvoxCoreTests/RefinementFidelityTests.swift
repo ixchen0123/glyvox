@@ -353,6 +353,18 @@ final class RefinementFidelityTests: XCTestCase {
         }
     }
 
+    /// AD-428: 二百五 said in Japanese is 205. That answer was thrown away, and 250 was kept.
+    func testANumberWithoutKanaHasTheValueOfTheSpeechLanguage() {
+        for (languages, right, wrong) in [(["ja"], "205", "250"), (["zh"], "250", "205"), (["ja", "zh"], "250", "205"), ([], "250", "205")] {
+            let request = clean("二百五") { $0.speechLanguages = languages }
+            XCTAssertNil(RefinementFidelity.check(output: right, for: request).violation, "\(languages)")
+            XCTAssertEqual(RefinementFidelity.check(output: wrong, for: request).violation, .changesLanguage, "\(languages)")
+        }
+        // A question may come back with its number in digits, but not with another one.
+        let question = clean("二百五円何個買") { $0.speechLanguages = ["ja"] }
+        XCTAssertNil(RefinementFidelity.check(output: "205円何個買。", for: question).violation)
+    }
+
     /// A translated unit or month is still a translation, and a number is no answer to give for a question.
     func testNumbersHideNoTranslationAndNoAnswer() {
         let rejected: [(transcript: String, output: String)] = [

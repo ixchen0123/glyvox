@@ -26,6 +26,26 @@ final class SpokenNumbersTests: XCTestCase {
         ReviewMarks.compare(raw: raw, final: final).marks.contains { $0.level == .check && $0.reasons.contains(.number) }
     }
 
+    /// AD-428: 二百五 is 205 in Japanese and 250 in Chinese, and only kana told them apart.
+    func testNumbersWithoutKanaFollowTheSpeechLanguage() {
+        func isFlagged(_ raw: String, _ final: String, _ languages: [String]) -> (Bool, Bool) {
+            (!HighRiskFlags.holdingSend(HighRiskFlags.flags(raw: raw, final: final, speechLanguages: languages)).isEmpty,
+             ReviewMarks.compare(raw: raw, final: final, speechLanguages: languages).marks.contains { $0.level == .check })
+        }
+        let cases = [("二百五", "205", "250"), ("会費三千五円", "会費3,005円", "会費3,500円"), ("一万三円", "10,003円", "13,000円"), ("百五号室集合", "105号室集合", "150号室集合")]
+        // Chinese first, as for the language refinement writes (AD-425).
+        for (languages, isJapanese) in [(["ja"], true), (["ja", "en"], true), (["en", "ja-JP"], true), (["zh"], false), (["yue"], false), (["ko"], false),
+                                        (["ja", "zh", "en"], false), (["yue", "ja"], false), (["en"], false), ([], false)] {
+            for (raw, inJapanese, inChinese) in cases {
+                XCTAssertTrue(isFlagged(raw, isJapanese ? inJapanese : inChinese, languages) == (false, false), "\(raw) \(languages)")
+                XCTAssertTrue(isFlagged(raw, isJapanese ? inChinese : inJapanese, languages) == (true, true), "\(raw) \(languages)")
+            }
+        }
+        // Kana still tells, whatever language was chosen, and so does Hangul.
+        XCTAssertTrue(isFlagged("二百五の予算", "205の予算", ["zh"]) == (false, false))
+        XCTAssertTrue(isFlagged("예산 二百五", "예산 250", ["ja"]) == (false, false))
+    }
+
     func testAmountsAndPercentages() {
         assertSame([
             ("折扣是百分之五十", "折扣是 50%。"), ("成長了百分之三點五", "成長了 3.5%。"), ("五十パーセント", "50%"), ("ごじゅっパーセント", "50%"),

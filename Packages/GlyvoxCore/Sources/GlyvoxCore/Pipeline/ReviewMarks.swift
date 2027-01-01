@@ -67,9 +67,9 @@ public enum ReviewMarks {
     /// surprise to check, like a Vocabulary spelling.
     public static func compare(raw: String, final: String, uncertain: [NSRange] = [],
                                identifiers: [String] = [], recognition: Bool = false,
-                               dictionary: [DictionaryEntry] = [], recentTerms: [String] = []) -> Result {
+                               dictionary: [DictionaryEntry] = [], recentTerms: [String] = [], speechLanguages: [String] = []) -> Result {
         let rawText = raw as NSString, finalText = final as NSString
-        let numbers = SpokenNumbers.match(raw: raw, final: final), days = SpokenDays.match(raw: raw, final: final, numbers: numbers)
+        let numbers = SpokenNumbers.match(raw: raw, final: final, speechLanguages: speechLanguages), days = SpokenDays.match(raw: raw, final: final, numbers: numbers)
         let (old, new) = tokens(raw: raw, final: final, numbers: numbers)
         let vocabulary = Set(DictionaryPostProcessor.vocabulary(dictionary).flatMap { term in
             [fold(term)] + tokens(in: term).map(\.key)
