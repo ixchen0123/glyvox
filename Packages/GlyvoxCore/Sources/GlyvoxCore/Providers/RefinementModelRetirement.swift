@@ -28,7 +28,7 @@ public struct RefinementModelRetirement: ModelRetirement, Equatable {
     public var replacementTitle: String? { replacement.map(LLMConfig.readableModelName) }
 
     public static let all: [Self] = {
-        let checked = day(2026, 12, 24)
+        let checked = day(2027, 1, 1)
         func openAI(_ date: Date, _ models: String...) -> Self {
             Self(kind: .openAI, models: models, date: date, replacement: nil,
                  source: URL(string: "https://developers.openai.com/api/docs/deprecations")!, checkedOn: checked)

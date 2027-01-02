@@ -462,8 +462,12 @@ and Local releases below.
   conventional commit for that task on its branch (see Checkouts and branches)
   unless the user asks to leave it uncommitted.
   Stage only task-related files or hunks; preserve unrelated worktree changes.
-  If the task cannot be committed cleanly, explain why. Push or release only
-  when the user requests it.
+  If the task cannot be committed cleanly, explain why.
+- Publish what is finished (the 2027-01-02 decision): once a version holds a milestone and
+  its automated checks pass, the coordinating session merges, pushes and releases it and
+  updates the website without asking. Never leave a finished version waiting for an answer;
+  unverified checks are recorded and reported, not a reason to wait. Spawned agents and
+  other sessions never push, release or deploy.
 - Interface consistency is a product requirement. Native section cards must have
   equal top, bottom, leading and trailing insets: `Theme.cardPadding` (16 pt).
   All page content cards use `Theme.cardRadius` (18 pt) for continuous corners.

@@ -35,7 +35,7 @@ and optional add-ons. Network time, clip length, accent and language affect resu
 
 ## Retiring models (AD-269)
 
-Checked December 25, 2026. `SpeechModelRetirement.all` is the only copy of these
+Checked January 1, 2027. `SpeechModelRetirement.all` is the only copy of these
 dates in the app; check them against their sources before each release.
 
 | Provider | Model | Due to stop working | Source |

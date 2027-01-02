@@ -34,7 +34,7 @@ public struct SpeechModelRetirement: ModelRetirement, Equatable {
         let assemblyAI = URL(string: "https://www.assemblyai.com/docs/getting-started/model-versions-and-deprecations")!
         let openAI = URL(string: "https://developers.openai.com/api/docs/deprecations")!
         let mistral = URL(string: "https://docs.mistral.ai/models/")!
-        let checked = day(2026, 12, 25)
+        let checked = day(2027, 1, 1)
         func entry(_ kind: ASRProviderKind, _ model: String, _ title: String, _ date: Date, maker: String? = nil,
                    replacedBy replacement: Replacement? = nil, successor: Replacement? = nil, _ source: URL) -> Self {
             Self(kind: kind, model: model, title: title, date: date, announcedByMaker: maker, replacement: replacement,

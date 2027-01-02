@@ -142,7 +142,7 @@ Documentation checked December 24, 2026:
 
 ## Retiring models (AD-342)
 
-Checked December 24, 2026. `RefinementModelRetirement.all` is the only copy of these
+Checked January 1, 2027. `RefinementModelRetirement.all` is the only copy of these
 dates in the app; check them against their sources before each release.
 
 | Provider | Models | Day | Source |
