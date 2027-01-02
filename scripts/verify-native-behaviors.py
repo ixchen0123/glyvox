@@ -626,12 +626,16 @@ enum HUDStyle: String, CaseIterable {
             // The curve starts fast: after about 210 of its 280 milliseconds less than half a point is left.
             if isInTime(asked, before: .milliseconds(150), "an error expands through intermediate frames") {
                 precondition(panel.frame.width < expanded.width - 0.5,
-                             "An error must visibly expand through intermediate native panel frames")
+                             "An error must visibly expand through intermediate native panel frames: " +
+                                "\(activeStyle) was \(panel.frame.width) of \(expanded.width) wide after \(asked.duration(to: .now))")
             }
             try await expect("The error must finish expanding to fit all diagnostic lines", since: failedAt,
                              within: .milliseconds(450), busyLimit: .seconds(3)) {
                 abs(panel.frame.width - expanded.width) < 0.5 && panel.frame.height > 80
             }
+            // Let the animation end. The checks below hold up the main thread; AppKit would then end it only
+            // after the next style began, and open that style's message at its full size.
+            try await Task.sleep(for: .milliseconds(100))
             precondition(abs(panel.frame.midX - compact.midX) <= 0.5 && abs(panel.frame.minY - compact.minY) < 0.5,
                          "Expansion must keep the capsule centered and anchored above the screen edge: \(compact) to \(panel.frame)")
             precondition(!panel.ignoresMouseEvents && !panel.canBecomeKey && !panel.canBecomeMain,
