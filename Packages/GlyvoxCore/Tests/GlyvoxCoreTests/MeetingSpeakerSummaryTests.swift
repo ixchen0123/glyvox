@@ -282,8 +282,12 @@ final class MeetingSpeakerSummaryTests: XCTestCase {
     }
 
     @MainActor private func runner(_ history: HistoryStore, root: URL, refiner: any Refiner) -> MediaJobRunner {
-        MediaJobRunner(history: history, directory: root, factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in nil }),
-                       credentialReader: { _ in nil }, refinerProvider: { _ in refiner })
+        let media = MediaJobRunner(history: history, directory: root,
+                                   factory: EngineFactory(status: EngineStatus(), credentialReader: { _ in nil }),
+                                   credentialReader: { _ in nil }, refinerProvider: { _ in refiner })
+        // What the system model holds differs between Macs, and with it the number of sections.
+        media.summaryContextSize = { _ in nil }
+        return media
     }
 
     @MainActor func testSummarizeRecordsSelectedTemplateAndFailedOrEmptyResultKeepsEarlierSummary() async throws {
